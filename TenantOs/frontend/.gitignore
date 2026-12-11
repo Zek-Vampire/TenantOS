@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env.local
+*.log
+.vite/
+.env
+.env.*
+!.env.example
