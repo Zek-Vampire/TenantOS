@@ -1,0 +1,70 @@
+﻿'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const {
+  createTenantRepository,
+} = require('../../src/repositories/tenant.repository');
+
+function createTenantModelMock(result) {
+  return {
+    findOne(query) {
+      assert.deepEqual(query, { slug: 'acme-corp' });
+
+      return {
+        select(fields) {
+          assert.equal(fields, '+_internal.database');
+          return this;
+        },
+        lean() {
+          return Promise.resolve(result);
+        },
+      };
+    },
+  };
+}
+
+test('findBySlug returns a tenant with normalized id and private database', async () => {
+  const Tenant = createTenantModelMock({
+    _id: 'tenant-acme-001',
+    slug: 'acme-corp',
+    name: 'Acme Corporation',
+    status: 'active',
+    _internal: {
+      database: 'db_acme',
+    },
+  });
+
+  const repository = createTenantRepository({ Tenant });
+  const result = await repository.findBySlug('acme-corp');
+
+  assert.deepEqual(result, {
+    id: 'tenant-acme-001',
+    slug: 'acme-corp',
+    name: 'Acme Corporation',
+    status: 'active',
+    _internal: {
+      database: 'db_acme',
+    },
+  });
+});
+
+test('findBySlug returns null when tenant does not exist', async () => {
+  const Tenant = createTenantModelMock(null);
+  const repository = createTenantRepository({ Tenant });
+
+  const result = await repository.findBySlug('acme-corp');
+
+  assert.equal(result, null);
+});
+
+test('repository rejects an invalid model dependency', () => {
+  assert.throws(
+    () => createTenantRepository({ Tenant: null }),
+    {
+      name: 'TypeError',
+      message: 'A valid Tenant model is required',
+    }
+  );
+});
