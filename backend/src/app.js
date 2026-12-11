@@ -8,6 +8,7 @@ const { rateLimit } = require('express-rate-limit');
 
 const config = require('./config/env');
 const routes = require('./routes');
+const { isAllowedOrigin } = require('./utils/origin-policy');
 const notFound = require('./middleware/not-found.middleware');
 const errorHandler = require('./middleware/error.middleware');
 
@@ -18,9 +19,20 @@ app.disable('x-powered-by');
 
 app.use(helmet());
 
+// Origins are checked per request: the exact CLIENT_URL, the root domain and
+// its tenant subdomains (plus localhost in development). Never "*".
 app.use(
   cors({
-    origin: config.clientUrl,
+    origin: (origin, callback) => {
+      const allowed = isAllowedOrigin(origin, {
+        clientUrl: config.clientUrl,
+        rootDomain: config.rootDomain,
+        allowLocalDevelopmentHosts: config.isDevelopment,
+      });
+
+      // Denied origins get no CORS headers. They are not an error response.
+      callback(null, allowed);
+    },
     credentials: true,
   })
 );

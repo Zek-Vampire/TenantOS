@@ -2,6 +2,7 @@
 
 const path = require('path');
 const dotenv = require('dotenv');
+const { isValidHostname } = require('../utils/tenant-hostname');
 
 // Load .env from the backend root, independent of the current working directory.
 // Outside production the .env file wins over stray shell variables (for example a
@@ -54,6 +55,29 @@ const readPort = (name, fallback) => {
   return port;
 };
 
+// Comma-separated list, for example "www,api,admin,app".
+const readSubdomainList = (name, fallback) => {
+  const raw = process.env[name];
+  const source = isNonEmptyString(raw) ? raw.trim() : fallback;
+  const list = source
+    .split(',')
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean);
+
+  if (list.length === 0) {
+    errors.push(`${name} must contain at least one subdomain.`);
+    return [];
+  }
+
+  list.forEach((item) => {
+    if (!isValidHostname(item)) {
+      errors.push(`${name} contains an invalid subdomain "${item}". Use one DNS label per entry.`);
+    }
+  });
+
+  return [...new Set(list)];
+};
+
 const NODE_ENV = readString('NODE_ENV', {
   fallback: 'development',
   allowed: ['development', 'test', 'production'],
@@ -61,6 +85,14 @@ const NODE_ENV = readString('NODE_ENV', {
 
 const PORT = readPort('PORT', 5000);
 const CLIENT_URL = readString('CLIENT_URL', { required: true });
+const ROOT_DOMAIN = String(readString('ROOT_DOMAIN', { fallback: 'localhost' })).toLowerCase();
+const RESERVED_SUBDOMAINS = readSubdomainList('RESERVED_SUBDOMAINS', 'www,api,admin,app');
+
+if (!isValidHostname(ROOT_DOMAIN)) {
+  errors.push(
+    `ROOT_DOMAIN must be a valid hostname without a port or path. Received "${ROOT_DOMAIN}".`
+  );
+}
 
 // CORS needs a valid origin URL. Reject malformed values early.
 const isHttpUrl = (value) => {
@@ -93,6 +125,8 @@ const config = Object.freeze({
   isTest: NODE_ENV === 'test',
   port: PORT,
   clientUrl: CLIENT_URL,
+  rootDomain: ROOT_DOMAIN,
+  reservedSubdomains: Object.freeze(RESERVED_SUBDOMAINS),
   apiPrefix: '/api/v1',
   rateLimit: Object.freeze({
     windowMs: 15 * 60 * 1000, // 15 minutes
