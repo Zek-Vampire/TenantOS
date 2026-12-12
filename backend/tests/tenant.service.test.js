@@ -497,3 +497,77 @@ test('direct verification that returned repository records are not mutated', asy
     _internal: { database: 'db_acme', credentials: 'do-not-expose' },
   });
 });
+
+// --- Day 1 regression additions (corrective audit) ---
+
+test('rejection of whitespace-only tenant id', async () => {
+  const repository = createTenantRepositoryMock({
+    tenants: { 'ws-id': { id: '   ', slug: 'ws-id', name: 'WS ID', status: 'active' } },
+  });
+  const service = buildService({ repository });
+  await assert.rejects(
+    () => service.getTenantBySlug('ws-id'),
+    (err) => err.code === 'INVALID_TENANT_RECORD' && err.statusCode === 500
+  );
+});
+
+test('rejection of whitespace-only tenant name', async () => {
+  const repository = createTenantRepositoryMock({
+    tenants: { 'ws-name': { id: 't', slug: 'ws-name', name: '\t ', status: 'active' } },
+  });
+  const service = buildService({ repository });
+  await assert.rejects(
+    () => service.getTenantBySlug('ws-name'),
+    (err) => err.code === 'INVALID_TENANT_RECORD' && err.statusCode === 500
+  );
+});
+
+test('rejection of whitespace-only tenant status', async () => {
+  const repository = createTenantRepositoryMock({
+    tenants: { 'ws-status': { id: 't', slug: 'ws-status', name: 'WS', status: '\n' } },
+  });
+  const service = buildService({ repository });
+  await assert.rejects(
+    () => service.getTenantBySlug('ws-status'),
+    (err) => err.code === 'INVALID_TENANT_RECORD' && err.statusCode === 500
+  );
+});
+
+test('rejection of slug containing trailing newline', async () => {
+  const service = buildService();
+  await assert.rejects(
+    () => service.getTenantBySlug('acme-corp\n'),
+    (err) => err.code === 'INVALID_TENANT_SLUG' && err.statusCode === 400
+  );
+});
+
+test('configuration errors use SERVICE_CONFIGURATION_ERROR (500)', () => {
+  assert.throws(
+    () => createTenantService(),
+    (err) => err instanceof ServiceError && err.code === 'SERVICE_CONFIGURATION_ERROR' && err.statusCode === 500
+  );
+  assert.throws(
+    () => createTenantService(null),
+    (err) => err instanceof ServiceError && err.code === 'SERVICE_CONFIGURATION_ERROR' && err.statusCode === 500
+  );
+  assert.throws(
+    () => createTenantService({}),
+    (err) => err instanceof ServiceError && err.code === 'SERVICE_CONFIGURATION_ERROR' && err.statusCode === 500
+  );
+  assert.throws(
+    () => createTenantService({ tenantRepository: null }),
+    (err) => err instanceof ServiceError && err.code === 'SERVICE_CONFIGURATION_ERROR' && err.statusCode === 500
+  );
+  assert.throws(
+    () => createTenantService({ tenantRepository: {} }),
+    (err) => err instanceof ServiceError && err.code === 'SERVICE_CONFIGURATION_ERROR' && err.statusCode === 500
+  );
+});
+
+test('repository operation failures continue using TENANT_REPOSITORY_FAILURE (503)', async () => {
+  const service = buildService({ failOn: true });
+  await assert.rejects(
+    () => service.getTenantBySlug('acme-corp'),
+    (err) => err instanceof ServiceError && err.code === 'TENANT_REPOSITORY_FAILURE' && err.statusCode === 503
+  );
+});

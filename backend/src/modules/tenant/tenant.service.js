@@ -114,7 +114,7 @@ function validateTenantRecord(record, requestedSlug) {
 
   const { id, slug: recordSlug, name, status } = record;
 
-  if (typeof id !== 'string' || id.length === 0) {
+  if (typeof id !== 'string' || id.trim().length === 0) {
     throw new ServiceError({
       code: 'INVALID_TENANT_RECORD',
       message: 'Tenant record id must be a nonempty string',
@@ -122,7 +122,7 @@ function validateTenantRecord(record, requestedSlug) {
     });
   }
 
-  if (typeof recordSlug !== 'string' || recordSlug.length === 0) {
+  if (typeof recordSlug !== 'string' || recordSlug.trim().length === 0) {
     throw new ServiceError({
       code: 'INVALID_TENANT_RECORD',
       message: 'Tenant record slug must be a nonempty string',
@@ -138,7 +138,7 @@ function validateTenantRecord(record, requestedSlug) {
     });
   }
 
-  if (typeof name !== 'string' || name.length === 0) {
+  if (typeof name !== 'string' || name.trim().length === 0) {
     throw new ServiceError({
       code: 'INVALID_TENANT_RECORD',
       message: 'Tenant record name must be a nonempty string',
@@ -146,7 +146,7 @@ function validateTenantRecord(record, requestedSlug) {
     });
   }
 
-  if (typeof status !== 'string' || status.length === 0) {
+  if (typeof status !== 'string' || status.trim().length === 0) {
     throw new ServiceError({
       code: 'INVALID_TENANT_RECORD',
       message: 'Tenant record status must be a nonempty string',
@@ -191,9 +191,9 @@ function buildPublicTenantContext(record) {
 function createTenantService(params) {
   if (params === null || params === undefined || typeof params !== 'object' || Array.isArray(params)) {
     throw new ServiceError({
-      code: 'TENANT_REPOSITORY_FAILURE',
+      code: 'SERVICE_CONFIGURATION_ERROR',
       message: 'Service configuration is required',
-      statusCode: 503,
+      statusCode: 500,
     });
   }
 
@@ -201,17 +201,17 @@ function createTenantService(params) {
 
   if (tenantRepository === undefined || tenantRepository === null) {
     throw new ServiceError({
-      code: 'TENANT_REPOSITORY_FAILURE',
+      code: 'SERVICE_CONFIGURATION_ERROR',
       message: 'Tenant repository is required',
-      statusCode: 503,
+      statusCode: 500,
     });
   }
 
   if (typeof tenantRepository.findBySlug !== 'function') {
     throw new ServiceError({
-      code: 'TENANT_REPOSITORY_FAILURE',
+      code: 'SERVICE_CONFIGURATION_ERROR',
       message: 'Tenant repository must expose findBySlug(slug)',
-      statusCode: 503,
+      statusCode: 500,
     });
   }
 
@@ -297,4 +297,4 @@ function createTenantService(params) {
   };
 }
 
-module.exports = { createTenantService };
+module.exports = { createTenantService, validateSlug };
