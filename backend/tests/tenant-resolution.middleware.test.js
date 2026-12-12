@@ -8,6 +8,9 @@ const {
 } = require('../src/middleware/tenant-resolution.middleware');
 const { TenantHostnameError } = require('../src/utils/tenant-hostname');
 
+// These tests use the real configuration, so ROOT_DOMAIN must be tenantos.local
+// in backend/.env.
+
 // Runs a middleware with a fake request and returns what it passed to next().
 const run = (middleware, req) =>
   new Promise((resolve) => {
@@ -15,15 +18,31 @@ const run = (middleware, req) =>
   });
 
 test('tenantResolution attaches tenant context', async () => {
-  const req = { hostname: 'acme.localhost' };
+  const req = { hostname: 'acme.tenantos.local' };
   const error = await run(tenantResolution, req);
 
   assert.equal(error, undefined);
-  assert.deepEqual(req.tenantContext, { slug: 'acme', hostname: 'acme.localhost' });
+  assert.deepEqual(req.tenantContext, { slug: 'acme', hostname: 'acme.tenantos.local' });
+});
+
+test('tenantResolution extracts a second tenant slug', async () => {
+  const req = { hostname: 'ghouls.tenantos.local' };
+  const error = await run(tenantResolution, req);
+
+  assert.equal(error, undefined);
+  assert.deepEqual(req.tenantContext, { slug: 'ghouls', hostname: 'ghouls.tenantos.local' });
+});
+
+test('tenantResolution strips the port from the context hostname', async () => {
+  const req = { hostname: 'acme.tenantos.local:5173' };
+  const error = await run(tenantResolution, req);
+
+  assert.equal(error, undefined);
+  assert.deepEqual(req.tenantContext, { slug: 'acme', hostname: 'acme.tenantos.local' });
 });
 
 test('tenantResolution keeps the root domain tenant-less', async () => {
-  const req = { hostname: 'localhost' };
+  const req = { hostname: 'tenantos.local' };
   const error = await run(tenantResolution, req);
 
   assert.equal(error, undefined);
@@ -31,15 +50,29 @@ test('tenantResolution keeps the root domain tenant-less', async () => {
 });
 
 test('tenantResolution rejects a reserved subdomain', async () => {
-  const error = await run(tenantResolution, { hostname: 'admin.localhost' });
+  const error = await run(tenantResolution, { hostname: 'admin.tenantos.local' });
 
   assert.ok(error instanceof TenantHostnameError);
   assert.equal(error.code, 'RESERVED_SUBDOMAIN');
   assert.equal(error.status, 403);
 });
 
+test('tenantResolution rejects a nested subdomain', async () => {
+  const error = await run(tenantResolution, { hostname: 'a.b.tenantos.local' });
+
+  assert.equal(error.code, 'INVALID_HOSTNAME');
+  assert.equal(error.status, 400);
+});
+
 test('tenantResolution rejects an unsupported domain', async () => {
   const error = await run(tenantResolution, { hostname: 'acme.example.com' });
+
+  assert.equal(error.code, 'UNSUPPORTED_DOMAIN');
+  assert.equal(error.status, 400);
+});
+
+test('tenantResolution rejects the previous development root', async () => {
+  const error = await run(tenantResolution, { hostname: 'acme.localhost' });
 
   assert.equal(error.code, 'UNSUPPORTED_DOMAIN');
   assert.equal(error.status, 400);
@@ -53,7 +86,9 @@ test('tenantResolution rejects a missing hostname', async () => {
 });
 
 test('requireTenant passes when a tenant is present', async () => {
-  const req = { tenantContext: Object.freeze({ slug: 'ghouls', hostname: 'ghouls.localhost' }) };
+  const req = {
+    tenantContext: Object.freeze({ slug: 'ghouls', hostname: 'ghouls.tenantos.local' }),
+  };
 
   assert.equal(await run(requireTenant, req), undefined);
 });
@@ -66,7 +101,7 @@ test('requireTenant rejects the root domain', async () => {
 });
 
 test('tenant context is frozen so later code cannot edit the slug', async () => {
-  const req = { hostname: 'zekyre.localhost' };
+  const req = { hostname: 'zekyre.tenantos.local' };
   await run(tenantResolution, req);
 
   assert.equal(Object.isFrozen(req.tenantContext), true);

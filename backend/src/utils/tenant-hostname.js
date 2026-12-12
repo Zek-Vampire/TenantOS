@@ -136,7 +136,7 @@ const parseTenantHost = (rawHost, options = {}) => {
 
   const subdomain = hostname.slice(0, -suffix.length);
 
-  // Only one label of subdomain is supported for now: "a.b.localhost" is not a tenant.
+  // Only one label of subdomain is supported for now: "a.b.tenantos.local" is not a tenant.
   if (subdomain.includes('.')) {
     throw invalidHostname('Nested subdomains cannot identify a tenant');
   }

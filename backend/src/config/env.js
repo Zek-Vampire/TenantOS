@@ -85,7 +85,7 @@ const NODE_ENV = readString('NODE_ENV', {
 
 const PORT = readPort('PORT', 5000);
 const CLIENT_URL = readString('CLIENT_URL', { required: true });
-const ROOT_DOMAIN = String(readString('ROOT_DOMAIN', { fallback: 'localhost' })).toLowerCase();
+const ROOT_DOMAIN = String(readString('ROOT_DOMAIN', { fallback: 'tenantos.local' })).toLowerCase();
 const RESERVED_SUBDOMAINS = readSubdomainList('RESERVED_SUBDOMAINS', 'www,api,admin,app');
 
 if (!isValidHostname(ROOT_DOMAIN)) {
