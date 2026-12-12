@@ -1,198 +1,210 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import FeatureFlagsPanel from '../components/FeatureFlagsPanel.jsx';
 import StateFeedback from '../../../components/StateFeedback.jsx';
+import { useApiResource } from '../../../hooks/useApiResource.js';
 import { usePermission } from '../../../hooks/usePermission.js';
 import { useTenant } from '../../../hooks/useTenant.js';
 import { brandingService } from '../services/branding.service.js';
 
+const HEX_PATTERN = /^#[0-9a-f]{6}$/i;
+
 export default function BrandingSettingsPage() {
-  const { tenant, slug, status, error, reloadTenant, updateBranding } = useTenant();
-  const canManageBranding = usePermission('branding.manage');
-  const canManageFlags = usePermission('flags.manage');
+  const { tenant, slug, baseDomain, status, error, reloadTenant, updateBranding } = useTenant();
+  const canEdit = usePermission('branding.update');
+
+  const flagsLoader = useCallback(
+    () => brandingService.getFeatureFlags(slug),
+    [slug]
+  );
+  const flagsResource = useApiResource(flagsLoader, [slug]);
 
   const [form, setForm] = useState(null);
-  const [flags, setFlags] = useState({});
   const [feedback, setFeedback] = useState(null);
-  const [savingBranding, setSavingBranding] = useState(false);
-  const [savingFlags, setSavingFlags] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [pendingKey, setPendingKey] = useState(null);
+  const [flagError, setFlagError] = useState(null);
 
   useEffect(() => {
     if (!tenant) return;
     setForm({
-      displayName: tenant.branding?.displayName || tenant.name || '',
+      workspaceName: tenant.branding?.displayName || tenant.name || '',
       primaryColor: tenant.branding?.primaryColor || '#4f46e5',
       secondaryColor: tenant.branding?.secondaryColor || '#0ea5e9',
       logoUrl: tenant.branding?.logoUrl || '',
-      supportEmail: tenant.branding?.supportEmail || '',
     });
-    setFlags(tenant.featureFlags || {});
   }, [tenant]);
 
-  function setField(name, value) {
-    setForm((prev) => ({ ...prev, [name]: value }));
-    if (name === 'primaryColor' || name === 'secondaryColor') {
-      updateBranding({ [name]: value });
-    }
+  function setField(key, value) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    // Live preview: paint the new colors before the save request.
+    if (key === 'primaryColor' || key === 'secondaryColor') updateBranding({ [key]: value });
   }
 
   async function saveBranding(event) {
     event.preventDefault();
     setFeedback(null);
-    setSavingBranding(true);
+    if (!form.workspaceName.trim()) {
+      setFeedback({ type: 'error', message: 'Enter a workspace name.' });
+      return;
+    }
+    if (!HEX_PATTERN.test(form.primaryColor) || !HEX_PATTERN.test(form.secondaryColor)) {
+      setFeedback({ type: 'error', message: 'Colors must be 6-digit hex values, like #4f46e5.' });
+      return;
+    }
+    setSaving(true);
     try {
-      const result = await brandingService.updateBranding({ branding: form, tenantSlug: slug });
-      updateBranding(result.branding);
+      const { branding } = await brandingService.updateBranding({
+        workspaceName: form.workspaceName.trim(),
+        primaryColor: form.primaryColor,
+        secondaryColor: form.secondaryColor,
+        logoUrl: form.logoUrl.trim(),
+        tenantSlug: slug,
+      });
+      updateBranding(branding);
       setFeedback({ type: 'ok', message: 'Branding saved.' });
       reloadTenant({ quiet: true });
     } catch (err) {
       setFeedback({ type: 'error', message: err.message });
     } finally {
-      setSavingBranding(false);
+      setSaving(false);
     }
   }
 
-  async function saveFlags() {
-    setFeedback(null);
-    setSavingFlags(true);
+  async function toggleFlag(flagKey, enabled) {
+    setFlagError(null);
+    setPendingKey(flagKey);
     try {
-      const result = await brandingService.updateFeatureFlags({ flags, tenantSlug: slug });
-      setFlags(result.featureFlags);
-      setFeedback({ type: 'ok', message: 'Feature flags saved.' });
+      await brandingService.toggleFeatureFlag(flagKey, enabled, slug);
+      flagsResource.reload();
       reloadTenant({ quiet: true });
     } catch (err) {
-      setFeedback({ type: 'error', message: err.message });
+      setFlagError(err.message);
     } finally {
-      setSavingFlags(false);
+      setPendingKey(null);
     }
   }
 
   return (
     <div className="page">
       <div>
-        <h2 className="page__title">Branding & features</h2>
-        <p className="page__subtitle">Make the workspace look like your brand. Turn optional features on or off.</p>
+        <h2 className="page__title">Settings</h2>
+        <p className="page__subtitle">
+          Make the workspace look like your brand. Turn optional features on or off.
+        </p>
       </div>
 
       {feedback ? (
         <div
-          className={feedback.type === 'error' ? 'alert' : 'card'}
+          className={feedback.type === 'error' ? 'alert' : 'notice'}
           role={feedback.type === 'error' ? 'alert' : 'status'}
         >
           {feedback.message}
         </div>
       ) : null}
 
-      <StateFeedback status={form ? 'ready' : status} error={error} onRetry={reloadTenant} loadingLabel="Loading branding…">
+      <StateFeedback
+        status={form ? 'ready' : status}
+        error={error}
+        onRetry={reloadTenant}
+        skeleton
+        loadingLabel="Loading branding…"
+      >
         {form ? (
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', alignItems: 'start' }}>
-          <form className="card" onSubmit={saveBranding}>
-            <h3 className="card__title">Brand</h3>
+          <div className="split split--wide">
+            <form className="card" onSubmit={saveBranding}>
+              <h3 className="card__title">Brand</h3>
 
-            <div className="field">
-              <label className="field__label" htmlFor="brand-name">
-                Display name
-              </label>
-              <input
-                id="brand-name"
-                value={form.displayName}
-                onChange={(event) => setField('displayName', event.target.value)}
-                disabled={!canManageBranding}
-              />
-            </div>
-
-            <div className="field">
-              <span className="field__label">Primary color</span>
-              <div className="swatch-row">
+              <div className="field">
+                <label className="field__label" htmlFor="brand-name">
+                  Workspace name
+                </label>
                 <input
-                  type="color"
-                  aria-label="Primary color"
-                  value={form.primaryColor}
-                  onChange={(event) => setField('primaryColor', event.target.value)}
-                  disabled={!canManageBranding}
-                />
-                <input
-                  aria-label="Primary color hex"
-                  value={form.primaryColor}
-                  onChange={(event) => setField('primaryColor', event.target.value)}
-                  disabled={!canManageBranding}
+                  id="brand-name"
+                  value={form.workspaceName}
+                  onChange={(event) => setField('workspaceName', event.target.value)}
+                  disabled={!canEdit}
                 />
               </div>
-            </div>
 
-            <div className="field">
-              <span className="field__label">Secondary color</span>
-              <div className="swatch-row">
+              {[
+                ['primaryColor', 'Primary color'],
+                ['secondaryColor', 'Secondary color'],
+              ].map(([key, label]) => (
+                <div className="field" key={key}>
+                  <span className="field__label">{label}</span>
+                  <div className="swatch-row">
+                    <input
+                      type="color"
+                      aria-label={label}
+                      value={HEX_PATTERN.test(form[key]) ? form[key] : '#000000'}
+                      onChange={(event) => setField(key, event.target.value)}
+                      disabled={!canEdit}
+                    />
+                    <input
+                      aria-label={`${label} hex`}
+                      value={form[key]}
+                      onChange={(event) => setField(key, event.target.value)}
+                      disabled={!canEdit}
+                    />
+                  </div>
+                </div>
+              ))}
+
+              <div className="field">
+                <label className="field__label" htmlFor="brand-logo">
+                  Logo URL
+                </label>
                 <input
-                  type="color"
-                  aria-label="Secondary color"
-                  value={form.secondaryColor}
-                  onChange={(event) => setField('secondaryColor', event.target.value)}
-                  disabled={!canManageBranding}
-                />
-                <input
-                  aria-label="Secondary color hex"
-                  value={form.secondaryColor}
-                  onChange={(event) => setField('secondaryColor', event.target.value)}
-                  disabled={!canManageBranding}
+                  id="brand-logo"
+                  value={form.logoUrl}
+                  onChange={(event) => setField('logoUrl', event.target.value)}
+                  placeholder="https://example.com/logo.png"
+                  disabled={!canEdit}
                 />
               </div>
-            </div>
 
-            <div className="field">
-              <label className="field__label" htmlFor="brand-logo">
-                Logo URL
-              </label>
-              <input
-                id="brand-logo"
-                value={form.logoUrl}
-                onChange={(event) => setField('logoUrl', event.target.value)}
-                placeholder="https://…/logo.png"
-                disabled={!canManageBranding}
-              />
-            </div>
-
-            <div className="field">
-              <label className="field__label" htmlFor="brand-support">
-                Support email
-              </label>
-              <input
-                id="brand-support"
-                type="email"
-                value={form.supportEmail}
-                onChange={(event) => setField('supportEmail', event.target.value)}
-                disabled={!canManageBranding}
-              />
-            </div>
-
-            <div className="brand-preview">
-              <div className="brand-preview__mark" aria-hidden="true">
-                {(form.displayName || 'T')[0]}
-              </div>
-              <div>
-                <div style={{ fontWeight: 600 }}>{form.displayName || 'Workspace'}</div>
-                <div className="muted" style={{ fontSize: 12 }}>
-                  {form.supportEmail || `support@${slug}.tenantos.local`}
+              <div className="brand-preview">
+                <div className="brand-preview__mark" aria-hidden="true">
+                  {form.logoUrl ? (
+                    <img src={form.logoUrl} alt="" className="brand-preview__img" />
+                  ) : (
+                    (form.workspaceName || 'T')[0]
+                  )}
+                </div>
+                <div>
+                  <div style={{ fontWeight: 600 }}>{form.workspaceName || 'Workspace'}</div>
+                  <div className="muted" style={{ fontSize: 12 }}>
+                    {slug}.{baseDomain}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {canManageBranding ? (
-              <div className="row" style={{ marginTop: 'var(--space-4)', justifyContent: 'flex-end' }}>
-                <button type="submit" className="btn btn--primary" disabled={savingBranding}>
-                  {savingBranding ? 'Saving…' : 'Save branding'}
-                </button>
-              </div>
-            ) : null}
-          </form>
+              {canEdit ? (
+                <div className="row" style={{ marginTop: 'var(--space-4)', justifyContent: 'flex-end' }}>
+                  <button type="submit" className="btn btn--primary" disabled={saving}>
+                    {saving ? 'Saving…' : 'Save branding'}
+                  </button>
+                </div>
+              ) : null}
+            </form>
 
-          <FeatureFlagsPanel
-            flags={flags}
-            onChange={setFlags}
-            onSave={saveFlags}
-            canEdit={canManageFlags}
-            saving={savingFlags}
-          />
-        </div>
+            <StateFeedback
+              status={flagsResource.data ? 'ready' : flagsResource.status}
+              error={flagsResource.error}
+              onRetry={flagsResource.reload}
+              loadingLabel="Loading feature flags…"
+            >
+              {flagsResource.data ? (
+                <FeatureFlagsPanel
+                  flags={flagsResource.data.items}
+                  canEdit={canEdit}
+                  pendingKey={pendingKey}
+                  error={flagError}
+                  onToggle={toggleFlag}
+                />
+              ) : null}
+            </StateFeedback>
+          </div>
         ) : null}
       </StateFeedback>
     </div>

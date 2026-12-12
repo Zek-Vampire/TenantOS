@@ -5,8 +5,3 @@ export function usePermission(permission) {
   const { can } = useAuthContext();
   return can(permission);
 }
-
-export function usePermissions() {
-  const { can, permissions } = useAuthContext();
-  return { can, permissions };
-}

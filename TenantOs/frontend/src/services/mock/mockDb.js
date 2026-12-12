@@ -1,60 +1,70 @@
 /**
- * In-browser mock database for Week 2-4 endpoints that the backend does not
- * expose yet. Seeded per tenant slug and persisted to localStorage so edits
- * (invite a user, save branding) survive a page reload while VITE_USE_MOCKS is
- * true.
+ * In-browser mock database for the Week 2-4 endpoints. Seeded per tenant slug
+ * and kept in localStorage, so edits (invite a user, save branding, assign a
+ * role) survive a reload while VITE_USE_MOCKS is true.
  */
-const DB_KEY = 'tenantos.mockdb.v1';
+const DB_KEY = 'tenantos.mockdb.v2';
 
+/** Permission catalogue. `resource` groups the keys in the role editor. */
 export const PERMISSIONS = [
-  { key: 'tenant.read', label: 'View tenant settings', group: 'Tenant' },
-  { key: 'tenant.update', label: 'Update tenant settings', group: 'Tenant' },
-  { key: 'branding.manage', label: 'Manage branding', group: 'Tenant' },
-  { key: 'flags.manage', label: 'Manage feature flags', group: 'Tenant' },
-  { key: 'users.read', label: 'View users', group: 'Users' },
-  { key: 'users.invite', label: 'Invite users', group: 'Users' },
-  { key: 'users.update', label: 'Update users', group: 'Users' },
-  { key: 'users.remove', label: 'Remove users', group: 'Users' },
-  { key: 'roles.read', label: 'View roles', group: 'Roles' },
-  { key: 'roles.create', label: 'Create roles', group: 'Roles' },
-  { key: 'roles.update', label: 'Update roles', group: 'Roles' },
-  { key: 'roles.delete', label: 'Delete roles', group: 'Roles' },
-  { key: 'billing.read', label: 'View billing and usage', group: 'Billing' },
-  { key: 'billing.manage', label: 'Manage plan and payment', group: 'Billing' },
+  { key: 'users.read', label: 'View team members', resource: 'users' },
+  { key: 'users.invite', label: 'Invite team members', resource: 'users' },
+  { key: 'users.update', label: 'Change member details', resource: 'users' },
+  { key: 'users.remove', label: 'Remove team members', resource: 'users' },
+  { key: 'roles.read', label: 'View roles', resource: 'roles' },
+  { key: 'roles.assign', label: 'Assign roles to members', resource: 'roles' },
+  { key: 'roles.manage', label: 'Create and edit roles', resource: 'roles' },
+  { key: 'branding.update', label: 'Update branding and feature flags', resource: 'branding' },
+  { key: 'billing.read', label: 'View billing and usage', resource: 'billing' },
 ];
 
-const ALL_KEYS = PERMISSIONS.map((p) => p.key);
+export const RESOURCE_LABELS = {
+  users: 'Users',
+  roles: 'Roles',
+  branding: 'Branding',
+  billing: 'Billing',
+};
+
+/** Tenant feature flags. The value is the tenant default. */
+export const FEATURE_FLAGS = [
+  {
+    key: 'advanced_analytics',
+    label: 'Advanced analytics',
+    description: 'Charts for usage, growth and retention.',
+    defaultEnabled: true,
+  },
+  {
+    key: 'custom_roles',
+    label: 'Custom roles',
+    description: 'Let admins build roles from single permissions.',
+    defaultEnabled: true,
+  },
+  {
+    key: 'api_webhooks',
+    label: 'API webhooks',
+    description: 'Send workspace events to your own HTTPS endpoint.',
+    defaultEnabled: false,
+  },
+  {
+    key: 'audit_logs',
+    label: 'Audit logs',
+    description: 'Keep a record of every admin action.',
+    defaultEnabled: true,
+  },
+];
+
+const ALL_KEYS = PERMISSIONS.map((permission) => permission.key);
 
 function titleCase(value = '') {
   return value
-    .split(/[-_.]/)
+    .split(/[-_.]+/)
     .filter(Boolean)
     .map((part) => part[0].toUpperCase() + part.slice(1))
     .join(' ');
 }
 
-export function seedTenant(slug) {
+function seedTenant(slug) {
   const name = titleCase(slug) || 'Workspace';
-  const roles = [
-    { id: 'role-owner', name: 'Owner', description: 'Full access to every setting.', isSystem: true, permissions: ALL_KEYS },
-    {
-      id: 'role-admin',
-      name: 'Admin',
-      description: 'Manage people and settings, not payment.',
-      isSystem: true,
-      permissions: ALL_KEYS.filter((key) => key !== 'billing.manage'),
-    },
-    { id: 'role-billing', name: 'Billing Manager', description: 'Sees billing and usage only.', isSystem: false, permissions: ['tenant.read', 'billing.read', 'billing.manage'] },
-    { id: 'role-member', name: 'Member', description: 'Read-only workspace access.', isSystem: false, permissions: ['tenant.read', 'users.read', 'roles.read'] },
-  ];
-
-  const users = [
-    { id: 'usr-1', name: 'Ada Okafor', email: `admin@${slug}.tenantos.local`, roleId: 'role-owner', role: 'Owner', status: 'active', lastActiveAt: '2026-12-10T17:20:00.000Z' },
-    { id: 'usr-2', name: 'Ben Silva', email: `ben@${slug}.tenantos.local`, roleId: 'role-admin', role: 'Admin', status: 'active', lastActiveAt: '2026-12-09T09:05:00.000Z' },
-    { id: 'usr-3', name: 'Chidi Mensah', email: `chidi@${slug}.tenantos.local`, roleId: 'role-member', role: 'Member', status: 'active', lastActiveAt: '2026-12-04T12:00:00.000Z' },
-    { id: 'usr-4', name: 'Dana Ruiz', email: `dana@${slug}.tenantos.local`, roleId: 'role-billing', role: 'Billing Manager', status: 'invited', lastActiveAt: null },
-  ];
-
   return {
     tenant: {
       slug,
@@ -69,20 +79,85 @@ export function seedTenant(slug) {
         logoUrl: '',
         supportEmail: `support@${slug}.tenantos.local`,
       },
-      featureFlags: {
-        advancedRoles: true,
-        ssoLogin: false,
-        auditLog: true,
-        apiAccess: true,
-        customDomain: false,
-      },
+      featureFlags: Object.fromEntries(
+        FEATURE_FLAGS.map((flag) => [flag.key, flag.defaultEnabled])
+      ),
     },
-    roles,
-    users,
-    invoices: [
-      { id: 'inv-2026-11', number: 'INV-2026-11', amountCents: 14900, currency: 'USD', status: 'paid', period: '2026-11' },
-      { id: 'inv-2026-10', number: 'INV-2026-10', amountCents: 14900, currency: 'USD', status: 'paid', period: '2026-10' },
-      { id: 'inv-2026-09', number: 'INV-2026-09', amountCents: 12900, currency: 'USD', status: 'paid', period: '2026-09' },
+    roles: [
+      {
+        id: 'role-admin',
+        name: 'Admin',
+        description: 'Full access to every setting and to billing.',
+        isSystem: true,
+        permissions: ALL_KEYS,
+      },
+      {
+        id: 'role-manager',
+        name: 'Manager',
+        description: 'Runs the team and the workspace brand, not billing.',
+        isSystem: true,
+        permissions: [
+          'users.read',
+          'users.invite',
+          'users.update',
+          'users.remove',
+          'roles.read',
+          'roles.assign',
+          'branding.update',
+        ],
+      },
+      {
+        id: 'role-viewer',
+        name: 'Viewer',
+        description: 'Read-only access to team members and roles.',
+        isSystem: true,
+        permissions: ['users.read', 'roles.read'],
+      },
+      {
+        id: 'role-billing',
+        name: 'Billing Manager',
+        description: 'Custom role: sees billing and usage only.',
+        isSystem: false,
+        permissions: ['users.read', 'billing.read'],
+      },
+    ],
+    users: [
+      {
+        id: 'usr-1',
+        name: 'Ada Okafor',
+        email: `admin@${slug}.tenantos.local`,
+        roleId: 'role-admin',
+        role: 'Admin',
+        status: 'active',
+        lastActiveAt: '2026-12-10T17:20:00.000Z',
+      },
+      {
+        id: 'usr-2',
+        name: 'Ben Silva',
+        email: `manager@${slug}.tenantos.local`,
+        roleId: 'role-manager',
+        role: 'Manager',
+        status: 'active',
+        lastActiveAt: '2026-12-09T09:05:00.000Z',
+      },
+      {
+        id: 'usr-3',
+        name: 'Chidi Mensah',
+        email: `viewer@${slug}.tenantos.local`,
+        roleId: 'role-viewer',
+        role: 'Viewer',
+        status: 'active',
+        lastActiveAt: '2026-12-04T12:00:00.000Z',
+      },
+      {
+        id: 'usr-4',
+        name: 'Dana Ruiz',
+        email: `billing@${slug}.tenantos.local`,
+        roleId: 'role-billing',
+        role: 'Billing Manager',
+        status: 'invited',
+        lastActiveAt: null,
+      },
     ],
   };
 }
@@ -119,11 +194,3 @@ export function saveTenantDb(slug, data) {
   writeDb(db);
   return data;
 }
-
-export function resetTenantDb(slug) {
-  const db = readDb();
-  delete db[slug];
-  writeDb(db);
-}
-
-export { ALL_KEYS };

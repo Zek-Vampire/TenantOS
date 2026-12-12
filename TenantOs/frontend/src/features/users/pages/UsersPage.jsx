@@ -8,10 +8,12 @@ import { formatDate } from '../../../utils/format.js';
 import { rolesService } from '../../roles/services/roles.service.js';
 import { usersService } from '../services/users.service.js';
 
+const STATUS_BADGE = { active: 'badge--active', invited: 'badge--pending', suspended: 'badge--danger' };
+
 export default function UsersPage() {
   const { slug } = useTenant();
   const canInvite = usePermission('users.invite');
-  const canUpdate = usePermission('users.update');
+  const canAssign = usePermission('roles.assign');
   const canRemove = usePermission('users.remove');
 
   const [searchInput, setSearchInput] = useState('');
@@ -28,8 +30,8 @@ export default function UsersPage() {
 
   const loader = useCallback(async () => {
     const [users, roles] = await Promise.all([
-      usersService.list({ search, status: statusFilter, tenantSlug: slug }),
-      rolesService.list(slug),
+      usersService.getUsers({ search, status: statusFilter, tenantSlug: slug }),
+      rolesService.getRoles(slug),
     ]);
     return { users, roles };
   }, [slug, search, statusFilter]);
@@ -40,7 +42,7 @@ export default function UsersPage() {
     setRowError(null);
     setBusyId(user.id);
     try {
-      await usersService.update({ id: user.id, roleId, tenantSlug: slug });
+      await usersService.updateUserRole(user.id, roleId, slug);
       reload();
     } catch (err) {
       setRowError(err.message);
@@ -54,7 +56,7 @@ export default function UsersPage() {
     setRowError(null);
     setBusyId(user.id);
     try {
-      await usersService.remove({ id: user.id, tenantSlug: slug });
+      await usersService.removeUser(user.id, slug);
       reload();
     } catch (err) {
       setRowError(err.message);
@@ -99,77 +101,80 @@ export default function UsersPage() {
         </select>
       </div>
 
-      {rowError ? <div className="alert" role="alert">{rowError}</div> : null}
+      {rowError ? (
+        <div className="alert" role="alert">
+          {rowError}
+        </div>
+      ) : null}
 
       <StateFeedback
         status={data ? 'ready' : status}
         error={error}
         onRetry={reload}
+        skeleton
         isEmpty={Boolean(data) && data.users.items.length === 0}
         emptyTitle="No users match these filters"
         emptyDescription="Change the search or status filter."
         loadingLabel="Loading users…"
       >
         {data ? (
-        <div className="card" style={{ overflowX: 'auto' }}>
-          <table className="table">
-            <thead>
-              <tr>
-                <th>User</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Last active</th>
-                <th aria-label="Actions" />
-              </tr>
-            </thead>
-            <tbody>
-              {data.users.items.map((user) => (
-                <tr key={user.id}>
-                  <td>
-                    <div style={{ fontWeight: 600 }}>{user.name}</div>
-                    <div className="muted">{user.email}</div>
-                  </td>
-                  <td>
-                    {canUpdate ? (
-                      <select
-                        aria-label={`Role for ${user.email}`}
-                        value={user.roleId}
-                        disabled={busyId === user.id}
-                        onChange={(event) => changeRole(user, event.target.value)}
-                      >
-                        {data.roles.items.map((role) => (
-                          <option key={role.id} value={role.id}>
-                            {role.name}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      user.role
-                    )}
-                  </td>
-                  <td>
-                    <span className={`badge${user.status === 'active' ? ' badge--active' : ''}${user.status === 'invited' ? ' badge--pending' : ''}`}>
-                      {user.status}
-                    </span>
-                  </td>
-                  <td className="muted">{user.lastActiveAt ? formatDate(user.lastActiveAt) : 'Never'}</td>
-                  <td>
-                    {canRemove ? (
-                      <button
-                        type="button"
-                        className="btn btn--danger"
-                        disabled={busyId === user.id}
-                        onClick={() => removeUser(user)}
-                      >
-                        Remove
-                      </button>
-                    ) : null}
-                  </td>
+          <div className="card" style={{ overflowX: 'auto' }}>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Last active</th>
+                  <th aria-label="Actions" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {data.users.items.map((user) => (
+                  <tr key={user.id}>
+                    <td>
+                      <div style={{ fontWeight: 600 }}>{user.name}</div>
+                      <div className="muted">{user.email}</div>
+                    </td>
+                    <td>
+                      {canAssign ? (
+                        <select
+                          aria-label={`Role for ${user.email}`}
+                          value={user.roleId}
+                          disabled={busyId === user.id}
+                          onChange={(event) => changeRole(user, event.target.value)}
+                        >
+                          {data.roles.items.map((role) => (
+                            <option key={role.id} value={role.id}>
+                              {role.name}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        user.role
+                      )}
+                    </td>
+                    <td>
+                      <span className={`badge ${STATUS_BADGE[user.status] || ''}`}>{user.status}</span>
+                    </td>
+                    <td className="muted">{user.lastActiveAt ? formatDate(user.lastActiveAt) : 'Never'}</td>
+                    <td>
+                      {canRemove ? (
+                        <button
+                          type="button"
+                          className="btn btn--danger"
+                          disabled={busyId === user.id}
+                          onClick={() => removeUser(user)}
+                        >
+                          Remove
+                        </button>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : null}
       </StateFeedback>
 

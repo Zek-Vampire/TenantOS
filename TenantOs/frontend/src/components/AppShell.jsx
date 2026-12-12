@@ -21,7 +21,8 @@ export default function AppShell() {
               borderBottom: '1px solid var(--color-border)',
             }}
           >
-            No workspace subdomain found. Showing the demo workspace &quot;{tenant?.slug || slug}&quot; from local mocks.
+            No workspace subdomain found. Showing the demo workspace &quot;{tenant?.slug || slug}&quot; from
+            local mocks.
           </div>
         ) : null}
         <main className="app-content">

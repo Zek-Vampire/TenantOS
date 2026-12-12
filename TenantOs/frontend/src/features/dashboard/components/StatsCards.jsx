@@ -1,33 +1,30 @@
-import { formatCurrency, formatNumber } from '../../../utils/format.js';
+import { Link } from 'react-router-dom';
+import { formatNumber, percent } from '../../../utils/format.js';
 
-export default function StatsCards({ stats }) {
+export default function StatsCards({ stats, usage, actions = [] }) {
+  const usagePct = usage ? percent(usage.usedRequests, usage.includedRequests) : 0;
+
   const cards = [
     {
-      label: 'Total users',
-      value: formatNumber(stats.totalUsers),
-      hint: `${formatNumber(stats.activeUsers)} active · ${formatNumber(stats.pendingInvites)} invited`,
-      change: stats.usersChangePct,
+      label: 'Active team members',
+      value: formatNumber(stats.activeUsers),
+      hint: `${formatNumber(stats.pendingInvites)} invites pending · ${formatNumber(stats.totalUsers)} total`,
     },
     {
-      label: 'Roles',
-      value: formatNumber(stats.roles),
-      hint: 'Custom and system roles',
+      label: 'Active roles',
+      value: formatNumber(stats.totalRoles),
+      hint: `${formatNumber(stats.customRoles)} custom · ${formatNumber(stats.totalRoles - stats.customRoles)} system`,
     },
     {
-      label: 'API calls (30d)',
-      value: formatNumber(stats.apiCalls30d),
-      hint: 'Across all API keys',
-      change: stats.apiCallsChangePct,
+      label: 'Feature flags on',
+      value: `${formatNumber(stats.enabledFlags)} / ${formatNumber(stats.totalFlags)}`,
+      hint: 'Workspace features',
     },
     {
-      label: 'Storage used',
-      value: `${formatNumber(stats.storageUsedGb)} GB`,
-      hint: 'Files and audit logs',
-    },
-    {
-      label: 'Monthly spend',
-      value: formatCurrency(stats.monthlySpendCents, stats.currency),
-      hint: 'Current plan',
+      label: 'API usage this period',
+      value: usage ? formatNumber(usage.usedRequests) : '—',
+      hint: usage ? `${usagePct}% of ${formatNumber(usage.includedRequests)} included` : 'No usage yet',
+      progress: usage ? usagePct : null,
     },
   ];
 
@@ -37,17 +34,30 @@ export default function StatsCards({ stats }) {
         <div className="stat" key={card.label}>
           <div className="stat__label">{card.label}</div>
           <div className="stat__value">{card.value}</div>
-          <div className="stat__hint">
-            {card.hint}
-            {typeof card.change === 'number' ? (
-              <span style={{ color: card.change >= 0 ? 'var(--color-success)' : 'var(--color-danger)', marginLeft: 6 }}>
-                {card.change >= 0 ? '+' : ''}
-                {card.change}%
-              </span>
-            ) : null}
-          </div>
+          <div className="stat__hint">{card.hint}</div>
+          {typeof card.progress === 'number' ? (
+            <div className="meter__track" style={{ marginTop: 8 }}>
+              <div
+                className={`meter__fill${card.progress >= 90 ? ' is-high' : ''}`}
+                style={{ width: `${card.progress}%` }}
+              />
+            </div>
+          ) : null}
         </div>
       ))}
+
+      {actions.length ? (
+        <div className="stat">
+          <div className="stat__label">Quick actions</div>
+          <div className="quick-actions">
+            {actions.map((action) => (
+              <Link key={action.to} className="quick-actions__link" to={action.to}>
+                {action.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

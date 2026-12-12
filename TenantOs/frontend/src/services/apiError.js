@@ -1,11 +1,8 @@
 /**
- * Normalizes the backend error envelope.
- *
- * Expected shape from error.middleware.js / service-error.js:
+ * Normalizes the backend error envelope:
  *   { success: false, error: { code, message, details? }, requestId? }
- *
- * Older/plain shapes ({ message }, raw strings) are also accepted so the UI
- * never shows "[object Object]".
+ * Plain shapes ({ message }, raw strings) are also accepted, so the UI never
+ * shows "[object Object]".
  */
 export class ApiError extends Error {
   constructor({ message, status = 0, code = 'UNKNOWN_ERROR', details = null, requestId = null }) {
@@ -21,27 +18,19 @@ export class ApiError extends Error {
   get fieldErrors() {
     if (!Array.isArray(this.details)) return {};
     return this.details.reduce((acc, item) => {
-      if (item && item.field) acc[item.field] = item.message || 'Invalid value';
+      if (item?.field) acc[item.field] = item.message || 'Invalid value';
       return acc;
     }, {});
-  }
-
-  get isNotFound() {
-    return this.status === 404 || this.code === 'NOT_FOUND';
   }
 
   get isUnauthorized() {
     return this.status === 401 || this.code === 'UNAUTHORIZED';
   }
-
-  get isForbidden() {
-    return this.status === 403 || this.code === 'FORBIDDEN';
-  }
 }
 
 export function normalizeError(payload, status = 0) {
   if (!payload) {
-    return new ApiError({ status, code: status === 404 ? 'NOT_FOUND' : 'UNKNOWN_ERROR', message: httpMessage(status) });
+    return new ApiError({ status, code: codeForStatus(status), message: httpMessage(status) });
   }
 
   const envelope = payload.error || payload;

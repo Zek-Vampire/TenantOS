@@ -1,6 +1,7 @@
 /**
- * One component for the three async states: loading, empty and error.
+ * One component for the async states: loading, empty and error.
  * Render it in place of page content, or wrap content with <StateFeedback>.
+ * `skeleton` draws card placeholders instead of the spinner.
  */
 export default function StateFeedback({
   status = 'loading',
@@ -9,11 +10,24 @@ export default function StateFeedback({
   isEmpty = false,
   emptyTitle = 'Nothing here yet',
   emptyDescription,
-  emptyAction,
   loadingLabel = 'Loading…',
+  skeleton = false,
   children,
 }) {
   if (status === 'loading') {
+    if (skeleton) {
+      return (
+        <div className="skeleton" role="status" aria-live="polite" aria-label={loadingLabel}>
+          <div className="skeleton__bar skeleton__bar--title" />
+          <div className="skeleton__grid">
+            <div className="skeleton__bar" />
+            <div className="skeleton__bar" />
+            <div className="skeleton__bar" />
+          </div>
+          <div className="skeleton__bar skeleton__bar--tall" />
+        </div>
+      );
+    }
     return (
       <div className="state" role="status" aria-live="polite">
         <span className="state__spinner" aria-hidden="true" />
@@ -23,11 +37,10 @@ export default function StateFeedback({
   }
 
   if (status === 'error') {
-    const message = error?.message || 'We could not load this page.';
     return (
       <div className="state state--error" role="alert">
         <strong>Something went wrong</strong>
-        <span>{message}</span>
+        <span>{error?.message || 'We could not load this page.'}</span>
         {error?.requestId ? <span className="muted">Request {error.requestId}</span> : null}
         {onRetry ? (
           <button type="button" className="btn" onClick={onRetry}>
@@ -43,7 +56,6 @@ export default function StateFeedback({
       <div className="state">
         <strong>{emptyTitle}</strong>
         {emptyDescription ? <span>{emptyDescription}</span> : null}
-        {emptyAction}
       </div>
     );
   }

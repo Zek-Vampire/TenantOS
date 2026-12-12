@@ -1,34 +1,56 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api, USE_MOCKS } from '../services/apiClient.js';
-import { endpoints } from '../services/endpoints.js';
+import { authService } from '../features/auth/services/auth.service.js';
+import { USE_MOCKS } from '../services/apiClient.js';
 import { tokenStore, userStore } from '../services/tokenStore.js';
 import { useTenantContext } from './TenantContext.jsx';
 
 const AuthContext = createContext(null);
 
+/** Demo accounts for the mock mode switcher: admin, manager and viewer. */
+function demoAccounts(slug, baseDomain) {
+  if (!USE_MOCKS || !slug) return [];
+  return ['admin', 'manager', 'viewer', 'billing'].map((name) => ({
+    name: name[0].toUpperCase() + name.slice(1),
+    email: `${name}@${slug}.${baseDomain}`,
+  }));
+}
+
 export function AuthProvider({ children }) {
-  const { slug } = useTenantContext();
+  const { slug, baseDomain } = useTenantContext();
   const [user, setUser] = useState(() => userStore.get(slug));
   const [status, setStatus] = useState(() => (tokenStore.get(slug) ? 'loading' : 'anonymous'));
 
   useEffect(() => {
     let cancelled = false;
-    const token = tokenStore.get(slug);
-    if (!token) {
+    if (!tokenStore.get(slug)) {
       setUser(null);
       setStatus('anonymous');
       return undefined;
     }
-    // Mocks have no server-side session; the stored user is the session.
+    // Mocks have no server session. Sign the stored email in again, so the
+    // user gets the current role and permissions from the mock database.
     const storedUser = userStore.get(slug);
     if (USE_MOCKS && storedUser) {
-      setUser(storedUser);
-      setStatus('authenticated');
-      return undefined;
+      authService
+        .login({ email: storedUser.email, password: 'demo-password', tenantSlug: slug })
+        .then((data) => {
+          if (cancelled) return;
+          setUser(data.user);
+          userStore.set(slug, data.user);
+          setStatus('authenticated');
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setUser(null);
+          setStatus('anonymous');
+        });
+      return () => {
+        cancelled = true;
+      };
     }
     setStatus('loading');
-    api
-      .get(endpoints.auth.me, { tenantSlug: slug })
+    authService
+      .me(slug)
       .then((data) => {
         if (cancelled) return;
         setUser(data.user);
@@ -58,7 +80,7 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(
     async ({ email, password }) => {
-      const data = await api.post(endpoints.auth.login, { email, password, tenantSlug: slug }, { tenantSlug: slug, allowMock: true });
+      const data = await authService.login({ email, password, tenantSlug: slug });
       tokenStore.set(slug, data.token);
       userStore.set(slug, data.user);
       setUser(data.user);
@@ -70,7 +92,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     try {
-      await api.post(endpoints.auth.logout, undefined, { tenantSlug: slug, allowMock: true });
+      await authService.logout(slug);
     } catch {
       /* sign out locally even if the call fails */
     }
@@ -81,25 +103,23 @@ export function AuthProvider({ children }) {
   }, [slug]);
 
   const can = useCallback(
-    (permission) => {
-      if (!permission) return true;
-      return Boolean(user?.permissions?.includes(permission));
-    },
+    (permission) => !permission || Boolean(user?.permissions?.includes(permission)),
     [user]
   );
+
+  const accounts = useMemo(() => demoAccounts(slug, baseDomain), [slug, baseDomain]);
 
   const value = useMemo(
     () => ({
       user,
-      status,
       isAuthenticated: status === 'authenticated',
       isLoading: status === 'loading',
+      demoAccounts: accounts,
       login,
       logout,
       can,
-      permissions: user?.permissions || [],
     }),
-    [user, status, login, logout, can]
+    [user, status, accounts, login, logout, can]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -110,5 +130,3 @@ export function useAuthContext() {
   if (!ctx) throw new Error('useAuthContext must be used inside <AuthProvider>');
   return ctx;
 }
-
-export { AuthContext };

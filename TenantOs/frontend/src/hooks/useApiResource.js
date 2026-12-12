@@ -34,7 +34,7 @@ export function useApiResource(loader, deps = []) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, nonce]);
 
-  const reload = useCallback(() => setNonce((n) => n + 1), []);
+  const reload = useCallback(() => setNonce((count) => count + 1), []);
 
-  return { data, status, error, isLoading: status === 'loading', reload, setData };
+  return { data, status, error, reload };
 }

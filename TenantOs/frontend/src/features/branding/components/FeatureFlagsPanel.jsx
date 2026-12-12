@@ -1,46 +1,43 @@
-const FLAG_LABELS = {
-  advancedRoles: 'Advanced roles',
-  ssoLogin: 'Single sign-on (SSO)',
-  auditLog: 'Audit log',
-  apiAccess: 'API access',
-  customDomain: 'Custom domain',
-};
-
-function labelize(key) {
-  if (FLAG_LABELS[key]) return FLAG_LABELS[key];
-  return key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
-}
-
-export default function FeatureFlagsPanel({ flags = {}, onChange, onSave, canEdit = true, saving = false }) {
-  const entries = Object.entries(flags);
-
+/**
+ * Tenant feature flags. Each switch saves on change; `pendingKey` shows which
+ * flag is on its way to the server.
+ */
+export default function FeatureFlagsPanel({ flags = [], canEdit = true, pendingKey, error, onToggle }) {
   return (
     <section className="card">
       <h3 className="card__title">Feature flags</h3>
-      {entries.length === 0 ? (
-        <p className="muted">No feature flags are available.</p>
-      ) : (
-        <div style={{ display: 'grid', gap: 12 }}>
-          {entries.map(([key, enabled]) => (
-            <label className="checkbox" key={key}>
-              <input
-                type="checkbox"
-                checked={Boolean(enabled)}
-                disabled={!canEdit || saving}
-                onChange={(event) => onChange({ ...flags, [key]: event.target.checked })}
-              />
-              <span>{labelize(key)}</span>
-            </label>
-          ))}
-        </div>
-      )}
-      {canEdit ? (
-        <div className="row" style={{ marginTop: 'var(--space-4)', justifyContent: 'flex-end' }}>
-          <button type="button" className="btn btn--primary" onClick={onSave} disabled={saving}>
-            {saving ? 'Saving…' : 'Save flags'}
-          </button>
+
+      {error ? (
+        <div className="alert" role="alert">
+          {error}
         </div>
       ) : null}
+
+      {flags.length === 0 ? (
+        <p className="muted">No feature flags are available.</p>
+      ) : (
+        <ul className="flag-list">
+          {flags.map((flag) => (
+            <li className="flag" key={flag.key}>
+              <div>
+                <div className="flag__name">{flag.label}</div>
+                <div className="muted flag__desc">{flag.description}</div>
+              </div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  aria-label={flag.label}
+                  checked={flag.enabled}
+                  disabled={!canEdit || pendingKey === flag.key}
+                  onChange={(event) => onToggle(flag.key, event.target.checked)}
+                />
+                <span className="switch__track" aria-hidden="true" />
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

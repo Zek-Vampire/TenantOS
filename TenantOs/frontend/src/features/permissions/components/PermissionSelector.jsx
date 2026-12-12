@@ -1,14 +1,8 @@
 /**
- * Grouped checkbox list of permission keys.
- * @param {{permissions: Array<{key,label,group}>, value: string[], onChange: (next: string[]) => void, disabled?: boolean}} props
+ * Grouped checkbox matrix of permission keys.
+ * @param {{groups: Array<{resource, label, permissions}>, value: string[], onChange: (next: string[]) => void, disabled?: boolean}} props
  */
-export default function PermissionSelector({ permissions = [], value = [], onChange, disabled = false }) {
-  const groups = permissions.reduce((acc, permission) => {
-    acc[permission.group] = acc[permission.group] || [];
-    acc[permission.group].push(permission);
-    return acc;
-  }, {});
-
+export default function PermissionSelector({ groups = [], value = [], onChange, disabled = false }) {
   function toggle(key) {
     if (disabled) return;
     const set = new Set(value);
@@ -17,10 +11,10 @@ export default function PermissionSelector({ permissions = [], value = [], onCha
     onChange(Array.from(set).sort());
   }
 
-  function toggleGroup(groupPermissions, checked) {
+  function toggleGroup(permissions, checked) {
     if (disabled) return;
     const set = new Set(value);
-    groupPermissions.forEach((permission) => {
+    permissions.forEach((permission) => {
       if (checked) set.add(permission.key);
       else set.delete(permission.key);
     });
@@ -29,22 +23,22 @@ export default function PermissionSelector({ permissions = [], value = [], onCha
 
   return (
     <div>
-      {Object.entries(groups).map(([group, items]) => {
-        const allChecked = items.every((item) => value.includes(item.key));
+      {groups.map((group) => {
+        const allChecked = group.permissions.every((permission) => value.includes(permission.key));
         return (
-          <fieldset key={group} className="permission-group" style={{ border: 0, padding: 0, margin: '0 0 16px' }}>
-            <legend className="permission-group__title">{group}</legend>
-            <label className="checkbox" style={{ marginBottom: 8 }}>
+          <fieldset key={group.resource} className="permission-group">
+            <legend className="permission-group__title">{group.label}</legend>
+            <label className="checkbox permission-group__all">
               <input
                 type="checkbox"
                 checked={allChecked}
                 disabled={disabled}
-                onChange={(event) => toggleGroup(items, event.target.checked)}
+                onChange={(event) => toggleGroup(group.permissions, event.target.checked)}
               />
-              <span>Select all {group.toLowerCase()}</span>
+              <span>Select all {group.label.toLowerCase()}</span>
             </label>
             <div className="permission-group__items">
-              {items.map((permission) => (
+              {group.permissions.map((permission) => (
                 <label className="checkbox" key={permission.key}>
                   <input
                     type="checkbox"

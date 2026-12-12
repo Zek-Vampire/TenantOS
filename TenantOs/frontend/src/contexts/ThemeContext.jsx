@@ -3,55 +3,36 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 const ThemeContext = createContext(null);
 const STORAGE_KEY = 'tenantos.theme';
 
-function systemTheme() {
-  if (typeof window === 'undefined' || !window.matchMedia) return 'light';
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
-
-function readStoredTheme() {
+function initialTheme() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return stored === 'dark' || stored === 'light' || stored === 'system' ? stored : 'system';
+    if (stored === 'dark' || stored === 'light') return stored;
   } catch {
-    return 'system';
+    /* storage blocked */
   }
+  return 'light';
 }
 
 export function ThemeProvider({ children }) {
-  const [theme, setThemeState] = useState(readStoredTheme);
-  const [system, setSystem] = useState(systemTheme);
-
-  const resolvedTheme = theme === 'system' ? system : theme;
+  const [theme, setTheme] = useState(initialTheme);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', resolvedTheme);
-  }, [resolvedTheme]);
-
-  useEffect(() => {
-    if (!window.matchMedia) return undefined;
-    const query = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = (event) => setSystem(event.matches ? 'dark' : 'light');
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-  }, []);
-
-  const setTheme = useCallback((next) => {
-    setThemeState(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      /* storage blocked */
-    }
-  }, []);
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
 
   const toggleTheme = useCallback(() => {
-    setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
-  }, [resolvedTheme, setTheme]);
+    setTheme((current) => {
+      const next = current === 'dark' ? 'light' : 'dark';
+      try {
+        localStorage.setItem(STORAGE_KEY, next);
+      } catch {
+        /* storage blocked */
+      }
+      return next;
+    });
+  }, []);
 
-  const value = useMemo(
-    () => ({ theme, resolvedTheme, setTheme, toggleTheme }),
-    [theme, resolvedTheme, setTheme, toggleTheme]
-  );
+  const value = useMemo(() => ({ theme, toggleTheme }), [theme, toggleTheme]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
@@ -61,5 +42,3 @@ export function useThemeContext() {
   if (!ctx) throw new Error('useThemeContext must be used inside <ThemeProvider>');
   return ctx;
 }
-
-export { ThemeContext };

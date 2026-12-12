@@ -1,26 +1,28 @@
 /**
  * HTTP client for the TenantOS API.
  *
- * - Sends the tenant on the Host header (browser default) and, for convenience,
- *   an X-Tenant-Slug header. The backend resolves the tenant from the hostname.
- * - Attaches the bearer token for the current tenant slug.
+ * - The backend resolves the tenant from the Host header. The slug is also
+ *   sent as X-Tenant-Slug.
+ * - Adds the bearer token for the current tenant slug.
  * - Parses the { success: false, error: { code, message, details } } envelope.
- * - Falls back to mocks when VITE_USE_MOCKS=true, or when a real request
- *   returns 404 / network error and a mock exists (Week 2-4 routes).
+ * - With VITE_USE_MOCKS=true, a mock answer is used when one exists. With a
+ *   real server, a 404/501 or a network error also falls back to the mock
+ *   (Week 2-4 routes that are not live yet).
  */
 import { ApiError, normalizeError } from './apiError.js';
-import { MOCK_MISS, hasMock, runMock } from './mock/mockHandlers.js';
+import { MOCK_MISS, runMock } from './mock/mockHandlers.js';
 import { tokenStore } from './tokenStore.js';
 
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://api.tenantos.local:5000/api/v1').replace(/\/$/, '');
+const DEFAULT_API_BASE_URL = 'http://api.tenantos.local:5000/api/v1';
+
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL).replace(/\/$/, '');
 export const USE_MOCKS = String(import.meta.env.VITE_USE_MOCKS ?? 'false').toLowerCase() === 'true';
 
 const REQUEST_TIMEOUT_MS = 12_000;
 
-function currentSlug(fallback) {
-  if (fallback) return fallback;
-  if (typeof window === 'undefined') return null;
-  return new URLSearchParams(window.location.search).get('tenant');
+/** ?tenant=<slug> lets the app run on preview hosts without wildcard DNS. */
+function currentSlug(slug) {
+  return slug || new URLSearchParams(window.location.search).get('tenant');
 }
 
 function withQuery(path, query) {
@@ -33,10 +35,11 @@ function withQuery(path, query) {
   return qs ? `${path}${path.includes('?') ? '&' : '?'}${qs}` : path;
 }
 
+/** Accepts both envelopes the backend may use: { success, data } and { data, error }. */
 function unwrap(payload) {
-  if (payload && typeof payload === 'object' && payload.success === true && 'data' in payload) {
-    return payload.data;
-  }
+  if (!payload || typeof payload !== 'object') return payload;
+  if ('error' in payload && 'data' in payload) return payload.data;
+  if (payload.success === true && 'data' in payload) return payload.data;
   return payload;
 }
 
@@ -53,60 +56,39 @@ async function readBody(response) {
 /**
  * @param {'GET'|'POST'|'PUT'|'PATCH'|'DELETE'} method
  * @param {string} path - path after the API base, e.g. '/users'
- * @param {{body?: any, query?: object, tenantSlug?: string, headers?: object, signal?: AbortSignal, allowMock?: boolean}} [options]
+ * @param {{body?: any, query?: object, tenantSlug?: string}} [options]
  */
-export async function apiRequest(method, path, options = {}) {
-  const { body, query, headers = {}, signal, allowMock = true } = options;
-  const methodUpper = method.toUpperCase();
-  const slug = currentSlug(options.tenantSlug);
-  const cleanPath = withQuery(path, query);
+async function request(method, path, { body, query, tenantSlug } = {}) {
+  const slug = currentSlug(tenantSlug);
 
-  if (!slug && methodUpper !== 'POST' && !path.startsWith('/auth')) {
-    // The host does not map to a tenant. Mocks still work so the app is usable
-    // on platform preview hosts via ?tenant=<slug>.
-    if (!USE_MOCKS) {
-      throw new ApiError({
-        status: 400,
-        code: 'TENANT_NOT_RESOLVED',
-        message: 'This address is not a workspace. Open <workspace>.tenantos.local.',
-      });
-    }
+  if (!slug && !USE_MOCKS) {
+    throw new ApiError({
+      status: 400,
+      code: 'TENANT_NOT_RESOLVED',
+      message: 'This address is not a workspace. Open <workspace>.tenantos.local.',
+    });
   }
 
-  const mockSession = options.session || (slug ? { email: options.email } : null);
-  const tryMock = async () => {
-    if (!allowMock) return MOCK_MISS;
-    const mockSlug = slug || 'demo';
-    return runMock({
-      method: methodUpper,
-      path,
-      body,
-      query,
-      tenantSlug: mockSlug,
-      session: mockSession,
-    });
-  };
+  const tryMock = () => runMock({ method, path, body, query, tenantSlug: slug || 'demo' });
 
-  if (USE_MOCKS && allowMock) {
+  if (USE_MOCKS) {
     const mocked = await tryMock();
     if (mocked !== MOCK_MISS) return mocked;
   }
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  if (signal) signal.addEventListener('abort', () => controller.abort(), { once: true });
-
   const token = tokenStore.get(slug);
+
   let response;
   try {
-    response = await fetch(`${API_BASE_URL}${cleanPath}`, {
-      method: methodUpper,
+    response = await fetch(`${API_BASE_URL}${withQuery(path, query)}`, {
+      method,
       headers: {
         Accept: 'application/json',
         ...(body ? { 'Content-Type': 'application/json' } : {}),
         ...(slug ? { 'X-Tenant-Slug': slug } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...headers,
       },
       body: body ? JSON.stringify(body) : undefined,
       credentials: 'include',
@@ -125,17 +107,15 @@ export async function apiRequest(method, path, options = {}) {
 
   const payload = await readBody(response);
 
-  if (response.ok) {
-    return unwrap(payload);
-  }
+  if (response.ok) return unwrap(payload);
 
-  if ((response.status === 404 || response.status === 501) && allowMock) {
+  if (response.status === 404 || response.status === 501) {
     const fallback = await tryMock();
     if (fallback !== MOCK_MISS) return fallback;
   }
 
   const error = normalizeError(payload, response.status);
-  if (error.isUnauthorized && typeof window !== 'undefined') {
+  if (error.isUnauthorized) {
     tokenStore.clear(slug);
     window.dispatchEvent(new CustomEvent('tenantos:unauthorized', { detail: { tenantSlug: slug } }));
   }
@@ -143,11 +123,9 @@ export async function apiRequest(method, path, options = {}) {
 }
 
 export const api = {
-  get: (path, options) => apiRequest('GET', path, options),
-  post: (path, body, options) => apiRequest('POST', path, { ...options, body }),
-  put: (path, body, options) => apiRequest('PUT', path, { ...options, body }),
-  patch: (path, body, options) => apiRequest('PATCH', path, { ...options, body }),
-  delete: (path, options) => apiRequest('DELETE', path, options),
+  get: (path, options) => request('GET', path, options),
+  post: (path, body, options) => request('POST', path, { ...options, body }),
+  put: (path, body, options) => request('PUT', path, { ...options, body }),
+  patch: (path, body, options) => request('PATCH', path, { ...options, body }),
+  delete: (path, options) => request('DELETE', path, options),
 };
-
-export { MOCK_MISS, hasMock };

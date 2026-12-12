@@ -6,6 +6,21 @@ import { BASE_DOMAIN, resolveTenantSlug } from '../utils/hostname.js';
 const TenantContext = createContext(null);
 
 const DEFAULT_MOCK_SLUG = import.meta.env.VITE_DEFAULT_TENANT_SLUG || 'demo';
+const DEV_SLUG_KEY = 'tenantos.devSlug';
+
+/** ?tenant= sets the slug for the tab, so it survives link clicks and a reload. */
+function resolveSlug() {
+  const fromHost = resolveTenantSlug({
+    hostname: window.location.hostname,
+    search: window.location.search,
+  });
+  try {
+    if (fromHost) sessionStorage.setItem(DEV_SLUG_KEY, fromHost);
+    return fromHost || sessionStorage.getItem(DEV_SLUG_KEY);
+  } catch {
+    return fromHost;
+  }
+}
 
 function applyBranding(branding) {
   if (!branding) return;
@@ -16,14 +31,7 @@ function applyBranding(branding) {
 }
 
 export function TenantProvider({ children }) {
-  const resolved = useMemo(
-    () =>
-      resolveTenantSlug({
-        hostname: typeof window === 'undefined' ? '' : window.location.hostname,
-        search: typeof window === 'undefined' ? '' : window.location.search,
-      }),
-    []
-  );
+  const resolved = useMemo(resolveSlug, []);
   const slug = resolved || (USE_MOCKS ? DEFAULT_MOCK_SLUG : null);
 
   const [tenant, setTenant] = useState(null);
@@ -34,7 +42,10 @@ export function TenantProvider({ children }) {
     async ({ quiet = false } = {}) => {
       if (!slug) {
         setStatus('error');
-        setError({ code: 'TENANT_NOT_RESOLVED', message: `This address is not a workspace. Open <workspace>.${BASE_DOMAIN}.` });
+        setError({
+          code: 'TENANT_NOT_RESOLVED',
+          message: `This address is not a workspace. Open <workspace>.${BASE_DOMAIN}.`,
+        });
         return null;
       }
       if (!quiet) setStatus((prev) => (prev === 'ready' ? prev : 'loading'));
@@ -72,14 +83,11 @@ export function TenantProvider({ children }) {
       baseDomain: BASE_DOMAIN,
       isFallbackTenant: !resolved && Boolean(slug),
       tenant,
-      branding: tenant?.branding || null,
       featureFlags: tenant?.featureFlags || {},
       status,
       error,
-      isLoading: status === 'loading',
       reloadTenant: loadTenant,
       updateBranding,
-      setTenant,
     }),
     [slug, tenant, status, error, loadTenant, updateBranding]
   );

@@ -2,6 +2,6 @@ import { api } from '../../../services/apiClient.js';
 import { endpoints } from '../../../services/endpoints.js';
 
 export const billingService = {
-  usage: (tenantSlug) => api.get(endpoints.billing.usage, { tenantSlug }),
-  invoices: (tenantSlug) => api.get(endpoints.billing.invoices, { tenantSlug }),
+  getSubscription: (tenantSlug) => api.get(endpoints.billing.subscription, { tenantSlug }),
+  getUsageMetrics: (tenantSlug) => api.get(endpoints.billing.usage, { tenantSlug }),
 };

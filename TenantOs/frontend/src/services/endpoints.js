@@ -1,12 +1,9 @@
 /**
- * Single place for backend routes. Paths are relative to VITE_API_BASE_URL
- * (default: http://api.tenantos.local:5000/api/v1).
+ * Every backend route in one place. Paths are relative to VITE_API_BASE_URL.
  *
- * NOTE: the backend service contract files were not present in this workspace
- * when the frontend was scaffolded. These paths follow the tenant-host-based
- * routing used by tenant-resolution.middleware.js (tenant comes from the
- * Host header, so no :tenantId segment). If the backend differs, edit THIS
- * file only — every feature service imports from here.
+ * The backend contract files were not in this workspace when the frontend was
+ * built, so these paths assume tenant-from-Host routing (no :tenantId segment).
+ * If the backend differs, change THIS file only.
  */
 export const endpoints = {
   auth: {
@@ -18,6 +15,7 @@ export const endpoints = {
     current: '/tenant',
     branding: '/tenant/branding',
     featureFlags: '/tenant/feature-flags',
+    featureFlag: (key) => `/tenant/feature-flags/${encodeURIComponent(key)}`,
   },
   dashboard: {
     stats: '/dashboard/stats',
@@ -36,8 +34,7 @@ export const endpoints = {
     list: '/permissions',
   },
   billing: {
+    subscription: '/billing/subscription',
     usage: '/billing/usage',
-    invoices: '/billing/invoices',
-    plan: '/billing/plan',
   },
 };

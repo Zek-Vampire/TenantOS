@@ -3,8 +3,9 @@ import PermissionSelector from '../../permissions/components/PermissionSelector.
 
 /**
  * Create/edit form for a role. `role` is null when creating.
+ * System roles keep their name and cannot be deleted; their permissions stay editable.
  */
-export default function RoleEditor({ role, permissions, canEdit = true, saving = false, onSave, onDelete }) {
+export default function RoleEditor({ role, groups, canEdit = true, saving = false, onSave, onDelete }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [selected, setSelected] = useState([]);
@@ -18,7 +19,7 @@ export default function RoleEditor({ role, permissions, canEdit = true, saving =
   }, [role]);
 
   const isNew = !role;
-  const readOnly = !canEdit || Boolean(role?.isSystem);
+  const isSystem = Boolean(role?.isSystem);
 
   async function onSubmit(event) {
     event.preventDefault();
@@ -36,15 +37,19 @@ export default function RoleEditor({ role, permissions, canEdit = true, saving =
 
   return (
     <form className="card" onSubmit={onSubmit}>
-      <h3 className="card__title">{isNew ? 'New role' : `Edit role: ${role.name}`}</h3>
+      <h3 className="card__title">{isNew ? 'Create custom role' : `Edit role: ${role.name}`}</h3>
 
-      {role?.isSystem ? (
+      {isSystem ? (
         <p className="muted" style={{ marginBottom: 'var(--space-4)' }}>
-          This is a system role. You can change its permissions, but not its name, and it cannot be deleted.
+          System role. The name is fixed and the role cannot be deleted. You can change its permissions.
         </p>
       ) : null}
 
-      {error ? <div className="alert" role="alert">{error}</div> : null}
+      {error ? (
+        <div className="alert" role="alert">
+          {error}
+        </div>
+      ) : null}
 
       <div className="field">
         <label className="field__label" htmlFor="role-name">
@@ -54,7 +59,7 @@ export default function RoleEditor({ role, permissions, canEdit = true, saving =
           id="role-name"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          disabled={readOnly}
+          disabled={!canEdit || isSystem}
           required
         />
       </div>
@@ -71,13 +76,18 @@ export default function RoleEditor({ role, permissions, canEdit = true, saving =
         />
       </div>
 
-      <PermissionSelector permissions={permissions} value={selected} onChange={setSelected} disabled={!canEdit} />
+      <PermissionSelector
+        groups={groups}
+        value={selected}
+        onChange={setSelected}
+        disabled={!canEdit}
+      />
 
       {canEdit ? (
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <span className="muted">{selected.length} permissions selected</span>
           <div className="row">
-            {!isNew && onDelete && !role.isSystem ? (
+            {!isNew && onDelete && !isSystem ? (
               <button type="button" className="btn btn--danger" onClick={onDelete} disabled={saving}>
                 Delete role
               </button>

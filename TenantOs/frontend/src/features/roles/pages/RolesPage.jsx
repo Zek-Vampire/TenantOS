@@ -11,13 +11,16 @@ const NEW_ROLE = 'new';
 
 export default function RolesPage() {
   const { slug } = useTenant();
-  const canEdit = usePermission('roles.update') || usePermission('roles.create');
+  const canManage = usePermission('roles.manage');
   const [selectedId, setSelectedId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null);
 
   const loader = useCallback(async () => {
-    const [roles, permissions] = await Promise.all([rolesService.list(slug), permissionsService.list(slug)]);
+    const [roles, permissions] = await Promise.all([
+      rolesService.getRoles(slug),
+      permissionsService.getPermissions(slug),
+    ]);
     return { roles, permissions };
   }, [slug]);
 
@@ -40,11 +43,11 @@ export default function RolesPage() {
     setNotice(null);
     try {
       if (editingNew) {
-        const { role } = await rolesService.create({ ...values, tenantSlug: slug });
+        const { role } = await rolesService.createRole({ ...values, tenantSlug: slug });
         setSelectedId(role.id);
         setNotice(`Role "${role.name}" created.`);
       } else {
-        await rolesService.update({ id: selectedRole.id, ...values, tenantSlug: slug });
+        await rolesService.updateRole(selectedRole.id, values, slug);
         setNotice('Role saved.');
       }
       reload();
@@ -58,9 +61,9 @@ export default function RolesPage() {
     setSaving(true);
     setNotice(null);
     try {
-      await rolesService.remove({ id: selectedRole.id, tenantSlug: slug });
+      await rolesService.deleteRole(selectedRole.id, slug);
       setSelectedId(null);
-      setNotice('Role deleted.');
+      setNotice(`Role "${selectedRole.name}" deleted.`);
       reload();
     } catch (err) {
       setNotice(err.message);
@@ -73,67 +76,72 @@ export default function RolesPage() {
     <div className="page">
       <div className="page__header">
         <div>
-          <h2 className="page__title">Roles & permissions</h2>
-          <p className="page__subtitle">A role is a named set of permissions. Users get one role.</p>
+          <h2 className="page__title">Roles &amp; permissions</h2>
+          <p className="page__subtitle">A role is a named set of permissions. Each member gets one role.</p>
         </div>
-        {canEdit ? (
+        {canManage && !editingNew ? (
           <button type="button" className="btn btn--primary" onClick={() => setSelectedId(NEW_ROLE)}>
-            New role
+            Create custom role
           </button>
         ) : null}
       </div>
 
-      {notice ? <div className="card" role="status">{notice}</div> : null}
+      {notice ? (
+        <div className="notice" role="status">
+          {notice}
+        </div>
+      ) : null}
 
       <StateFeedback
         status={data ? 'ready' : status}
         error={error}
         onRetry={reload}
+        skeleton
         isEmpty={Boolean(data) && data.roles.items.length === 0}
         emptyTitle="No roles yet"
         loadingLabel="Loading roles…"
       >
         {data ? (
-        <div className="grid" style={{ gridTemplateColumns: 'minmax(200px, 260px) 1fr', alignItems: 'start' }}>
-          <nav className="card" aria-label="Roles" style={{ display: 'grid', gap: 4, padding: 8 }}>
-            {data.roles.items.map((role) => (
-              <button
-                key={role.id}
-                type="button"
-                onClick={() => setSelectedId(role.id)}
-                className={`app-sidebar__link${role.id === selectedId ? ' is-active' : ''}`}
-                style={{ textAlign: 'left', background: 'none', border: 0 }}
-              >
-                <div>{role.name}</div>
-                <div className="muted" style={{ fontSize: 12 }}>
-                  {role.permissions.length} permissions{role.isSystem ? ' · system' : ''}
+          <div className="split">
+            <nav className="card role-list" aria-label="Roles">
+              {data.roles.items.map((role) => (
+                <button
+                  key={role.id}
+                  type="button"
+                  onClick={() => setSelectedId(role.id)}
+                  className={`role-list__item${role.id === selectedId ? ' is-active' : ''}`}
+                >
+                  <span className="role-list__name">
+                    {role.name}
+                    {role.isSystem ? <span className="badge">system</span> : null}
+                  </span>
+                  <span className="muted role-list__meta">
+                    {role.permissions.length} permissions · {role.memberCount} members
+                  </span>
+                </button>
+              ))}
+              {editingNew ? (
+                <div className="role-list__item is-active" aria-current="true">
+                  <span className="role-list__name">New role</span>
+                  <span className="muted role-list__meta">Not saved yet</span>
                 </div>
-              </button>
-            ))}
-            {editingNew ? (
-              <div className="app-sidebar__link is-active" aria-current="true">
-                <div>New role</div>
-                <div className="muted" style={{ fontSize: 12 }}>
-                  Not saved yet
-                </div>
-              </div>
-            ) : null}
-          </nav>
+              ) : null}
+            </nav>
 
-          {editingNew || selectedRole ? (
-            <RoleEditor
-              key={editingNew ? NEW_ROLE : selectedRole.id}
-              role={editingNew ? null : selectedRole}
-              permissions={data.permissions.items}
-              canEdit={canEdit}
-              saving={saving}
-              onSave={saveRole}
-              onDelete={deleteRole}
-            />
-          ) : (
-            <div className="state">Select a role.</div>
-          )}
-        </div>
+            {editingNew || selectedRole ? (
+              <RoleEditor
+                key={editingNew ? NEW_ROLE : selectedRole.id}
+                role={editingNew ? null : selectedRole}
+                groups={data.permissions.groups}
+                canEdit={canManage}
+                saving={saving}
+                onSave={saveRole}
+                onDelete={deleteRole}
+              />
+            ) : (
+              <div className="state">Select a role.</div>
+            )}
+          </div>
         ) : null}
       </StateFeedback>
     </div>

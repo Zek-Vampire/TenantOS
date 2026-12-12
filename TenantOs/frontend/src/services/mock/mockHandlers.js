@@ -1,16 +1,25 @@
 /**
- * Mock handlers for endpoints the backend has not shipped yet (Week 2-4).
- * Same response bodies as the real services are expected to return once they
- * are live. Return MOCK_MISS to let apiClient try the network instead.
+ * Mock handlers for the endpoints the backend has not shipped yet (Week 3-4).
+ * They return the same shapes the real services must return.
  */
 import { ApiError } from '../apiError.js';
-import { PERMISSIONS, getTenantDb, resetTenantDb, saveTenantDb } from './mockDb.js';
+import { FEATURE_FLAGS, PERMISSIONS, RESOURCE_LABELS, getTenantDb, saveTenantDb } from './mockDb.js';
 
+/** Sentinel: no mock for this route, try the network instead. */
 export const MOCK_MISS = Symbol('mock-miss');
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const DAILY_REQUESTS = [5120, 6480, 5010, 7230, 6890, 4120, 3980, 6110, 7020, 5890, 6640, 7410, 4300, 3790];
+const TOP_ROUTES = [
+  { method: 'GET', path: '/api/v1/users', requests: 52_480 },
+  { method: 'GET', path: '/api/v1/roles', requests: 24_130 },
+  { method: 'POST', path: '/api/v1/users/invitations', requests: 11_870 },
+  { method: 'GET', path: '/api/v1/billing/usage', requests: 8_240 },
+  { method: 'PATCH', path: '/api/v1/tenant/branding', requests: 3_120 },
+];
+const PERIOD_REQUESTS = 142_308;
+const INCLUDED_REQUESTS = 250_000;
 
-function notFound(what = 'Item') {
+function notFound(what) {
   return new ApiError({ status: 404, code: 'NOT_FOUND', message: `${what} not found.` });
 }
 
@@ -18,65 +27,101 @@ function badRequest(message, details = null) {
   return new ApiError({ status: 400, code: 'VALIDATION_ERROR', message, details });
 }
 
+function forbidden(message) {
+  return new ApiError({ status: 403, code: 'FORBIDDEN', message });
+}
+
 function localPart(email = '') {
   return email.split('@')[0] || '';
 }
 
-function roleForKey(db, roleId) {
-  return db.roles.find((role) => role.id === roleId);
+function titleCase(value = '') {
+  return value
+    .split(/[-_.]+/)
+    .filter(Boolean)
+    .map((part) => part[0].toUpperCase() + part.slice(1))
+    .join(' ');
 }
 
-function buildUser(db, email) {
+/** Demo login: the email prefix decides the role. */
+function userFromEmail(db, email) {
   const part = localPart(email).toLowerCase();
-  const roleId = part.includes('admin') || part.includes('owner') ? 'role-owner' : part.includes('billing') ? 'role-billing' : 'role-member';
-  const role = roleForKey(db, roleId);
-  const name = part ? part[0].toUpperCase() + part.slice(1) : 'Teammate';
+  const roleId =
+    part.includes('admin') || part.includes('owner')
+      ? 'role-admin'
+      : part.includes('manager')
+        ? 'role-manager'
+        : part.includes('billing')
+          ? 'role-billing'
+          : 'role-viewer';
+  const role = db.roles.find((item) => item.id === roleId) || db.roles[db.roles.length - 1];
   return {
     id: `usr-${part || 'demo'}`,
-    name,
+    name: titleCase(part) || 'Teammate',
     email,
-    roleId,
-    role: role?.name || 'Member',
-    permissions: role?.permissions || [],
-  };
-}
-
-function dashboardStats(db) {
-  const activeUsers = db.users.filter((u) => u.status === 'active').length;
-  const pendingInvites = db.users.filter((u) => u.status === 'invited').length;
-  return {
-    totalUsers: db.users.length,
-    activeUsers,
-    pendingInvites,
-    roles: db.roles.length,
-    storageUsedGb: Number((12.6 + db.users.length * 0.4).toFixed(1)),
-    apiCalls30d: 142_308,
-    monthlySpendCents: db.tenant.plan === 'growth' ? 14900 : 4900,
-    currency: 'USD',
-    usersChangePct: 8.4,
-    apiCallsChangePct: -3.1,
-  };
-}
-
-function usage(db) {
-  const seatsUsed = db.users.length;
-  return {
-    plan: db.tenant.plan,
-    planName: db.tenant.plan === 'growth' ? 'Growth' : 'Starter',
-    renewsOn: '2027-01-01',
-    seats: { used: seatsUsed, limit: 25 },
-    storage: { usedGb: Number((12.6 + seatsUsed * 0.4).toFixed(1)), limitGb: 50 },
-    apiCalls: { used: 142_308, limit: 250_000 },
-    monthlySpendCents: db.tenant.plan === 'growth' ? 14900 : 4900,
-    currency: 'USD',
+    roleId: role.id,
+    role: role.name,
+    permissions: role.permissions,
   };
 }
 
 function tenantPayload(db) {
+  return { id: `ten_${db.tenant.slug}`, ...db.tenant, userCount: db.users.length };
+}
+
+function flagItem(db, flag) {
   return {
-    id: `ten_${db.tenant.slug}`,
-    ...db.tenant,
-    userCount: db.users.length,
+    key: flag.key,
+    label: flag.label,
+    description: flag.description,
+    enabled: Boolean(db.tenant.featureFlags[flag.key]),
+  };
+}
+
+function subscription(db) {
+  return {
+    tier: db.tenant.plan,
+    planName: db.tenant.plan === 'growth' ? 'Growth' : 'Starter',
+    status: db.tenant.plan === 'growth' ? 'active' : 'trialing',
+    priceCents: db.tenant.plan === 'growth' ? 14_900 : 4_900,
+    currency: 'USD',
+    interval: 'month',
+    seats: 25,
+    renewsOn: '2027-01-01',
+    paymentMethod: { brand: 'Visa', last4: '4242' },
+  };
+}
+
+function usagePayload(db) {
+  const extra = PERIOD_REQUESTS - TOP_ROUTES.reduce((sum, route) => sum + route.requests, 0);
+  return {
+    periodStart: '2026-12-01',
+    periodEnd: '2026-12-31',
+    includedRequests: INCLUDED_REQUESTS,
+    usedRequests: PERIOD_REQUESTS,
+    overageRequests: Math.max(0, PERIOD_REQUESTS - INCLUDED_REQUESTS),
+    seatsUsed: db.users.length,
+    seatsIncluded: 25,
+    daily: DAILY_REQUESTS.map((requests, index) => ({
+      date: `2026-12-${String(index + 1).padStart(2, '0')}`,
+      requests,
+    })),
+    endpoints: [...TOP_ROUTES, { method: 'OTHER', path: 'Other routes', requests: extra }],
+    syncStatus: 'synced',
+    lastSyncedAt: '2026-12-12T09:45:00.000Z',
+  };
+}
+
+function dashboardStats(db) {
+  const enabledFlags = FEATURE_FLAGS.filter((flag) => db.tenant.featureFlags[flag.key]).length;
+  return {
+    totalUsers: db.users.length,
+    activeUsers: db.users.filter((user) => user.status === 'active').length,
+    pendingInvites: db.users.filter((user) => user.status === 'invited').length,
+    totalRoles: db.roles.length,
+    customRoles: db.roles.filter((role) => !role.isSystem).length,
+    enabledFlags,
+    totalFlags: FEATURE_FLAGS.length,
   };
 }
 
@@ -84,9 +129,10 @@ const routes = [
   {
     method: 'POST',
     match: /^\/auth\/login\/?$/,
-    async run({ body, tenantSlug }) {
-      await sleep(320);
-      const email = String(body?.email || '').trim().toLowerCase();
+    run({ body, tenantSlug }) {
+      const email = String(body?.email || '')
+        .trim()
+        .toLowerCase();
       const password = String(body?.password || '');
       if (!email || !password) {
         throw badRequest('Email and password are required.', [
@@ -95,11 +141,13 @@ const routes = [
         ]);
       }
       if (!email.includes('@')) {
-        throw badRequest('Enter a valid email address.', [{ field: 'email', message: 'Enter a valid email address.' }]);
+        throw badRequest('Enter a valid email address.', [
+          { field: 'email', message: 'Enter a valid email address.' },
+        ]);
       }
       const db = getTenantDb(tenantSlug);
-      const user = buildUser(db, email);
-      const known = db.users.find((u) => u.email.toLowerCase() === email);
+      const known = db.users.find((user) => user.email.toLowerCase() === email);
+      const user = userFromEmail(db, email);
       if (!known) {
         db.users.push({ ...user, status: 'active', lastActiveAt: new Date().toISOString() });
         saveTenantDb(tenantSlug, db);
@@ -109,17 +157,6 @@ const routes = [
         user: { ...user, name: known?.name || user.name },
         tenant: tenantPayload(db),
       };
-    },
-  },
-  {
-    method: 'GET',
-    match: /^\/auth\/me\/?$/,
-    run({ tenantSlug, session }) {
-      if (!session?.email) throw new ApiError({ status: 401, code: 'UNAUTHORIZED', message: 'Not signed in.' });
-      const db = getTenantDb(tenantSlug);
-      const user = buildUser(db, session.email);
-      const known = db.users.find((u) => u.email.toLowerCase() === session.email);
-      return { user: { ...user, name: known?.name || user.name }, tenant: tenantPayload(db) };
     },
   },
   {
@@ -139,28 +176,49 @@ const routes = [
   {
     method: 'PATCH',
     match: /^\/tenant\/branding\/?$/,
-    async run({ tenantSlug, body }) {
-      await sleep(260);
+    run({ tenantSlug, body }) {
       const db = getTenantDb(tenantSlug);
-      const next = { ...db.tenant.branding, ...body };
-      if (next.primaryColor && !/^#[0-9a-f]{6}$/i.test(next.primaryColor)) {
-        throw badRequest('Use a 6-digit hex color.', [{ field: 'primaryColor', message: 'Use a value like #4f46e5.' }]);
+      const branding = {
+        ...db.tenant.branding,
+        ...(body?.primaryColor !== undefined ? { primaryColor: body.primaryColor } : {}),
+        ...(body?.secondaryColor !== undefined ? { secondaryColor: body.secondaryColor } : {}),
+        ...(body?.logoUrl !== undefined ? { logoUrl: body.logoUrl } : {}),
+        ...(body?.workspaceName !== undefined ? { displayName: body.workspaceName } : {}),
+      };
+      ['primaryColor', 'secondaryColor'].forEach((field) => {
+        if (branding[field] && !/^#[0-9a-f]{6}$/i.test(branding[field])) {
+          throw badRequest('Use a 6-digit hex color.', [{ field, message: 'Use a value like #4f46e5.' }]);
+        }
+      });
+      if (!branding.displayName?.trim()) {
+        throw badRequest('Workspace name is required.', [
+          { field: 'workspaceName', message: 'Enter a workspace name.' },
+        ]);
       }
-      db.tenant.branding = next;
-      db.tenant.name = next.displayName || db.tenant.name;
+      db.tenant.branding = branding;
+      db.tenant.name = branding.displayName;
       saveTenantDb(tenantSlug, db);
-      return { branding: next, tenant: tenantPayload(db) };
+      return { branding, tenant: tenantPayload(db) };
+    },
+  },
+  {
+    method: 'GET',
+    match: /^\/tenant\/feature-flags\/?$/,
+    run({ tenantSlug }) {
+      const db = getTenantDb(tenantSlug);
+      return { items: FEATURE_FLAGS.map((flag) => flagItem(db, flag)) };
     },
   },
   {
     method: 'PATCH',
-    match: /^\/tenant\/feature-flags\/?$/,
-    async run({ tenantSlug, body }) {
-      await sleep(200);
+    match: /^\/tenant\/feature-flags\/([^/]+)\/?$/,
+    run({ tenantSlug, body, params }) {
       const db = getTenantDb(tenantSlug);
-      db.tenant.featureFlags = { ...db.tenant.featureFlags, ...body };
+      const flag = FEATURE_FLAGS.find((item) => item.key === params[0]);
+      if (!flag) throw notFound('Feature flag');
+      db.tenant.featureFlags = { ...db.tenant.featureFlags, [flag.key]: Boolean(body?.enabled) };
       saveTenantDb(tenantSlug, db);
-      return { featureFlags: db.tenant.featureFlags };
+      return { item: flagItem(db, flag) };
     },
   },
   {
@@ -177,9 +235,24 @@ const routes = [
       const db = getTenantDb(tenantSlug);
       return {
         items: [
-          { id: 'act-1', type: 'user.invited', message: `Invitation sent to ${db.users[db.users.length - 1]?.email || 'a teammate'}`, at: '2026-12-10T15:12:00.000Z' },
-          { id: 'act-2', type: 'branding.updated', message: 'Brand colors updated', at: '2026-12-09T11:40:00.000Z' },
-          { id: 'act-3', type: 'role.updated', message: 'Role "Member" permissions changed', at: '2026-12-07T08:25:00.000Z' },
+          {
+            id: 'act-1',
+            type: 'user.invited',
+            message: `Invitation sent to ${db.users[db.users.length - 1]?.email || 'a teammate'}`,
+            at: '2026-12-10T15:12:00.000Z',
+          },
+          {
+            id: 'act-2',
+            type: 'branding.updated',
+            message: 'Brand colors updated',
+            at: '2026-12-09T11:40:00.000Z',
+          },
+          {
+            id: 'act-3',
+            type: 'role.updated',
+            message: 'Role "Viewer" permissions changed',
+            at: '2026-12-07T08:25:00.000Z',
+          },
         ],
       };
     },
@@ -190,25 +263,28 @@ const routes = [
     run({ tenantSlug, query }) {
       const db = getTenantDb(tenantSlug);
       let items = [...db.users];
-      const search = String(query?.search || '').trim().toLowerCase();
-      if (search) {
-        items = items.filter((u) => `${u.name} ${u.email}`.toLowerCase().includes(search));
-      }
-      if (query?.status) items = items.filter((u) => u.status === query.status);
+      const search = String(query?.search || '')
+        .trim()
+        .toLowerCase();
+      if (search) items = items.filter((user) => `${user.name} ${user.email}`.toLowerCase().includes(search));
+      if (query?.status) items = items.filter((user) => user.status === query.status);
       return { items, total: items.length };
     },
   },
   {
     method: 'POST',
     match: /^\/users\/invitations\/?$/,
-    async run({ tenantSlug, body }) {
-      await sleep(300);
+    run({ tenantSlug, body }) {
       const db = getTenantDb(tenantSlug);
-      const email = String(body?.email || '').trim().toLowerCase();
+      const email = String(body?.email || '')
+        .trim()
+        .toLowerCase();
       if (!email.includes('@')) {
-        throw badRequest('Enter a valid email address.', [{ field: 'email', message: 'Enter a valid email address.' }]);
+        throw badRequest('Enter a valid email address.', [
+          { field: 'email', message: 'Enter a valid email address.' },
+        ]);
       }
-      if (db.users.some((u) => u.email.toLowerCase() === email)) {
+      if (db.users.some((user) => user.email.toLowerCase() === email)) {
         throw new ApiError({
           status: 409,
           code: 'USER_EXISTS',
@@ -216,10 +292,11 @@ const routes = [
           details: [{ field: 'email', message: 'Already invited.' }],
         });
       }
-      const role = roleForKey(db, body?.roleId) || roleForKey(db, 'role-member');
+      const role = db.roles.find((item) => item.id === body?.roleId);
+      if (!role) throw badRequest('Pick a role.', [{ field: 'roleId', message: 'Pick a role.' }]);
       const user = {
         id: `usr-${Date.now()}`,
-        name: body?.name || titleCaseFromEmail(email),
+        name: body?.name || titleCase(localPart(email)) || 'Teammate',
         email,
         roleId: role.id,
         role: role.name,
@@ -234,13 +311,12 @@ const routes = [
   {
     method: 'PATCH',
     match: /^\/users\/([^/]+)\/?$/,
-    async run({ tenantSlug, body, params }) {
-      await sleep(200);
+    run({ tenantSlug, body, params }) {
       const db = getTenantDb(tenantSlug);
-      const user = db.users.find((u) => u.id === params[0]);
+      const user = db.users.find((item) => item.id === params[0]);
       if (!user) throw notFound('User');
       if (body?.roleId) {
-        const role = roleForKey(db, body.roleId);
+        const role = db.roles.find((item) => item.id === body.roleId);
         if (!role) throw badRequest('Unknown role.', [{ field: 'roleId', message: 'Pick a role.' }]);
         user.roleId = role.id;
         user.role = role.name;
@@ -254,11 +330,10 @@ const routes = [
   {
     method: 'DELETE',
     match: /^\/users\/([^/]+)\/?$/,
-    async run({ tenantSlug, params }) {
-      await sleep(200);
+    run({ tenantSlug, params }) {
       const db = getTenantDb(tenantSlug);
       const before = db.users.length;
-      db.users = db.users.filter((u) => u.id !== params[0]);
+      db.users = db.users.filter((user) => user.id !== params[0]);
       if (db.users.length === before) throw notFound('User');
       saveTenantDb(tenantSlug, db);
       return { ok: true };
@@ -268,19 +343,30 @@ const routes = [
     method: 'GET',
     match: /^\/roles\/?$/,
     run({ tenantSlug }) {
-      return { items: getTenantDb(tenantSlug).roles };
+      const db = getTenantDb(tenantSlug);
+      return {
+        items: db.roles.map((role) => ({
+          ...role,
+          memberCount: db.users.filter((user) => user.roleId === role.id).length,
+        })),
+      };
     },
   },
   {
     method: 'POST',
     match: /^\/roles\/?$/,
-    async run({ tenantSlug, body }) {
-      await sleep(240);
+    run({ tenantSlug, body }) {
       const db = getTenantDb(tenantSlug);
       const name = String(body?.name || '').trim();
-      if (!name) throw badRequest('Role name is required.', [{ field: 'name', message: 'Enter a role name.' }]);
-      if (db.roles.some((r) => r.name.toLowerCase() === name.toLowerCase())) {
-        throw new ApiError({ status: 409, code: 'ROLE_EXISTS', message: 'A role with that name exists.', details: [{ field: 'name', message: 'Name is taken.' }] });
+      if (!name)
+        throw badRequest('Role name is required.', [{ field: 'name', message: 'Enter a role name.' }]);
+      if (db.roles.some((role) => role.name.toLowerCase() === name.toLowerCase())) {
+        throw new ApiError({
+          status: 409,
+          code: 'ROLE_EXISTS',
+          message: 'A role with that name exists.',
+          details: [{ field: 'name', message: 'Name is taken.' }],
+        });
       }
       const role = {
         id: `role-${Date.now()}`,
@@ -291,47 +377,52 @@ const routes = [
       };
       db.roles.push(role);
       saveTenantDb(tenantSlug, db);
-      return { role };
+      return { role: { ...role, memberCount: 0 } };
     },
   },
   {
     method: 'PUT',
     match: /^\/roles\/([^/]+)\/?$/,
-    async run({ tenantSlug, body, params }) {
-      await sleep(240);
+    run({ tenantSlug, body, params }) {
       const db = getTenantDb(tenantSlug);
-      const role = db.roles.find((r) => r.id === params[0]);
+      const role = db.roles.find((item) => item.id === params[0]);
       if (!role) throw notFound('Role');
       if (role.isSystem && body?.name && body.name !== role.name) {
-        throw new ApiError({ status: 403, code: 'FORBIDDEN', message: 'System role names cannot change.' });
+        throw forbidden('System role names cannot change.');
       }
       Object.assign(role, {
         name: body?.name ?? role.name,
         description: body?.description ?? role.description,
         permissions: Array.isArray(body?.permissions) ? body.permissions : role.permissions,
       });
-      if (role.isSystem) {
-        db.users.forEach((u) => {
-          if (u.roleId === role.id) u.role = role.name;
-        });
-      }
+      db.users.forEach((user) => {
+        if (user.roleId === role.id) user.role = role.name;
+      });
       saveTenantDb(tenantSlug, db);
-      return { role };
+      return {
+        role: {
+          ...role,
+          memberCount: db.users.filter((user) => user.roleId === role.id).length,
+        },
+      };
     },
   },
   {
     method: 'DELETE',
     match: /^\/roles\/([^/]+)\/?$/,
-    async run({ tenantSlug, params }) {
-      await sleep(200);
+    run({ tenantSlug, params }) {
       const db = getTenantDb(tenantSlug);
-      const role = db.roles.find((r) => r.id === params[0]);
+      const role = db.roles.find((item) => item.id === params[0]);
       if (!role) throw notFound('Role');
-      if (role.isSystem) throw new ApiError({ status: 403, code: 'FORBIDDEN', message: 'System roles cannot be deleted.' });
-      if (db.users.some((u) => u.roleId === role.id)) {
-        throw new ApiError({ status: 409, code: 'ROLE_IN_USE', message: 'Move users to another role first.' });
+      if (role.isSystem) throw forbidden('System roles cannot be deleted.');
+      if (db.users.some((user) => user.roleId === role.id)) {
+        throw new ApiError({
+          status: 409,
+          code: 'ROLE_IN_USE',
+          message: 'Move users to another role first.',
+        });
       }
-      db.roles = db.roles.filter((r) => r.id !== role.id);
+      db.roles = db.roles.filter((item) => item.id !== role.id);
       saveTenantDb(tenantSlug, db);
       return { ok: true };
     },
@@ -340,55 +431,38 @@ const routes = [
     method: 'GET',
     match: /^\/permissions\/?$/,
     run() {
-      const groups = {};
-      PERMISSIONS.forEach((p) => {
-        groups[p.group] = groups[p.group] || [];
-        groups[p.group].push(p);
-      });
-      return { items: PERMISSIONS, groups };
+      return {
+        items: PERMISSIONS,
+        groups: Object.entries(RESOURCE_LABELS).map(([resource, label]) => ({
+          resource,
+          label,
+          permissions: PERMISSIONS.filter((permission) => permission.resource === resource),
+        })),
+      };
+    },
+  },
+  {
+    method: 'GET',
+    match: /^\/billing\/subscription\/?$/,
+    run({ tenantSlug }) {
+      return subscription(getTenantDb(tenantSlug));
     },
   },
   {
     method: 'GET',
     match: /^\/billing\/usage\/?$/,
     run({ tenantSlug }) {
-      return usage(getTenantDb(tenantSlug));
-    },
-  },
-  {
-    method: 'GET',
-    match: /^\/billing\/invoices\/?$/,
-    run({ tenantSlug }) {
-      return { items: getTenantDb(tenantSlug).invoices };
-    },
-  },
-  {
-    method: 'POST',
-    match: /^\/_mock\/reset\/?$/,
-    run({ tenantSlug }) {
-      resetTenantDb(tenantSlug);
-      return { ok: true };
+      return usagePayload(getTenantDb(tenantSlug));
     },
   },
 ];
 
-function titleCaseFromEmail(email) {
-  const part = localPart(email).replace(/[._-]+/g, ' ');
-  return part.replace(/\b\w/g, (c) => c.toUpperCase()) || 'Teammate';
-}
-
 /**
- * @returns {Promise<any>|typeof MOCK_MISS} mock payload, or MOCK_MISS when no
- * mock exists for this route.
+ * @returns the mock payload, or MOCK_MISS when no mock exists for this route.
  */
-export async function runMock({ method, path, body, query, tenantSlug, session }) {
-  const route = routes.find((r) => r.method === method && r.match.test(path));
+export function runMock({ method, path, body, query, tenantSlug }) {
+  const route = routes.find((item) => item.method === method && item.match.test(path));
   if (!route) return MOCK_MISS;
   const params = path.match(route.match).slice(1).map(decodeURIComponent);
-  const data = await route.run({ body, query, tenantSlug, session, params });
-  return { ...data, __mock: true };
-}
-
-export function hasMock(method, path) {
-  return routes.some((r) => r.method === method && r.match.test(path));
+  return route.run({ body, query, tenantSlug, params });
 }
