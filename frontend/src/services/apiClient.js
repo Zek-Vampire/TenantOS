@@ -1,24 +1,78 @@
 /**
- * HTTP client for the TenantOS API.
+ * HTTP client for the TenantOS API with per-endpoint hybrid routing.
  *
- * - The backend resolves the tenant from the Host header. The slug is also
- *   sent as X-Tenant-Slug.
- * - Adds the bearer token for the current tenant slug.
- * - Parses the { success: false, error: { code, message, details } } envelope.
- * - With VITE_USE_MOCKS=true, a mock answer is used when one exists. With a
- *   real server, a 404/501 or a network error also falls back to the mock
- *   (Week 2-4 routes that are not live yet).
+ * - Live backend routes always go to VITE_API_BASE_URL.
+ * - Pending routes use the local mock first when VITE_USE_MOCKS=true.
+ * - A live route that answers 404/501 (not implemented yet) falls back to a
+ *   mock only when VITE_USE_MOCKS=true. Real server failures are never hidden.
+ * - Copies of tenant identity (tenantId, databaseName) are stripped from every
+ *   outgoing payload. The backend derives the tenant from the Host header.
+ * - Records whether each path answered live or from a mock, for the UI badge.
  */
 import { ApiError, normalizeError } from './apiError.js';
 import { MOCK_MISS, runMock } from './mock/mockHandlers.js';
 import { tokenStore } from './tokenStore.js';
+import { isLiveEndpoint } from './endpoints.js';
 
 const DEFAULT_API_BASE_URL = 'http://api.tenantos.local:5000/api/v1';
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL).replace(/\/$/, '');
 export const USE_MOCKS = String(import.meta.env.VITE_USE_MOCKS ?? 'false').toLowerCase() === 'true';
 
-const REQUEST_TIMEOUT_MS = 12_000;
+// Local mock mode should not wait long for an absent Express server.
+const REQUEST_TIMEOUT_MS = USE_MOCKS ? 3_000 : 12_000;
+
+const SENSITIVE_KEYS = new Set([
+  'tenantId',
+  'tenant_id',
+  'tenantid',
+  'databaseName',
+  'database_name',
+  'databasename',
+  'dbName',
+  'db_name',
+]);
+
+/**
+ * Deep copy of a request payload with tenant identity fields removed.
+ * These values are server-owned and must never travel from the browser.
+ */
+export function sanitizePayload(value) {
+  if (Array.isArray(value)) return value.map(sanitizePayload);
+  if (!value || typeof value !== 'object') return value;
+  return Object.entries(value).reduce((acc, [key, entry]) => {
+    if (SENSITIVE_KEYS.has(key)) return acc;
+    acc[key] = sanitizePayload(entry);
+    return acc;
+  }, {});
+}
+
+/* ---------- Source tracking (live vs mocked) ---------- */
+
+const listeners = new Set();
+const sources = new Map();
+let snapshot = [];
+
+function emit() {
+  snapshot = Array.from(sources.values());
+  listeners.forEach((listener) => listener());
+}
+
+function recordSource(method, path, source) {
+  const key = `${method} ${String(path).split('?')[0]}`;
+  sources.set(key, { method, path, source, at: Date.now() });
+  emit();
+}
+
+export const apiSources = {
+  subscribe(listener) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+  getSnapshot() {
+    return snapshot;
+  },
+};
 
 /** ?tenant=<slug> lets the app run on preview hosts without wildcard DNS. */
 function currentSlug(slug) {
@@ -69,11 +123,17 @@ async function request(method, path, { body, query, tenantSlug } = {}) {
     });
   }
 
+  const live = isLiveEndpoint(method, path);
   const tryMock = () => runMock({ method, path, body, query, tenantSlug: slug || 'demo' });
+  const cleanBody = body === undefined ? undefined : sanitizePayload(body);
 
-  if (USE_MOCKS) {
+  // Pending routes prefer the mock. Live routes always try the server first.
+  if (USE_MOCKS && !live) {
     const mocked = await tryMock();
-    if (mocked !== MOCK_MISS) return mocked;
+    if (mocked !== MOCK_MISS) {
+      recordSource(method, path, 'mock');
+      return mocked;
+    }
   }
 
   const controller = new AbortController();
@@ -86,17 +146,22 @@ async function request(method, path, { body, query, tenantSlug } = {}) {
       method,
       headers: {
         Accept: 'application/json',
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(cleanBody ? { 'Content-Type': 'application/json' } : {}),
         ...(slug ? { 'X-Tenant-Slug': slug } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: cleanBody ? JSON.stringify(cleanBody) : undefined,
       credentials: 'include',
       signal: controller.signal,
     });
   } catch (error) {
-    const fallback = await tryMock();
-    if (fallback !== MOCK_MISS) return fallback;
+    if (USE_MOCKS) {
+      const fallback = await tryMock();
+      if (fallback !== MOCK_MISS) {
+        recordSource(method, path, 'mock');
+        return fallback;
+      }
+    }
     if (error?.name === 'AbortError') {
       throw new ApiError({ status: 0, code: 'TIMEOUT', message: 'The server took too long to answer.' });
     }
@@ -107,11 +172,18 @@ async function request(method, path, { body, query, tenantSlug } = {}) {
 
   const payload = await readBody(response);
 
-  if (response.ok) return unwrap(payload);
+  if (response.ok) {
+    recordSource(method, path, 'live');
+    return unwrap(payload);
+  }
 
-  if (response.status === 404 || response.status === 501) {
+  // The route is not implemented on the server yet: use the pending mock.
+  if (USE_MOCKS && (response.status === 404 || response.status === 501)) {
     const fallback = await tryMock();
-    if (fallback !== MOCK_MISS) return fallback;
+    if (fallback !== MOCK_MISS) {
+      recordSource(method, path, 'mock');
+      return fallback;
+    }
   }
 
   const error = normalizeError(payload, response.status);

@@ -12,14 +12,12 @@ export default function BrandingSettingsPage() {
   const { tenant, slug, baseDomain, status, error, reloadTenant, updateBranding } = useTenant();
   const canEdit = usePermission('branding.update');
 
-  const flagsLoader = useCallback(
-    () => brandingService.getFeatureFlags(slug),
-    [slug]
-  );
+  const flagsLoader = useCallback(() => brandingService.getFeatureFlags(slug), [slug]);
   const flagsResource = useApiResource(flagsLoader, [slug]);
 
   const [form, setForm] = useState(null);
   const [feedback, setFeedback] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [pendingKey, setPendingKey] = useState(null);
   const [flagError, setFlagError] = useState(null);
@@ -36,34 +34,61 @@ export default function BrandingSettingsPage() {
 
   function setField(key, value) {
     setForm((prev) => ({ ...prev, [key]: value }));
-    // Live preview: paint the new colors before the save request.
+    // Optimistic preview: repaint the palette before the save request.
     if (key === 'primaryColor' || key === 'secondaryColor') updateBranding({ [key]: value });
   }
 
   async function saveBranding(event) {
     event.preventDefault();
     setFeedback(null);
+    setFieldErrors({});
+
     if (!form.workspaceName.trim()) {
+      setFieldErrors({ displayName: 'Enter a workspace name.' });
       setFeedback({ type: 'error', message: 'Enter a workspace name.' });
       return;
     }
     if (!HEX_PATTERN.test(form.primaryColor) || !HEX_PATTERN.test(form.secondaryColor)) {
+      const next = {};
+      if (!HEX_PATTERN.test(form.primaryColor)) next.primaryColor = 'Use a value like #4f46e5.';
+      if (!HEX_PATTERN.test(form.secondaryColor)) next.secondaryColor = 'Use a value like #0ea5e9.';
+      setFieldErrors(next);
       setFeedback({ type: 'error', message: 'Colors must be 6-digit hex values, like #4f46e5.' });
       return;
     }
+
     setSaving(true);
     try {
-      const { branding } = await brandingService.updateBranding({
-        workspaceName: form.workspaceName.trim(),
+      const result = await brandingService.updateBranding({
+        displayName: form.workspaceName.trim(),
         primaryColor: form.primaryColor,
         secondaryColor: form.secondaryColor,
         logoUrl: form.logoUrl.trim(),
         tenantSlug: slug,
       });
+      // Backend contract: { branding, tenant }. Apply the persisted values now.
+      const branding = result.branding || {
+        displayName: form.workspaceName.trim(),
+        primaryColor: form.primaryColor,
+        secondaryColor: form.secondaryColor,
+        logoUrl: form.logoUrl.trim(),
+      };
       updateBranding(branding);
-      setFeedback({ type: 'ok', message: 'Branding saved.' });
+      if (result.tenant) {
+        setForm((prev) => ({
+          ...prev,
+          workspaceName: branding.displayName || prev.workspaceName,
+          logoUrl: branding.logoUrl ?? prev.logoUrl,
+        }));
+      }
+      const savedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setFeedback({
+        type: 'ok',
+        message: `Branding saved at ${savedAt}. The server persisted “${branding.displayName}” with ${branding.primaryColor} and ${branding.secondaryColor}.`,
+      });
       reloadTenant({ quiet: true });
     } catch (err) {
+      setFieldErrors(err.fieldErrors || {});
       setFeedback({ type: 'error', message: err.message });
     } finally {
       setSaving(false);
@@ -111,7 +136,7 @@ export default function BrandingSettingsPage() {
       >
         {form ? (
           <div className="split split--wide">
-            <form className="card" onSubmit={saveBranding}>
+            <form className="card" onSubmit={saveBranding} noValidate>
               <h3 className="card__title">Brand</h3>
 
               <div className="field">
@@ -123,7 +148,13 @@ export default function BrandingSettingsPage() {
                   value={form.workspaceName}
                   onChange={(event) => setField('workspaceName', event.target.value)}
                   disabled={!canEdit}
+                  aria-invalid={Boolean(fieldErrors.displayName || fieldErrors.workspaceName)}
                 />
+                {fieldErrors.displayName || fieldErrors.workspaceName ? (
+                  <span className="field__error">
+                    {fieldErrors.displayName || fieldErrors.workspaceName}
+                  </span>
+                ) : null}
               </div>
 
               {[
@@ -145,8 +176,10 @@ export default function BrandingSettingsPage() {
                       value={form[key]}
                       onChange={(event) => setField(key, event.target.value)}
                       disabled={!canEdit}
+                      aria-invalid={Boolean(fieldErrors[key])}
                     />
                   </div>
+                  {fieldErrors[key] ? <span className="field__error">{fieldErrors[key]}</span> : null}
                 </div>
               ))}
 
@@ -160,7 +193,11 @@ export default function BrandingSettingsPage() {
                   onChange={(event) => setField('logoUrl', event.target.value)}
                   placeholder="https://example.com/logo.png"
                   disabled={!canEdit}
+                  aria-invalid={Boolean(fieldErrors.logoUrl)}
                 />
+                {fieldErrors.logoUrl ? (
+                  <span className="field__error">{fieldErrors.logoUrl}</span>
+                ) : null}
               </div>
 
               <div className="brand-preview">

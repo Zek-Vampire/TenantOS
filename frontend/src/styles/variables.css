@@ -2,6 +2,8 @@
   /* Tenant branding defaults; overwritten at runtime by BrandingSettings. */
   --tenant-primary: #4f46e5;
   --tenant-secondary: #0ea5e9;
+  --tenant-tint-bg: color-mix(in srgb, var(--tenant-primary) 12%, transparent);
+  --tenant-active-gradient: linear-gradient(135deg, var(--tenant-primary), var(--tenant-secondary));
 
   --color-bg: #f6f7fb;
   --color-surface: #ffffff;

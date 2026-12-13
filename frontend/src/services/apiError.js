@@ -16,11 +16,21 @@ export class ApiError extends Error {
 
   /** Field-level errors for forms: { email: 'Email is already in use' }. */
   get fieldErrors() {
-    if (!Array.isArray(this.details)) return {};
-    return this.details.reduce((acc, item) => {
-      if (item?.field) acc[item.field] = item.message || 'Invalid value';
-      return acc;
-    }, {});
+    if (this.details && !Array.isArray(this.details) && typeof this.details === 'object') {
+      return this.details;
+    }
+    if (Array.isArray(this.details)) {
+      return this.details.reduce((acc, item) => {
+        if (item?.field) acc[item.field] = item.message || 'Invalid value';
+        return acc;
+      }, {});
+    }
+    // Backend branding.validator.js ServiceError: "Branding field primaryColor ...".
+    if (this.code === 'INVALID_BRANDING_RECORD') {
+      const match = /Branding field (\w+)/.exec(this.message || '');
+      if (match) return { [match[1]]: this.message };
+    }
+    return {};
   }
 
   get isUnauthorized() {

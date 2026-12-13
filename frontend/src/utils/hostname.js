@@ -3,8 +3,9 @@
  *
  * Rules (keep in sync with the backend):
  *  - Strip the port, lowercase the host.
- *  - A tenant slug is the first label, and only when the host is a subdomain of
- *    VITE_APP_BASE_DOMAIN (acme.tenantos.local).
+ *  - A tenant slug is exactly ONE label below VITE_APP_BASE_DOMAIN
+ *    (acme.tenantos.local). Nested hosts such as a.b.tenantos.local are not
+ *    tenants, matching the backend parser.
  *  - Bare base domain, localhost and IP addresses give null.
  *  - Reserved labels (www, api, admin, app, mail) never map to a tenant.
  */
@@ -23,7 +24,7 @@ function normalizeHostname(hostname = '') {
   const lower = String(hostname).trim().toLowerCase();
   if (!lower) return '';
   if (lower.startsWith('[')) return lower.slice(1, lower.indexOf(']'));
-  return lower.split(':')[0];
+  return lower.split(':')[0].replace(/\.$/, '');
 }
 
 function tenantFromHost(hostname, baseDomain = BASE_DOMAIN) {
@@ -37,9 +38,11 @@ function tenantFromHost(hostname, baseDomain = BASE_DOMAIN) {
     return null;
   }
 
-  const slug = host.slice(0, -(baseDomain.length + 1)).split('.')[0];
-  if (!isValidSlug(slug) || RESERVED_SLUGS.has(slug)) return null;
-  return slug;
+  const subdomain = host.slice(0, -(baseDomain.length + 1));
+  // One label only: the backend rejects "a.b.tenantos.local".
+  if (!subdomain || subdomain.includes('.')) return null;
+  if (!isValidSlug(subdomain) || RESERVED_SLUGS.has(subdomain)) return null;
+  return subdomain;
 }
 
 /**

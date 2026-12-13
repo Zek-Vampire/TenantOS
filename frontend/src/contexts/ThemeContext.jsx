@@ -3,6 +3,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 const ThemeContext = createContext(null);
 const STORAGE_KEY = 'tenantos.theme';
 
+const DEFAULT_PRIMARY = '#4f46e5';
+const DEFAULT_SECONDARY = '#0ea5e9';
+
 function initialTheme() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -20,6 +23,21 @@ export function ThemeProvider({ children }) {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
+  /**
+   * Paint the tenant palette immediately. Safe to call before a save request
+   * (optimistic update) and again with the persisted response.
+   */
+  const applyTenantPalette = useCallback((branding) => {
+    const root = document.documentElement;
+    const primary = branding?.primaryColor || DEFAULT_PRIMARY;
+    const secondary = branding?.secondaryColor || DEFAULT_SECONDARY;
+
+    root.style.setProperty('--tenant-primary', primary);
+    root.style.setProperty('--tenant-secondary', secondary);
+    root.style.setProperty('--tenant-tint-bg', `color-mix(in srgb, ${primary} 12%, transparent)`);
+    root.style.setProperty('--tenant-active-gradient', `linear-gradient(135deg, ${primary}, ${secondary})`);
+  }, []);
+
   const toggleTheme = useCallback(() => {
     setTheme((current) => {
       const next = current === 'dark' ? 'light' : 'dark';
@@ -32,7 +50,10 @@ export function ThemeProvider({ children }) {
     });
   }, []);
 
-  const value = useMemo(() => ({ theme, toggleTheme }), [theme, toggleTheme]);
+  const value = useMemo(
+    () => ({ theme, toggleTheme, applyTenantPalette }),
+    [theme, toggleTheme, applyTenantPalette]
+  );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

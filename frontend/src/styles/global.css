@@ -95,7 +95,7 @@ button:focus-visible {
   height: 36px;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(135deg, var(--tenant-primary), var(--tenant-secondary));
+  background: var(--tenant-active-gradient);
   border-radius: var(--radius-md);
 }
 
@@ -123,14 +123,24 @@ button:focus-visible {
 
 .app-sidebar__link.is-active {
   color: var(--tenant-primary);
-  background: color-mix(in srgb, var(--tenant-primary) 12%, transparent);
+  background: var(--tenant-tint-bg);
   font-weight: 600;
 }
 
 .app-sidebar__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   margin-top: auto;
   font-size: 12px;
   color: var(--color-muted);
+}
+
+.app-sidebar__source {
+  margin-top: 4px;
+  color: var(--color-warning);
+  border-color: color-mix(in srgb, var(--color-warning) 35%, transparent);
+  cursor: help;
 }
 
 .app-main {
@@ -532,7 +542,7 @@ button:focus-visible {
   height: 48px;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(135deg, var(--tenant-primary), var(--tenant-secondary));
+  background: var(--tenant-active-gradient);
   border-radius: var(--radius-md);
 }
 
@@ -711,7 +721,7 @@ button:focus-visible {
 
 .role-list__item.is-active {
   color: var(--tenant-primary);
-  background: color-mix(in srgb, var(--tenant-primary) 12%, transparent);
+  background: var(--tenant-tint-bg);
 }
 
 .role-list__name {
@@ -949,4 +959,102 @@ button:focus-visible {
   to {
     background-position: -200% 0;
   }
+}
+
+/* ---------- Workspace launcher ---------- */
+.launcher {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: var(--space-5);
+  background: radial-gradient(
+      circle at 15% 15%,
+      color-mix(in srgb, var(--tenant-primary) 18%, transparent),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 85% 80%,
+      color-mix(in srgb, var(--tenant-secondary) 18%, transparent),
+      transparent 45%
+    ),
+    var(--color-bg);
+}
+
+.launcher__panel {
+  width: 100%;
+  max-width: 560px;
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.launcher__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.launcher__list {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.launcher__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.launcher__item:hover {
+  background: var(--tenant-tint-bg);
+  border-color: color-mix(in srgb, var(--tenant-primary) 35%, transparent);
+  text-decoration: none;
+}
+
+.launcher__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--tenant-active-gradient);
+  border-radius: var(--radius-md);
+}
+
+.launcher__body {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.launcher__name {
+  font-weight: 600;
+}
+
+.launcher__host {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.launcher__desc {
+  font-size: 12px;
+}
+
+.launcher__note {
+  margin-top: var(--space-5);
+  font-size: 12px;
 }

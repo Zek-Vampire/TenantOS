@@ -22,4 +22,13 @@ export default defineConfig({
     host: true,
     port: 3000,
   },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    include: ['tests/**/*.test.{js,jsx}'],
+    env: {
+      VITE_APP_BASE_DOMAIN: 'tenantos.local',
+      VITE_USE_MOCKS: 'false',
+    },
+  },
 });

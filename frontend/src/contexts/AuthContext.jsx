@@ -6,6 +6,12 @@ import { useTenantContext } from './TenantContext.jsx';
 
 const AuthContext = createContext(null);
 
+/** Pure permission check, shared by the provider and the tests. */
+export function hasPermission(user, permission) {
+  if (!permission) return true;
+  return Boolean(user?.permissions?.includes(permission));
+}
+
 /** Demo accounts for the mock mode switcher: admin, manager and viewer. */
 function demoAccounts(slug, baseDomain) {
   if (!USE_MOCKS || !slug) return [];
@@ -102,10 +108,7 @@ export function AuthProvider({ children }) {
     setStatus('anonymous');
   }, [slug]);
 
-  const can = useCallback(
-    (permission) => !permission || Boolean(user?.permissions?.includes(permission)),
-    [user]
-  );
+  const can = useCallback((permission) => hasPermission(user, permission), [user]);
 
   const accounts = useMemo(() => demoAccounts(slug, baseDomain), [slug, baseDomain]);
 

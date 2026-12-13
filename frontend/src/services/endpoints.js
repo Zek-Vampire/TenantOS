@@ -1,9 +1,12 @@
 /**
  * Every backend route in one place. Paths are relative to VITE_API_BASE_URL.
  *
- * The backend contract files were not in this workspace when the frontend was
- * built, so these paths assume tenant-from-Host routing (no :tenantId segment).
- * If the backend differs, change THIS file only.
+ * Live routes (implemented in the Express app on origin/Godson):
+ *   GET /health            - liveness, no tenant needed
+ *   GET /tenant/context    - hostname -> candidate tenant slug (no database)
+ *
+ * Routes marked pending have service code only (origin/Siddharth) or no code
+ * yet, so they use local mocks when VITE_USE_MOCKS=true.
  */
 export const endpoints = {
   auth: {
@@ -11,8 +14,10 @@ export const endpoints = {
     me: '/auth/me',
     logout: '/auth/logout',
   },
+  health: '/health',
   tenant: {
-    current: '/tenant',
+    context: '/tenant/context',
+    config: '/tenant',
     branding: '/tenant/branding',
     featureFlags: '/tenant/feature-flags',
     featureFlag: (key) => `/tenant/feature-flags/${encodeURIComponent(key)}`,
@@ -38,3 +43,14 @@ export const endpoints = {
     usage: '/billing/usage',
   },
 };
+
+/** Routes the Express backend answers today. Keep in sync with backend routes. */
+const LIVE_ROUTES = [
+  { method: 'GET', path: /^\/health\/?$/ },
+  { method: 'GET', path: /^\/tenant\/context\/?$/ },
+];
+
+export function isLiveEndpoint(method, path) {
+  const clean = String(path || '').split('?')[0];
+  return LIVE_ROUTES.some((route) => route.method === method && route.path.test(clean));
+}

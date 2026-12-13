@@ -168,6 +168,14 @@ const routes = [
   },
   {
     method: 'GET',
+    match: /^\/tenant\/context\/?$/,
+    run({ tenantSlug }) {
+      // Mirrors Godson's live GET /tenant/context: hostname-derived slug only.
+      return { tenant: { slug: tenantSlug, hostname: `${tenantSlug}.tenantos.local` } };
+    },
+  },
+  {
+    method: 'GET',
     match: /^\/tenant\/?$/,
     run({ tenantSlug }) {
       return tenantPayload(getTenantDb(tenantSlug));
@@ -178,12 +186,14 @@ const routes = [
     match: /^\/tenant\/branding\/?$/,
     run({ tenantSlug, body }) {
       const db = getTenantDb(tenantSlug);
+      const displayName = body?.displayName ?? body?.workspaceName;
       const branding = {
         ...db.tenant.branding,
         ...(body?.primaryColor !== undefined ? { primaryColor: body.primaryColor } : {}),
         ...(body?.secondaryColor !== undefined ? { secondaryColor: body.secondaryColor } : {}),
         ...(body?.logoUrl !== undefined ? { logoUrl: body.logoUrl } : {}),
-        ...(body?.workspaceName !== undefined ? { displayName: body.workspaceName } : {}),
+        ...(body?.supportEmail !== undefined ? { supportEmail: body.supportEmail } : {}),
+        ...(displayName !== undefined ? { displayName } : {}),
       };
       ['primaryColor', 'secondaryColor'].forEach((field) => {
         if (branding[field] && !/^#[0-9a-f]{6}$/i.test(branding[field])) {
@@ -192,7 +202,12 @@ const routes = [
       });
       if (!branding.displayName?.trim()) {
         throw badRequest('Workspace name is required.', [
-          { field: 'workspaceName', message: 'Enter a workspace name.' },
+          { field: 'displayName', message: 'Enter a workspace name.' },
+        ]);
+      }
+      if (branding.logoUrl && !/^https:\/\/\S+$/i.test(branding.logoUrl)) {
+        throw badRequest('Logo URL must start with https://.', [
+          { field: 'logoUrl', message: 'Use an https:// URL.' },
         ]);
       }
       db.tenant.branding = branding;

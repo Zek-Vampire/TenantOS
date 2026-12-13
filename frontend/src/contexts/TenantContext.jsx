@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api, USE_MOCKS } from '../services/apiClient.js';
+import { api } from '../services/apiClient.js';
 import { endpoints } from '../services/endpoints.js';
 import { BASE_DOMAIN, resolveTenantSlug } from '../utils/hostname.js';
+import { useThemeContext } from './ThemeContext.jsx';
 
 const TenantContext = createContext(null);
 
-const DEFAULT_MOCK_SLUG = import.meta.env.VITE_DEFAULT_TENANT_SLUG || 'demo';
 const DEV_SLUG_KEY = 'tenantos.devSlug';
 
 /** ?tenant= sets the slug for the tab, so it survives link clicks and a reload. */
@@ -22,18 +22,12 @@ function resolveSlug() {
   }
 }
 
-function applyBranding(branding) {
-  if (!branding) return;
-  const root = document.documentElement;
-  if (branding.primaryColor) root.style.setProperty('--tenant-primary', branding.primaryColor);
-  if (branding.secondaryColor) root.style.setProperty('--tenant-secondary', branding.secondaryColor);
-  if (branding.displayName) document.title = `${branding.displayName} · TenantOS`;
-}
-
 export function TenantProvider({ children }) {
   const resolved = useMemo(resolveSlug, []);
-  const slug = resolved || (USE_MOCKS ? DEFAULT_MOCK_SLUG : null);
+  // No mock slug on a bare domain: the router shows the workspace launcher.
+  const slug = resolved;
 
+  const { applyTenantPalette } = useThemeContext();
   const [tenant, setTenant] = useState(null);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState(null);
@@ -50,11 +44,31 @@ export function TenantProvider({ children }) {
       }
       if (!quiet) setStatus((prev) => (prev === 'ready' ? prev : 'loading'));
       try {
-        const data = await api.get(endpoints.tenant.current, { tenantSlug: slug });
-        setTenant(data);
+        // Live route: hostname -> candidate tenant slug.
+        const context = await api.get(endpoints.tenant.context, { tenantSlug: slug });
+        const contextTenant = context?.tenant || {};
+
+        let config = null;
+        try {
+          // Pending route: full public config (name, branding, plan, flags).
+          config = await api.get(endpoints.tenant.config, { tenantSlug: slug });
+        } catch (configError) {
+          const missing = configError.status === 404 || configError.status === 501;
+          if (!missing) throw configError;
+        }
+
+        const nextTenant = {
+          ...(config || {}),
+          slug: config?.slug || contextTenant.slug || slug,
+          hostname: contextTenant.hostname,
+          name: config?.name || contextTenant.slug || slug,
+          branding: config?.branding || null,
+        };
+
+        setTenant(nextTenant);
         setError(null);
         setStatus('ready');
-        return data;
+        return nextTenant;
       } catch (err) {
         setError({ code: err.code, message: err.message, status: err.status });
         setStatus('error');
@@ -69,19 +83,27 @@ export function TenantProvider({ children }) {
   }, [loadTenant]);
 
   useEffect(() => {
-    applyBranding(tenant?.branding);
-  }, [tenant?.branding]);
+    applyTenantPalette(tenant?.branding);
+    const name = tenant?.branding?.displayName || tenant?.name;
+    if (name) document.title = `${name} · TenantOS`;
+  }, [tenant, applyTenantPalette]);
 
-  const updateBranding = useCallback((branding) => {
-    applyBranding(branding);
-    setTenant((prev) => (prev ? { ...prev, branding: { ...prev.branding, ...branding } } : prev));
-  }, []);
+  /** Optimistic branding update: repaint CSS variables, then merge state. */
+  const updateBranding = useCallback(
+    (branding) => {
+      applyTenantPalette(branding);
+      setTenant((prev) => (prev ? { ...prev, branding: { ...prev.branding, ...branding } } : prev));
+    },
+    [applyTenantPalette]
+  );
 
   const value = useMemo(
     () => ({
       slug,
       baseDomain: BASE_DOMAIN,
-      isFallbackTenant: !resolved && Boolean(slug),
+      isSubdomainTenant: Boolean(
+        resolveTenantSlug({ hostname: window.location.hostname, search: window.location.search })
+      ),
       tenant,
       featureFlags: tenant?.featureFlags || {},
       status,

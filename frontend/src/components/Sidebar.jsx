@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { useTenant } from '../hooks/useTenant.js';
 import { usePermission } from '../hooks/usePermission.js';
+import { useApiSources } from '../hooks/useApiSources.js';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard' },
@@ -12,6 +13,9 @@ const NAV_ITEMS = [
 
 export default function Sidebar() {
   const { tenant, slug, baseDomain } = useTenant();
+  const sources = useApiSources();
+  const mocked = sources.filter((item) => item.source === 'mock');
+  const mockTitle = mocked.map((item) => `${item.method} ${item.path}`).join('\n');
 
   return (
     <aside className="app-sidebar">
@@ -42,6 +46,11 @@ export default function Sidebar() {
         <div>
           {tenant?.plan ? `${tenant.plan[0].toUpperCase()}${tenant.plan.slice(1)} plan` : 'Modular monolith'}
         </div>
+        {mocked.length ? (
+          <div className="badge badge--pending app-sidebar__source" title={mockTitle}>
+            Mocked endpoint{mocked.length > 1 ? `s (${mocked.length})` : ''}
+          </div>
+        ) : null}
       </div>
     </aside>
   );
