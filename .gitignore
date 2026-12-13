@@ -34,6 +34,16 @@ coverage/
 test-results/
 playwright-report/
 playwright/.cache/
+backend/.test-rerun-failures*
+backend/lcov.info
+
+# Node.js diagnostic reports and profiling output
+backend/report.*.json
+backend/*.heapsnapshot
+backend/*.heapprofile
+backend/*.cpuprofile
+backend/isolate-*-v8.log*
+backend/.node_repl_history
 
 # Logs
 logs/

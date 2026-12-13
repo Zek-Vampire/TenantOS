@@ -1,0 +1,15 @@
+{
+  "name": "tenantos-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "dev": "node --test --watch",
+    "test": "node --test",
+    "check:config": "node src/config/runtime.js",
+    "start": "node src/start.js"
+  }
+}
