@@ -11,6 +11,10 @@ const MAX_LABEL_LENGTH = 63;
 const LABEL_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const IPV4_PATTERN = /^\d{1,3}(?:\.\d{1,3}){3}$/;
 
+// Marks a real instance, so an object with a borrowed prototype is not trusted
+// by the error handler.
+const TENANT_HOSTNAME_ERROR_BRAND = Symbol.for('tenantos.TenantHostnameError');
+
 /**
  * A hostname problem that is safe to return to the client.
  * The centralized error handler reads `status` and `code`.
@@ -22,6 +26,7 @@ class TenantHostnameError extends Error {
     this.code = code;
     this.status = status;
     this.expose = true;
+    Object.defineProperty(this, TENANT_HOSTNAME_ERROR_BRAND, { value: true });
   }
 }
 
@@ -159,6 +164,7 @@ const parseTenantHost = (rawHost, options = {}) => {
 module.exports = {
   MAX_HOSTNAME_LENGTH,
   TenantHostnameError,
+  TENANT_HOSTNAME_ERROR_BRAND,
   isValidHostname,
   normalizeHostname,
   parseTenantHost,

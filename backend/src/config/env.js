@@ -88,6 +88,13 @@ const CLIENT_URL = readString('CLIENT_URL', { required: true });
 const ROOT_DOMAIN = String(readString('ROOT_DOMAIN', { fallback: 'tenantos.local' })).toLowerCase();
 const RESERVED_SUBDOMAINS = readSubdomainList('RESERVED_SUBDOMAINS', 'www,api,admin,app');
 
+// MongoDB settings for the master tenant registry. They are optional for now:
+// this milestone only adds the database layer, so the API must still boot and
+// the unit tests must still run without a database. The server bootstrap
+// milestone will make them required.
+const MONGO_URI = readString('MONGO_URI');
+const MONGO_DB_NAME = readString('MONGO_DB_NAME');
+
 if (!isValidHostname(ROOT_DOMAIN)) {
   errors.push(
     `ROOT_DOMAIN must be a valid hostname without a port or path. Received "${ROOT_DOMAIN}".`
@@ -106,6 +113,43 @@ const isHttpUrl = (value) => {
 
 if (CLIENT_URL && !isHttpUrl(CLIENT_URL)) {
   errors.push(`CLIENT_URL must be a valid http(s) URL. Received "${CLIENT_URL}".`);
+}
+
+// Only the scheme and parseability are checked. The value is never echoed back,
+// because a connection string can contain a password.
+const isMongoUri = (value) => {
+  if (typeof value !== 'string') {
+    return false;
+  }
+
+  if (!value.startsWith('mongodb://') && !value.startsWith('mongodb+srv://')) {
+    return false;
+  }
+
+  try {
+    return Boolean(new URL(value));
+  } catch {
+    return false;
+  }
+};
+
+// MongoDB database names are 1-64 bytes and cannot contain spaces or
+// /\\. "$*<>:|? characters.
+const MONGO_DB_NAME_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
+if (MONGO_URI !== undefined && !isMongoUri(MONGO_URI)) {
+  errors.push('MONGO_URI must be a mongodb:// or mongodb+srv:// connection string.');
+}
+
+if (MONGO_DB_NAME !== undefined && !MONGO_DB_NAME_PATTERN.test(MONGO_DB_NAME)) {
+  errors.push(
+    'MONGO_DB_NAME must be 1-64 characters and use only letters, digits, "_" or "-".'
+  );
+}
+
+// A half-configured database is a configuration mistake, not a disabled feature.
+if ((MONGO_URI === undefined) !== (MONGO_DB_NAME === undefined)) {
+  errors.push('MONGO_URI and MONGO_DB_NAME must be set together.');
 }
 
 if (errors.length > 0) {
@@ -127,6 +171,8 @@ const config = Object.freeze({
   clientUrl: CLIENT_URL,
   rootDomain: ROOT_DOMAIN,
   reservedSubdomains: Object.freeze(RESERVED_SUBDOMAINS),
+  mongoUri: MONGO_URI,
+  mongoDbName: MONGO_DB_NAME,
   apiPrefix: '/api/v1',
   rateLimit: Object.freeze({
     windowMs: 15 * 60 * 1000, // 15 minutes
