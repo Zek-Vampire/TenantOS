@@ -1,29 +1,39 @@
-/** Token and user session storage, scoped per tenant slug. */
+/**
+ * Token and user session storage, scoped per tenant slug.
+ * The slug in the key keeps acme and globex sessions separate on one origin
+ * family, so a token from Tenant A is never sent on Tenant B.
+ */
 const TOKEN_PREFIX = 'tenantos.token.';
+const REFRESH_PREFIX = 'tenantos.refresh.';
 const USER_PREFIX = 'tenantos.user.';
 
-export const tokenStore = {
-  get(slug) {
-    if (!slug) return null;
-    try {
-      return localStorage.getItem(TOKEN_PREFIX + slug);
-    } catch {
-      return null;
-    }
-  },
-  set(slug, token) {
-    if (!slug) return;
-    try {
-      if (token) localStorage.setItem(TOKEN_PREFIX + slug, token);
-      else localStorage.removeItem(TOKEN_PREFIX + slug);
-    } catch {
-      /* storage blocked */
-    }
-  },
-  clear(slug) {
-    this.set(slug, null);
-  },
-};
+function makeStore(prefix) {
+  return {
+    get(slug) {
+      if (!slug) return null;
+      try {
+        return localStorage.getItem(prefix + slug);
+      } catch {
+        return null;
+      }
+    },
+    set(slug, token) {
+      if (!slug) return;
+      try {
+        if (token) localStorage.setItem(prefix + slug, token);
+        else localStorage.removeItem(prefix + slug);
+      } catch {
+        /* storage blocked */
+      }
+    },
+    clear(slug) {
+      this.set(slug, null);
+    },
+  };
+}
+
+export const tokenStore = makeStore(TOKEN_PREFIX);
+export const refreshTokenStore = makeStore(REFRESH_PREFIX);
 
 export const userStore = {
   get(slug) {
@@ -45,3 +55,10 @@ export const userStore = {
     }
   },
 };
+
+/** Clears both tokens and the cached user for one tenant. */
+export function clearSession(slug) {
+  tokenStore.clear(slug);
+  refreshTokenStore.clear(slug);
+  userStore.set(slug, null);
+}

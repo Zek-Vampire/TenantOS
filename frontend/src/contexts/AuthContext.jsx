@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authService } from '../features/auth/services/auth.service.js';
 import { USE_MOCKS } from '../services/apiClient.js';
-import { tokenStore, userStore } from '../services/tokenStore.js';
+import { refreshTokenStore, tokenStore, userStore } from '../services/tokenStore.js';
 import { useTenantContext } from './TenantContext.jsx';
 
 const AuthContext = createContext(null);
@@ -66,6 +66,7 @@ export function AuthProvider({ children }) {
       .catch(() => {
         if (cancelled) return;
         tokenStore.clear(slug);
+        refreshTokenStore.clear(slug);
         userStore.set(slug, null);
         setUser(null);
         setStatus('anonymous');
@@ -87,7 +88,9 @@ export function AuthProvider({ children }) {
   const login = useCallback(
     async ({ email, password }) => {
       const data = await authService.login({ email, password, tenantSlug: slug });
-      tokenStore.set(slug, data.token);
+      // Accept both names while the auth routes are still being built.
+      tokenStore.set(slug, data.accessToken || data.token);
+      if (data.refreshToken) refreshTokenStore.set(slug, data.refreshToken);
       userStore.set(slug, data.user);
       setUser(data.user);
       setStatus('authenticated');
@@ -103,6 +106,7 @@ export function AuthProvider({ children }) {
       /* sign out locally even if the call fails */
     }
     tokenStore.clear(slug);
+    refreshTokenStore.clear(slug);
     userStore.set(slug, null);
     setUser(null);
     setStatus('anonymous');
