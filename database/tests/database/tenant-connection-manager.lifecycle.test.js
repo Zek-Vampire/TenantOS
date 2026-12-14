@@ -1,0 +1,248 @@
+
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const {
+  createTenantConnectionManager,
+} = require('../../src/database/tenant-connection-manager');
+
+function createMockConnection() {
+  return {
+    readyState: 1,
+    closeCalls: 0,
+
+    async close() {
+      this.closeCalls += 1;
+      this.readyState = 0;
+    },
+  };
+}
+
+function createTenant(id, database) {
+  return {
+    id,
+    slug: id,
+    name: id,
+    status: 'active',
+    _internal: { database },
+  };
+}
+
+function createFactory() {
+  const calls = [];
+  const connections = [];
+
+  function createConnection(uri, options) {
+    calls.push({ uri, options });
+
+    return {
+      asPromise() {
+        const connection = createMockConnection();
+        connections.push(connection);
+        return Promise.resolve(connection);
+      },
+    };
+  }
+
+  return { createConnection, calls, connections };
+}
+
+function createDeferredFactory() {
+  const calls = [];
+  let resolveConnection;
+  let signalStarted;
+
+  const started = new Promise((resolve) => {
+    signalStarted = resolve;
+  });
+
+  function createConnection(uri, options) {
+    calls.push({ uri, options });
+
+    return {
+      asPromise() {
+        signalStarted();
+
+        return new Promise((resolve) => {
+          resolveConnection = resolve;
+        });
+      },
+    };
+  }
+
+  return {
+    createConnection,
+    calls,
+    started,
+
+    resolve(connection) {
+      if (!resolveConnection) {
+        throw new Error('Connection creation has not started');
+      }
+
+      resolveConnection(connection);
+    },
+  };
+}
+
+test('uses the configured MongoDB pool size', async () => {
+  const factory = createFactory();
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    maxPoolSize: 5,
+    createConnection: factory.createConnection,
+  });
+
+  await manager.getTenantConnection(
+    createTenant('tenant-a', 'db_a')
+  );
+
+  assert.equal(factory.calls[0].options.maxPoolSize, 5);
+  assert.equal(factory.calls[0].options.dbName, 'db_a');
+
+  await manager.closeAllTenantConnections();
+});
+
+test('evicts the least recently used connection', async () => {
+  const factory = createFactory();
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    maxCachedConnections: 2,
+    createConnection: factory.createConnection,
+  });
+
+  const connectionA = await manager.getTenantConnection(
+    createTenant('tenant-a', 'db_a')
+  );
+
+  const connectionB = await manager.getTenantConnection(
+    createTenant('tenant-b', 'db_b')
+  );
+
+  await manager.getTenantConnection(
+    createTenant('tenant-a', 'db_a')
+  );
+
+  await manager.getTenantConnection(
+    createTenant('tenant-c', 'db_c')
+  );
+
+  assert.equal(connectionA.readyState, 1);
+  assert.equal(connectionB.readyState, 0);
+  assert.equal(connectionB.closeCalls, 1);
+
+  await manager.closeAllTenantConnections();
+});
+
+test('rejects new tenants when all connection slots are pending', async () => {
+  const factory = createDeferredFactory();
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    maxCachedConnections: 1,
+    createConnection: factory.createConnection,
+  });
+
+  const firstRequest = manager.getTenantConnection(
+    createTenant('tenant-a', 'db_a')
+  );
+
+  await assert.rejects(
+    manager.getTenantConnection(
+      createTenant('tenant-b', 'db_b')
+    ),
+    /capacity reached/
+  );
+
+  assert.equal(factory.calls.length, 1);
+
+  factory.resolve(createMockConnection());
+
+  await firstRequest;
+  await manager.closeAllTenantConnections();
+});
+
+test('closes a connection created while shutdown is starting', async () => {
+  const factory = createDeferredFactory();
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    createConnection: factory.createConnection,
+  });
+
+  const firstRequest = manager.getTenantConnection(
+    createTenant('tenant-a', 'db_a')
+  );
+
+  // Wait until the connection factory has actually started.
+  await factory.started;
+
+  // Attach the rejection handler before resolving the connection.
+  const firstRequestRejection = assert.rejects(
+    firstRequest,
+    /shutting down/
+  );
+
+  const shutdown = manager.closeAllTenantConnections();
+
+  await assert.rejects(
+    manager.getTenantConnection(
+      createTenant('tenant-b', 'db_b')
+    ),
+    /shutting down/
+  );
+
+  const connection = createMockConnection();
+
+  factory.resolve(connection);
+
+  await firstRequestRejection;
+  await shutdown;
+
+  assert.equal(connection.readyState, 0);
+  assert.equal(connection.closeCalls, 1);
+});
+
+test('rejects invalid connection capacity configuration', () => {
+  assert.throws(
+    () =>
+      createTenantConnectionManager({
+        uri: 'mongodb://localhost:27017',
+        maxCachedConnections: 0,
+      }),
+    /maxCachedConnections/
+  );
+
+  assert.throws(
+    () =>
+      createTenantConnectionManager({
+        uri: 'mongodb://localhost:27017',
+        maxPoolSize: 0,
+      }),
+    /maxPoolSize/
+  );
+});
+
+test('reuses the same shutdown promise for concurrent shutdown calls', async () => {
+  const factory = createFactory();
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    createConnection: factory.createConnection,
+  });
+
+  await manager.getTenantConnection(
+    createTenant('tenant-a', 'db_a')
+  );
+
+  const firstShutdown = manager.closeAllTenantConnections();
+  const secondShutdown = manager.closeAllTenantConnections();
+
+  assert.equal(firstShutdown, secondShutdown);
+
+  await Promise.all([firstShutdown, secondShutdown]);
+});

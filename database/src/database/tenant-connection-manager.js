@@ -6,6 +6,8 @@ const mongoose = require('mongoose');
 function createTenantConnectionManager({
   uri,
   connectionOptions = {},
+  maxCachedConnections = 100,
+  maxPoolSize = 10,
   createConnection = (...args) => mongoose.createConnection(...args),
 } = {}) {
   if (typeof uri !== 'string' || !uri.trim()) {
@@ -16,8 +18,32 @@ function createTenantConnectionManager({
     throw new TypeError('A valid connection creator is required');
   }
 
+  if (
+    !Number.isInteger(maxCachedConnections) ||
+    maxCachedConnections < 1
+  ) {
+    throw new TypeError(
+      'maxCachedConnections must be a positive integer'
+    );
+  }
+
+  if (!Number.isInteger(maxPoolSize) || maxPoolSize < 1) {
+    throw new TypeError('maxPoolSize must be a positive integer');
+  }
+
+  if (
+    !connectionOptions ||
+    typeof connectionOptions !== 'object' ||
+    Array.isArray(connectionOptions)
+  ) {
+    throw new TypeError('Connection options must be an object');
+  }
+
   const connections = new Map();
   const pendingConnections = new Map();
+
+  let isClosing = false;
+  let closeAllPromise = null;
 
   function validateTenant(tenant) {
     if (!tenant || typeof tenant !== 'object') {
@@ -44,7 +70,30 @@ function createTenantConnectionManager({
     };
   }
 
+  function touchConnection(tenantId, cached) {
+    connections.delete(tenantId);
+    connections.set(tenantId, cached);
+  }
+
+  function getLeastRecentlyUsedConnection() {
+    const oldestEntry = connections.entries().next();
+
+    if (oldestEntry.done) {
+      return null;
+    }
+
+    const [tenantId, cached] = oldestEntry.value;
+
+    connections.delete(tenantId);
+
+    return cached;
+  }
+
   async function getTenantConnection(tenant) {
+    if (isClosing) {
+      throw new Error('Tenant connection manager is shutting down');
+    }
+
     const { tenantId, dbName } = validateTenant(tenant);
 
     const cached = connections.get(tenantId);
@@ -55,6 +104,7 @@ function createTenantConnectionManager({
       }
 
       if (cached.connection.readyState === 1) {
+        touchConnection(tenantId, cached);
         return cached.connection;
       }
 
@@ -71,15 +121,47 @@ function createTenantConnectionManager({
       return pending.promise;
     }
 
+    let connectionToEvict = null;
+
+    const activeCount =
+      connections.size + pendingConnections.size;
+
+    if (activeCount >= maxCachedConnections) {
+      connectionToEvict = getLeastRecentlyUsedConnection();
+
+      if (!connectionToEvict) {
+        throw new Error(
+          'Tenant connection capacity reached; all connection slots are pending'
+        );
+      }
+    }
+
     const connectionPromise = Promise.resolve()
-      .then(() =>
-        createConnection(uri, {
+      .then(async () => {
+        if (connectionToEvict) {
+          await connectionToEvict.connection.close();
+        }
+
+        if (isClosing) {
+          throw new Error('Tenant connection manager is shutting down');
+        }
+
+        const connection = await createConnection(uri, {
           ...connectionOptions,
+          maxPoolSize,
           dbName,
-        }).asPromise()
-      )
-      .then((connection) => {
-        connections.set(tenantId, { dbName, connection });
+        }).asPromise();
+
+        if (isClosing) {
+          await connection.close();
+          throw new Error('Tenant connection manager is shutting down');
+        }
+
+        connections.set(tenantId, {
+          dbName,
+          connection,
+        });
+
         return connection;
       })
       .finally(() => {
@@ -112,22 +194,45 @@ function createTenantConnectionManager({
     }
 
     connections.delete(tenantId);
+
     await cached.connection.close();
   }
 
-  async function closeAllTenantConnections() {
-    const pending = [...pendingConnections.values()];
+  function closeAllTenantConnections() {
+    if (closeAllPromise) {
+      return closeAllPromise;
+    }
 
-    await Promise.all(
-      pending.map(({ promise }) => promise.catch(() => {}))
-    );
+    isClosing = true;
 
-    const cached = [...connections.values()];
-    connections.clear();
+    closeAllPromise = (async () => {
+      const pending = [...pendingConnections.values()];
 
-    await Promise.all(
-      cached.map(({ connection }) => connection.close())
-    );
+      await Promise.all(
+        pending.map(({ promise }) => promise.catch(() => {}))
+      );
+
+      const cached = [...connections.values()];
+
+      connections.clear();
+
+      const results = await Promise.allSettled(
+        cached.map(({ connection }) => connection.close())
+      );
+
+      const failures = results
+        .filter((result) => result.status === 'rejected')
+        .map((result) => result.reason);
+
+      if (failures.length > 0) {
+        throw new AggregateError(
+          failures,
+          'One or more tenant connections failed to close'
+        );
+      }
+    })();
+
+    return closeAllPromise;
   }
 
   return {
