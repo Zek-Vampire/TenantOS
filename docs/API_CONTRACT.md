@@ -1,0 +1,618 @@
+# TenantOS API Contract
+
+Status: current implementation contract for the Express backend in `backend/src`.
+This document describes **implemented endpoints only**, plus a clearly separated
+section for planned endpoints that do not exist yet.
+
+- Base path: `/api/v1`
+- API prefix is fixed in `backend/src/config/env.js` (`apiPrefix: '/api/v1'`).
+- All responses are JSON.
+- JSON and URL-encoded bodies are limited to 10 kb.
+- Malformed JSON returns HTTP 400 with code `INVALID_JSON` and message
+  `Request body contains invalid JSON`.
+- An oversized body returns HTTP 413 with message `Request body is too large`.
+
+---
+
+## 1. General conventions
+
+### 1.1 JSON response envelope
+
+Success responses use `success: true`:
+
+```json
+{
+  "success": true,
+  "data": {}
+}
+```
+
+Some endpoints return only `success` and `message` (liveness check) or
+endpoint-specific fields such as `data.ready` and `data.dependencies`
+(readiness check). Each endpoint section shows its exact shape.
+
+### 1.2 Error response envelope
+
+Every error response uses:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "MACHINE_READABLE_CODE",
+    "message": "Safe public message"
+  }
+}
+```
+
+Rules from the centralized error handler
+(`backend/src/middleware/error.middleware.js`):
+
+- `error.code` and `error.message` are always present.
+- Trusted application errors (`ServiceError`, `TenantHostnameError`) keep their
+  own code and explicit public message.
+- `ServiceError.message` is internal diagnostic text and is never sent to a
+  client. Only `publicMessage` may be returned. When no usable public message
+  exists, a fixed fallback is sent (`Internal server error` for 5xx,
+  `Request failed` for other statuses).
+- Unexpected 4xx errors use code `ERROR` and a fixed message chosen by status.
+- Unexpected 5xx errors use code `INTERNAL_ERROR`. In production the message is
+  `Internal server error`; development keeps the original text for local
+  debugging.
+- `error.stack` is added **only in development**, and never for validation
+  errors (`VALIDATION_ERROR`).
+- 5xx log lines are redacted (`backend/src/utils/log-redaction.js`). Request
+  bodies and credentials are not logged.
+
+Unknown routes return HTTP 404:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Route GET /api/v1/unknown not found"
+  }
+}
+```
+
+The path is cut to 200 characters and the query string is never reflected.
+
+### 1.3 HTTP status code conventions
+
+| Status | Meaning |
+|--------|---------|
+| 200 | Success |
+| 201 | Created (reserved for planned write endpoints) |
+| 204 | No content (reserved for planned write endpoints) |
+| 400 | Bad request: hostname problem, validation failure, invalid JSON |
+| 401 | Authentication required (planned auth endpoints only) |
+| 403 | Forbidden: reserved subdomain, inactive tenant, or future authorization failure |
+| 404 | Unknown route or tenant not found |
+| 409 | Conflict (reserved for planned endpoints) |
+| 413 | Request body too large |
+| 429 | Rate limit exceeded |
+| 500 | Internal error or malformed stored record |
+| 503 | Dependency unavailable (database/container) or repository failure |
+
+Current error codes reachable from implemented routes:
+
+| Code | HTTP | When |
+|------|------|------|
+| `TENANT_REQUIRED` | 400 | Root domain or no tenant context on a tenant route |
+| `INVALID_HOSTNAME` | 400 | Malformed host, IP address, IPv6 host, or nested subdomain |
+| `UNSUPPORTED_DOMAIN` | 400 | Host does not belong to the configured root domain |
+| `MISSING_HOSTNAME` | 400 | Request has no usable host |
+| `RESERVED_SUBDOMAIN` | 403 | Subdomain is in `RESERVED_SUBDOMAINS` |
+| `TENANT_NOT_FOUND` | 404 | No tenant matches the hostname slug |
+| `TENANT_INACTIVE` | 403 | Tenant exists but status is not `active` |
+| `INVALID_TENANT_RECORD` | 500 | Stored tenant record is malformed |
+| `TENANT_REPOSITORY_FAILURE` | 503 | Repository lookup failed |
+| `TENANT_CONTAINER_UNAVAILABLE` | 503 | Database/container is not ready |
+| `VALIDATION_ERROR` | 400 | Request body, params, or query failed validation |
+| `INVALID_JSON` | 400 | Malformed JSON body |
+| `NOT_FOUND` | 404 | Unknown route |
+| `TOO_MANY_REQUESTS` | 429 | Rate limit exceeded |
+| `ERROR` | 4xx | Other untrusted client error |
+| `INTERNAL_ERROR` | 500 | Unexpected server error |
+
+### 1.4 Authentication header convention (future)
+
+No authentication is implemented yet. No endpoint currently requires or reads
+an `Authorization` header.
+
+The agreed convention for the planned JWT authentication module
+(`docs/AUTH_CONTRACT.md`) is:
+
+```http
+Authorization: Bearer <accessToken>
+```
+
+- Access tokens are sent in this header only.
+- Planned refresh tokens use an `HttpOnly`, `Secure`, `SameSite` cookie.
+- Client-supplied tenant IDs and user roles are never trusted.
+- Planned endpoints are documented in section 4; they are not implemented.
+
+### 1.5 Tenant identification through hostname
+
+Tenant selection comes only from the HTTP `Host` header:
+
+- `backend/src/middleware/tenant-resolution.middleware.js` reads
+  `req.headers.host` and parses it with `backend/src/utils/tenant-hostname.js`.
+  It does not use Express `req.hostname`.
+- The slug is the single DNS label before the configured root domain
+  (default `ROOT_DOMAIN=tenantos.local`).
+- The port is optional and stripped (`acme.tenantos.local:5000` gives slug
+  `acme`).
+- `X-Forwarded-Host` is ignored and can never select a tenant. This matters
+  when `TRUST_PROXY` is enabled: Express can derive `req.hostname` from
+  `X-Forwarded-Host`, so the middleware reads the raw `Host` header instead.
+- `X-Tenant-Slug`, query parameters such as `?tenant=` or `?slug=`, and
+  request body fields never select a tenant.
+- The root domain itself (`tenantos.local`) has no tenant context.
+- Only one subdomain label is accepted. `a.b.tenantos.local` is rejected.
+- IP addresses and IPv6 hosts are rejected.
+- Default reserved subdomains: `www, api, admin, app` (configurable through
+  `RESERVED_SUBDOMAINS`). They return 403 `RESERVED_SUBDOMAIN`.
+- A valid hostname/slug only means "well formed". Tenant existence and status
+  are checked in the master database.
+
+Examples (default root domain `tenantos.local`):
+
+| Host header | Result |
+|-------------|--------|
+| `tenantos.local` | No tenant context; tenant routes return 400 `TENANT_REQUIRED` |
+| `acme.tenantos.local` | Tenant slug `acme` |
+| `acme.tenantos.local:5000` | Tenant slug `acme` |
+| `api.tenantos.local` | 403 `RESERVED_SUBDOMAIN` |
+| `a.b.tenantos.local` | 400 `INVALID_HOSTNAME` |
+| `acme.example.com` | 400 `UNSUPPORTED_DOMAIN` |
+| `127.0.0.1` or `[::1]` | 400 `INVALID_HOSTNAME` |
+
+### 1.6 CORS
+
+`backend/src/app.js` uses `backend/src/utils/origin-policy.js`:
+
+- Allowed origins: the exact `CLIENT_URL` origin; the root domain and its
+  subdomains; in development only, `localhost` and `127.0.0.1` on any port.
+- Denied origins receive no CORS headers.
+- `credentials: true` is enabled; there is no wildcard `*`.
+
+### 1.7 Trust proxy configuration
+
+`app.set('trust proxy', config.trustProxy)` is set in `backend/src/app.js` from
+the validated `TRUST_PROXY` environment variable
+(`backend/src/utils/trust-proxy.js`).
+
+| `TRUST_PROXY` value | Behavior |
+|---------------------|----------|
+| unset, empty, or `false` | Default. Trust no proxy. `req.ip` is the socket address; `X-Forwarded-For` is ignored. |
+| `0` | Same as `false`. |
+| integer `1`–`10` | Trust that fixed number of proxy hops in front of the API. |
+| anything else (`true`, `*`, negative, decimal, text) | Startup fails with an invalid environment configuration error. |
+
+Production reverse-proxy assumptions for `TRUST_PROXY=N`:
+
+- Exactly `N` trusted reverse proxies sit in front of the API.
+- Only the trusted proxy can reach the API port; direct external access to
+  the API port is blocked by the network/firewall.
+- This fixed topology is a security requirement. When `TRUST_PROXY` is greater
+  than `0`, a direct client is counted as a trusted hop. If an untrusted client
+  can connect to the API port directly, that client can set `req.ip` with one
+  `X-Forwarded-For` entry. Do not expose the API port directly while
+  `TRUST_PROXY` is above `0`.
+- Update `TRUST_PROXY` only when the number of trusted proxies in the fixed
+  topology changes.
+- The nearest proxy appends the real client address to `X-Forwarded-For` and
+  does not pass through a client-supplied value as the rightmost entry.
+- The reverse proxy must preserve the original tenant `Host` header when it
+  forwards a request to the API, or provide a validated tenant `Host` header.
+  For example, Nginx should set `proxy_set_header Host $host;`. If the proxy
+  replaces `Host` with its upstream address such as `127.0.0.1:5000`, tenant
+  resolution fails with 400 `INVALID_HOSTNAME`. Do not rely on
+  `X-Forwarded-Host` for tenant selection; the API ignores it.
+- Example deployment with one Nginx load balancer: `TRUST_PROXY=1`.
+- `TRUST_PROXY=true` is rejected on purpose. It would trust every hop and let
+  any client choose `req.ip` with a forged `X-Forwarded-For` header.
+- With `TRUST_PROXY=1`, Express uses the rightmost `X-Forwarded-For` entry
+  (added by the trusted proxy) and ignores extra entries added on the left by
+  the client.
+- Client IP identification is used by rate limiting. Wrong `TRUST_PROXY`
+  settings make rate limits either too loose or shared across clients.
+
+### 1.8 Rate limiting
+
+Rate limiting is implemented in
+`backend/src/middleware/rate-limit.middleware.js`.
+
+- All limiters send standard draft-8 headers (`RateLimit` and
+  `RateLimit-Policy`). Legacy `X-RateLimit-*` headers are disabled.
+- The 429 response body is always:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "TOO_MANY_REQUESTS",
+    "message": "Too many requests, please try again later"
+  }
+}
+```
+
+- The body is identical for every route, tenant hostname and account. A 429
+  does not prove that a tenant or account exists.
+
+| Limiter | Default window | Default max | Mounted on |
+|---------|----------------|-------------|------------|
+| `global` | 15 minutes | 100 | Every `/api/v1` request in `backend/src/app.js` |
+| `tenant` | 15 minutes | 60 | `/api/v1/tenant` router (covers `/tenant` and `/tenant/context`) |
+| `auth` | 15 minutes | 20 | Reserved for planned `/api/v1/auth` router (not mounted) |
+| `sensitiveWrite` | 15 minutes | 30 | Reserved for future sensitive write routes (not mounted) |
+
+Configurable environment variables (optional; positive integers):
+
+| Variable | Default |
+|----------|---------|
+| `RATE_LIMIT_GLOBAL_WINDOW_MS` | `900000` |
+| `RATE_LIMIT_GLOBAL_MAX` | `100` |
+| `RATE_LIMIT_AUTH_WINDOW_MS` | `900000` |
+| `RATE_LIMIT_AUTH_MAX` | `20` |
+| `RATE_LIMIT_TENANT_WINDOW_MS` | `900000` |
+| `RATE_LIMIT_TENANT_MAX` | `60` |
+| `RATE_LIMIT_WRITE_WINDOW_MS` | `900000` |
+| `RATE_LIMIT_WRITE_MAX` | `30` |
+
+Window bounds: `1000` to `86400000` ms. Max bounds: `1` to `1000000`.
+Invalid values stop startup with an environment configuration error.
+
+How to attach a limiter to a new route:
+
+1. Import the named limiter from `backend/src/middleware/rate-limit.middleware.js`.
+2. Mount it **once** at the router level, before the route handlers:
+
+   ```js
+   const { rateLimiters } = require('../middleware/rate-limit.middleware');
+   router.use(rateLimiters.sensitiveWrite);
+   ```
+
+3. Do not mount the same limiter again on individual routes of that router.
+   This avoids duplicate limiters on the same endpoint.
+4. The global limiter still runs first; a route limiter is an additional,
+   stricter ceiling.
+5. Use `rateLimiters.auth` for `/api/v1/auth`, `rateLimiters.tenant` for tenant
+   lookup routes, and `rateLimiters.sensitiveWrite` for future write routes.
+
+### 1.9 Validation conventions
+
+Reusable helpers live in `backend/src/validators/validation.js`:
+
+- `validateInput(input, schema, options)` is a pure function, independent of
+  Express.
+- `validateBody(schema, options)`, `validateParams(schema, options)` and
+  `validateQuery(schema, options)` are Express middleware.
+- A validation failure produces a `ServiceError` with HTTP 400, code
+  `VALIDATION_ERROR`, and a safe public message such as `"email" is required`,
+  `"email" must be a string`, `"email" must be at most 254 characters`,
+  `"slug" must be a valid tenant slug`, or `Request contains an unexpected
+  field`.
+- Unknown fields are rejected by default for body, params and query. Pass
+  `{ rejectUnknownFields: false }` when a route needs to allow extra keys.
+- After a successful check, the middleware sets a frozen `req.validated`
+  object with one entry per validated source: `req.validated.body`,
+  `req.validated.params`, `req.validated.query`. Each entry contains only
+  schema-approved fields. Handlers should read `req.validated.<source>` and
+  must not rely on raw `req.body`, `req.params` or `req.query` for validated
+  input. If validation fails, the request stops with 400 `VALIDATION_ERROR`
+  and `req.validated` is not written by that middleware.
+- Slug fields use `slug: true`, which calls the shared `isValidSlug()` rule from
+  `backend/src/utils/tenant-slug.js` (1–63 characters, lowercase letters,
+  digits, internal hyphens). The tenant service, repository, and validation
+  helpers all use this same rule.
+- Client-supplied unknown field names and values are never echoed in errors.
+- Validation errors never include `error.stack`, in any environment.
+- Supported field rules: `type: 'string'` (default and only supported type),
+  `required`, `minLength`, `maxLength`, `pattern` (RegExp without `g`/`y`
+  flags), `slug`.
+- A required string must be present and not blank.
+- Missing JSON body is treated as `{}` so required-field errors are reported
+  normally.
+
+Example schema for a future route:
+
+```js
+const { validateBody } = require('../validators/validation');
+
+const schema = {
+  email: { required: true, minLength: 3, maxLength: 254 },
+  password: { required: true, minLength: 8, maxLength: 128 },
+};
+
+router.post('/login', validateBody(schema), (req, res) => {
+  const { email } = req.validated.body;
+  // ...
+});
+```
+
+### 1.10 Pagination convention (planned, not implemented)
+
+No implemented endpoint is paginated. Future list endpoints should use:
+
+- Query parameters: `page` (positive integer, default 1), `limit` (integer
+  1–100, default 20).
+- Response shape:
+
+```json
+{
+  "success": true,
+  "data": {
+    "items": [],
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "total": 0
+    }
+  }
+}
+```
+
+These parameters and shapes are conventions only. They are not implemented yet.
+
+---
+
+## 2. Implemented endpoints
+
+Only these four endpoints exist in the backend. All other paths return 404
+`NOT_FOUND`.
+
+### 2.1 `GET /api/v1/health`
+
+Purpose: liveness check. It does not touch the database and works on any host.
+
+- Method: `GET`
+- Authentication: none
+- Tenant hostname: not required
+- Rate limiter: global
+- Request body: none
+
+Success response: HTTP 200
+
+```json
+{
+  "success": true,
+  "message": "TenantOS API is running"
+}
+```
+
+Notes:
+
+- The response has only `success` and `message`. There is no `data` field and
+  no environment name or version disclosure.
+
+### 2.2 `GET /api/v1/health/ready`
+
+Purpose: readiness check. Reports dependency state only.
+
+- Method: `GET`
+- Authentication: none
+- Tenant hostname: not required
+- Rate limiter: global
+- Request body: none
+
+Ready response: HTTP 200
+
+```json
+{
+  "success": true,
+  "data": {
+    "ready": true,
+    "dependencies": {
+      "masterDatabase": "connected",
+      "tenantContainer": "initialized"
+    }
+  }
+}
+```
+
+Not ready response: HTTP 503
+
+```json
+{
+  "success": false,
+  "data": {
+    "ready": false,
+    "dependencies": {
+      "masterDatabase": "disconnected",
+      "tenantContainer": "uninitialized"
+    }
+  }
+}
+```
+
+Dependency values:
+
+- `masterDatabase`: `disconnected`, `connecting`, or `connected`.
+- `tenantContainer`: `uninitialized` or `initialized`.
+
+The response is not an error envelope; it has no `error` object. It never
+contains a connection string or database query result.
+
+### 2.3 `GET /api/v1/tenant`
+
+Purpose: returns the active tenant for the hostname.
+
+- Method: `GET`
+- Authentication: none (public tenant metadata only)
+- Tenant hostname: **required** (for example `acme.tenantos.local`)
+- Rate limiters: global, then tenant
+- Request body: none
+- Tenant source: request `Host` header only. `X-Tenant-Slug`, query parameters,
+  and request body are ignored.
+- Database: master database lookup through the tenant service. The tenant must
+  exist and have status exactly `active`.
+
+Success response: HTTP 200
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "tenant-acme-001",
+    "slug": "acme",
+    "name": "Acme Technologies",
+    "status": "active"
+  }
+}
+```
+
+The `data` object always has exactly four fields: `id`, `slug`, `name`,
+`status`. Private fields such as `_internal` or database names are never
+returned.
+
+Hostname, status, and tenant errors:
+
+| Condition | HTTP | `error.code` | Message |
+|-----------|------|--------------|---------|
+| Root domain or no tenant context | 400 | `TENANT_REQUIRED` | `This endpoint requires a tenant subdomain` |
+| Reserved subdomain (`api`, `www`, `admin`, `app`) | 403 | `RESERVED_SUBDOMAIN` | `This subdomain is reserved and cannot be used as a tenant` |
+| Nested subdomain / malformed host / IP | 400 | `INVALID_HOSTNAME` | Fixed hostname error message |
+| Host outside `ROOT_DOMAIN` | 400 | `UNSUPPORTED_DOMAIN` | `The request hostname does not belong to the configured root domain` |
+| Missing host | 400 | `MISSING_HOSTNAME` | `The request has no hostname` |
+| Unknown tenant slug | 404 | `TENANT_NOT_FOUND` | `Tenant not found` |
+| Tenant exists but status is not `active` | 403 | `TENANT_INACTIVE` | `Tenant is not active` |
+| Database/container not ready | 503 | `TENANT_CONTAINER_UNAVAILABLE` | `Tenant service is not ready` |
+| Repository lookup failure | 503 | `TENANT_REPOSITORY_FAILURE` | `Unable to look up tenant` |
+| Malformed stored tenant record | 500 | `INVALID_TENANT_RECORD` | Fixed record validation message |
+| Rate limit exceeded | 429 | `TOO_MANY_REQUESTS` | `Too many requests, please try again later` |
+
+Example error response (inactive tenant):
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "TENANT_INACTIVE",
+    "message": "Tenant is not active"
+  }
+}
+```
+
+### 2.4 `GET /api/v1/tenant/context`
+
+Purpose: returns the hostname-derived tenant context. Kept for existing
+callers. It does not read the database and does not prove that the tenant
+exists.
+
+- Method: `GET`
+- Authentication: none
+- Tenant hostname: **required**
+- Rate limiters: global, then tenant
+- Request body: none
+- Tenant source: request `Host` header only
+
+Success response: HTTP 200
+
+```json
+{
+  "success": true,
+  "data": {
+    "tenant": {
+      "slug": "acme",
+      "hostname": "acme.tenantos.local"
+    }
+  }
+}
+```
+
+Hostname and rate-limit errors are the same as `GET /api/v1/tenant`. This
+endpoint does not return `id`, `name`, or `status`. Prefer
+`GET /api/v1/tenant` for tenant display data.
+
+---
+
+## 3. Method behavior
+
+- Implemented endpoints accept only `GET`.
+- `OPTIONS` preflight requests are handled by the CORS middleware for allowed
+  origins.
+- Unmatched paths return 404 `NOT_FOUND`.
+- On a reserved, malformed, or unsupported hostname, hostname resolution can
+  return its 400/403 error before the 404 for an unknown path.
+
+---
+
+## 4. Planned endpoints (PLANNED / NOT IMPLEMENTED)
+
+**None of the endpoints in this section exist in the backend.** No routes are
+registered for them. Do not call them from the frontend yet. Requests to them
+currently return 404 `NOT_FOUND`.
+
+### 4.1 Authentication
+
+Planned under `/api/v1/auth`:
+
+- `POST /api/v1/auth/register`
+- `POST /api/v1/auth/login`
+- `POST /api/v1/auth/refresh`
+- `POST /api/v1/auth/logout`
+- `GET /api/v1/auth/me`
+
+Full proposed request/response contracts, auth rules, tenant rules, and rate
+limiter rules are in [`docs/AUTH_CONTRACT.md`](AUTH_CONTRACT.md). Authentication
+is not implemented. No JWT library or password hashing library has been added.
+The planned `rateLimiters.auth` limiter exists in code but is not mounted on
+any route.
+
+### 4.2 RBAC
+
+Planned role and permission checks for tenant roles (for example owner, admin,
+member). Not implemented. No role model, role middleware, or role claim is
+trusted or used today.
+
+### 4.3 Branding and public tenant configuration
+
+Planned tenant branding and public configuration endpoints. Branding service
+files are not present in this backend copy, and no branding routes exist.
+
+### 4.4 Billing
+
+Planned subscription, plan, and invoice endpoints. Not implemented.
+
+### 4.5 Tenant management
+
+Planned tenant lifecycle endpoints (create, suspend, update). Not implemented.
+Tenant records are currently read-only through `GET /api/v1/tenant`.
+
+---
+
+## 5. Team responsibilities
+
+| Layer | Owner | Responsibility |
+|-------|-------|----------------|
+| Express/API layer | Godson | App setup, routes, middleware, hostname parsing, CORS, rate limiting, trust proxy, request validation middleware, error handler, API contract |
+| Node.js service/business layer | Siddharth | Tenant service, slug and record validation, standardized `ServiceError`, public tenant metadata; planned branding and configuration services |
+| MongoDB/database layer | Rojin | Master MongoDB connection, Tenant model, tenant repository, tenant container; planned per-tenant database isolation and branding persistence |
+| React frontend layer | Frontend owner | API client and pages; must call the API on the tenant hostname, parse the documented envelopes, handle loading/error states, and must not rely on planned endpoints until implemented |
+
+Frontend integration is not verified in this working tree because no frontend
+source is present. Tenant selection must use the `Host` header: the frontend
+must call `http://<tenant>.<ROOT_DOMAIN>:<port>` (or use a development proxy
+that preserves or rewrites the `Host` header to the tenant hostname). Calling
+the API on `localhost` or a reserved subdomain such as `api.tenantos.local`
+fails hostname resolution.
+
+---
+
+## 6. Implementation status summary
+
+| Item | Status |
+|------|--------|
+| `GET /api/v1/health` | Implemented |
+| `GET /api/v1/health/ready` | Implemented |
+| `GET /api/v1/tenant` | Implemented |
+| `GET /api/v1/tenant/context` | Implemented (legacy) |
+| Hostname-based tenant resolution | Implemented |
+| Global and per-route rate limiting | Implemented (`tenant` mounted; `auth` and `sensitiveWrite` reserved) |
+| Trust proxy configuration | Implemented (`TRUST_PROXY`) |
+| Request validation helpers | Implemented (`backend/src/validators/validation.js`) |
+| Authentication (JWT) | Planned only; see `docs/AUTH_CONTRACT.md` |
+| RBAC, branding, billing, tenant management | Planned only |

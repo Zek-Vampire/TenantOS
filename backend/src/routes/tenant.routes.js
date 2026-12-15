@@ -2,10 +2,13 @@
 
 const { Router } = require('express');
 const { requireTenant } = require('../middleware/tenant-resolution.middleware');
+const { rateLimiters } = require('../middleware/rate-limit.middleware');
 const { appRuntime } = require('../runtime/app-runtime');
 
 const router = Router();
 
+// Mounted once for every route in this router. Do not add it again per route.
+router.use(rateLimiters.tenant);
 router.use(requireTenant);
 
 // GET /api/v1/tenant

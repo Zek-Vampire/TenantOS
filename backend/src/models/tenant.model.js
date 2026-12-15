@@ -1,8 +1,7 @@
 'use strict';
 
 const mongoose = require('mongoose');
-
-const TENANT_SLUG_PATTERN = /^[a-z0-9]$|^[a-z0-9][a-z0-9-]{0,61}[a-z0-9]$/;
+const { SLUG_PATTERN } = require('../utils/tenant-slug');
 
 const tenantSchema = new mongoose.Schema(
   {
@@ -11,7 +10,7 @@ const tenantSchema = new mongoose.Schema(
       required: true,
       minlength: 1,
       maxlength: 63,
-      match: TENANT_SLUG_PATTERN,
+      match: SLUG_PATTERN,
       immutable: true,
     },
 

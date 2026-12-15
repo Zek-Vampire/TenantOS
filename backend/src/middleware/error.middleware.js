@@ -4,6 +4,7 @@ const config = require('../config/env');
 const { redact } = require('../utils/log-redaction');
 const { ServiceError, SERVICE_ERROR_BRAND } = require('../utils/service-error');
 const { TenantHostnameError, TENANT_HOSTNAME_ERROR_BRAND } = require('../utils/tenant-hostname');
+const { VALIDATION_ERROR_CODE } = require('../validators/validation');
 
 // Fixed messages for errors this application did not raise on purpose. They are
 // constants, so internal text (paths, connection strings, driver codes) cannot
@@ -157,7 +158,13 @@ const errorHandler = (err, req, res, next) => {
   };
 
   // Stack traces help local debugging, so they are development-only.
-  if (config.isDevelopment && isObject(err) && err.stack) {
+  // Validation failures never include a stack in any environment.
+  if (
+    config.isDevelopment &&
+    isObject(err) &&
+    err.stack &&
+    response.error.code !== VALIDATION_ERROR_CODE
+  ) {
     response.error.stack = err.stack;
   }
 

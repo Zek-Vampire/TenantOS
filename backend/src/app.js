@@ -4,15 +4,19 @@ const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const morgan = require('morgan');
-const { rateLimit } = require('express-rate-limit');
 
 const config = require('./config/env');
 const routes = require('./routes');
 const { isAllowedOrigin } = require('./utils/origin-policy');
+const { rateLimiters } = require('./middleware/rate-limit.middleware');
 const notFound = require('./middleware/not-found.middleware');
 const errorHandler = require('./middleware/error.middleware');
 
 const app = express();
+
+// Trust proxy is configured from the validated TRUST_PROXY value. It is false
+// by default, so forwarded headers from clients are ignored. Never "true".
+app.set('trust proxy', config.trustProxy);
 
 // Do not leak the Express version in responses.
 app.disable('x-powered-by');
@@ -37,22 +41,10 @@ app.use(
   })
 );
 
-// Rate limiting sits before the routes so it also covers future endpoints.
-app.use(
-  rateLimit({
-    windowMs: config.rateLimit.windowMs,
-    limit: config.rateLimit.max,
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-    message: {
-      success: false,
-      error: {
-        code: 'TOO_MANY_REQUESTS',
-        message: 'Too many requests, please try again later',
-      },
-    },
-  })
-);
+// Global rate limiting sits before the routes so it also covers future
+// endpoints. Route-specific limiters (for example tenant lookup) are an
+// additional, stricter ceiling mounted once at their router.
+app.use(rateLimiters.global);
 
 if (config.isDevelopment) {
   app.use(morgan('dev'));

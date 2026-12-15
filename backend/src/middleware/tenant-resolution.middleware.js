@@ -3,12 +3,15 @@
 const config = require('../config/env');
 const { parseTenantHost, TenantHostnameError } = require('../utils/tenant-hostname');
 
-// Note: req.hostname comes from the Host header. It only chooses which tenant
-// slug to *try*. It is never a database id, and a valid slug does not prove that
-// a tenant exists. The master database lookup comes in a later phase.
+// The tenant slug comes only from the raw HTTP Host header. Do not read
+// req.hostname here: when Express trust proxy is enabled, req.hostname can be
+// derived from X-Forwarded-Host. A forwarded header must never choose a tenant.
+// The Host header only chooses which slug to *try*. It is never a database id,
+// and a valid slug does not prove that a tenant exists.
 const tenantResolution = (req, res, next) => {
   try {
-    const result = parseTenantHost(req.hostname, {
+    const hostHeader = req.headers ? req.headers.host : undefined;
+    const result = parseTenantHost(hostHeader, {
       rootDomain: config.rootDomain,
       reservedSubdomains: config.reservedSubdomains,
     });

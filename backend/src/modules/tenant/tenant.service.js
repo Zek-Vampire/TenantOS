@@ -1,27 +1,12 @@
 'use strict';
 
 const { ServiceError } = require('../../utils/service-error');
-
-/**
- * Slug contract compatible with Godson's hostname/subdomain label parser.
- *
- * Godson's parser uses:
- *   const MAX_LABEL_LENGTH = 63;
- *   const LABEL_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
- *
- * Tenant slugs are derived from hostnames, so they must:
- * - Be between 1 and 63 characters long.
- * - Start and end with a lowercase alphanumeric character.
- * - Contain only lowercase ASCII letters, digits, and internal hyphens.
- * - Allow consecutive internal hyphens.
- * - Reject leading or trailing hyphens, whitespace, dots, underscores, and
- *   any other invalid characters.
- *
- * Malformed input is rejected; it is never silently normalized.
- */
-const MIN_SLUG_LENGTH = 1;
-const MAX_SLUG_LENGTH = 63;
-const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const {
+  MIN_SLUG_LENGTH,
+  MAX_SLUG_LENGTH,
+  SLUG_PATTERN,
+  isValidSlug,
+} = require('../../utils/tenant-slug');
 
 const REQUIRED_FIELDS = ['id', 'slug', 'name', 'status'];
 const PUBLIC_FIELDS = ['slug', 'name'];
@@ -313,4 +298,4 @@ function createTenantService(params) {
   };
 }
 
-module.exports = { createTenantService, validateSlug };
+module.exports = { createTenantService, validateSlug, isValidSlug };

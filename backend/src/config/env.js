@@ -3,6 +3,7 @@
 const path = require('path');
 const dotenv = require('dotenv');
 const { isValidHostname } = require('../utils/tenant-hostname');
+const { parseTrustProxy } = require('../utils/trust-proxy');
 
 // Load .env from the backend root, independent of the current working directory.
 // Outside production the .env file wins over stray shell variables (for example a
@@ -38,6 +39,24 @@ const readString = (name, { required = false, fallback, allowed } = {}) => {
   return value;
 };
 
+// Ordinary decimal integer notation only. Surrounding whitespace is trimmed,
+// then the text must contain digits only. This rejects "1e3", "0x10", "1.5",
+// "-1", "+1" and any other text. Unset, empty or whitespace-only values are
+// treated as unset and use the fallback default.
+const DECIMAL_INTEGER_PATTERN = /^\d+$/;
+
+const readDecimalInteger = (raw) => {
+  const text = raw.trim();
+
+  if (!DECIMAL_INTEGER_PATTERN.test(text)) {
+    return null;
+  }
+
+  const value = Number(text);
+
+  return Number.isSafeInteger(value) ? value : null;
+};
+
 const readPort = (name, fallback) => {
   const raw = process.env[name];
 
@@ -45,14 +64,31 @@ const readPort = (name, fallback) => {
     return fallback;
   }
 
-  const port = Number(raw.trim());
+  const port = readDecimalInteger(raw);
 
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  if (port === null || port < 1 || port > 65535) {
     errors.push(`${name} must be an integer between 1 and 65535. Received "${raw}".`);
     return undefined;
   }
 
   return port;
+};
+
+const readBoundedInt = (name, fallback, { min, max }) => {
+  const raw = process.env[name];
+
+  if (!isNonEmptyString(raw)) {
+    return fallback;
+  }
+
+  const value = readDecimalInteger(raw);
+
+  if (value === null || value < min || value > max) {
+    errors.push(`${name} must be an integer between ${min} and ${max}. Received "${raw}".`);
+    return fallback;
+  }
+
+  return value;
 };
 
 // Comma-separated list, for example "www,api,admin,app".
@@ -87,6 +123,48 @@ const PORT = readPort('PORT', 5000);
 const CLIENT_URL = readString('CLIENT_URL', { required: true });
 const ROOT_DOMAIN = String(readString('ROOT_DOMAIN', { fallback: 'tenantos.local' })).toLowerCase();
 const RESERVED_SUBDOMAINS = readSubdomainList('RESERVED_SUBDOMAINS', 'www,api,admin,app');
+
+// Express "trust proxy" setting. The default false is safe for local
+// development and direct connections: forwarded headers are ignored.
+// Production behind a known number of reverse proxies sets the hop count
+// (for example 1).
+const trustProxyResult = parseTrustProxy(process.env.TRUST_PROXY);
+if (!trustProxyResult.ok) {
+  errors.push(trustProxyResult.error);
+}
+const TRUST_PROXY = trustProxyResult.ok ? trustProxyResult.value : false;
+
+// Rate limit settings. Every limiter has its own window and maximum. The
+// global defaults keep the existing behavior (100 requests per 15 minutes).
+const RATE_LIMIT_WINDOW_DEFAULT_MS = 15 * 60 * 1000;
+const RATE_LIMIT_MIN_WINDOW_MS = 1000;
+const RATE_LIMIT_MAX_WINDOW_MS = 24 * 60 * 60 * 1000;
+const RATE_LIMIT_MAX_VALUE = 1000000;
+
+const readRateLimitWindow = (name) =>
+  readBoundedInt(name, RATE_LIMIT_WINDOW_DEFAULT_MS, {
+    min: RATE_LIMIT_MIN_WINDOW_MS,
+    max: RATE_LIMIT_MAX_WINDOW_MS,
+  });
+
+const RATE_LIMIT = Object.freeze({
+  global: Object.freeze({
+    windowMs: readRateLimitWindow('RATE_LIMIT_GLOBAL_WINDOW_MS'),
+    max: readBoundedInt('RATE_LIMIT_GLOBAL_MAX', 100, { min: 1, max: RATE_LIMIT_MAX_VALUE }),
+  }),
+  auth: Object.freeze({
+    windowMs: readRateLimitWindow('RATE_LIMIT_AUTH_WINDOW_MS'),
+    max: readBoundedInt('RATE_LIMIT_AUTH_MAX', 20, { min: 1, max: RATE_LIMIT_MAX_VALUE }),
+  }),
+  tenant: Object.freeze({
+    windowMs: readRateLimitWindow('RATE_LIMIT_TENANT_WINDOW_MS'),
+    max: readBoundedInt('RATE_LIMIT_TENANT_MAX', 60, { min: 1, max: RATE_LIMIT_MAX_VALUE }),
+  }),
+  sensitiveWrite: Object.freeze({
+    windowMs: readRateLimitWindow('RATE_LIMIT_WRITE_WINDOW_MS'),
+    max: readBoundedInt('RATE_LIMIT_WRITE_MAX', 30, { min: 1, max: RATE_LIMIT_MAX_VALUE }),
+  }),
+});
 
 // MongoDB settings for the master tenant registry. They are optional for now:
 // this milestone only adds the database layer, so the API must still boot and
@@ -171,12 +249,18 @@ const config = Object.freeze({
   clientUrl: CLIENT_URL,
   rootDomain: ROOT_DOMAIN,
   reservedSubdomains: Object.freeze(RESERVED_SUBDOMAINS),
+  trustProxy: TRUST_PROXY,
   mongoUri: MONGO_URI,
   mongoDbName: MONGO_DB_NAME,
   apiPrefix: '/api/v1',
   rateLimit: Object.freeze({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 100, // requests per window per IP
+    // Kept for compatibility: these equal the global limiter values.
+    windowMs: RATE_LIMIT.global.windowMs,
+    max: RATE_LIMIT.global.max,
+    global: RATE_LIMIT.global,
+    auth: RATE_LIMIT.auth,
+    tenant: RATE_LIMIT.tenant,
+    sensitiveWrite: RATE_LIMIT.sensitiveWrite,
   }),
 });
 
