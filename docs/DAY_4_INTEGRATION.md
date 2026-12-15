@@ -1,5 +1,7 @@
 # Day 4 final verification
 
+> Historical results for the Day 4 snapshots only. The [current services handoff](DAY_5_SERVICES.md) supersedes the public identity and config examples. The shared post-merge adapter run remains blocked.
+
 Verified 15 December 2026 on Siddharth with the existing unstaged Day 4 work. The official database provider and both repositories ran in the combined environment. All four targeted integration tests passed. **Four assertions in Godson's broader compatibility suite still fail over one error contract.** The standalone checkout lacks the sibling database package and Express server. No live MongoDB deployment was tested.
 
 ## Versions and scope

@@ -1,6 +1,7 @@
 'use strict';
 
 const { ServiceError } = require('../../utils/service-error');
+const { buildPublicTenantContext } = require('./tenant.service');
 const { validateBranding } = require('./branding.validator');
 
 /**
@@ -133,6 +134,7 @@ function createTenantConfigService(params) {
   async function getPublicTenantConfig(slug) {
     // Single tenant registry lookup; validates existence and active status.
     const tenantRecord = await tenantService.getActiveTenant(slug);
+    const identity = buildPublicTenantContext(tenantRecord);
 
     // Reuse the verified record so branding retrieval does not repeat the
     // tenant lookup. The branding service validates ownership and content.
@@ -180,8 +182,7 @@ function createTenantConfigService(params) {
     const validatedBranding = validateBranding(publicBranding);
 
     return {
-      slug: tenantRecord.slug,
-      name: tenantRecord.name,
+      ...identity,
       branding: validatedBranding,
     };
   }

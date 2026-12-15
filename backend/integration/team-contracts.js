@@ -15,14 +15,9 @@ Object.assign(process.env, {
 
 const { createRequire } = require('node:module');
 const mongoose = createRequire(require.resolve('../../database/package.json'))('mongoose');
-const app = require('../src/app');
-const { start } = require('../src/start');
-const { createServerLifecycle } = require('../src/server');
 const { createTenantHandlers } = require('../src/tenant-handlers');
 const { createDatabaseHooks } = require('../src/tenant-integration');
-const { appRuntime, createAppRuntime } = require('../src/runtime/app-runtime');
 const { loadBackendConfig } = require('../src/config/runtime');
-const router = require('../src/routes/tenant.routes');
 const database = require('../src/database-bindings');
 
 test('official master provider binds both repositories to one master connection', async (t) => {
@@ -39,6 +34,7 @@ test('official master provider binds both repositories to one master connection'
     logoUrl: '', supportEmail: '',
   };
   t.mock.method(Tenant.collection, 'findOne', async (filter, options) => {
+    if (filter.slug === 'missing') return null;
     assert.deepEqual(filter, { slug: 'acme' });
     assert.notEqual(options.projection?.['_internal.database'], 0);
     return { _id, slug: 'acme', name: 'Acme', status: 'active', _internal: { database: 'db_a' } };
@@ -47,10 +43,21 @@ test('official master provider binds both repositories to one master connection'
     assert.deepEqual(filter, { tenantId });
     return { tenantId, branding: { ...branding, privateField: true }, privateMetadata: true };
   });
+  assert.equal(await tenantRepository.findBySlug('missing'), null);
   const record = await tenantRepository.findBySlug('acme');
   assert.equal(record.id, tenantId);
   assert.equal(record._internal.database, 'db_a');
   assert.deepEqual(await tenantBrandingRepository.findByTenantId(record.id), { tenantId, branding });
+
+  const { createServices } = require('../src/services');
+  const { tenantService, tenantConfigService } = createServices({
+    tenantRepository, brandingRepository: tenantBrandingRepository,
+  });
+  const identity = { slug: 'acme', name: 'Acme', status: 'active' };
+  assert.deepEqual(await tenantService.getPublicTenantContext('acme'), identity);
+  assert.deepEqual(await tenantConfigService.getPublicTenantConfig('acme'), { ...identity, branding });
+  await assert.rejects(tenantService.getPublicTenantContext('missing'),
+    { code: 'TENANT_NOT_FOUND', statusCode: 404 });
 });
 
 test('concurrent requests reuse one connection and reject changed assignments', async () => {
@@ -93,6 +100,8 @@ function get(server, slug, path) {
 }
 
 test('real Express lifecycle remains unready on simulated MongoDB failure', async () => {
+  const { createServerLifecycle } = require('../src/server');
+  const { createAppRuntime } = require('../src/runtime/app-runtime');
   const runtime = createAppRuntime();
   const config = loadBackendConfig();
   const logs = [];
@@ -112,6 +121,10 @@ test('real Express lifecycle remains unready on simulated MongoDB failure', asyn
 
 test('Express, services, Mongoose queries and provider with simulated connections', async (t) => {
   const master = mongoose.createConnection();
+  const app = require('../src/app');
+  const { start } = require('../src/start');
+  const { appRuntime } = require('../src/runtime/app-runtime');
+  const router = require('../src/routes/tenant.routes');
   const tenants = { db_acme: mongoose.createConnection(), db_globex: mongoose.createConnection() };
   const opened = [];
   const closed = [];
@@ -158,10 +171,11 @@ test('Express, services, Mongoose queries and provider with simulated connection
   if (!server.listening) await once(server, 'listening');
   assert.deepEqual(await lifecycle.getInitialization(), { ready: true });
   assert.deepEqual(await get(server, 'acme', 'config'), {
-    status: 200, body: { success: true, data: { slug: 'acme', name: 'acme', branding } },
+    status: 200, body: { success: true, data: { slug: 'acme', name: 'acme', status: 'active', branding } },
   });
   const other = await get(server, 'globex', 'config');
   assert.equal(other.body.data.branding.displayName, 'globex');
+  assert.equal(other.body.data.status, 'active');
   assert.deepEqual(opened, ['registry']);
   for (const slug of ['acme', 'globex']) {
     assert.deepEqual(await get(server, slug, 'probe'), {

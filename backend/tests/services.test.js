@@ -45,11 +45,12 @@ test('one verified lookup drives public configuration and preserves private conn
   assert.deepEqual(config, {
     slug: 'acme',
     name: 'Acme',
+    status: 'active',
     branding: await brandingService.getTenantBranding('acme'),
   });
   assert.deepEqual(await tenantService.getActiveTenant('acme'), tenant);
   assert.deepEqual(await tenantService.getPublicTenantContext('acme'), {
-    slug: 'acme', name: 'Acme',
+    slug: 'acme', name: 'Acme', status: 'active',
   });
 });
 
@@ -97,4 +98,52 @@ test('production modules do not import test code or fixtures', () => {
     const source = readFileSync(join(src, file), 'utf8');
     assert.doesNotMatch(source, /(?:require|import)\s*\(\s*['"`][^'"`]*(?:tests|fixtures)\//, file);
   }
+});
+
+test('identity and configuration share only verified public fields without a database assignment', async () => {
+  const record = Object.freeze({
+    id: 'tenant-1', _id: 'private', slug: 'acme', name: 'Acme', status: 'active',
+    credentials: { password: 'private' }, plan: 'private', featureFlags: { private: true },
+    toJSON() { throw new Error('Raw tenant must never be serialized'); },
+  });
+  const { tenantService, tenantConfigService } = createServices({
+    tenantRepository: { async findBySlug() { return record; } },
+    brandingRepository: { async findByTenantId() { return null; } },
+  });
+  const identity = await tenantService.getPublicTenantContext('acme');
+  const { branding, ...configIdentity } = await tenantConfigService.getPublicTenantConfig('acme');
+  assert.deepEqual(identity, { slug: 'acme', name: 'Acme', status: 'active' });
+  assert.deepEqual(configIdentity, identity);
+  assert.equal(branding.displayName, 'Acme');
+  assert.notEqual(identity, record);
+});
+
+test('both public services reject invalid tenant identity before branding', async () => {
+  let brandingQueries = 0;
+  const cases = [
+    ['bad.slug', tenant, 'INVALID_TENANT_SLUG', 400],
+    ['acme', null, 'TENANT_NOT_FOUND', 404],
+    ['acme', { ...tenant, status: 'suspended' }, 'TENANT_INACTIVE', 403],
+    ['acme', { ...tenant, status: 'provisioning' }, 'TENANT_INACTIVE', 403],
+    ['acme', { ...tenant, status: 'unknown' }, 'TENANT_INACTIVE', 403],
+    ['acme', { ...tenant, status: undefined }, 'INVALID_TENANT_RECORD', 500],
+    ['acme', { ...tenant, name: {} }, 'INVALID_TENANT_RECORD', 500],
+    ['acme', undefined, 'INVALID_TENANT_RECORD', 500],
+    ['acme', new Error('private'), 'TENANT_REPOSITORY_FAILURE', 503],
+  ];
+  for (const [slug, record, code, statusCode] of cases) {
+    const { tenantService, tenantConfigService } = createServices({
+      tenantRepository: {
+        async findBySlug() {
+          if (record instanceof Error) throw record;
+          return record;
+        },
+      },
+      brandingRepository: { async findByTenantId() { brandingQueries++; return null; } },
+    });
+    for (const lookup of [tenantService.getPublicTenantContext, tenantConfigService.getPublicTenantConfig]) {
+      await assert.rejects(lookup(slug), { name: 'ServiceError', code, statusCode });
+    }
+  }
+  assert.equal(brandingQueries, 0);
 });

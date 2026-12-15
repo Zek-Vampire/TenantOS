@@ -24,7 +24,7 @@ const MAX_SLUG_LENGTH = 63;
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
 const REQUIRED_FIELDS = ['id', 'slug', 'name', 'status'];
-const PUBLIC_FIELDS = ['slug', 'name'];
+const PUBLIC_FIELDS = ['slug', 'name', 'status'];
 const ACTIVE_STATUS = 'active';
 
 /**
@@ -185,6 +185,7 @@ function buildPublicTenantContext(record) {
  *
  * @param {object} params
  * @param {object} params.tenantRepository - repository exposing findBySlug(slug)
+ * @param {function} [params.isValidTenantId] - optional repository-specific ID predicate
  * @returns {object} service with getTenantBySlug, getActiveTenant,
  *   getPublicTenantContext
  */
@@ -197,7 +198,14 @@ function createTenantService(params) {
     });
   }
 
-  const { tenantRepository } = params;
+  const { tenantRepository, isValidTenantId } = params;
+  if (isValidTenantId !== undefined && typeof isValidTenantId !== 'function') {
+    throw new ServiceError({
+      code: 'SERVICE_CONFIGURATION_ERROR',
+      message: 'Tenant ID validator must be a function',
+      statusCode: 500,
+    });
+  }
 
   if (tenantRepository === undefined || tenantRepository === null) {
     throw new ServiceError({
@@ -241,7 +249,7 @@ function createTenantService(params) {
       });
     }
 
-    if (record === null || record === undefined) {
+    if (record === null) {
       throw new ServiceError({
         code: 'TENANT_NOT_FOUND',
         message: 'Tenant not found',
@@ -250,7 +258,15 @@ function createTenantService(params) {
       });
     }
 
-    return validateTenantRecord(record, slug);
+    validateTenantRecord(record, slug);
+    if (isValidTenantId && isValidTenantId(record.id) !== true) {
+      throw new ServiceError({
+        code: 'INVALID_TENANT_RECORD',
+        message: 'Invalid tenant identifier',
+        statusCode: 500,
+      });
+    }
+    return record;
   }
 
   /**
@@ -297,4 +313,4 @@ function createTenantService(params) {
   };
 }
 
-module.exports = { createTenantService, validateSlug };
+module.exports = { createTenantService, validateSlug, buildPublicTenantContext };

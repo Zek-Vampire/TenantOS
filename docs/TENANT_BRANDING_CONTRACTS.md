@@ -21,13 +21,13 @@ Siddharth's tenant service validates the tenant (getActiveTenant)
 Siddharth's branding service retrieves branding (getTenantBranding)
                 |
                 v
-Rojin's future branding repository (findByTenantId)
+Rojin's master branding repository (findByTenantId)
                 |
                 v
 Siddharth's public configuration service (getPublicTenantConfig)
                 |
                 v
-Godson's API controller (GET /api/v1/tenant)
+Godson's API controller (GET /api/v1/tenant/config)
                 |
                 v
 Nitesh's React TenantContext
@@ -44,7 +44,7 @@ execute the tests.
 
 | Week 2 requirement | Day 2 contribution | Owner | Status |
 |--------------------|--------------------|-------|--------|
-| Backend data segregation | Tenant-verified branding retrieval via `findByTenantId(tenantId)` | Siddharth / Rojin | Branding repository pending; compatible tenant `findBySlug(slug)` repository exists in Rojin's branch but is not integrated here |
+| Backend data segregation | Tenant-verified branding retrieval via `findByTenantId(tenantId)` | Siddharth / Rojin | Both repositories exist on Rojin's branch and await integration here |
 | Frontend dynamic theming | Public tenant configuration with validated branding fields | Siddharth / Nitesh | Service defined; frontend integration pending |
 | Mid-project review: cross-tenant JWT rejection | Not implemented (JWT/RBAC owned by Godson / later days) | Godson | Pending |
 | Mid-project review: two tenant subdomains, different branding | Not implemented (integration pending) | All | Pending |
@@ -56,17 +56,17 @@ foundation for dynamic theming only.
 
 - **Member 2 (Siddharth)**: Branding validator, branding service, public
   tenant configuration service, service contracts, unit tests, documentation.
-- **Member 4 (Rojin)**: Pending production branding repository
+- **Member 4 (Rojin)**: Master branding repository
   (`findByTenantId(tenantId)`), Mongoose schemas, database connections,
   tenant database isolation.
 - **Member 1 (Godson)**: Express routes, controllers, middleware, API
-  integration (`GET /api/v1/tenant`).
+  integration (`GET /api/v1/tenant/config`).
 - **Member 3 (Nitesh)**: React frontend, TenantContext, dynamic theming.
 
 Rojin has implemented `createTenantRepository({ Tenant })` with
 `findBySlug(slug)` in his branch. It is structurally compatible with the
 tenant service but has not been integrated into Siddharth's development copy.
-The branding repository and branding persistence remain pending. Member 2
+His master provider also supplies tenantBrandingRepository. Member 2
 does not implement branding mutations, database connections, authentication,
 or frontend code.
 
@@ -194,11 +194,9 @@ These match the branding properties consumed by Nitesh's frontend
 
 ## 8. Branding repository interface and integration status
 
-The proposed branding repository is defined by contract; Rojin's
-`findByTenantId(tenantId)` branding repository and persistence remain pending.
-This is separate from his existing tenant repository, which exposes
-`findBySlug(slug)` in his branch but is not integrated into this development
-copy.
+The official master provider on Rojin's branch supplies
+`tenantBrandingRepository`. Inject it as `brandingRepository`.
+The shared checkout still needs the database package.
 
 ```js
 async function findByTenantId(tenantId)
@@ -403,6 +401,7 @@ The public configuration result contains only:
 {
   slug: "acme",
   name: "Acme Corporation",
+  status: 'active',
   branding: {
     displayName: "Acme",
     primaryColor: "#2563EB",
@@ -463,17 +462,8 @@ const service = createTenantConfigService({
 });
 ```
 
-Production example (documentation only; Member 4 repository pending):
-
-```js
-const { createBrandingService } = require('./branding.service');
-const { createTenantConfigService } = require('./tenant-config.service');
-const tenantService = require('./tenant.service'); // composed with Member 4 repo
-const brandingRepository = require('./branding.repository'); // Member 4 implementation
-
-const brandingService = createBrandingService({ tenantService, brandingRepository });
-const configService = createTenantConfigService({ tenantService, brandingService });
-```
+Use the [shared service composition](NODE_SERVICE_CONTRACTS.md) in the
+combined application. Do not instantiate a second tenant service per request.
 
 ## 17. Example Acme and Globex configurations
 
@@ -485,6 +475,7 @@ Acme (custom blue branding):
 {
   slug: 'acme-corp',
   name: 'Acme Corporation',
+  status: 'active',
   branding: {
     displayName: 'Acme',
     primaryColor: '#2563EB',
@@ -501,6 +492,7 @@ Globex (custom green branding):
 {
   slug: 'globex',
   name: 'Globex Corporation',
+  status: 'active',
   branding: {
     displayName: 'Globex',
     primaryColor: '#059669',
@@ -517,6 +509,7 @@ Hooli (active tenant, default branding):
 {
   slug: 'hooli',
   name: 'Hooli',
+  status: 'active',
   branding: {
     displayName: 'Hooli',
     primaryColor: '#4F46E5',
@@ -529,10 +522,10 @@ Hooli (active tenant, default branding):
 
 ## 18. Proposed Express integration (documentation only)
 
-Proposed public endpoint (not implemented):
+Proposed public endpoint awaiting shared deployment:
 
 ```
-GET /api/v1/tenant
+GET /api/v1/tenant/config
 ```
 
 This endpoint may be needed before login so that the login screen can
@@ -543,7 +536,7 @@ Future controller (example only — not part of this implementation):
 ```js
 // Both middlewares must run before the handler reads req.tenantContext.slug.
 app.get(
-  '/api/v1/tenant',
+  '/api/v1/tenant/config',
   tenantResolutionMiddleware,
   requireTenant,
   async (req, res, next) => {
@@ -582,49 +575,25 @@ before the controller runs. The handler guard prevents an accidental
 null-context TypeError if middleware ordering or configuration is wrong.
 
 The existing `GET /api/v1/tenant/context` endpoint remains unchanged. The
-proposed `GET /api/v1/tenant` endpoint has not been implemented. Never trust
+proposed `GET /api/v1/tenant/config` endpoint awaits shared deployment. Never trust
 an arbitrary `X-Tenant-Slug` header, request body `tenantId`, or query
 parameter as an authorization mechanism.
 
-## 19. Proposed MongoDB repository integration (documentation only)
+## 19. MongoDB repository integration
 
-Example adapter for Member 4 (not part of Day 2):
-
-```js
-// Example only — Member 4's production implementation.
-async function findByTenantId(tenantId) {
-  const doc = await Branding.findOne({ tenantId }).lean();
-  if (!doc) return null;
-  return {
-    tenantId: String(doc.tenantId),
-    branding: {
-      displayName: doc.displayName,
-      primaryColor: doc.primaryColor,
-      secondaryColor: doc.secondaryColor,
-      logoUrl: doc.logoUrl,
-      supportEmail: doc.supportEmail,
-    },
-  };
-}
-```
-
-- Normalize `tenantId` into a string.
-- Distinguish `null` (no branding) from repository failure (reject).
-- Return the correct ownership identifier.
-- Handle malformed database records gracefully.
-- Avoid credential exposure.
-- Provide separate branding fixtures for two active demo tenants.
-
-Do not dictate the final database schema or storage location.
+Rojin's public database index supplies the master provider and both repositories.
+Keep its models outside controllers and business services. See the
+[handoff](DAY_5_SERVICES.md) for the post-merge checks.
 
 ## 20. React frontend integration requirements (documentation only)
 
-Nitesh's frontend consumes:
+The proposed configuration data object for Nitesh is
 
 ```js
 {
   slug: "acme",
   name: "Acme Corporation",
+  status: 'active',
   branding: {
     displayName: "Acme",
     primaryColor: "#2563EB",
@@ -645,7 +614,7 @@ Outstanding frontend integration concerns:
 - Nitesh's current API base URL targets `api.tenantos.local`, but `api` is a
   reserved subdomain and does not identify a tenant. Tenant-specific API
   hostnames or a hostname-preserving reverse proxy remain recommended.
-- The proposed `GET /api/v1/tenant` endpoint is not implemented. The existing
+- The proposed `GET /api/v1/tenant/config` endpoint awaits shared deployment. The existing
   `GET /api/v1/tenant/context` endpoint remains unchanged; coordinate the
   eventual path with Godson and Nitesh.
 - Nitesh's frontend development port is currently `3000`, while Godson's
@@ -699,7 +668,7 @@ APIs, environment secrets, or third-party testing frameworks.
 
 - Default branding colours (`#4F46E5`, `#0EA5E9`) and fallback behaviour.
 - Public tenant ID exposure (currently withheld).
-- Final route path (`/api/v1/tenant`).
+- Final route path (`/api/v1/tenant/config`).
 - Branding storage location (master registry vs separate collection vs
   tenant database).
 - Whether additional approved image-origin restrictions apply to logo URLs.

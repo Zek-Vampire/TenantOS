@@ -93,7 +93,7 @@ test('config handler selects custom branding once and omits all private metadata
     json(value) { body = value; },
   };
   await handlers.publicConfig({ tenantContext: { slug: 'acme' }, query: { slug: 'globex' } }, res);
-  assert.deepEqual(body, { success: true, data: { slug: 'acme', name: 'Acme', branding } });
+  assert.deepEqual(body, { success: true, data: { slug: 'acme', name: 'Acme', status: 'active', branding } });
   assert.deepEqual(calls, ['acme', acme.id]);
 });
 
@@ -242,4 +242,12 @@ test('HTTP diagnostics remain internal with explicit and fallback public message
     assert.ok(!JSON.stringify(error).includes(error.internalMessage));
     assert.ok(!error.stack.includes(error.internalMessage));
   }
+});
+
+test('malformed registry IDs produce record errors instead of repository outages', async () => {
+  const { container, calls } = setup({ records: { acme: { ...acme, id: 'undefined' } } });
+  const expected = { code: 'INVALID_TENANT_RECORD', statusCode: 500 };
+  await assert.rejects(container.tenantService.getPublicTenantContext('acme'), expected);
+  await assert.rejects(container.tenantConfigService.getPublicTenantConfig('acme'), expected);
+  assert.deepEqual(calls, ['acme', 'acme']);
 });

@@ -166,7 +166,7 @@ test('correct handling of repository failures', async () => {
 test('successful public tenant metadata retrieval', async () => {
   const service = buildService();
   const context = await service.getPublicTenantContext('acme-corp');
-  assert.deepStrictEqual(context, { slug: 'acme-corp', name: 'Acme Corporation' });
+  assert.deepStrictEqual(context, { slug: 'acme-corp', name: 'Acme Corporation', status: 'active' });
 });
 
 test('exclusion of database configuration from public responses', async () => {
@@ -180,7 +180,7 @@ test('exclusion of database configuration from public responses', async () => {
 test('exclusion of credentials and unexpected private fields', async () => {
   const service = buildService();
   const context = await service.getPublicTenantContext('globex');
-  assert.deepStrictEqual(Object.keys(context).sort(), ['name', 'slug']);
+  assert.deepStrictEqual(Object.keys(context).sort(), ['name', 'slug', 'status']);
   assert.strictEqual(context._internal, undefined);
   assert.strictEqual(context.id, undefined);
 });
@@ -570,4 +570,10 @@ test('repository operation failures continue using TENANT_REPOSITORY_FAILURE (50
     () => service.getTenantBySlug('acme-corp'),
     (err) => err instanceof ServiceError && err.code === 'TENANT_REPOSITORY_FAILURE' && err.statusCode === 503
   );
+});
+
+test('tenant service rejects an invalid repository-specific ID validator', () => {
+  assert.throws(() => createTenantService({
+    tenantRepository: createTenantRepositoryMock(), isValidTenantId: 'invalid',
+  }), { code: 'SERVICE_CONFIGURATION_ERROR', statusCode: 500 });
 });

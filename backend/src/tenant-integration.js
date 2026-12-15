@@ -15,25 +15,15 @@ function invalidTenant() {
 
 function buildContainer({ database, masterConnection, provider, masterName }) {
   const {
-    tenantRepository: repository,
+    tenantRepository,
     tenantBrandingRepository: brandingRepository,
   } = database.createMasterDatabaseProvider({ masterConnection });
-  if (typeof repository?.findBySlug !== 'function') {
-    throw new Error('Missing tenant repository');
-  }
-
-  // The Mongo repository stringifies _id, including missing values.
-  // Its Tenant schema uses Mongoose's default ObjectId.
-  const tenantRepository = {
-    async findBySlug(slug) {
-      const record = await repository.findBySlug(slug);
-      if (record !== null && (typeof record?.id !== 'string' || !/^[a-f0-9]{24}$/.test(record.id))) {
-        throw invalidTenant();
-      }
-      return record;
-    },
-  };
-  const services = createServices({ tenantRepository, brandingRepository });
+  const services = createServices({
+    tenantRepository,
+    brandingRepository,
+    // Check the normalized Mongo ID after lookup, outside the repository catch.
+    isValidTenantId: (id) => /^[a-f0-9]{24}$/.test(id),
+  });
 
   async function resolveTenantDatabase(slug) {
     const record = await services.tenantService.getActiveTenant(slug);

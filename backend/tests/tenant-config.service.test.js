@@ -32,7 +32,7 @@ function stubTenantService(records) {
           statusCode: 404,
         });
       }
-      return { slug: record.slug, name: record.name };
+      return { slug: record.slug, name: record.name, status: record.status };
     },
   };
 }
@@ -68,6 +68,7 @@ test('successful complete tenant configuration', async () => {
   assert.deepStrictEqual(config, {
     slug: 'acme-corp',
     name: 'Acme Corporation',
+    status: 'active',
     branding: {
       displayName: 'Acme',
       primaryColor: '#2563EB',
@@ -100,7 +101,7 @@ test('correct frontend-compatible branding structure', async () => {
   const service = buildConfigService({ tenantService, brandingService });
   const config = await service.getPublicTenantConfig('globex');
 
-  assert.deepStrictEqual(Object.keys(config).sort(), ['branding', 'name', 'slug']);
+  assert.deepStrictEqual(Object.keys(config).sort(), ['branding', 'name', 'slug', 'status']);
   assert.deepStrictEqual(Object.keys(config.branding).sort(), [
     'displayName',
     'logoUrl',
@@ -226,7 +227,7 @@ test('no private tenant information in output', async () => {
   const config = await service.getPublicTenantConfig('acme-corp');
   assert.strictEqual(config.id, undefined);
   assert.strictEqual(config._internal, undefined);
-  assert.deepStrictEqual(Object.keys(config), ['slug', 'name', 'branding']);
+  assert.deepStrictEqual(Object.keys(config), ['slug', 'name', 'status', 'branding']);
 });
 
 test('no private branding metadata in output', async () => {
@@ -380,7 +381,7 @@ test('no unnecessary duplicate tenant lookups during configuration assembly', as
         status: 'active',
       };
     },
-    getPublicTenantContext: async () => ({ slug: 'acme-corp', name: 'Acme Corporation' }),
+    getPublicTenantContext: async () => ({ slug: 'acme-corp', name: 'Acme Corporation', status: 'active' }),
   };
   const brandingService = stubBrandingService(async () => ({
     displayName: 'Acme',
