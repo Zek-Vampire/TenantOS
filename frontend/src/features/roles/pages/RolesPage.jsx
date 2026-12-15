@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import RoleEditor from '../components/RoleEditor.jsx';
 import StateFeedback from '../../../components/StateFeedback.jsx';
+import { useToast } from '../../../components/ToastProvider.jsx';
 import { useApiResource } from '../../../hooks/useApiResource.js';
 import { usePermission } from '../../../hooks/usePermission.js';
 import { useTenant } from '../../../hooks/useTenant.js';
@@ -11,6 +12,7 @@ const NEW_ROLE = 'new';
 
 export default function RolesPage() {
   const { slug } = useTenant();
+  const toast = useToast();
   const canManage = usePermission('roles.manage');
   const [selectedId, setSelectedId] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -46,9 +48,11 @@ export default function RolesPage() {
         const { role } = await rolesService.createRole({ ...values, tenantSlug: slug });
         setSelectedId(role.id);
         setNotice(`Role "${role.name}" created.`);
+        toast.notify(`Role "${role.name}" created.`);
       } else {
         await rolesService.updateRole(selectedRole.id, values, slug);
         setNotice('Role saved.');
+        toast.notify(`Changes to "${values.name}" saved.`);
       }
       reload();
     } finally {
@@ -64,6 +68,7 @@ export default function RolesPage() {
       await rolesService.deleteRole(selectedRole.id, slug);
       setSelectedId(null);
       setNotice(`Role "${selectedRole.name}" deleted.`);
+      toast.notify(`Role "${selectedRole.name}" deleted.`);
       reload();
     } catch (err) {
       setNotice(err.message);
@@ -109,6 +114,7 @@ export default function RolesPage() {
                   key={role.id}
                   type="button"
                   onClick={() => setSelectedId(role.id)}
+                  aria-pressed={role.id === selectedId}
                   className={`role-list__item${role.id === selectedId ? ' is-active' : ''}`}
                 >
                   <span className="role-list__name">

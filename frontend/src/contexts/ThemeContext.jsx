@@ -3,8 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 const ThemeContext = createContext(null);
 const STORAGE_KEY = 'tenantos.theme';
 
-const DEFAULT_PRIMARY = '#4f46e5';
-const DEFAULT_SECONDARY = '#0ea5e9';
+export const DEFAULT_PRIMARY = '#4f46e5';
+export const DEFAULT_SECONDARY = '#0ea5e9';
 
 function initialTheme() {
   try {

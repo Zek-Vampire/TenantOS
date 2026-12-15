@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import useDialogFocus from '../../../hooks/useDialogFocus.js';
 import { useTenant } from '../../../hooks/useTenant.js';
 import { usersService } from '../services/users.service.js';
 
@@ -11,6 +12,10 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
   const [error, setError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const containerRef = useRef(null);
+  const emailRef = useRef(null);
+
+  useDialogFocus({ open, containerRef, initialFocusRef: emailRef, onClose });
 
   useEffect(() => {
     if (!open) return;
@@ -19,15 +24,6 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
     setFieldErrors({});
     setRoleId(roles?.[0]?.id || '');
   }, [open, roles]);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (event) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -62,7 +58,14 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
       className="modal-backdrop"
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="invite-title">
+      <div
+        ref={containerRef}
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="invite-title"
+        tabIndex={-1}
+      >
         <div className="modal__header">
           <h3 id="invite-title" className="modal__title">
             Invite a teammate
@@ -85,14 +88,20 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
             </label>
             <input
               id="invite-email"
+              ref={emailRef}
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder={`name@${slug}.${baseDomain}`}
               aria-invalid={Boolean(fieldErrors.email)}
+              aria-describedby={fieldErrors.email ? 'invite-email-error' : undefined}
               required
             />
-            {fieldErrors.email ? <span className="field__error">{fieldErrors.email}</span> : null}
+            {fieldErrors.email ? (
+              <span className="field__error" id="invite-email-error">
+                {fieldErrors.email}
+              </span>
+            ) : null}
           </div>
 
           <div className="field">

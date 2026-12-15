@@ -1,0 +1,33 @@
+# Production reverse proxy for the TenantOS SPA.
+# Copy to your nginx config, serve the built dist/ folder, and set your own
+# certificate paths and upstream API address. The wildcard server_name keeps
+# acme.tenantos.local/roles and acme.tenantos.local/billing on index.html.
+
+server {
+    listen 80;
+    server_name tenantos.local *.tenantos.local;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Deep links: the SPA router owns every path.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Public API proxy. Keep the real upstream private.
+    location /api/ {
+        proxy_pass http://api:5000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    # Hashed assets are immutable.
+    location /assets/ {
+        try_files $uri =404;
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+}

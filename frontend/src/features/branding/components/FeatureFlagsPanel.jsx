@@ -20,14 +20,20 @@ export default function FeatureFlagsPanel({ flags = [], canEdit = true, pendingK
           {flags.map((flag) => (
             <li className="flag" key={flag.key}>
               <div>
-                <div className="flag__name">{flag.label}</div>
-                <div className="muted flag__desc">{flag.description}</div>
+                <div className="flag__name" id={`flag-${flag.key}-label`}>
+                  {flag.label}
+                </div>
+                <div className="muted flag__desc" id={`flag-${flag.key}-desc`}>
+                  {flag.description}
+                </div>
               </div>
               <label className="switch">
                 <input
                   type="checkbox"
                   role="switch"
-                  aria-label={flag.label}
+                  aria-checked={flag.enabled}
+                  aria-labelledby={`flag-${flag.key}-label`}
+                  aria-describedby={`flag-${flag.key}-desc`}
                   checked={flag.enabled}
                   disabled={!canEdit || pendingKey === flag.key}
                   onChange={(event) => onToggle(flag.key, event.target.checked)}

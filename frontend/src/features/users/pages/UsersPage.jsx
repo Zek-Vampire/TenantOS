@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import InviteUserDialog from '../components/InviteUserDialog.jsx';
 import StateFeedback from '../../../components/StateFeedback.jsx';
+import { useToast } from '../../../components/ToastProvider.jsx';
 import { useApiResource } from '../../../hooks/useApiResource.js';
 import { usePermission } from '../../../hooks/usePermission.js';
 import { useTenant } from '../../../hooks/useTenant.js';
@@ -12,6 +13,7 @@ const STATUS_BADGE = { active: 'badge--active', invited: 'badge--pending', suspe
 
 export default function UsersPage() {
   const { slug } = useTenant();
+  const toast = useToast();
   const canInvite = usePermission('users.invite');
   const canAssign = usePermission('roles.assign');
   const canRemove = usePermission('users.remove');
@@ -43,6 +45,7 @@ export default function UsersPage() {
     setBusyId(user.id);
     try {
       await usersService.updateUserRole(user.id, roleId, slug);
+      toast.notify(`Role updated for ${user.email}.`);
       reload();
     } catch (err) {
       setRowError(err.message);
@@ -57,6 +60,7 @@ export default function UsersPage() {
     setBusyId(user.id);
     try {
       await usersService.removeUser(user.id, slug);
+      toast.notify(`${user.email} removed from the workspace.`);
       reload();
     } catch (err) {
       setRowError(err.message);
@@ -182,7 +186,10 @@ export default function UsersPage() {
         open={dialogOpen}
         roles={data?.roles.items || []}
         onClose={() => setDialogOpen(false)}
-        onInvited={() => reload()}
+        onInvited={(user) => {
+          toast.notify(`Invitation sent to ${user?.email || 'the new teammate'}.`);
+          reload();
+        }}
       />
     </div>
   );

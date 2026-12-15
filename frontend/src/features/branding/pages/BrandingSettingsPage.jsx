@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import FeatureFlagsPanel from '../components/FeatureFlagsPanel.jsx';
 import StateFeedback from '../../../components/StateFeedback.jsx';
+import { useToast } from '../../../components/ToastProvider.jsx';
+import { DEFAULT_PRIMARY, DEFAULT_SECONDARY } from '../../../contexts/ThemeContext.jsx';
 import { useApiResource } from '../../../hooks/useApiResource.js';
 import { usePermission } from '../../../hooks/usePermission.js';
 import { useTenant } from '../../../hooks/useTenant.js';
@@ -11,6 +13,7 @@ const HEX_PATTERN = /^#[0-9a-f]{6}$/i;
 export default function BrandingSettingsPage() {
   const { tenant, slug, baseDomain, status, error, reloadTenant, updateBranding } = useTenant();
   const canEdit = usePermission('branding.update');
+  const toast = useToast();
 
   const flagsLoader = useCallback(() => brandingService.getFeatureFlags(slug), [slug]);
   const flagsResource = useApiResource(flagsLoader, [slug]);
@@ -26,8 +29,8 @@ export default function BrandingSettingsPage() {
     if (!tenant) return;
     setForm({
       workspaceName: tenant.branding?.displayName || tenant.name || '',
-      primaryColor: tenant.branding?.primaryColor || '#4f46e5',
-      secondaryColor: tenant.branding?.secondaryColor || '#0ea5e9',
+      primaryColor: tenant.branding?.primaryColor || DEFAULT_PRIMARY,
+      secondaryColor: tenant.branding?.secondaryColor || DEFAULT_SECONDARY,
       logoUrl: tenant.branding?.logoUrl || '',
     });
   }, [tenant]);
@@ -86,6 +89,7 @@ export default function BrandingSettingsPage() {
         type: 'ok',
         message: `Branding saved at ${savedAt}. The server persisted “${branding.displayName}” with ${branding.primaryColor} and ${branding.secondaryColor}.`,
       });
+      toast.notify(`Branding saved for ${branding.displayName}.`);
       reloadTenant({ quiet: true });
     } catch (err) {
       setFieldErrors(err.fieldErrors || {});
@@ -100,6 +104,7 @@ export default function BrandingSettingsPage() {
     setPendingKey(flagKey);
     try {
       await brandingService.toggleFeatureFlag(flagKey, enabled, slug);
+      toast.notify(`Feature flag "${flagKey.replaceAll('_', ' ')}" ${enabled ? 'enabled' : 'disabled'}.`);
       flagsResource.reload();
       reloadTenant({ quiet: true });
     } catch (err) {

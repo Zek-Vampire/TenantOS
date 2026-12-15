@@ -36,8 +36,10 @@ export default function RoleEditor({ role, groups, canEdit = true, saving = fals
   }
 
   return (
-    <form className="card" onSubmit={onSubmit}>
-      <h3 className="card__title">{isNew ? 'Create custom role' : `Edit role: ${role.name}`}</h3>
+    <form className="card" onSubmit={onSubmit} aria-labelledby="role-editor-title">
+      <h3 id="role-editor-title" className="card__title">
+        {isNew ? 'Create custom role' : `Edit role: ${role.name}`}
+      </h3>
 
       {isSystem ? (
         <p className="muted" style={{ marginBottom: 'var(--space-4)' }}>
