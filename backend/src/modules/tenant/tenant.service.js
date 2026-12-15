@@ -234,7 +234,7 @@ function createTenantService(params) {
     } catch (error) {
       throw new ServiceError({
         code: 'TENANT_REPOSITORY_FAILURE',
-        message: 'Unable to look up tenant',
+        message: 'Tenant repository lookup failed',
         statusCode: 503,
         publicMessage: 'Unable to look up tenant',
         cause: error,

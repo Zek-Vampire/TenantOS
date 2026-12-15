@@ -12,8 +12,8 @@ From `backend/`, use Node 26.x (`nvm use` selects 26.13.1) and run
 
 ## Shared environment
 
-Call `require('./src/config/runtime').loadRuntimeConfig()` from the backend
-root at bootstrap. Pass an environment object instead for isolated tests.
+Call `require('./src/config/runtime').loadBackendConfig()` for startup.
+The smaller `loadRuntimeConfig()` remains available for shared HTTP settings. Pass an environment object instead for isolated tests.
 Supply variables through the process environment. This module reads no files,
 changes no environment variables and logs no configuration.
 
@@ -22,12 +22,21 @@ changes no environment variables and logs no configuration.
 | NODE_ENV | Defaults to development. Set test for test mode. | Set production explicitly for startup. |
 | PORT | Defaults to 5000 | Required |
 | CLIENT_URL | Defaults to http://tenantos.local:5173 | Required HTTPS origin |
+| MONGO_URI | Optional with MONGO_DB_NAME | Required MongoDB URI |
+| MONGO_DB_NAME | Optional with MONGO_URI | Required master database name |
 
 Use decimal ports from 1 to 65535 and an HTTP(S) client origin without credentials,
 path, query or fragment. An optional trailing slash is removed. Invalid values
 throw an Error identifying the setting without repeating its value.
 The frozen result has `env`, `isDevelopment`, `isTest`, `isProduction`, numeric
 `port` and normalized `clientUrl`. Keep this object server-side.
+
+The full loader adds non-enumerable `mongoUri` and `mongoDbName` when configured.
+The combined backend uses the sibling package's public `database/src/index.js`.
+Its `createMasterDatabaseProvider({ masterConnection })` supplies the tenant
+repository and `tenantBrandingRepository`, passed directly as `brandingRepository`.
+See [Day 4 integration](DAY_4_INTEGRATION.md) for lifecycle hooks, package
+requirements and combined test results.
 
 Member 1 retains hostname parsing, ROOT_DOMAIN, RESERVED_SUBDOMAINS and CORS.
 At integration, share the runtime loader with the HTTP configuration after
@@ -37,7 +46,7 @@ production requirements and development client port (5173 versus 3000) together.
 
 ## Service composition
 
-From the backend root, with both production repositories supplied by Member 4
+From the backend root, with the tenant and branding repositories injected
 and a slug supplied by Member 1's tenant middleware, use the following inside
 an async function.
 

@@ -1,0 +1,181 @@
+'use strict';
+
+// Explicit combined-checkout test. Run in an isolated overlay as documented
+// in DAY_4_INTEGRATION.md. No network database or frontend is involved.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const { once } = require('node:events');
+
+Object.assign(process.env, {
+  NODE_ENV: 'production', CLIENT_URL: 'https://tenantos.example', PORT: '5000',
+  ROOT_DOMAIN: 'tenantos.example', RESERVED_SUBDOMAINS: 'www,api,admin,app',
+  MONGO_URI: 'mongodb://registry.example', MONGO_DB_NAME: 'registry',
+});
+
+const { createRequire } = require('node:module');
+const mongoose = createRequire(require.resolve('../../database/package.json'))('mongoose');
+const app = require('../src/app');
+const { start } = require('../src/start');
+const { createServerLifecycle } = require('../src/server');
+const { createTenantHandlers } = require('../src/tenant-handlers');
+const { createDatabaseHooks } = require('../src/tenant-integration');
+const { appRuntime, createAppRuntime } = require('../src/runtime/app-runtime');
+const { loadBackendConfig } = require('../src/config/runtime');
+const router = require('../src/routes/tenant.routes');
+const database = require('../src/database-bindings');
+
+test('official master provider binds both repositories to one master connection', async (t) => {
+  assert.equal(database, require('../../database/src/index.js'));
+  const master = mongoose.createConnection();
+  const { Tenant, TenantBranding, tenantRepository, tenantBrandingRepository } =
+    database.createMasterDatabaseProvider({ masterConnection: master });
+  assert.equal(Tenant.db, master);
+  assert.equal(TenantBranding.db, master);
+  const _id = new mongoose.Types.ObjectId();
+  const tenantId = String(_id);
+  const branding = {
+    displayName: 'Acme', primaryColor: '#123456', secondaryColor: '#ABCDEF',
+    logoUrl: '', supportEmail: '',
+  };
+  t.mock.method(Tenant.collection, 'findOne', async (filter, options) => {
+    assert.deepEqual(filter, { slug: 'acme' });
+    assert.notEqual(options.projection?.['_internal.database'], 0);
+    return { _id, slug: 'acme', name: 'Acme', status: 'active', _internal: { database: 'db_a' } };
+  });
+  t.mock.method(TenantBranding.collection, 'findOne', async (filter) => {
+    assert.deepEqual(filter, { tenantId });
+    return { tenantId, branding: { ...branding, privateField: true }, privateMetadata: true };
+  });
+  const record = await tenantRepository.findBySlug('acme');
+  assert.equal(record.id, tenantId);
+  assert.equal(record._internal.database, 'db_a');
+  assert.deepEqual(await tenantBrandingRepository.findByTenantId(record.id), { tenantId, branding });
+});
+
+test('concurrent requests reuse one connection and reject changed assignments', async () => {
+  const opened = [];
+  const manager = database.createTenantConnectionManager({
+    uri: 'mongodb://registry.example',
+    createConnection(uri, { dbName }) {
+      opened.push(dbName);
+      return { asPromise: async () => ({ readyState: 1, async close() {} }) };
+    },
+  });
+  const record = { id: 'a'.repeat(24), status: 'active', _internal: { database: 'db_a' } };
+  try {
+    const [first, second] = await Promise.all([
+      manager.getTenantConnection(record), manager.getTenantConnection(record),
+    ]);
+    assert.equal(first, second);
+    await assert.rejects(manager.getTenantConnection({ ...record, _internal: { database: 'db_b' } }),
+      /configuration mismatch/);
+    assert.deepEqual(opened, ['db_a']);
+  } finally {
+    await manager.closeAllTenantConnections();
+  }
+});
+
+function get(server, slug, path) {
+  return new Promise((resolve, reject) => {
+    const request = http.get({
+      hostname: '127.0.0.1', port: server.address().port,
+      path: '/api/v1/tenant/' + path + '?slug=other&database=other',
+      headers: { host: slug + '.tenantos.example', 'x-tenant-id': 'other' },
+    }, (response) => {
+      let body = '';
+      response.setEncoding('utf8');
+      response.on('data', (chunk) => { body += chunk; });
+      response.on('end', () => resolve({ status: response.statusCode, body: JSON.parse(body) }));
+    });
+    request.on('error', reject);
+  });
+}
+
+test('real Express lifecycle remains unready on simulated MongoDB failure', async () => {
+  const runtime = createAppRuntime();
+  const config = loadBackendConfig();
+  const logs = [];
+  const lifecycle = createServerLifecycle({
+    runtime, appConfig: config,
+    logger: { log() {}, error: (message) => logs.push(message) },
+    ...createDatabaseHooks({
+      ...database,
+      async connectMasterDatabase() { throw new Error('private-detail'); },
+    }, config),
+  });
+  assert.deepEqual(await lifecycle.initializeDatabase(), { ready: false, reason: 'connection-failed' });
+  assert.equal(runtime.getReadiness().ready, false);
+  assert.doesNotMatch(logs.join(''), /private-detail/);
+  await lifecycle.shutdown();
+});
+
+test('Express, services, Mongoose queries and provider with simulated connections', async (t) => {
+  const master = mongoose.createConnection();
+  const tenants = { db_acme: mongoose.createConnection(), db_globex: mongoose.createConnection() };
+  const opened = [];
+  const closed = [];
+  const ids = { acme: new mongoose.Types.ObjectId(), globex: new mongoose.Types.ObjectId() };
+  const branding = {
+    displayName: 'Custom', primaryColor: '#123456', secondaryColor: '#ABCDEF',
+    logoUrl: 'https://assets.example/logo', supportEmail: 'contact@example.org',
+  };
+  const Tenant = database.createTenantModel(master);
+  const TenantBranding = database.createTenantBrandingModel(master);
+  t.mock.method(Tenant.collection, 'findOne', async ({ slug }) => {
+    if (slug === 'unknown') return null;
+    return {
+      _id: ids[slug] || ids.acme, name: slug, slug,
+      status: slug === 'paused' ? 'suspended' : 'active',
+      _internal: { database: 'db_' + slug },
+    };
+  });
+  t.mock.method(TenantBranding.collection, 'findOne', async ({ tenantId }) =>
+    tenantId === String(ids.acme) ? { tenantId, branding } : null);
+  t.mock.method(mongoose, 'createConnection', (uri, { dbName }) => {
+    opened.push(dbName);
+    const connection = dbName === 'registry' ? master : tenants[dbName];
+    connection.asPromise = async () => connection;
+    connection.close = async () => closed.push(dbName);
+    return connection;
+  });
+  // Simulate the driver's open state without attempting a MongoDB socket.
+  Object.defineProperty(master, 'readyState', { value: 1 });
+  const listen = app.listen.bind(app);
+  t.mock.method(app, 'listen', () => listen(0, '127.0.0.1'));
+  const { resolveTenantDatabase } = createTenantHandlers(appRuntime);
+  const selected = new Map();
+  router.get('/probe', resolveTenantDatabase, (req, res) => {
+    selected.set(req.tenant.slug, req.tenantDb.Example.db);
+    res.json({ slug: req.tenant.slug });
+  });
+  const masterProvider = t.mock.method(database, 'createMasterDatabaseProvider');
+  const lifecycle = start({
+    modelDefinitions: [{ name: 'Example', schema: new mongoose.Schema({ label: String }) }],
+  });
+  t.after(() => lifecycle.shutdown());
+  const server = lifecycle.getServer();
+  if (!server.listening) await once(server, 'listening');
+  assert.deepEqual(await lifecycle.getInitialization(), { ready: true });
+  assert.deepEqual(await get(server, 'acme', 'config'), {
+    status: 200, body: { success: true, data: { slug: 'acme', name: 'acme', branding } },
+  });
+  const other = await get(server, 'globex', 'config');
+  assert.equal(other.body.data.branding.displayName, 'globex');
+  assert.deepEqual(opened, ['registry']);
+  for (const slug of ['acme', 'globex']) {
+    assert.deepEqual(await get(server, slug, 'probe'), {
+      status: 200, body: { slug },
+    });
+  }
+  assert.equal(selected.get('acme'), tenants.db_acme);
+  assert.equal(selected.get('globex'), tenants.db_globex);
+  assert.equal((await get(server, 'paused', 'probe')).status, 403);
+  const unknown = await get(server, 'unknown', 'config');
+  assert.equal(unknown.status, 404);
+  assert.equal(unknown.body.error.code, 'TENANT_NOT_FOUND');
+  assert.equal(masterProvider.mock.callCount(), 1);
+  assert.deepEqual(opened, ['registry', 'db_acme', 'db_globex']);
+  await lifecycle.shutdown();
+  assert.deepEqual(closed.sort(), opened.sort());
+});

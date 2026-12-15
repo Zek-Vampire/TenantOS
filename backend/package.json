@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "node --test --watch",
     "test": "node --test",
-    "check:config": "node src/config/runtime.js",
+    "check:config": "node src/config/runtime.js --backend",
     "start": "node src/start.js"
   }
 }

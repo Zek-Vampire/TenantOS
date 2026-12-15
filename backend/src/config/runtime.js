@@ -37,8 +37,33 @@ function loadRuntimeConfig(source = process.env) {
   });
 }
 
-if (require.main === module) {
-  loadRuntimeConfig();
+function isDatabaseName(value) {
+  return typeof value === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(value);
 }
 
-module.exports = { loadRuntimeConfig };
+// Keep credentials out of the shared runtime snapshot and JSON output.
+function loadBackendConfig(source = process.env) {
+  const runtime = loadRuntimeConfig(source);
+  const { MONGO_URI: uri, MONGO_DB_NAME: name } = source;
+  if (!runtime.isProduction && uri === undefined && name === undefined) {
+    return runtime;
+  }
+  if (typeof uri !== 'string' || !/^mongodb(?:\+srv)?:\/\/[^\s/?#]+(?:[/?][^\s#]*)?$/.test(uri) ||
+      !URL.parse(uri)?.hostname) {
+    throw new Error('MONGO_URI must be a MongoDB connection URI');
+  }
+  if (!isDatabaseName(name)) {
+    throw new Error('MONGO_DB_NAME must contain 1-64 letters, digits, underscores or hyphens');
+  }
+  return Object.freeze(Object.defineProperties({ ...runtime }, {
+    mongoUri: { value: uri },
+    mongoDbName: { value: name },
+  }));
+}
+
+if (require.main === module) {
+  if (process.argv.includes('--backend')) loadBackendConfig();
+  else loadRuntimeConfig();
+}
+
+module.exports = { loadRuntimeConfig, loadBackendConfig, isDatabaseName };

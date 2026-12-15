@@ -67,7 +67,7 @@ function validateColor(value, fieldName) {
   if (typeof value !== 'string') {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: `Branding field ${fieldName} must be a string`,
+      publicMessage: `Branding field ${fieldName} must be a string`,
       statusCode: 500,
     });
   }
@@ -75,7 +75,7 @@ function validateColor(value, fieldName) {
   if (!COLOR_PATTERN.test(value)) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: `Branding field ${fieldName} must be a six-digit hexadecimal colour with a leading #`,
+      publicMessage: `Branding field ${fieldName} must be a six-digit hexadecimal colour with a leading #`,
       statusCode: 500,
     });
   }
@@ -95,7 +95,7 @@ function validateDisplayName(value) {
   if (typeof value !== 'string') {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field displayName must be a string',
+      publicMessage: 'Branding field displayName must be a string',
       statusCode: 500,
     });
   }
@@ -103,7 +103,7 @@ function validateDisplayName(value) {
   if (value.trim().length === 0) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field displayName must not be empty or whitespace-only',
+      publicMessage: 'Branding field displayName must not be empty or whitespace-only',
       statusCode: 500,
     });
   }
@@ -111,7 +111,7 @@ function validateDisplayName(value) {
   if (value.length > DISPLAY_NAME_MAX_LENGTH) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: `Branding field displayName must not exceed ${DISPLAY_NAME_MAX_LENGTH} characters`,
+      publicMessage: `Branding field displayName must not exceed ${DISPLAY_NAME_MAX_LENGTH} characters`,
       statusCode: 500,
     });
   }
@@ -119,7 +119,7 @@ function validateDisplayName(value) {
   if (CONTROL_CHAR_PATTERN.test(value)) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field displayName must not contain control characters',
+      publicMessage: 'Branding field displayName must not contain control characters',
       statusCode: 500,
     });
   }
@@ -129,7 +129,7 @@ function validateDisplayName(value) {
   if (value.includes('<') || value.includes('>')) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field displayName must be plain text without angle brackets',
+      publicMessage: 'Branding field displayName must be plain text without angle brackets',
       statusCode: 500,
     });
   }
@@ -152,7 +152,7 @@ function validateLogoUrl(value) {
   if (typeof value !== 'string') {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field logoUrl must be a string',
+      publicMessage: 'Branding field logoUrl must be a string',
       statusCode: 500,
     });
   }
@@ -164,7 +164,7 @@ function validateLogoUrl(value) {
   if (value.length > LOGO_URL_MAX_LENGTH) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: `Branding field logoUrl must not exceed ${LOGO_URL_MAX_LENGTH} characters`,
+      publicMessage: `Branding field logoUrl must not exceed ${LOGO_URL_MAX_LENGTH} characters`,
       statusCode: 500,
     });
   }
@@ -180,7 +180,7 @@ function validateLogoUrl(value) {
   ) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field logoUrl must be a properly formed absolute HTTPS URL',
+      publicMessage: 'Branding field logoUrl must be a properly formed absolute HTTPS URL',
       statusCode: 500,
     });
   }
@@ -191,7 +191,7 @@ function validateLogoUrl(value) {
   if (!authority || authority.includes('@')) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field logoUrl must include a hostname and no embedded credentials',
+      publicMessage: 'Branding field logoUrl must include a hostname and no embedded credentials',
       statusCode: 500,
     });
   }
@@ -202,7 +202,7 @@ function validateLogoUrl(value) {
   } catch (error) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field logoUrl must be a valid absolute URL',
+      publicMessage: 'Branding field logoUrl must be a valid absolute URL',
       statusCode: 500,
     });
   }
@@ -210,7 +210,7 @@ function validateLogoUrl(value) {
   if (parsed.protocol !== 'https:') {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field logoUrl must use the https scheme',
+      publicMessage: 'Branding field logoUrl must use the https scheme',
       statusCode: 500,
     });
   }
@@ -218,7 +218,7 @@ function validateLogoUrl(value) {
   if (!parsed.hostname) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field logoUrl must include a hostname',
+      publicMessage: 'Branding field logoUrl must include a hostname',
       statusCode: 500,
     });
   }
@@ -226,7 +226,7 @@ function validateLogoUrl(value) {
   if (parsed.username || parsed.password) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field logoUrl must not contain embedded credentials',
+      publicMessage: 'Branding field logoUrl must not contain embedded credentials',
       statusCode: 500,
     });
   }
@@ -249,7 +249,7 @@ function validateSupportEmail(value) {
   if (typeof value !== 'string') {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field supportEmail must be a string',
+      publicMessage: 'Branding field supportEmail must be a string',
       statusCode: 500,
     });
   }
@@ -262,7 +262,7 @@ function validateSupportEmail(value) {
   if (value.length > SUPPORT_EMAIL_MAX_LENGTH) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: `Branding field supportEmail must not exceed ${SUPPORT_EMAIL_MAX_LENGTH} characters`,
+      publicMessage: `Branding field supportEmail must not exceed ${SUPPORT_EMAIL_MAX_LENGTH} characters`,
       statusCode: 500,
     });
   }
@@ -270,7 +270,7 @@ function validateSupportEmail(value) {
   if (CONTROL_CHAR_PATTERN.test(value)) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field supportEmail must not contain control characters',
+      publicMessage: 'Branding field supportEmail must not contain control characters',
       statusCode: 500,
     });
   }
@@ -279,7 +279,7 @@ function validateSupportEmail(value) {
   if (/\s/.test(value)) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field supportEmail must not contain whitespace',
+      publicMessage: 'Branding field supportEmail must not contain whitespace',
       statusCode: 500,
     });
   }
@@ -287,7 +287,7 @@ function validateSupportEmail(value) {
   if (value.trim().length === 0) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field supportEmail must not be whitespace-only',
+      publicMessage: 'Branding field supportEmail must not be whitespace-only',
       statusCode: 500,
     });
   }
@@ -300,7 +300,7 @@ function validateSupportEmail(value) {
   if (atIndex <= 0 || atIndex === value.length - 1 || value.indexOf('@', atIndex + 1) !== -1) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field supportEmail must be a valid email address',
+      publicMessage: 'Branding field supportEmail must be a valid email address',
       statusCode: 500,
     });
   }
@@ -313,7 +313,7 @@ function validateSupportEmail(value) {
   ) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field supportEmail must be a valid email address',
+      publicMessage: 'Branding field supportEmail must be a valid email address',
       statusCode: 500,
     });
   }
@@ -323,7 +323,7 @@ function validateSupportEmail(value) {
   if (!EMAIL_LOCAL_PART_PATTERN.test(localPart)) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field supportEmail must be a valid email address',
+      publicMessage: 'Branding field supportEmail must be a valid email address',
       statusCode: 500,
     });
   }
@@ -333,7 +333,7 @@ function validateSupportEmail(value) {
   if (domainLabels.length < 2) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field supportEmail must be a valid email address',
+      publicMessage: 'Branding field supportEmail must be a valid email address',
       statusCode: 500,
     });
   }
@@ -345,7 +345,7 @@ function validateSupportEmail(value) {
     ) {
       throw new ServiceError({
         code: 'INVALID_BRANDING_RECORD',
-        message: 'Branding field supportEmail must be a valid email address',
+        publicMessage: 'Branding field supportEmail must be a valid email address',
         statusCode: 500,
       });
     }
@@ -357,7 +357,7 @@ function validateSupportEmail(value) {
   if (!/^(?:[A-Za-z]{2,}|xn--[A-Za-z0-9-]{2,})$/i.test(topLevelLabel)) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding field supportEmail must be a valid email address',
+      publicMessage: 'Branding field supportEmail must be a valid email address',
       statusCode: 500,
     });
   }
@@ -398,7 +398,7 @@ function validateBranding(branding) {
   if (branding === null || branding === undefined || typeof branding !== 'object' || Array.isArray(branding)) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding record must be an object',
+      publicMessage: 'Branding record must be an object',
       statusCode: 500,
     });
   }
@@ -408,7 +408,7 @@ function validateBranding(branding) {
   if (unexpected.length > 0) {
     throw new ServiceError({
       code: 'INVALID_BRANDING_RECORD',
-      message: 'Branding record contains unexpected properties',
+      publicMessage: 'Branding record contains unexpected properties',
       statusCode: 500,
     });
   }
@@ -417,7 +417,7 @@ function validateBranding(branding) {
     if (!hasOwn(branding, field)) {
       throw new ServiceError({
         code: 'INVALID_BRANDING_RECORD',
-        message: `Branding record missing required field: ${field}`,
+        publicMessage: `Branding record missing required field: ${field}`,
         statusCode: 500,
       });
     }
