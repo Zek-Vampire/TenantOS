@@ -59,6 +59,33 @@ test('findBySlug returns null when tenant does not exist', async () => {
   assert.equal(result, null);
 });
 
+test('findBySlug propagates database query errors unchanged', async () => {
+  const databaseError = new Error('MongoDB connection lost');
+
+  const Tenant = {
+    findOne(query) {
+      assert.deepEqual(query, { slug: 'acme-corp' });
+
+      return {
+        select(fields) {
+          assert.equal(fields, '+_internal.database');
+          return this;
+        },
+        lean() {
+          return Promise.reject(databaseError);
+        },
+      };
+    },
+  };
+
+  const repository = createTenantRepository({ Tenant });
+
+  await assert.rejects(
+    repository.findBySlug('acme-corp'),
+    (error) => error === databaseError
+  );
+});
+
 test('repository rejects an invalid model dependency', () => {
   assert.throws(
     () => createTenantRepository({ Tenant: null }),
