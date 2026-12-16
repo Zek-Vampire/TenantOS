@@ -6,7 +6,7 @@ import { USE_MOCKS } from '../../../services/apiClient.js';
 
 export default function TenantLoginPage() {
   const { login, isAuthenticated, isLoading } = useAuthContext();
-  const { tenant, slug, baseDomain, status } = useTenant();
+  const { tenant, slug, baseDomain, source, usingMocks, isDevOverride } = useTenant();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState('');
@@ -53,10 +53,15 @@ export default function TenantLoginPage() {
 
         <p className="auth-card__hint">Sign in to your workspace. Your role decides which pages you see.</p>
 
-        {status === 'error' ? (
-          <div className="alert">
-            This address does not point to a workspace. Open &lt;workspace&gt;.{baseDomain}.
-          </div>
+        {source === 'mock' || (usingMocks && source !== 'live') ? (
+          <p className="badge badge--pending" role="status">
+            Mock data: workspace details are local, not backend-verified.
+          </p>
+        ) : null}
+        {isDevOverride ? (
+          <p className="muted" style={{ marginBottom: 'var(--space-3)', fontSize: 12 }}>
+            Development preview: this slug comes from ?tenant=, not the hostname.
+          </p>
         ) : null}
         {error ? (
           <div className="alert" role="alert">
@@ -110,8 +115,8 @@ export default function TenantLoginPage() {
 
         {USE_MOCKS ? (
           <p className="muted" style={{ marginTop: 'var(--space-4)', fontSize: 12 }}>
-            Demo mode: sign in as admin@{slug || 'demo'}.{baseDomain}, manager@ or viewer@ with any
-            password. The name before @ sets the role.
+            Demo mode (mocks on): sign in as admin@{slug || 'demo'}.{baseDomain}, manager@ or viewer@
+            with any password. Set VITE_USE_MOCKS=false for the real backend demo.
           </p>
         ) : null}
       </div>

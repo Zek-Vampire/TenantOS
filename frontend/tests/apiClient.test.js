@@ -47,7 +47,7 @@ describe('apiClient payload sanitization', () => {
 
     const [url, options] = fetchMock.mock.calls[0];
     const body = JSON.parse(options.body);
-    expect(url).toBe('http://api.tenantos.local:5000/api/v1/users/invitations');
+    expect(url).toBe('http://acme.tenantos.local:5000/api/v1/users/invitations');
     expect(body).toEqual({ email: 'ada@acme.local', roleId: 'role-admin' });
     expect(options.headers['X-Tenant-Slug']).toBe('acme');
     expect(options.headers.Authorization).toBeUndefined();

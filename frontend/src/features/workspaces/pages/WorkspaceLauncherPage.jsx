@@ -1,4 +1,5 @@
 import { BASE_DOMAIN } from '../../../utils/hostname.js';
+import { USE_MOCKS } from '../../../services/apiClient.js';
 
 /** Demo workspaces listed on the bare base domain. Override with VITE_DEMO_TENANTS. */
 const DEMO_WORKSPACES = (import.meta.env.VITE_DEMO_TENANTS || 'acme,globex')
@@ -33,8 +34,14 @@ export default function WorkspaceLauncherPage() {
 
         <h2 className="page__title">Choose a workspace</h2>
         <p className="page__subtitle">
-          You opened the base domain. Each workspace has its own subdomain, users and branding.
+          You opened the base domain. Each workspace has its own subdomain. Open a workspace
+          subdomain to load its verified identity from the backend.
         </p>
+        {USE_MOCKS ? (
+          <p className="badge badge--pending" role="status">
+            Demo mode: workspace data comes from local mocks, not the backend.
+          </p>
+        ) : null}
 
         <ul className="launcher__list">
           {DEMO_WORKSPACES.map((slug) => (
@@ -59,7 +66,8 @@ export default function WorkspaceLauncherPage() {
         </ul>
 
         <p className="muted launcher__note">
-          Unknown or suspended subdomains show a workspace error page with the backend reason.
+          These links are demo shortcuts, not proof that a workspace exists. Unknown or suspended
+          subdomains show a workspace error page with the backend reason.
         </p>
       </div>
     </div>

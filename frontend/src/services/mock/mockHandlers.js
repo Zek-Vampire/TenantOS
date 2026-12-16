@@ -168,16 +168,28 @@ const routes = [
   },
   {
     method: 'GET',
-    match: /^\/tenant\/context\/?$/,
-    run({ tenantSlug }) {
-      // Mirrors Godson's live GET /tenant/context: hostname-derived slug only.
-      return { tenant: { slug: tenantSlug, hostname: `${tenantSlug}.tenantos.local` } };
-    },
-  },
-  {
-    method: 'GET',
     match: /^\/tenant\/?$/,
     run({ tenantSlug }) {
+      // Same contract as live GET /tenant: known active tenant, inactive
+      // tenant, or unknown tenant. Unknown slugs never seed a fake workspace.
+      const known = (import.meta.env.VITE_DEMO_TENANTS || 'acme,globex')
+        .split(',')
+        .map((item) => item.trim().toLowerCase())
+        .filter(Boolean);
+      const statuses = { suspended: 'inactive' };
+      if (known.includes('suspended')) statuses.suspended = 'active';
+      else statuses.suspended = 'inactive';
+      known.forEach((item) => {
+        statuses[item] = statuses[item] || 'active';
+      });
+
+      const status = statuses[tenantSlug];
+      if (!status) {
+        throw new ApiError({ status: 404, code: 'TENANT_NOT_FOUND', message: 'Tenant not found' });
+      }
+      if (status !== 'active') {
+        throw new ApiError({ status: 403, code: 'TENANT_INACTIVE', message: 'Tenant is not active' });
+      }
       return tenantPayload(getTenantDb(tenantSlug));
     },
   },

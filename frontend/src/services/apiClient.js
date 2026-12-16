@@ -1,10 +1,14 @@
 /**
  * HTTP client for the TenantOS API with per-endpoint hybrid routing.
  *
- * - Live backend routes always go to VITE_API_BASE_URL.
+ * - The API is called on the tenant hostname. The backend resolves the tenant
+ *   from the Host header; X-Tenant-Slug is only a request hint.
+ * - Live backend routes always go to the API first.
  * - Pending routes use the local mock first when VITE_USE_MOCKS=true.
- * - A live route that answers 404/501 (not implemented yet) falls back to a
- *   mock only when VITE_USE_MOCKS=true. Real server failures are never hidden.
+ * - A live route that answers 404 NOT_FOUND or 501 (route missing) falls back
+ *   to a mock only when VITE_USE_MOCKS=true. Domain errors such as
+ *   404 TENANT_NOT_FOUND, 403 TENANT_INACTIVE or connection failures in live
+ *   mode are never replaced by a mock.
  * - Copies of tenant identity (tenantId, databaseName) are stripped from every
  *   outgoing payload. The backend derives the tenant from the Host header.
  * - Records whether each path answered live or from a mock, for the UI badge.
@@ -14,10 +18,21 @@ import { MOCK_MISS, runMock } from './mock/mockHandlers.js';
 import { tokenStore } from './tokenStore.js';
 import { isLiveEndpoint } from './endpoints.js';
 
-const DEFAULT_API_BASE_URL = 'http://api.tenantos.local:5000/api/v1';
+// {tenant} is replaced with the resolved slug, so the Host header matches.
+const DEFAULT_API_BASE_URL = 'http://{tenant}.tenantos.local:5000/api/v1';
 
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL).replace(/\/$/, '');
+export const API_BASE_URL_TEMPLATE = (
+  import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL
+).replace(/\/$/, '');
 export const USE_MOCKS = String(import.meta.env.VITE_USE_MOCKS ?? 'false').toLowerCase() === 'true';
+
+/** Builds the API origin for this tenant. Supports an explicit non-template URL too. */
+export function getApiBaseUrl(slug) {
+  if (API_BASE_URL_TEMPLATE.includes('{tenant}')) {
+    return API_BASE_URL_TEMPLATE.replaceAll('{tenant}', slug || '');
+  }
+  return API_BASE_URL_TEMPLATE;
+}
 
 // Local mock mode should not wait long for an absent Express server.
 const REQUEST_TIMEOUT_MS = USE_MOCKS ? 3_000 : 12_000;
@@ -76,7 +91,7 @@ export const apiSources = {
 
 /** ?tenant=<slug> lets the app run on preview hosts without wildcard DNS. */
 function currentSlug(slug) {
-  return slug || new URLSearchParams(window.location.search).get('tenant');
+  return slug || null;
 }
 
 function withQuery(path, query) {
@@ -142,7 +157,7 @@ async function request(method, path, { body, query, tenantSlug } = {}) {
 
   let response;
   try {
-    response = await fetch(`${API_BASE_URL}${withQuery(path, query)}`, {
+    response = await fetch(`${getApiBaseUrl(slug)}${withQuery(path, query)}`, {
       method,
       headers: {
         Accept: 'application/json',
@@ -177,8 +192,12 @@ async function request(method, path, { body, query, tenantSlug } = {}) {
     return unwrap(payload);
   }
 
-  // The route is not implemented on the server yet: use the pending mock.
-  if (USE_MOCKS && (response.status === 404 || response.status === 501)) {
+  const error = normalizeError(payload, response.status);
+
+  // Only a missing route may use a pending mock. Domain errors stay real.
+  const routeMissing =
+    response.status === 501 || (response.status === 404 && error.code === 'NOT_FOUND');
+  if (USE_MOCKS && routeMissing) {
     const fallback = await tryMock();
     if (fallback !== MOCK_MISS) {
       recordSource(method, path, 'mock');
@@ -186,7 +205,6 @@ async function request(method, path, { body, query, tenantSlug } = {}) {
     }
   }
 
-  const error = normalizeError(payload, response.status);
   if (error.isUnauthorized) {
     tokenStore.clear(slug);
     window.dispatchEvent(new CustomEvent('tenantos:unauthorized', { detail: { tenantSlug: slug } }));

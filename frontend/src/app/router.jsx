@@ -15,41 +15,56 @@ const RolesPage = lazy(() => import('../features/roles/pages/RolesPage.jsx'));
 const BrandingSettingsPage = lazy(() => import('../features/branding/pages/BrandingSettingsPage.jsx'));
 const BillingPage = lazy(() => import('../features/billing/pages/BillingPage.jsx'));
 
-/** Tenant errors that mean the workspace itself is unknown or unavailable. */
-const TENANT_ERROR_CODES = new Set([
-  'TENANT_REQUIRED',
-  'TENANT_NOT_FOUND',
-  'TENANT_INACTIVE',
-  'INVALID_TENANT_SLUG',
-  'INVALID_HOSTNAME',
-  'RESERVED_SUBDOMAIN',
-  'UNSUPPORTED_DOMAIN',
-]);
+const ERROR_TITLES = {
+  not_found: 'Workspace not found',
+  unavailable: 'Workspace unavailable',
+  invalid_address: 'Not a workspace address',
+  service_error: 'Cannot load workspace',
+};
 
 function guarded(permission, element) {
   return <ProtectedRoute permission={permission}>{element}</ProtectedRoute>;
 }
 
-function PageLoading() {
-  return <StateFeedback status="loading" skeleton loadingLabel="Loading page…" />;
+function PageLoading({ label = 'Loading page…' }) {
+  return <StateFeedback status="loading" skeleton loadingLabel={label} />;
+}
+
+function TenantStatePage({ error, onRetry }) {
+  return (
+    <NotFoundPage
+      title={ERROR_TITLES[error.kind] || ERROR_TITLES.service_error}
+      message={error.message}
+      code={error.code}
+      showDashboard={false}
+      onRetry={onRetry}
+    />
+  );
 }
 
 export default function AppRoutes() {
-  const { slug, status, error } = useTenant();
+  const { slug, status, error, reloadTenant } = useTenant();
 
-  // Bare base domain: list the demo workspaces instead of a dead 404.
-  if (!slug) return <WorkspaceLauncherPage />;
+  // Bare base domain or an unsupported preview host: show the workspace list.
+  if (!slug) {
+    if (error) return <TenantStatePage error={error} />;
+    return <WorkspaceLauncherPage />;
+  }
 
-  // Unknown or suspended subdomain: show the backend reason.
-  if (status === 'error' && error && TENANT_ERROR_CODES.has(error.code)) {
+  // Do not render a tenant shell until the backend verifies the tenant.
+  if (status === 'loading') {
     return (
-      <NotFoundPage
-        title="Workspace not found"
-        message={error.message}
-        code={error.code}
-        showDashboard={false}
-      />
+      <div className="auth-page">
+        <div className="auth-card">
+          <StateFeedback status="loading" loadingLabel="Checking workspace…" />
+        </div>
+      </div>
     );
+  }
+
+  if (status === 'error' || error) {
+    const retry = error?.kind === 'service_error' ? reloadTenant : undefined;
+    return <TenantStatePage error={error} onRetry={retry} />;
   }
 
   return (

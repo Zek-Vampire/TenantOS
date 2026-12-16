@@ -1,9 +1,12 @@
 /**
  * Every backend route in one place. Paths are relative to VITE_API_BASE_URL.
  *
- * Live routes (implemented in the Express app on origin/Godson):
- *   GET /health            - liveness, no tenant needed
- *   GET /tenant/context    - hostname -> candidate tenant slug (no database)
+ * Live routes in the Week 1 backend (origin/Godson):
+ *   GET /health          - liveness, no tenant needed
+ *   GET /tenant          - verified tenant identity for the Host header
+ *
+ * GET /tenant/context is a legacy route that echoes the hostname only. The
+ * frontend does not call it and it is never proof that a tenant exists.
  *
  * Routes marked pending have service code only (origin/Siddharth) or no code
  * yet, so they use local mocks when VITE_USE_MOCKS=true.
@@ -16,8 +19,7 @@ export const endpoints = {
   },
   health: '/health',
   tenant: {
-    context: '/tenant/context',
-    config: '/tenant',
+    identity: '/tenant',
     branding: '/tenant/branding',
     featureFlags: '/tenant/feature-flags',
     featureFlag: (key) => `/tenant/feature-flags/${encodeURIComponent(key)}`,
@@ -47,7 +49,7 @@ export const endpoints = {
 /** Routes the Express backend answers today. Keep in sync with backend routes. */
 const LIVE_ROUTES = [
   { method: 'GET', path: /^\/health\/?$/ },
-  { method: 'GET', path: /^\/tenant\/context\/?$/ },
+  { method: 'GET', path: /^\/tenant\/?$/ },
 ];
 
 export function isLiveEndpoint(method, path) {
