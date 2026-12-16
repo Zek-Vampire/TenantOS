@@ -51,10 +51,13 @@ Rules from the centralized error handler
 - `error.code` and `error.message` are always present.
 - Trusted application errors (`ServiceError`, `TenantHostnameError`) keep their
   own code and explicit public message.
-- `ServiceError.message` is internal diagnostic text and is never sent to a
-  client. Only `publicMessage` may be returned. When no usable public message
-  exists, a fixed fallback is sent (`Internal server error` for 5xx,
-  `Request failed` for other statuses).
+- In the current Godson implementation, `ServiceError.message` is internal
+  diagnostic text and is never sent to a client. Only `publicMessage` may be
+  returned. When no usable public message exists, a fixed fallback is sent
+  (`Internal server error` for 5xx, `Request failed` for other statuses). A
+  cross-branch proposal would make `message` public-safe and keep diagnostics in
+  `internalMessage`; it is pending team confirmation. See
+  `docs/WEEK_1_EXPRESS_INTEGRATION.md` section 8.
 - Unexpected 4xx errors use code `ERROR` and a fixed message chosen by status.
 - Unexpected 5xx errors use code `INTERNAL_ERROR`. In production the message is
   `Internal server error`; development keeps the original text for local
@@ -154,8 +157,21 @@ Tenant selection comes only from the HTTP `Host` header:
 - IP addresses and IPv6 hosts are rejected.
 - Default reserved subdomains: `www, api, admin, app` (configurable through
   `RESERVED_SUBDOMAINS`). They return 403 `RESERVED_SUBDOMAIN`.
-- A valid hostname/slug only means "well formed". Tenant existence and status
-  are checked in the master database.
+- A valid hostname/slug only means "well formed". `tenantResolution` stores
+  the candidate in frozen `req.tenantContext = { slug, hostname }` (or `null`
+  for the root domain). Candidate context is not proof of registration.
+- `GET /api/v1/tenant` uses `registryTenantResolution` to look up the candidate
+  slug through the initialized runtime container's tenant service. After a
+  successful lookup it attaches frozen `req.tenant` with exactly `id`, `slug`,
+  `name`, and `status`. Private database fields such as `_internal.database`
+  are never attached to `req.tenant`.
+- `GET /api/v1/tenant/context` uses only `req.tenantContext` and never queries
+  the master database.
+- Tenant existence and status are checked in the master database.
+- The official database package and Siddharth's service modules are not present
+  in this checkout. Express uses the dependency-injected adapter in
+  `backend/src/integration/tenant-registry.adapter.js`; see
+  `docs/WEEK_1_EXPRESS_INTEGRATION.md`.
 
 Examples (default root domain `tenantos.local`):
 
@@ -447,8 +463,12 @@ Purpose: returns the active tenant for the hostname.
 - Request body: none
 - Tenant source: request `Host` header only. `X-Tenant-Slug`, query parameters,
   and request body are ignored.
-- Database: master database lookup through the tenant service. The tenant must
-  exist and have status exactly `active`.
+- Database: master database lookup through the tenant service via the
+  registry-backed middleware. The tenant must exist and have status exactly
+  `active`.
+- Identity: the handler uses the verified identity attached to `req.tenant` by
+  the registry-backed middleware. It does not echo the hostname or serialize
+  the database record.
 
 Success response: HTTP 200
 
@@ -456,7 +476,6 @@ Success response: HTTP 200
 {
   "success": true,
   "data": {
-    "id": "tenant-acme-001",
     "slug": "acme",
     "name": "Acme Technologies",
     "status": "active"
@@ -464,9 +483,10 @@ Success response: HTTP 200
 }
 ```
 
-The `data` object always has exactly four fields: `id`, `slug`, `name`,
-`status`. Private fields such as `_internal` or database names are never
-returned.
+The `data` object always has exactly three fields: `slug`, `name`, `status`.
+The verified `req.tenant` also has `id` for server-side use, but `id` is not
+returned by this public endpoint. Private fields such as `_internal`,
+database names, credentials, and connection strings are never returned.
 
 Hostname, status, and tenant errors:
 
@@ -524,8 +544,10 @@ Success response: HTTP 200
 ```
 
 Hostname and rate-limit errors are the same as `GET /api/v1/tenant`. This
-endpoint does not return `id`, `name`, or `status`. Prefer
-`GET /api/v1/tenant` for tenant display data.
+endpoint does not return `id`, `name`, or `status`, does not query the
+master database, and does not prove that the tenant is registered. It
+provides candidate hostname context only. Prefer `GET /api/v1/tenant` for
+registry-backed tenant display data.
 
 ---
 
@@ -589,8 +611,8 @@ Tenant records are currently read-only through `GET /api/v1/tenant`.
 | Layer | Owner | Responsibility |
 |-------|-------|----------------|
 | Express/API layer | Godson | App setup, routes, middleware, hostname parsing, CORS, rate limiting, trust proxy, request validation middleware, error handler, API contract |
-| Node.js service/business layer | Siddharth | Tenant service, slug and record validation, standardized `ServiceError`, public tenant metadata; planned branding and configuration services |
-| MongoDB/database layer | Rojin | Master MongoDB connection, Tenant model, tenant repository, tenant container; planned per-tenant database isolation and branding persistence |
+| Node.js service/business layer | Siddharth | Tenant service, slug and record validation, standardized `ServiceError`, public tenant metadata; expected at `backend/src/services.js` and `backend/src/modules/tenant/tenant.service.js`. Not present in this Godson checkout; adapter prepared. Planned branding and configuration services |
+| MongoDB/database layer | Rojin | Official package `database/src/index.js`: master MongoDB connection/lifecycle, Tenant model, tenant repository, `createMasterDatabaseProvider`. Not present in this Godson checkout; adapter prepared. Planned per-tenant database isolation and branding persistence |
 | React frontend layer | Frontend owner | API client and pages; must call the API on the tenant hostname, parse the documented envelopes, handle loading/error states, and must not rely on planned endpoints until implemented |
 
 Frontend integration is not verified in this working tree because no frontend
@@ -608,9 +630,11 @@ fails hostname resolution.
 |------|--------|
 | `GET /api/v1/health` | Implemented |
 | `GET /api/v1/health/ready` | Implemented |
-| `GET /api/v1/tenant` | Implemented |
-| `GET /api/v1/tenant/context` | Implemented (legacy) |
+| `GET /api/v1/tenant` | Implemented with registry-backed middleware and injected adapter; live combined-checkout database verification pending |
+| `GET /api/v1/tenant/context` | Implemented (candidate hostname context only; no database query) |
 | Hostname-based tenant resolution | Implemented |
+| Verified `req.tenant` identity | Implemented (frozen `id`, `slug`, `name`, `status`) |
+| Express integration adapter | Implemented (`backend/src/integration/tenant-registry.adapter.js`); mock tests only in this checkout |
 | Global and per-route rate limiting | Implemented (`tenant` mounted; `auth` and `sensitiveWrite` reserved) |
 | Trust proxy configuration | Implemented (`TRUST_PROXY`) |
 | Request validation helpers | Implemented (`backend/src/validators/validation.js`) |

@@ -4,11 +4,11 @@ const app = require('./app');
 const config = require('./config/env');
 const { appRuntime } = require('./runtime/app-runtime');
 const {
-  connectMasterDatabase,
-  getMasterConnection,
-  closeMasterDatabase,
-} = require('./database/master-connection');
-const { createTenantContainer } = require('./modules/tenant/tenant.container');
+  connectOfficialMasterDatabase,
+  getOfficialMasterConnection,
+  closeOfficialMasterDatabase,
+  createTenantRegistryContainer,
+} = require('./integration/tenant-registry.adapter');
 const { redact } = require('./utils/log-redaction');
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -20,7 +20,11 @@ const safeErrorText = (error) => {
 
   const name = error.name || 'Error';
   const code = error.code ? ` (${error.code})` : '';
-  return redact(`${name}${code}: ${error.message || 'no message'}`);
+  const detail =
+    typeof error.internalMessage === 'string' && error.internalMessage.trim()
+      ? error.internalMessage
+      : error.message || 'no message';
+  return redact(`${name}${code}: ${detail}`);
 };
 
 /**
@@ -36,10 +40,10 @@ function createServerLifecycle({
   expressApp = app,
   appConfig = config,
   runtime = appRuntime,
-  connectDatabase = connectMasterDatabase,
-  getDatabaseConnection = getMasterConnection,
-  closeDatabase = closeMasterDatabase,
-  buildContainer = createTenantContainer,
+  connectDatabase = connectOfficialMasterDatabase,
+  getDatabaseConnection = getOfficialMasterConnection,
+  closeDatabase = closeOfficialMasterDatabase,
+  buildContainer = createTenantRegistryContainer,
   logger = console,
   shutdownTimeoutMs = SHUTDOWN_TIMEOUT_MS,
 } = {}) {
@@ -47,6 +51,34 @@ function createServerLifecycle({
   let started = false;
   let initialization = null;
   let shutdownPromise = null;
+  let databaseClosePromise = null;
+  let databaseCloseSettled = false;
+
+  // Closes the master connection at most once across initialization cleanup
+  // and shutdown. Every caller handles rejection, so no caller can create an
+  // unhandled rejection.
+  function closeDatabaseOnce() {
+    if (!databaseClosePromise) {
+      databaseCloseSettled = false;
+      databaseClosePromise = (async () => {
+        try {
+          await closeDatabase();
+        } finally {
+          databaseCloseSettled = true;
+        }
+      })();
+    }
+
+    return databaseClosePromise;
+  }
+
+  async function cleanupOpenedConnection() {
+    try {
+      await closeDatabaseOnce();
+    } catch (cleanupError) {
+      logger.error(`[TenantOS] Master database cleanup failed: ${safeErrorText(cleanupError)}`);
+    }
+  }
 
   /**
    * Connects to the master database and builds the tenant container.
@@ -62,6 +94,10 @@ function createServerLifecycle({
     }
 
     initialization = (async () => {
+      if (runtime.isShuttingDown()) {
+        return { ready: false, reason: 'shutting-down' };
+      }
+
       if (!appConfig.mongoUri || !appConfig.mongoDbName) {
         runtime.markDatabaseDisconnected();
         logger.warn(
@@ -72,16 +108,49 @@ function createServerLifecycle({
 
       runtime.markDatabaseConnecting();
 
+      let connectionOpened = false;
+
       try {
         await connectDatabase({ uri: appConfig.mongoUri, dbName: appConfig.mongoDbName });
+        connectionOpened = true;
+
+        // Shutdown may have started while the connection was opening. Stop
+        // before building or installing a container.
+        if (runtime.isShuttingDown()) {
+          runtime.markDatabaseDisconnected();
+
+          // The close might have completed before this connection existed.
+          // That cached close could not close the new connection, so allow one
+          // fresh close for it. A close still in progress stays shared.
+          if (databaseClosePromise && databaseCloseSettled) {
+            databaseClosePromise = null;
+            databaseCloseSettled = false;
+          }
+
+          await cleanupOpenedConnection();
+          return { ready: false, reason: 'shutting-down' };
+        }
 
         // Read the validated handle from the connection module. This keeps one
         // master connection and never opens a second one.
-        const masterConnection = getDatabaseConnection();
-        const container = buildContainer({ masterConnection });
+        const masterConnection = await getDatabaseConnection();
+
+        if (runtime.isShuttingDown()) {
+          runtime.markDatabaseDisconnected();
+          await cleanupOpenedConnection();
+          return { ready: false, reason: 'shutting-down' };
+        }
+
+        const container = await buildContainer({ masterConnection });
+
+        if (runtime.isShuttingDown()) {
+          runtime.markDatabaseDisconnected();
+          await cleanupOpenedConnection();
+          return { ready: false, reason: 'shutting-down' };
+        }
 
         // Container first, then the connected state: readiness flips only when
-        // both halves exist.
+        // both halves exist and shutdown has not begun.
         runtime.setTenantContainer(container);
         runtime.markDatabaseConnected();
         logger.log('[TenantOS] Master database connected. Tenant container initialized.');
@@ -89,7 +158,15 @@ function createServerLifecycle({
       } catch (error) {
         runtime.markDatabaseDisconnected();
         logger.error(`[TenantOS] Master database initialization failed: ${safeErrorText(error)}`);
-        return { ready: false, reason: 'connection-failed' };
+
+        if (connectionOpened) {
+          await cleanupOpenedConnection();
+        }
+
+        return {
+          ready: false,
+          reason: runtime.isShuttingDown() ? 'shutting-down' : 'connection-failed',
+        };
       }
     })();
 
@@ -178,9 +255,9 @@ function createServerLifecycle({
         });
       }
 
-      // 4. Close the master database connection.
+      // 4. Close the master database connection at most once.
       try {
-        await closeDatabase();
+        await closeDatabaseOnce();
         logger.log('[TenantOS] Master database connection closed.');
       } catch (error) {
         logger.error(`[TenantOS] Master database close failed: ${safeErrorText(error)}`);

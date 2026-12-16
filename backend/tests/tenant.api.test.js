@@ -21,8 +21,9 @@ const activeTenant = {
 };
 
 // Fake tenant service. It records the slug it receives so tests can prove the
-// tenant came from the hostname.
-function createFakeService({ result = activeTenant, error = null } = {}) {
+// tenant came from the hostname. When no fixed result is supplied it returns an
+// active record whose slug matches the requested candidate slug.
+function createFakeService({ result = null, error = null } = {}) {
   const calls = [];
 
   return {
@@ -32,7 +33,14 @@ function createFakeService({ result = activeTenant, error = null } = {}) {
       if (error) {
         throw error;
       }
-      return result;
+      if (result) {
+        return result;
+      }
+      return {
+        ...activeTenant,
+        slug,
+        name: slug === 'acme' ? 'Acme Technologies' : 'Ghouls Ltd',
+      };
     },
   };
 }
@@ -68,7 +76,7 @@ function request(port, path, { host = 'acme.tenantos.local', headers = {} } = {}
           } catch {
             body = raw;
           }
-          resolve({ status: res.statusCode, body });
+          resolve({ status: res.statusCode, body, raw });
         });
       }
     );
@@ -93,7 +101,7 @@ test.beforeEach(() => {
   appRuntime.reset();
 });
 
-test('active tenant returns HTTP 200', async () => {
+test('active tenant returns HTTP 200 with three public fields', async () => {
   installContainer(createFakeService());
 
   await withServer(async (port) => {
@@ -102,7 +110,6 @@ test('active tenant returns HTTP 200', async () => {
     assert.equal(response.status, 200);
     assert.equal(response.body.success, true);
     assert.deepEqual(response.body.data, {
-      id: 'tenant-acme-001',
       slug: 'acme',
       name: 'Acme Technologies',
       status: 'active',
@@ -110,41 +117,54 @@ test('active tenant returns HTTP 200', async () => {
   });
 });
 
-test('the response has exactly four fields', async () => {
+test('the response has exactly the three approved data fields', async () => {
   installContainer(createFakeService());
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant');
 
     assert.deepEqual(Object.keys(response.body).sort(), ['data', 'success']);
-    assert.deepEqual(Object.keys(response.body.data).sort(), ['id', 'name', 'slug', 'status']);
+    assert.deepEqual(Object.keys(response.body.data).sort(), ['name', 'slug', 'status']);
+    assert.equal(Object.hasOwn(response.body.data, 'id'), false);
   });
 });
 
-test('the returned id matches the repository record', async () => {
+test('the returned registry values match the verified tenant', async () => {
   installContainer(
     createFakeService({
-      result: { id: 'tenant-ghouls-777', slug: 'ghouls', name: 'Ghouls Ltd', status: 'active' },
+      result: {
+        id: 'tenant-ghouls-777',
+        slug: 'ghouls',
+        name: 'Ghouls Ltd',
+        status: 'active',
+        _internal: { database: 'db_ghouls' },
+      },
     })
   );
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant', { host: 'ghouls.tenantos.local' });
 
-    assert.equal(response.body.data.id, 'tenant-ghouls-777');
+    assert.equal(response.status, 200);
+    assert.equal(response.body.data.slug, 'ghouls');
+    assert.equal(response.body.data.name, 'Ghouls Ltd');
+    assert.equal(response.body.data.status, 'active');
+    assert.equal(response.raw.includes('tenant-ghouls-777'), false);
   });
 });
 
 test('the tenant slug comes from the hostname context', async () => {
-  const service = createFakeService({
-    result: { id: 'tenant-ghouls-777', slug: 'ghouls', name: 'Ghouls Ltd', status: 'active' },
-  });
+  const service = createFakeService();
   installContainer(service);
 
   await withServer(async (port) => {
-    await request(port, '/api/v1/tenant', { host: 'ghouls.tenantos.local' });
-    await request(port, '/api/v1/tenant', { host: 'acme.tenantos.local:5000' });
+    const ghouls = await request(port, '/api/v1/tenant', { host: 'ghouls.tenantos.local' });
+    const acme = await request(port, '/api/v1/tenant', { host: 'acme.tenantos.local:5000' });
 
+    assert.equal(ghouls.status, 200);
+    assert.equal(ghouls.body.data.slug, 'ghouls');
+    assert.equal(acme.status, 200);
+    assert.equal(acme.body.data.slug, 'acme');
     assert.deepEqual(service.calls, ['ghouls', 'acme']);
   });
 });
@@ -176,8 +196,9 @@ test('a query parameter cannot override the hostname', async () => {
   });
 });
 
-test('missing tenant context returns HTTP 400', async () => {
-  installContainer(createFakeService());
+test('missing tenant context returns HTTP 400 without a lookup', async () => {
+  const service = createFakeService();
+  installContainer(service);
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant', { host: 'tenantos.local' });
@@ -186,6 +207,7 @@ test('missing tenant context returns HTTP 400', async () => {
     assert.equal(response.body.success, false);
     assert.equal(response.body.error.code, 'TENANT_REQUIRED');
     assert.equal(response.body.data, undefined);
+    assert.deepEqual(service.calls, []);
   });
 });
 
@@ -198,6 +220,22 @@ test('a reserved subdomain never reaches the tenant lookup', async () => {
 
     assert.equal(response.status, 403);
     assert.equal(response.body.error.code, 'RESERVED_SUBDOMAIN');
+    assert.deepEqual(service.calls, []);
+  });
+});
+
+test('nested and malformed hostnames return HTTP 400', async () => {
+  const service = createFakeService();
+  installContainer(service);
+
+  await withServer(async (port) => {
+    const nested = await request(port, '/api/v1/tenant', { host: 'a.b.tenantos.local' });
+    const malformed = await request(port, '/api/v1/tenant', { host: 'bad_host.tenantos.local' });
+
+    assert.equal(nested.status, 400);
+    assert.equal(nested.body.error.code, 'INVALID_HOSTNAME');
+    assert.equal(malformed.status, 400);
+    assert.equal(malformed.body.error.code, 'INVALID_HOSTNAME');
     assert.deepEqual(service.calls, []);
   });
 });
@@ -264,12 +302,12 @@ test('internal database configuration never appears in the response', async () =
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant');
-    const json = JSON.stringify(response.body);
 
-    assert.equal(json.includes('_internal'), false);
-    assert.equal(json.includes('db_acme'), false);
-    assert.equal(json.includes('credentials'), false);
-    assert.equal(json.includes('do-not-expose'), false);
+    assert.equal(response.raw.includes('_internal'), false);
+    assert.equal(response.raw.includes('db_acme'), false);
+    assert.equal(response.raw.includes('credentials'), false);
+    assert.equal(response.raw.includes('do-not-expose'), false);
+    assert.equal(response.raw.includes('acme.tenantos.local'), false);
   });
 });
 
@@ -278,10 +316,9 @@ test('unexpected private fields never appear in the response', async () => {
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant');
-    const json = JSON.stringify(response.body);
 
     for (const field of ['plan', 'featureFlags', 'userCount', 'growth', 'ssoLogin']) {
-      assert.equal(json.includes(field), false, `${field} must not be exposed`);
+      assert.equal(response.raw.includes(field), false, `${field} must not be exposed`);
     }
   });
 });
@@ -322,5 +359,17 @@ test('the tenant context endpoint keeps its old shape', async () => {
       success: true,
       data: { tenant: { slug: 'acme', hostname: 'acme.tenantos.local' } },
     });
+  });
+});
+
+test('the candidate context endpoint does not query the registry', async () => {
+  const service = createFakeService();
+  installContainer(service);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/tenant/context', { host: 'acme.tenantos.local' });
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(service.calls, []);
   });
 });

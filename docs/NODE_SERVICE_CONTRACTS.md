@@ -32,14 +32,14 @@ implementations.
 
 | Layer | Owner | Responsibility | Status |
 |-------|-------|----------------|--------|
-| Express app, routes, middleware, controllers | Member 1 (Godson) | HTTP layer, hostname parsing, tenant-context extraction, request validation, rate limiting | Implemented in `backend/src` |
-| Node.js business services | Member 2 (Siddharth) | Tenant lookup, validation, status checks, public metadata, branding, public configuration | Tenant service implemented and integrated; branding/config services are not present in this copy |
-| MongoDB schemas, connections, repositories | Member 4 (Rojin) | Master tenant registry, `findBySlug(slug)` implementation | Master connection, Tenant model, repository and tenant container are integrated in `backend/src`; per-tenant database isolation is not implemented |
+| Express app, routes, middleware, controllers | Member 1 (Godson) | HTTP layer, hostname parsing, candidate and verified request context, request validation, rate limiting, integration adapter | Implemented in `backend/src`; mock verification only for registry integration |
+| Node.js business services | Member 2 (Siddharth) | Tenant lookup, validation, status checks, public metadata, branding, public configuration | Expected at `backend/src/services.js` and `backend/src/modules/tenant/tenant.service.js`; not present in this Godson checkout. Adapter prepared; branding/config services are not present in this copy |
+| MongoDB schemas, connections, repositories | Member 4 (Rojin) | Master tenant registry, `findBySlug(slug)` implementation, official lifecycle | Expected in the separate package `database/src/index.js`; not present in this Godson checkout. Adapter prepared; per-tenant database isolation is not implemented |
 
 ## 3. Current backend layout
 
 ```
-TenantOS/
+TenantOS/ (Godson checkout)
 ├── backend/
 │   ├── .env.example
 │   ├── package.json
@@ -47,17 +47,13 @@ TenantOS/
 │   │   ├── app.js
 │   │   ├── server.js
 │   │   ├── config/env.js
-│   │   ├── database/master-connection.js
+│   │   ├── integration/
+│   │   │   └── tenant-registry.adapter.js
 │   │   ├── middleware/
 │   │   │   ├── error.middleware.js
 │   │   │   ├── not-found.middleware.js
 │   │   │   ├── rate-limit.middleware.js
 │   │   │   └── tenant-resolution.middleware.js
-│   │   ├── models/tenant.model.js
-│   │   ├── modules/tenant/
-│   │   │   ├── tenant.container.js
-│   │   │   └── tenant.service.js
-│   │   ├── repositories/tenant.repository.js
 │   │   ├── routes/
 │   │   │   ├── index.js
 │   │   │   └── tenant.routes.js
@@ -74,16 +70,23 @@ TenantOS/
 │       ├── fixtures/
 │       │   ├── error-env-probe.js
 │       │   └── tenant.repository.mock.js
-│       ├── database/tenant.repository.test.js
+│       ├── tenant-registry.adapter.test.js
+│       ├── tenant-registry.middleware.test.js
+│       ├── tenant.registry.integration.test.js
 │       └── (other backend test files)
-└── docs/
-    ├── API_CONTRACT.md
-    ├── AUTH_CONTRACT.md
-    └── NODE_SERVICE_CONTRACTS.md
+├── docs/
+│   ├── API_CONTRACT.md
+│   ├── AUTH_CONTRACT.md
+│   ├── NODE_SERVICE_CONTRACTS.md
+│   └── WEEK_1_EXPRESS_INTEGRATION.md
+└── (expected in combined checkout, absent here)
+    ├── database/src/index.js
+    └── backend/src/services.js
 ```
 
-No production module imports the mock repository. Test fixtures exist
-under `backend/tests/fixtures/`.
+No duplicate local tenant model, repository, business service, container, or
+master connection remains in `backend/src`. No production module imports the
+mock repository. Test fixtures exist under `backend/tests/fixtures/`.
 
 Branding validator, branding service, tenant-config service and
 `docs/TENANT_BRANDING_CONTRACTS.md` are planned and are not present in this
@@ -91,17 +94,27 @@ repository copy.
 
 ## 4. Service factory signature
 
-File: `backend/src/modules/tenant/tenant.service.js`
+Expected from Siddharth's branch: `backend/src/modules/tenant/tenant.service.js`,
+composed through `backend/src/services.js`. These files are not present in
+this Godson checkout; the Express adapter expects `createServices`.
 
 ```js
-const { createTenantService } = require('./tenant.service');
+const { createServices } = require('./services');
 
-const service = createTenantService({ tenantRepository });
+const services = createServices({
+  tenantRepository,
+  brandingRepository,
+});
+// services.tenantService.getActiveTenant(slug)
 ```
 
 `tenantRepository` (required): an object exposing an asynchronous
-`findBySlug(slug)` method. The factory validates that the dependency exists
-and exposes the required method before creating the service.
+`findBySlug(slug)` method.
+
+`brandingRepository` (required by the actual `createServices`): an object
+exposing an asynchronous `findByTenantId(tenantId)` method. The factory builds
+the branding service unconditionally and validates both dependencies before
+returning.
 
 Dependency configuration errors use `SERVICE_CONFIGURATION_ERROR` (500).
 Repository operation failures use `TENANT_REPOSITORY_FAILURE` (503).
@@ -165,11 +178,12 @@ directly into an HTTP response.
 
 ```js
 const context = await service.getPublicTenantContext('acme-corp');
-// { slug: 'acme-corp', name: 'Acme Corporation' }
+// { slug: 'acme-corp', name: 'Acme Corporation', status: 'active' }
 ```
 
 Retrieves an active tenant via `getActiveTenant()` and returns a new object
-containing only the explicitly allowlisted public fields (`slug`, `name`).
+containing only the explicitly allowlisted public fields (`slug`, `name`,
+`status`).
 Never returns the full database record; never exposes credentials, database
 names, connection strings, or private configuration. This is the only method
 safe to serialize into an HTTP response.
@@ -258,7 +272,8 @@ Public tenant context:
 ```json
 {
   "slug": "acme-corp",
-  "name": "Acme Corporation"
+  "name": "Acme Corporation",
+  "status": "active"
 }
 ```
 
@@ -276,12 +291,16 @@ Service error:
 
 ## 8. Repository interface and integration status
 
-`createTenantRepository({ Tenant })` is implemented in
-`backend/src/repositories/tenant.repository.js` with a `findBySlug(slug)`
-method. It is integrated with the tenant service through
-`backend/src/modules/tenant/tenant.container.js`, and the master database
-connection is created by the server lifecycle in `backend/src/server.js`. The
-service tests use injected fixtures so they need no MongoDB.
+The official repository is owned by Rojin in the separate package at
+`database/src/index.js` and is not present in this Godson checkout. Godson's
+duplicate local model, repository, service, container, and master-connection
+files were removed. The Express integration adapter at
+`backend/src/integration/tenant-registry.adapter.js` composes
+`createMasterDatabaseProvider({ masterConnection })` with Siddharth's
+`createServices` and expects `tenantRepository.findBySlug(slug)`. The server
+lifecycle uses the official `connectMasterDatabase`, `getMasterConnection`, and
+`closeMasterDatabase` exports through the adapter. Tests use injected mocks and
+fixtures, so they need no MongoDB.
 
 The repository contract is:
 
@@ -383,6 +402,12 @@ they are wrapped and sanitized like any other repository failure.
 
 ### `ServiceError` message separation
 
+This describes the current Godson implementation. A cross-branch proposal
+(`message` public-safe, diagnostics in `internalMessage`) and the unresolved
+conflict with Siddharth's implementation are recorded in
+`docs/WEEK_1_EXPRESS_INTEGRATION.md` section 8; the contract is pending team
+confirmation.
+
 `ServiceError` separates internal and public messages:
 
 - `message` (also kept as `internalMessage`) is diagnostic text for logs and
@@ -429,7 +454,7 @@ Rules that follow from this:
 
 ## 12. Public metadata allowlist
 
-`getPublicTenantContext` uses an explicit allowlist: `['slug', 'name']`.
+`getPublicTenantContext` uses an explicit allowlist: `['slug', 'name', 'status']`.
 
 Only validated primitive string values are copied into a new object.
 Nested private objects, non-string values, and fields not on the allowlist
@@ -468,16 +493,22 @@ const repository = createTenantRepositoryMock();
 const service = createTenantService({ tenantRepository: repository });
 ```
 
-Production composition uses the tenant container with an open master Mongoose
-connection:
+Production composition uses the Express integration adapter with an open
+master connection from the official database package:
 
 ```js
-const { createTenantContainer } = require('./modules/tenant/tenant.container');
+const {
+  createTenantRegistryContainer,
+} = require('./integration/tenant-registry.adapter');
 
-const container = createTenantContainer({ masterConnection });
-// container.tenantService is the integrated tenant service.
-// container.tenantRepository is the integrated Mongoose repository.
+const container = createTenantRegistryContainer({ masterConnection });
+// container.tenantService.getActiveTenant(slug) returns a frozen
+// { id, slug, name, status } identity.
 ```
+
+In this Godson checkout the official package and service module are absent, so
+production composition cannot complete here. Tests inject the official modules
+as mock dependencies into the adapter; see `docs/WEEK_1_EXPRESS_INTEGRATION.md`.
 
 ## 15. Relationship to branding service (planned)
 
@@ -516,16 +547,24 @@ node --test backend/tests/tenant.service.test.js
 
 ## 17. Current limitations
 
-- Tenant existence and status are validated against the master database
-  through the Mongoose repository. Tenant database assignment
-  (`_internal.database`) is stored, but per-tenant connection management is
-  not implemented.
-- Hostname resolution, `GET /api/v1/tenant`, request validation, rate limiting
-  and trust-proxy configuration are implemented and covered by automated
-  tests.
-- The master MongoDB connection, Tenant model, repository and tenant container
-  are integrated in `backend/src` and started by `backend/src/server.js`.
-  Automated tests use fakes and do not require a running MongoDB.
+- The official database package (`database/src/index.js`) and Siddharth's
+  service composition (`backend/src/services.js`) are not present in this
+  Godson checkout. Express integration therefore uses a dependency-injected
+  adapter and mock tests only. Live combined-checkout and live MongoDB
+  verification remain pending.
+- Tenant existence and status are intended to be validated against the master
+  database through Rojin's repository and Siddharth's tenant service. Tenant
+  database assignment (`_internal.database`) is stored by the database layer,
+  but per-tenant connection management is not implemented here.
+- Hostname resolution, candidate `req.tenantContext`, verified frozen
+  `req.tenant`, `GET /api/v1/tenant` (three public fields),
+  `GET /api/v1/tenant/context` (candidate-only, no database query), request
+  validation, rate limiting, and trust-proxy configuration are implemented and
+  covered by automated tests.
+- The server lifecycle imports the official lifecycle through the adapter and
+  uses fake connections/containers in tests. It does not require a running
+  MongoDB. The default startup path fails safely and stays not ready while the
+  official package is absent.
 - Slug contract and record structure remain subject to team confirmation.
 - Tests with mocked repositories do not establish real MongoDB isolation.
 - Branding persistence, the `findByTenantId(tenantId)` branding repository,
@@ -539,8 +578,23 @@ node --test backend/tests/tenant.service.test.js
 
 ## 18. Pending integration dependencies
 
+- Rojin's official database package at `database/src/index.js` with
+  `connectMasterDatabase`, `getMasterConnection`, `closeMasterDatabase`, and
+  `createMasterDatabaseProvider({ masterConnection })` returning
+  `tenantRepository.findBySlug(slug)` and
+  `tenantBrandingRepository.findByTenantId(tenantId)`.
+- Siddharth's `backend/src/services.js` with `createServices(repositories)` and a
+  tenant service exposing `getActiveTenant(slug)`. The actual `createServices`
+  requires both `tenantRepository` and `brandingRepository`; the adapter passes
+  Rojin's `tenantBrandingRepository` as `brandingRepository`.
+- ServiceError contract confirmation between Godson and Siddharth: current
+  Godson uses internal `message` and explicit `publicMessage`; Siddharth's
+  branch uses public-safe `message`, private `internalMessage`, and legacy 4xx
+  fallback. The four original cross-branch failing assertions are recorded in
+  `docs/WEEK_1_EXPRESS_INTEGRATION.md`; the mismatch is not resolved.
+- Live MongoDB and combined-checkout verification after the official package and
+  service modules are present.
 - Rojin's branding persistence and `findByTenantId(tenantId)` repository.
-- Confirmation of the tenant record contract with Rojin.
 - Team review of the implemented error-code mapping in
   `backend/src/middleware/error.middleware.js` and documented in
   `docs/API_CONTRACT.md` (implementation and tests are complete).
@@ -556,11 +610,15 @@ node --test backend/tests/tenant.service.test.js
 - Tenant record `id` normalization from Mongoose `_id` with Rojin.
 - Default branding colours and fallback behaviour.
 
-Implemented functionality in this repository: `ServiceError`, tenant slug
-utility, tenant service, tenant repository, tenant container, master database
-connection, Express app, hostname resolution, implemented API endpoints,
-request validation helpers, rate limiting, trust proxy configuration, error
-handling, and automated tests. Planned work (authentication, RBAC, branding,
+Implemented functionality in this Godson checkout: `ServiceError`, tenant slug
+utility, Express app, hostname resolution, candidate and verified request
+context, registry-backed tenant middleware, the dependency-injected tenant
+registry adapter, implemented API endpoints with the three-field verified
+response, request validation helpers, rate limiting, trust proxy configuration,
+error handling, and mock/unit/integration tests. Duplicate local model,
+repository, service, container, and master-connection files were removed.
+Official database and service modules remain external dependencies, so live
+integration is not complete. Planned work (authentication, RBAC, branding,
 billing and tenant management) is documented in `docs/API_CONTRACT.md` and
 `docs/AUTH_CONTRACT.md`. Decisions that still require team approval are listed
 above.

@@ -33,10 +33,18 @@ function createAppRuntime() {
 
   return Object.freeze({
     markDatabaseConnecting() {
+      if (shuttingDown) {
+        return;
+      }
+
       databaseState = DATABASE_STATE.CONNECTING;
     },
 
     markDatabaseConnected() {
+      if (shuttingDown) {
+        return;
+      }
+
       databaseState = DATABASE_STATE.CONNECTED;
     },
 
@@ -57,6 +65,15 @@ function createAppRuntime() {
      * programming error, because one connection must produce one container.
      */
     setTenantContainer(container) {
+      if (shuttingDown) {
+        throw new ServiceError({
+          code: 'SERVICE_CONFIGURATION_ERROR',
+          message: 'Tenant container cannot be initialized during shutdown',
+          statusCode: 500,
+          publicMessage: 'Tenant service is not ready',
+        });
+      }
+
       if (containerState === CONTAINER_STATE.INITIALIZED) {
         throw new ServiceError({
           code: 'SERVICE_CONFIGURATION_ERROR',

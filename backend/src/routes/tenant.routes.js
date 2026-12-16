@@ -1,9 +1,11 @@
 'use strict';
 
 const { Router } = require('express');
-const { requireTenant } = require('../middleware/tenant-resolution.middleware');
+const {
+  requireTenant,
+  registryTenantResolution,
+} = require('../middleware/tenant-resolution.middleware');
 const { rateLimiters } = require('../middleware/rate-limit.middleware');
-const { appRuntime } = require('../runtime/app-runtime');
 
 const router = Router();
 
@@ -11,34 +13,11 @@ const router = Router();
 router.use(rateLimiters.tenant);
 router.use(requireTenant);
 
-// GET /api/v1/tenant
+// GET /api/v1/tenant/context
 //
-// The slug comes only from req.tenantContext, which the hostname middleware
-// built from the Host header. Headers, query strings and bodies never choose
-// the tenant. The master database decides whether the tenant exists and is
-// active.
-router.get('/', async (req, res) => {
-  // Throws ServiceError 503 TENANT_CONTAINER_UNAVAILABLE when the runtime has
-  // no container yet (database not connected or still initializing).
-  const container = appRuntime.getTenantContainer();
-
-  const tenant = await container.tenantService.getActiveTenant(req.tenantContext.slug);
-
-  // Explicit allowlist. The service record may also carry private fields such
-  // as _internal.database, so it is never serialized directly.
-  res.status(200).json({
-    success: true,
-    data: {
-      id: tenant.id,
-      slug: tenant.slug,
-      name: tenant.name,
-      status: tenant.status,
-    },
-  });
-});
-
-// Kept for existing callers. It echoes the hostname-derived context only and
-// does not read the database.
+// Candidate hostname context only. It reads req.tenantContext built from the
+// raw Host header and never reads the database. It does not prove that the
+// tenant is registered.
 router.get('/context', (req, res) => {
   res.status(200).json({
     success: true,
@@ -47,6 +26,26 @@ router.get('/context', (req, res) => {
         slug: req.tenantContext.slug,
         hostname: req.tenantContext.hostname,
       },
+    },
+  });
+});
+
+// GET /api/v1/tenant
+//
+// The slug comes only from req.tenantContext, which the hostname middleware
+// built from the Host header. Headers, query strings and bodies never choose
+// the tenant. registryTenantResolution queries the master registry and attaches
+// the verified identity to req.tenant. The handler returns exactly the three
+// public fields from that verified identity.
+router.get('/', registryTenantResolution, (req, res) => {
+  const tenant = req.tenant;
+
+  res.status(200).json({
+    success: true,
+    data: {
+      slug: tenant.slug,
+      name: tenant.name,
+      status: tenant.status,
     },
   });
 });
