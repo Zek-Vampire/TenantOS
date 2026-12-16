@@ -1,6 +1,7 @@
 'use strict';
 
 const { createServices } = require('./services');
+const { buildPublicTenantContext } = require('./modules/tenant/tenant.service');
 const { ServiceError } = require('./utils/service-error');
 const { isDatabaseName } = require('./config/runtime');
 
@@ -25,6 +26,19 @@ function buildContainer({ database, masterConnection, provider, masterName }) {
     isValidTenantId: (id) => /^[a-f0-9]{24}$/.test(id),
   });
 
+  // Only the resource resolver needs the original database assignment.
+  // The registry middleware receives an immutable server-side identity.
+  function verifiedIdentity(record) {
+    return Object.freeze({ id: record.id, ...buildPublicTenantContext(record) });
+  }
+
+  const tenantService = Object.freeze({
+    async getActiveTenant(slug) {
+      return verifiedIdentity(await services.tenantService.getActiveTenant(slug));
+    },
+    getPublicTenantContext: services.tenantService.getPublicTenantContext,
+  });
+
   async function resolveTenantDatabase(slug) {
     const record = await services.tenantService.getActiveTenant(slug);
     const name = record._internal?.database;
@@ -34,8 +48,7 @@ function buildContainer({ database, masterConnection, provider, masterName }) {
       throw invalidTenant();
     }
 
-    const { id, name: tenantName, status } = record;
-    const tenant = Object.freeze({ id, slug, name: tenantName, status });
+    const tenant = verifiedIdentity(record);
     try {
       const tenantDb = await provider.getTenantModels(record);
       if (!tenantDb || typeof tenantDb !== 'object' || Array.isArray(tenantDb)) {
@@ -53,7 +66,14 @@ function buildContainer({ database, masterConnection, provider, masterName }) {
     }
   }
 
-  return Object.freeze({ ...services, resolveTenantDatabase });
+  return Object.freeze({
+    tenantService,
+    tenantConfigService: services.tenantConfigService,
+    brandingService: Object.freeze({
+      getTenantBranding: services.brandingService.getTenantBranding,
+    }),
+    resolveTenantDatabase,
+  });
 }
 
 // Supply these hooks to Member 1's createServerLifecycle. The listener,

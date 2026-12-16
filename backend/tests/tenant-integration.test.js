@@ -85,6 +85,51 @@ test('full production config requires both database settings and excludes them f
   assert.throws(() => loadBackendConfig({ MONGO_URI: env.MONGO_URI }), /MONGO_DB_NAME/);
 });
 
+test('registry middleware gets one frozen identity without access to raw records', async () => {
+  const { container, calls } = setup();
+  const { tenantService } = container;
+  assert.ok(Object.isFrozen(tenantService));
+  assert.equal(tenantService.getTenantBySlug, undefined);
+  assert.equal(container.brandingService.getBrandingForVerifiedTenant, undefined);
+  const verified = await tenantService.getActiveTenant('acme');
+  assert.deepEqual(calls, ['acme']);
+  assert.deepEqual(verified, { id: acme.id, slug: 'acme', name: 'Acme', status: 'active' });
+  assert.ok(Object.isFrozen(verified));
+  assert.deepEqual(await tenantService.getPublicTenantContext('acme'),
+    { slug: 'acme', name: 'Acme', status: 'active' });
+});
+
+test('missing database assignment permits master reads and denies resource resolution', async () => {
+  const { _internal, ...unassigned } = globex;
+  const { container, calls } = setup({ records: { globex: unassigned } });
+  const identity = { slug: 'globex', name: 'Globex', status: 'active' };
+  assert.deepEqual(await container.tenantService.getPublicTenantContext('globex'), identity);
+  const { branding, ...context } = await container.tenantConfigService.getPublicTenantConfig('globex');
+  assert.deepEqual(context, identity);
+  assert.equal(branding.displayName, 'Globex');
+  await assert.rejects(container.resolveTenantDatabase('globex'),
+    { code: 'INVALID_TENANT_RECORD', statusCode: 500 });
+  assert.deepEqual(calls, ['globex', 'globex', globex.id, 'globex']);
+});
+
+test('registry identity preserves branded errors and sanitizes repository diagnostics', async () => {
+  const { ServiceError, SERVICE_ERROR_BRAND } = require('../src/utils/service-error');
+  const cause = new Error('private registry detail');
+  const { container } = setup({ records: { get acme() { throw cause; } } });
+  await assert.rejects(container.tenantService.getActiveTenant('acme'), (error) => {
+    assert.ok(error instanceof ServiceError);
+    assert.equal(error[SERVICE_ERROR_BRAND], true);
+    assert.equal(error.cause, cause);
+    assert.equal(error.internalMessage, 'Tenant repository lookup failed');
+    assert.equal(error.message, 'Unable to look up tenant');
+    assert.equal(error.statusCode, 503);
+    assert.deepEqual(JSON.parse(JSON.stringify(error)), {
+      success: false, error: { code: 'TENANT_REPOSITORY_FAILURE', message: error.message },
+    });
+    return true;
+  });
+});
+
 test('config handler selects custom branding once and omits all private metadata', async () => {
   const { calls, handlers } = setup({ brand: { tenantId: acme.id, branding, private: true } });
   let body;

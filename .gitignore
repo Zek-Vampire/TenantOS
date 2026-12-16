@@ -91,6 +91,8 @@ mongodb-data/
 .aider*
 .codex/
 .claude/
+/.agents/state/
+/.serena/
 AGENTS.md
 CLAUDE.md
 GEMINI.md

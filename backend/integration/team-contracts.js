@@ -1,7 +1,7 @@
 'use strict';
 
-// Explicit combined-checkout test. Run in an isolated overlay as documented
-// in DAY_4_INTEGRATION.md. No network database or frontend is involved.
+// Run in the approved combined checkout per DAY_6_SERVICES_INTEGRATION.md.
+// Only collection reads and connections are simulated.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
@@ -60,6 +60,58 @@ test('official master provider binds both repositories to one master connection'
     { code: 'TENANT_NOT_FOUND', statusCode: 404 });
 });
 
+// Exercise Godson's default factory separately. start() injects different hooks.
+test('registry adapter loads the official provider and services and preserves branded failures', async (t) => {
+  const { createTenantRegistryContainer } = require('../src/integration/tenant-registry.adapter');
+  const { ServiceError, SERVICE_ERROR_BRAND } = require('../src/utils/service-error');
+  const services = require('../src/services');
+  const master = mongoose.createConnection();
+  const provider = t.mock.method(database, 'createMasterDatabaseProvider');
+  const compose = t.mock.method(services, 'createServices');
+  const { tenantService } = createTenantRegistryContainer({ masterConnection: master });
+  assert.equal(provider.mock.callCount(), 1);
+  assert.equal(compose.mock.callCount(), 1);
+  const { Tenant, tenantRepository, tenantBrandingRepository } = provider.mock.calls[0].result;
+  const dependencies = compose.mock.calls[0].arguments[0];
+  assert.equal(dependencies.tenantRepository, tenantRepository);
+  assert.equal(dependencies.brandingRepository, tenantBrandingRepository);
+
+  const _id = new mongoose.Types.ObjectId();
+  const cause = new Error('private driver detail');
+  const reads = t.mock.method(Tenant.collection, 'findOne', async ({ slug }) => {
+    if (slug === 'offline') throw cause;
+    if (slug === 'missing') return null;
+    return {
+      _id, slug, name: slug === 'broken' ? null : 'Acme',
+      status: slug === 'paused' ? 'suspended' : 'active',
+      _internal: { database: 'db_a' },
+    };
+  });
+  const identity = await tenantService.getActiveTenant('acme');
+  assert.ok(Object.isFrozen(identity));
+  assert.deepEqual(identity, { id: String(_id), slug: 'acme', name: 'Acme', status: 'active' });
+  assert.equal(reads.mock.callCount(), 1);
+  for (const [slug, code, statusCode] of [
+    ['missing', 'TENANT_NOT_FOUND', 404],
+    ['paused', 'TENANT_INACTIVE', 403],
+    ['broken', 'INVALID_TENANT_RECORD', 500],
+  ]) {
+    await assert.rejects(tenantService.getActiveTenant(slug), { code, statusCode });
+  }
+  await assert.rejects(tenantService.getActiveTenant('offline'), (error) => {
+    assert.ok(error instanceof ServiceError);
+    assert.equal(error[SERVICE_ERROR_BRAND], true);
+    assert.equal(error.statusCode, 503);
+    assert.equal(error.cause, cause);
+    assert.equal(error.message, 'Unable to look up tenant');
+    assert.equal(error.internalMessage, 'Tenant repository lookup failed');
+    assert.deepEqual(JSON.parse(JSON.stringify(error)), {
+      success: false, error: { code: 'TENANT_REPOSITORY_FAILURE', message: error.message },
+    });
+    return true;
+  });
+});
+
 test('concurrent requests reuse one connection and reject changed assignments', async () => {
   const opened = [];
   const manager = database.createTenantConnectionManager({
@@ -88,7 +140,10 @@ function get(server, slug, path) {
     const request = http.get({
       hostname: '127.0.0.1', port: server.address().port,
       path: '/api/v1/tenant/' + path + '?slug=other&database=other',
-      headers: { host: slug + '.tenantos.example', 'x-tenant-id': 'other' },
+      headers: {
+        host: slug + '.tenantos.example', 'x-tenant-id': 'other',
+        'x-forwarded-host': 'other.tenantos.example',
+      },
     }, (response) => {
       let body = '';
       response.setEncoding('utf8');
@@ -137,6 +192,7 @@ test('Express, services, Mongoose queries and provider with simulated connection
   const TenantBranding = database.createTenantBrandingModel(master);
   t.mock.method(Tenant.collection, 'findOne', async ({ slug }) => {
     if (slug === 'unknown') return null;
+    if (slug === 'offline') throw new Error('private driver detail');
     return {
       _id: ids[slug] || ids.acme, name: slug, slug,
       status: slug === 'paused' ? 'suspended' : 'active',
@@ -170,6 +226,17 @@ test('Express, services, Mongoose queries and provider with simulated connection
   const server = lifecycle.getServer();
   if (!server.listening) await once(server, 'listening');
   assert.deepEqual(await lifecycle.getInitialization(), { ready: true });
+  for (const slug of ['acme', 'globex']) {
+    assert.deepEqual(await get(server, slug, ''), {
+      status: 200, body: { success: true, data: { slug, name: slug, status: 'active' } },
+    });
+  }
+  assert.deepEqual(await get(server, 'offline', ''), {
+    status: 503,
+    body: { success: false, error: {
+      code: 'TENANT_REPOSITORY_FAILURE', message: 'Unable to look up tenant',
+    } },
+  });
   assert.deepEqual(await get(server, 'acme', 'config'), {
     status: 200, body: { success: true, data: { slug: 'acme', name: 'acme', status: 'active', branding } },
   });
