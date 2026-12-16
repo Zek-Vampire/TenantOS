@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 function createTenantRepository({ Tenant }) {
   if (!Tenant || typeof Tenant.findOne !== 'function') {
