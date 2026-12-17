@@ -8,7 +8,10 @@ const {
   createTenantBrandingRepository,
 } = require('../../src/repositories/tenant-branding.repository');
 
-function createTenantBrandingModelMock(result, expectedTenantId = 'tenant-acme-001') {
+function createTenantBrandingModelMock(
+  result,
+  expectedTenantId = 'tenant-acme-001'
+) {
   return {
     findOne(query) {
       assert.deepEqual(query, { tenantId: expectedTenantId });
@@ -34,10 +37,7 @@ test('findByTenantId returns branding for the requested tenant', async () => {
     },
   });
 
-  const repository = createTenantBrandingRepository({
-    TenantBranding,
-  });
-
+  const repository = createTenantBrandingRepository({ TenantBranding });
   const result = await repository.findByTenantId('tenant-acme-001');
 
   assert.deepEqual(result, {
@@ -54,9 +54,7 @@ test('findByTenantId returns branding for the requested tenant', async () => {
 
 test('findByTenantId returns null when branding does not exist', async () => {
   const TenantBranding = createTenantBrandingModelMock(null);
-  const repository = createTenantBrandingRepository({
-    TenantBranding,
-  });
+  const repository = createTenantBrandingRepository({ TenantBranding });
 
   const result = await repository.findByTenantId('tenant-acme-001');
 
@@ -70,9 +68,7 @@ test('findByTenantId rejects an empty tenant ID', async () => {
     },
   };
 
-  const repository = createTenantBrandingRepository({
-    TenantBranding,
-  });
+  const repository = createTenantBrandingRepository({ TenantBranding });
 
   await assert.rejects(
     repository.findByTenantId(''),
@@ -90,9 +86,7 @@ test('findByTenantId rejects a whitespace-only tenant ID', async () => {
     },
   };
 
-  const repository = createTenantBrandingRepository({
-    TenantBranding,
-  });
+  const repository = createTenantBrandingRepository({ TenantBranding });
 
   await assert.rejects(
     repository.findByTenantId('   '),
@@ -126,9 +120,7 @@ test('findByTenantId propagates database errors', async () => {
     },
   };
 
-  const repository = createTenantBrandingRepository({
-    TenantBranding,
-  });
+  const repository = createTenantBrandingRepository({ TenantBranding });
 
   await assert.rejects(
     repository.findByTenantId('tenant-acme-001'),
@@ -152,14 +144,10 @@ test('findByTenantId returns only the five permitted branding fields', async () 
     },
   });
 
-  const repository = createTenantBrandingRepository({
-    TenantBranding,
-  });
-
+  const repository = createTenantBrandingRepository({ TenantBranding });
   const result = await repository.findByTenantId('tenant-acme-001');
 
   assert.deepEqual(Object.keys(result), ['tenantId', 'branding']);
-
   assert.deepEqual(Object.keys(result.branding), [
     'displayName',
     'primaryColor',
@@ -173,25 +161,37 @@ test('findByTenantId returns only the five permitted branding fields', async () 
 });
 
 test('findByTenantId trims the requested tenant ID before querying', async () => {
-  const TenantBranding = createTenantBrandingModelMock(
-    {
-      tenantId: 'tenant-acme-001',
-      branding: {
-        displayName: 'Acme',
-        primaryColor: '#4F46E5',
-        secondaryColor: '#0EA5E9',
-        logoUrl: '',
-        supportEmail: '',
-      },
+  const TenantBranding = createTenantBrandingModelMock({
+    tenantId: 'tenant-acme-001',
+    branding: {
+      displayName: 'Acme',
+      primaryColor: '#4F46E5',
+      secondaryColor: '#0EA5E9',
+      logoUrl: '',
+      supportEmail: '',
     },
-    'tenant-acme-001'
-  );
-
-  const repository = createTenantBrandingRepository({
-    TenantBranding,
   });
 
+  const repository = createTenantBrandingRepository({ TenantBranding });
   const result = await repository.findByTenantId(' tenant-acme-001 ');
 
   assert.equal(result.tenantId, 'tenant-acme-001');
+});
+
+test('findByTenantId preserves a missing tenant ID instead of converting it to a string', async () => {
+  const TenantBranding = createTenantBrandingModelMock({
+    branding: {
+      displayName: 'Acme',
+      primaryColor: '#4F46E5',
+      secondaryColor: '#0EA5E9',
+      logoUrl: '',
+      supportEmail: '',
+    },
+  });
+
+  const repository = createTenantBrandingRepository({ TenantBranding });
+  const result = await repository.findByTenantId('tenant-acme-001');
+
+  assert.equal(result.tenantId, undefined);
+  assert.notEqual(result.tenantId, 'undefined');
 });

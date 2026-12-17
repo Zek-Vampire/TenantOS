@@ -1,4 +1,3 @@
-
 'use strict';
 
 function createTenantBrandingRepository({ TenantBranding }) {
@@ -25,7 +24,7 @@ function createTenantBrandingRepository({ TenantBranding }) {
     }
 
     return {
-      tenantId: String(record.tenantId),
+      tenantId: record.tenantId,
       branding: {
         displayName: record.branding?.displayName,
         primaryColor: record.branding?.primaryColor,
