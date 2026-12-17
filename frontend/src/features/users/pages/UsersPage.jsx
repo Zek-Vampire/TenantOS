@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import Icon from '../../../components/Icon.jsx';
 import InviteUserDialog from '../components/InviteUserDialog.jsx';
 import StateFeedback from '../../../components/StateFeedback.jsx';
 import { useToast } from '../../../components/ToastProvider.jsx';
@@ -10,6 +11,11 @@ import { rolesService } from '../../roles/services/roles.service.js';
 import { usersService } from '../services/users.service.js';
 
 const STATUS_BADGE = { active: 'badge--active', invited: 'badge--pending', suspended: 'badge--danger' };
+
+function initialsFor(name = '') {
+  const parts = name.trim().split(/\s+/).filter(Boolean).slice(0, 2);
+  return parts.map((part) => part[0].toUpperCase()).join('') || '?';
+}
 
 export default function UsersPage() {
   const { slug } = useTenant();
@@ -69,118 +75,152 @@ export default function UsersPage() {
     }
   }
 
+  const memberCount = data?.users.items.length || 0;
+
   return (
     <div className="page">
       <div className="page__header">
         <div>
+          <div className="eyebrow">Team</div>
           <h2 className="page__title">Users</h2>
           <p className="page__subtitle">Invite people and give each one a role.</p>
         </div>
         {canInvite ? (
           <button type="button" className="btn btn--primary" onClick={() => setDialogOpen(true)}>
+            <Icon name="plus" size={16} />
             Invite user
           </button>
         ) : null}
       </div>
 
-      <div className="row">
-        <input
-          type="search"
-          placeholder="Search name or email"
-          aria-label="Search users"
-          value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
-          style={{ maxWidth: 280 }}
-        />
-        <select
-          aria-label="Filter by status"
-          value={statusFilter}
-          onChange={(event) => setStatusFilter(event.target.value)}
-          style={{ maxWidth: 180 }}
-        >
-          <option value="">All statuses</option>
-          <option value="active">Active</option>
-          <option value="invited">Invited</option>
-          <option value="suspended">Suspended</option>
-        </select>
-      </div>
-
       {rowError ? (
         <div className="alert" role="alert">
-          {rowError}
+          <Icon name="alertCircle" size={16} />
+          <span>{rowError}</span>
         </div>
       ) : null}
 
-      <StateFeedback
-        status={data ? 'ready' : status}
-        error={error}
-        onRetry={reload}
-        skeleton
-        isEmpty={Boolean(data) && data.users.items.length === 0}
-        emptyTitle="No users match these filters"
-        emptyDescription="Change the search or status filter."
-        loadingLabel="Loading users…"
-      >
-        {data ? (
-          <div className="card" style={{ overflowX: 'auto' }}>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>User</th>
-                  <th>Role</th>
-                  <th>Status</th>
-                  <th>Last active</th>
-                  <th aria-label="Actions" />
-                </tr>
-              </thead>
-              <tbody>
-                {data.users.items.map((user) => (
-                  <tr key={user.id}>
-                    <td>
-                      <div style={{ fontWeight: 600 }}>{user.name}</div>
-                      <div className="muted">{user.email}</div>
-                    </td>
-                    <td>
-                      {canAssign ? (
-                        <select
-                          aria-label={`Role for ${user.email}`}
-                          value={user.roleId}
-                          disabled={busyId === user.id}
-                          onChange={(event) => changeRole(user, event.target.value)}
-                        >
-                          {data.roles.items.map((role) => (
-                            <option key={role.id} value={role.id}>
-                              {role.name}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        user.role
-                      )}
-                    </td>
-                    <td>
-                      <span className={`badge ${STATUS_BADGE[user.status] || ''}`}>{user.status}</span>
-                    </td>
-                    <td className="muted">{user.lastActiveAt ? formatDate(user.lastActiveAt) : 'Never'}</td>
-                    <td>
-                      {canRemove ? (
-                        <button
-                          type="button"
-                          className="btn btn--danger"
-                          disabled={busyId === user.id}
-                          onClick={() => removeUser(user)}
-                        >
-                          Remove
-                        </button>
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <div className="card card--flush">
+        <div className="table-toolbar">
+          <div className="search-field">
+            <Icon name="search" size={16} className="search-field__icon" />
+            <input
+              type="search"
+              placeholder="Search name or email"
+              aria-label="Search users"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+            />
           </div>
-        ) : null}
-      </StateFeedback>
+          <div className="select-field">
+            <Icon name="layers" size={15} className="select-field__icon" />
+            <select
+              aria-label="Filter by status"
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+            >
+              <option value="">All statuses</option>
+              <option value="active">Active</option>
+              <option value="invited">Invited</option>
+              <option value="suspended">Suspended</option>
+            </select>
+          </div>
+          {data ? (
+            <span className="table-toolbar__meta">
+              {memberCount} member{memberCount === 1 ? '' : 's'}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="card__body">
+          <StateFeedback
+            status={data ? 'ready' : status}
+            error={error}
+            onRetry={reload}
+            skeleton
+            isEmpty={Boolean(data) && data.users.items.length === 0}
+            emptyTitle="No users match these filters"
+            emptyDescription="Change the search or status filter."
+            loadingLabel="Loading users…"
+          >
+            {data ? (
+              <div className="table-wrap">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th scope="col">User</th>
+                      <th scope="col">Role</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Last active</th>
+                      <th scope="col" className="table__actions">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.users.items.map((user) => (
+                      <tr key={user.id}>
+                        <td data-label="User">
+                          <div className="user-cell">
+                            <span className="user-avatar user-avatar--soft" aria-hidden="true">
+                              {initialsFor(user.name)}
+                            </span>
+                            <div className="user-cell__text">
+                              <div className="user-cell__name">{user.name}</div>
+                              <div className="user-cell__email">{user.email}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td data-label="Role">
+                          {canAssign ? (
+                            <select
+                              className="table-select"
+                              aria-label={`Role for ${user.email}`}
+                              value={user.roleId}
+                              disabled={busyId === user.id}
+                              onChange={(event) => changeRole(user, event.target.value)}
+                            >
+                              {data.roles.items.map((role) => (
+                                <option key={role.id} value={role.id}>
+                                  {role.name}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            user.role
+                          )}
+                        </td>
+                        <td data-label="Status">
+                          <span className={`badge ${STATUS_BADGE[user.status] || ''}`}>
+                            <span className="badge__dot" aria-hidden="true" />
+                            {user.status}
+                          </span>
+                        </td>
+                        <td className="table__muted" data-label="Last active">
+                          {user.lastActiveAt ? formatDate(user.lastActiveAt) : 'Never'}
+                        </td>
+                        <td className="table__actions" data-label="Actions">
+                          {canRemove ? (
+                            <button
+                              type="button"
+                              className="btn btn--danger btn--sm"
+                              disabled={busyId === user.id}
+                              onClick={() => removeUser(user)}
+                            >
+                              <Icon name="trash" size={14} />
+                              Remove
+                            </button>
+                          ) : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+          </StateFeedback>
+        </div>
+      </div>
 
       <InviteUserDialog
         open={dialogOpen}

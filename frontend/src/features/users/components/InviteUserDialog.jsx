@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Icon from '../../../components/Icon.jsx';
 import useDialogFocus from '../../../hooks/useDialogFocus.js';
 import { useTenant } from '../../../hooks/useTenant.js';
 import { usersService } from '../services/users.service.js';
@@ -26,6 +27,8 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
   }, [open, roles]);
 
   if (!open) return null;
+
+  const selectedRole = roles?.find((role) => role.id === roleId) || null;
 
   async function onSubmit(event) {
     event.preventDefault();
@@ -67,17 +70,28 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
         tabIndex={-1}
       >
         <div className="modal__header">
-          <h3 id="invite-title" className="modal__title">
-            Invite a teammate
-          </h3>
-          <button type="button" className="btn btn--ghost" onClick={onClose} aria-label="Close">
-            ×
+          <div className="modal__heading">
+            <span className="modal__icon" aria-hidden="true">
+              <Icon name="userPlus" size={20} />
+            </span>
+            <div>
+              <h3 id="invite-title" className="modal__title">
+                Invite a teammate
+              </h3>
+              <p className="modal__subtitle">
+                They will get access to this workspace with the role you choose.
+              </p>
+            </div>
+          </div>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+            <Icon name="x" size={18} />
           </button>
         </div>
 
         {error ? (
           <div className="alert" role="alert">
-            {error}
+            <Icon name="alertCircle" size={16} />
+            <span>{error}</span>
           </div>
         ) : null}
 
@@ -86,17 +100,20 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
             <label className="field__label" htmlFor="invite-email">
               Email
             </label>
-            <input
-              id="invite-email"
-              ref={emailRef}
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder={`name@${slug}.${baseDomain}`}
-              aria-invalid={Boolean(fieldErrors.email)}
-              aria-describedby={fieldErrors.email ? 'invite-email-error' : undefined}
-              required
-            />
+            <div className="auth-input">
+              <Icon name="mail" size={16} className="auth-input__icon" />
+              <input
+                id="invite-email"
+                ref={emailRef}
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder={`name@${slug}.${baseDomain}`}
+                aria-invalid={Boolean(fieldErrors.email)}
+                aria-describedby={fieldErrors.email ? 'invite-email-error' : undefined}
+                required
+              />
+            </div>
             {fieldErrors.email ? (
               <span className="field__error" id="invite-email-error">
                 {fieldErrors.email}
@@ -108,14 +125,26 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
             <label className="field__label" htmlFor="invite-role">
               Role
             </label>
-            <select id="invite-role" value={roleId} onChange={(event) => setRoleId(event.target.value)}>
+            <select
+              id="invite-role"
+              value={roleId}
+              onChange={(event) => setRoleId(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.roleId)}
+              aria-describedby={fieldErrors.roleId ? 'invite-role-error' : undefined}
+            >
               {roles?.map((role) => (
                 <option key={role.id} value={role.id}>
                   {role.name}
                 </option>
               ))}
             </select>
-            {fieldErrors.roleId ? <span className="field__error">{fieldErrors.roleId}</span> : null}
+            {fieldErrors.roleId ? (
+              <span className="field__error" id="invite-role-error">
+                {fieldErrors.roleId}
+              </span>
+            ) : selectedRole?.description ? (
+              <span className="field__hint">{selectedRole.description}</span>
+            ) : null}
           </div>
 
           <div className="modal__footer">
@@ -123,7 +152,17 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
               Cancel
             </button>
             <button type="submit" className="btn btn--primary" disabled={saving}>
-              {saving ? 'Sending…' : 'Send invite'}
+              {saving ? (
+                <>
+                  <span className="btn__spinner" aria-hidden="true" />
+                  Sending…
+                </>
+              ) : (
+                <>
+                  <Icon name="mail" size={15} />
+                  Send invite
+                </>
+              )}
             </button>
           </div>
         </form>

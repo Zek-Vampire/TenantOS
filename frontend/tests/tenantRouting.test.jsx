@@ -85,6 +85,78 @@ describe('Week 1 tenant routing with verified backend identity', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('http://globex.tenantos.local:5000/api/v1/tenant');
   });
 
+  it('shows the Acme login shell from acme.localhost in development', async () => {
+    host.hostname = 'acme.localhost';
+    const fetchMock = vi.fn().mockResolvedValue(tenantSuccess('acme', 'Acme'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderAt('/login');
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy());
+    expect(screen.getByText('Acme')).toBeTruthy();
+    expect(screen.getByText('acme.localhost')).toBeTruthy();
+    expect(fetchMock.mock.calls[0][0]).toBe('http://acme.tenantos.local:5000/api/v1/tenant');
+    expect(fetchMock.mock.calls[0][1].headers['X-Tenant-Slug']).toBe('acme');
+  });
+
+  it('shows the Globex login shell from globex.localhost in development', async () => {
+    host.hostname = 'globex.localhost';
+    const fetchMock = vi.fn().mockResolvedValue(tenantSuccess('globex', 'Globex'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderAt('/login');
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy());
+    expect(screen.getByText('Globex')).toBeTruthy();
+    expect(screen.getByText('globex.localhost')).toBeTruthy();
+  });
+
+  it('resolves ?tenant=acme on localhost in development', async () => {
+    host.hostname = 'localhost';
+    host.search = '?tenant=acme';
+    const fetchMock = vi.fn().mockResolvedValue(tenantSuccess('acme', 'Acme'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderAt('/login');
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy());
+    expect(screen.getByText('Acme')).toBeTruthy();
+    expect(screen.getByText('acme.localhost')).toBeTruthy();
+    expect(screen.getByText(/this slug comes from \?tenant=/)).toBeTruthy();
+    expect(fetchMock.mock.calls[0][0]).toBe('http://acme.tenantos.local:5000/api/v1/tenant');
+  });
+
+  it('resolves ?tenant=globex on localhost in development', async () => {
+    host.hostname = 'localhost';
+    host.search = '?tenant=globex';
+    const fetchMock = vi.fn().mockResolvedValue(tenantSuccess('globex', 'Globex'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderAt('/login');
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy());
+    expect(screen.getByText('Globex')).toBeTruthy();
+    expect(screen.getByText('globex.localhost')).toBeTruthy();
+    expect(fetchMock.mock.calls[0][0]).toBe('http://globex.tenantos.local:5000/api/v1/tenant');
+  });
+
+  it('shows Workspace not found for an unknown .localhost tenant', async () => {
+    host.hostname = 'unknown.localhost';
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse(
+        { success: false, error: { code: 'TENANT_NOT_FOUND', message: 'Tenant not found' } },
+        404
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderAt('/login');
+
+    await waitFor(() => expect(screen.getByText('Workspace not found')).toBeTruthy());
+    expect(screen.getByText('TENANT_NOT_FOUND')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+  });
+
   it('shows the workspace launcher on the bare base domain without a tenant call', () => {
     host.hostname = 'tenantos.local';
     const fetchMock = vi.fn();

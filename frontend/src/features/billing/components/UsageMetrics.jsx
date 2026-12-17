@@ -1,13 +1,14 @@
+import Icon from '../../../components/Icon.jsx';
 import { formatDate, formatNumber, percent } from '../../../utils/format.js';
 
-function Meter({ label, used, limit }) {
+function Meter({ label, used, limit, unit = 'requests', footLabel }) {
   const pct = percent(used, limit);
   return (
     <div className="meter">
       <div className="meter__head">
-        <span>{label}</span>
-        <span className="muted">
-          {formatNumber(used)} / {formatNumber(limit)} requests
+        <span className="meter__label">{label}</span>
+        <span className="muted meter__value">
+          {formatNumber(used)} / {formatNumber(limit)} {unit}
         </span>
       </div>
       <div
@@ -20,7 +21,7 @@ function Meter({ label, used, limit }) {
       >
         <div className={`meter__fill${pct >= 90 ? ' is-high' : ''}`} style={{ width: `${pct}%` }} />
       </div>
-      <div className="muted meter__foot">{pct}% of the included quota used</div>
+      <div className="muted meter__foot">{footLabel || `${pct}% of the included quota used`}</div>
     </div>
   );
 }
@@ -48,32 +49,111 @@ function BarList({ title, items, labelFor, max }) {
   );
 }
 
+function DailyBars({ days }) {
+  if (!days?.length) return null;
+  const max = Math.max(...days.map((day) => day.requests), 1);
+  const total = days.reduce((sum, day) => sum + day.requests, 0);
+  const first = formatDate(days[0].date, { month: 'short', day: 'numeric' });
+  const last = formatDate(days[days.length - 1].date, { month: 'short', day: 'numeric' });
+
+  return (
+    <div className="daily-chart">
+      <div className="daily-chart__head">
+        <div className="bar-list__title">Last {days.length} days</div>
+        <span className="daily-chart__total">{formatNumber(total)} requests</span>
+      </div>
+      <div
+        className="usage-bars"
+        role="img"
+        aria-label={`Daily API requests from ${first} to ${last}, ${formatNumber(total)} requests in total.`}
+      >
+        {days.map((day) => (
+          <div
+            className="usage-bars__col"
+            key={day.date}
+            title={`${formatDate(day.date)}: ${formatNumber(day.requests)} requests`}
+          >
+            <div className="usage-bars__track">
+              <div
+                className="usage-bars__fill"
+                style={{ height: `${Math.max(4, Math.round((day.requests / max) * 100))}%` }}
+              />
+            </div>
+            <span className="usage-bars__label" aria-hidden="true">
+              {formatDate(day.date, { day: 'numeric' })}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="daily-chart__axis">
+        <span>{first}</span>
+        <span>{last}</span>
+      </div>
+    </div>
+  );
+}
+
 export default function UsageMetrics({ usage }) {
   const overage = usage.usedRequests - usage.includedRequests;
+
   return (
-    <section className="card">
+    <section className="card usage-card">
       <div className="card__head">
-        <h3 className="card__title">Metered usage</h3>
+        <div className="card__title-group">
+          <span className="icon-plate" aria-hidden="true">
+            <Icon name="activity" size={18} />
+          </span>
+          <div>
+            <h3 className="card__title">Metered usage</h3>
+            <p className="card__subtitle">
+              {formatDate(usage.periodStart)} – {formatDate(usage.periodEnd)} · last sync{' '}
+              {formatDate(usage.lastSyncedAt, { dateStyle: 'medium', timeStyle: 'short' })}
+            </p>
+          </div>
+        </div>
         <span className={`badge ${usage.syncStatus === 'synced' ? 'badge--active' : 'badge--pending'}`}>
+          <span className="badge__dot" aria-hidden="true" />
           {usage.syncStatus === 'synced' ? 'Synced' : 'Syncing'}
         </span>
       </div>
 
-      <p className="muted" style={{ marginBottom: 'var(--space-4)' }}>
-        {formatDate(usage.periodStart)} – {formatDate(usage.periodEnd)} · last sync{' '}
-        {formatDate(usage.lastSyncedAt, { dateStyle: 'medium', timeStyle: 'short' })}
-      </p>
+      <div className="meter-grid">
+        <div className="meter-panel">
+          <Meter
+            label="API requests this period"
+            used={usage.usedRequests}
+            limit={usage.includedRequests}
+          />
+          {overage > 0 ? (
+            <p className="meter-panel__note">
+              {formatNumber(overage)} requests over the quota. Stripe adds them to the next invoice.
+            </p>
+          ) : (
+            <p className="meter-panel__note">
+              {formatNumber(usage.includedRequests - usage.usedRequests)} requests remain in this
+              period.
+            </p>
+          )}
+        </div>
 
-      <Meter label="API requests this period" used={usage.usedRequests} limit={usage.includedRequests} />
+        {typeof usage.seatsIncluded === 'number' && usage.seatsIncluded > 0 ? (
+          <div className="meter-panel">
+            <Meter
+              label="Team seats"
+              used={usage.seatsUsed}
+              limit={usage.seatsIncluded}
+              unit="seats"
+              footLabel={`${percent(usage.seatsUsed, usage.seatsIncluded)}% of seats assigned`}
+            />
+            <p className="meter-panel__note">
+              Invited members count toward the seats in your plan.
+            </p>
+          </div>
+        ) : null}
+      </div>
 
-      {overage > 0 ? (
-        <p className="muted" style={{ marginTop: 'var(--space-2)' }}>
-          {formatNumber(overage)} requests over the quota. Stripe adds them to the next invoice.
-        </p>
-      ) : null}
-
-      <div className="bars">
-        <BarList title="Last 14 days" items={usage.daily} labelFor={(item) => formatDate(item.date)} />
+      <div className="usage-charts">
+        <DailyBars days={usage.daily} />
         <BarList
           title="Top routes"
           items={usage.endpoints}

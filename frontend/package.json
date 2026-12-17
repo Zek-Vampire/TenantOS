@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "ui:screenshots": "node scripts/capture-ui-screenshots.mjs",
+    "ui:screenshots:watch": "node scripts/watch-ui-screenshots.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -20,6 +22,7 @@
     "@testing-library/react": "^16.3.3",
     "@vitejs/plugin-react": "^4.3.1",
     "jsdom": "^29.1.1",
+    "playwright": "^1.66.0",
     "vite": "^5.4.8",
     "vitest": "^2.1.9"
   }

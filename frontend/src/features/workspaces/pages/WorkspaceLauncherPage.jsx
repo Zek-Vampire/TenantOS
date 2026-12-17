@@ -1,4 +1,9 @@
-import { BASE_DOMAIN } from '../../../utils/hostname.js';
+import Icon from '../../../components/Icon.jsx';
+import {
+  buildTenantUrl,
+  launcherHostFor,
+  tenantHostFor,
+} from '../../../utils/hostname.js';
 import { USE_MOCKS } from '../../../services/apiClient.js';
 
 /** Demo workspaces listed on the bare base domain. Override with VITE_DEMO_TENANTS. */
@@ -12,33 +17,37 @@ const DESCRIPTIONS = {
   globex: 'Logistics demo workspace. Starter plan with the default theme.',
 };
 
-function workspaceUrl(slug) {
-  const port = window.location.port;
-  const protocol = window.location.protocol;
-  return `${protocol}//${slug}.${BASE_DOMAIN}${port ? `:${port}` : ''}`;
+function titleCase(value = '') {
+  return value ? value[0].toUpperCase() + value.slice(1) : 'Workspace';
 }
 
 export default function WorkspaceLauncherPage() {
+  const launcherDomain = launcherHostFor();
   return (
     <div className="launcher">
       <div className="launcher__panel">
         <div className="launcher__brand">
-          <div className="app-sidebar__logo" aria-hidden="true">
+          <span className="sidebar__brand-mark" aria-hidden="true">
             T
-          </div>
+          </span>
           <div>
             <div className="auth-card__title">TenantOS</div>
-            <div className="app-sidebar__tenant">{BASE_DOMAIN}</div>
+            <div className="launcher__domain">{launcherDomain}</div>
           </div>
         </div>
 
-        <h2 className="page__title">Choose a workspace</h2>
-        <p className="page__subtitle">
-          You opened the base domain. Each workspace has its own subdomain. Open a workspace
-          subdomain to load its verified identity from the backend.
-        </p>
+        <div className="launcher__intro">
+          <div className="eyebrow">Workspace directory</div>
+          <h2 className="page__title">Choose a workspace</h2>
+          <p className="page__subtitle">
+            You opened the base domain. Each workspace has its own subdomain. Open a workspace
+            subdomain to load its verified identity from the backend.
+          </p>
+        </div>
+
         {USE_MOCKS ? (
-          <p className="badge badge--pending" role="status">
+          <p className="notice launcher__mock" role="status">
+            <Icon name="info" size={15} />
             Demo mode: workspace data comes from local mocks, not the backend.
           </p>
         ) : null}
@@ -46,20 +55,20 @@ export default function WorkspaceLauncherPage() {
         <ul className="launcher__list">
           {DEMO_WORKSPACES.map((slug) => (
             <li key={slug}>
-              <a className="launcher__item" href={workspaceUrl(slug)}>
+              <a className="launcher__item" href={buildTenantUrl(slug)}>
                 <span className="launcher__mark" aria-hidden="true">
                   {slug[0].toUpperCase()}
                 </span>
                 <span className="launcher__body">
-                  <span className="launcher__name">{slug}</span>
-                  <span className="launcher__host">
-                    {slug}.{BASE_DOMAIN}
-                  </span>
+                  <span className="launcher__name">{titleCase(slug)}</span>
+                  <span className="launcher__host">{tenantHostFor(slug)}</span>
                   <span className="muted launcher__desc">
                     {DESCRIPTIONS[slug] || 'Demo workspace with local mock data.'}
                   </span>
                 </span>
-                <span className="badge badge--active">Open</span>
+                <span className="launcher__open" aria-hidden="true">
+                  <Icon name="arrowUpRight" size={17} />
+                </span>
               </a>
             </li>
           ))}

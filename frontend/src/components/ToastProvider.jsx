@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import Icon from './Icon.jsx';
 
 /**
  * Lightweight toast stack for instant feedback (invites, role saves, branding,
@@ -56,14 +57,17 @@ export function ToastProvider({ children }) {
             className={`toast toast--${toast.tone}`}
             role={toast.tone === 'error' ? 'alert' : 'status'}
           >
-            <span>{toast.message}</span>
+            <span className="toast__icon" aria-hidden="true">
+              <Icon name={toast.tone === 'error' ? 'alertCircle' : 'checkCircle'} size={17} />
+            </span>
+            <span className="toast__message">{toast.message}</span>
             <button
               type="button"
               className="toast__close"
               onClick={() => dismiss(toast.id)}
               aria-label="Dismiss notification"
             >
-              ×
+              <Icon name="x" size={14} />
             </button>
           </div>
         ))}

@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import Icon from '../../../components/Icon.jsx';
 import UsageMetrics from '../components/UsageMetrics.jsx';
 import StateFeedback from '../../../components/StateFeedback.jsx';
 import { useApiResource } from '../../../hooks/useApiResource.js';
@@ -11,6 +12,10 @@ const STATUS_BADGE = {
   trialing: 'badge--pending',
   past_due: 'badge--danger',
 };
+
+function titleCase(value = '') {
+  return value ? value[0].toUpperCase() + value.slice(1) : '—';
+}
 
 export default function BillingPage() {
   const { slug } = useTenant();
@@ -28,8 +33,11 @@ export default function BillingPage() {
   return (
     <div className="page">
       <div>
+        <div className="eyebrow">Account</div>
         <h2 className="page__title">Billing &amp; usage</h2>
-        <p className="page__subtitle">Your Stripe subscription, renewal date and metered API usage.</p>
+        <p className="page__subtitle">
+          Your Stripe subscription, renewal date and metered API usage.
+        </p>
       </div>
 
       <StateFeedback
@@ -41,26 +49,60 @@ export default function BillingPage() {
       >
         {data ? (
           <>
-            <section className="card">
+            <section className="card subscription-card">
               <div className="card__head">
-                <h3 className="card__title">Subscription</h3>
+                <div className="card__title-group">
+                  <span className="icon-plate" aria-hidden="true">
+                    <Icon name="creditCard" size={18} />
+                  </span>
+                  <div>
+                    <h3 className="card__title">Subscription</h3>
+                    <p className="card__subtitle">Current plan and billing details</p>
+                  </div>
+                </div>
                 <span className={`badge ${STATUS_BADGE[data.subscription.status] || ''}`}>
+                  <span className="badge__dot" aria-hidden="true" />
                   {data.subscription.status.replace('_', ' ')}
                 </span>
               </div>
-              <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+
+              <div className="subscription-hero">
                 <div>
+                  <div className="eyebrow">Current plan</div>
                   <div className="plan__name">{data.subscription.planName}</div>
-                  <div className="muted">
-                    {formatCurrency(data.subscription.priceCents, data.subscription.currency)} per{' '}
-                    {data.subscription.interval} · {formatNumber(data.subscription.seats)} seats
+                  <div className="subscription-price">
+                    {formatCurrency(data.subscription.priceCents, data.subscription.currency)}
+                    <span> / {data.subscription.interval}</span>
                   </div>
                 </div>
-                <div className="muted">
-                  Renews {formatDate(data.subscription.renewsOn)}
-                  {data.subscription.paymentMethod
-                    ? ` · ${data.subscription.paymentMethod.brand} ending ${data.subscription.paymentMethod.last4}`
-                    : ''}
+                <div className="subscription-renewal">
+                  <span className="subscription-renewal__label">Next renewal</span>
+                  <strong className="subscription-renewal__date">
+                    {formatDate(data.subscription.renewsOn)}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="info-grid">
+                <div className="info-tile">
+                  <span className="info-tile__label">Seats</span>
+                  <span className="info-tile__value">
+                    {formatNumber(data.subscription.seats)} included
+                  </span>
+                </div>
+                <div className="info-tile">
+                  <span className="info-tile__label">Billing cycle</span>
+                  <span className="info-tile__value">
+                    {titleCase(data.subscription.interval)}ly
+                  </span>
+                </div>
+                <div className="info-tile">
+                  <span className="info-tile__label">Payment method</span>
+                  <span className="info-tile__value">
+                    {data.subscription.paymentMethod
+                      ? `${data.subscription.paymentMethod.brand} ending ${data.subscription.paymentMethod.last4}`
+                      : '—'}
+                  </span>
                 </div>
               </div>
             </section>

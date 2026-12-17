@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import Icon from '../../../components/Icon.jsx';
 import FeatureFlagsPanel from '../components/FeatureFlagsPanel.jsx';
 import StateFeedback from '../../../components/StateFeedback.jsx';
 import { useToast } from '../../../components/ToastProvider.jsx';
@@ -11,7 +12,8 @@ import { brandingService } from '../services/branding.service.js';
 const HEX_PATTERN = /^#[0-9a-f]{6}$/i;
 
 export default function BrandingSettingsPage() {
-  const { tenant, slug, baseDomain, status, error, reloadTenant, updateBranding } = useTenant();
+  const { tenant, slug, baseDomain, workspaceHost, status, error, reloadTenant, updateBranding } =
+    useTenant();
   const canEdit = usePermission('branding.update');
   const toast = useToast();
 
@@ -114,10 +116,17 @@ export default function BrandingSettingsPage() {
     }
   }
 
+  const previewPrimary =
+    form && HEX_PATTERN.test(form.primaryColor) ? form.primaryColor : DEFAULT_PRIMARY;
+  const previewSecondary =
+    form && HEX_PATTERN.test(form.secondaryColor) ? form.secondaryColor : DEFAULT_SECONDARY;
+  const previewName = form?.workspaceName?.trim() || 'Workspace';
+
   return (
     <div className="page">
       <div>
-        <h2 className="page__title">Settings</h2>
+        <div className="eyebrow">Workspace settings</div>
+        <h2 className="page__title">Branding &amp; features</h2>
         <p className="page__subtitle">
           Make the workspace look like your brand. Turn optional features on or off.
         </p>
@@ -128,7 +137,11 @@ export default function BrandingSettingsPage() {
           className={feedback.type === 'error' ? 'alert' : 'notice'}
           role={feedback.type === 'error' ? 'alert' : 'status'}
         >
-          {feedback.message}
+          <Icon
+            name={feedback.type === 'error' ? 'alertCircle' : 'checkCircle'}
+            size={16}
+          />
+          <span>{feedback.message}</span>
         </div>
       ) : null}
 
@@ -140,9 +153,21 @@ export default function BrandingSettingsPage() {
         loadingLabel="Loading branding…"
       >
         {form ? (
-          <div className="split split--wide">
-            <form className="card" onSubmit={saveBranding} noValidate>
-              <h3 className="card__title">Brand</h3>
+          <div className="settings-grid">
+            <form className="card brand-form" onSubmit={saveBranding} noValidate>
+              <div className="card__head">
+                <div className="card__title-group">
+                  <span className="icon-plate" aria-hidden="true">
+                    <Icon name="palette" size={18} />
+                  </span>
+                  <div>
+                    <h3 className="card__title">Brand</h3>
+                    <p className="card__subtitle">
+                      Name, colours and logo for your workspace.
+                    </p>
+                  </div>
+                </div>
+              </div>
 
               <div className="field">
                 <label className="field__label" htmlFor="brand-name">
@@ -159,34 +184,41 @@ export default function BrandingSettingsPage() {
                   <span className="field__error">
                     {fieldErrors.displayName || fieldErrors.workspaceName}
                   </span>
-                ) : null}
+                ) : (
+                  <span className="field__hint">Shown in the sidebar, login and workspace list.</span>
+                )}
               </div>
 
-              {[
-                ['primaryColor', 'Primary color'],
-                ['secondaryColor', 'Secondary color'],
-              ].map(([key, label]) => (
-                <div className="field" key={key}>
-                  <span className="field__label">{label}</span>
-                  <div className="swatch-row">
-                    <input
-                      type="color"
-                      aria-label={label}
-                      value={HEX_PATTERN.test(form[key]) ? form[key] : '#000000'}
-                      onChange={(event) => setField(key, event.target.value)}
-                      disabled={!canEdit}
-                    />
-                    <input
-                      aria-label={`${label} hex`}
-                      value={form[key]}
-                      onChange={(event) => setField(key, event.target.value)}
-                      disabled={!canEdit}
-                      aria-invalid={Boolean(fieldErrors[key])}
-                    />
+              <div className="color-fields">
+                {[
+                  ['primaryColor', 'Primary color'],
+                  ['secondaryColor', 'Secondary color'],
+                ].map(([key, label]) => (
+                  <div className="field" key={key}>
+                    <label className="field__label" htmlFor={`brand-${key}`}>
+                      {label}
+                    </label>
+                    <div className="swatch-row">
+                      <input
+                        type="color"
+                        aria-label={label}
+                        id={`brand-${key}`}
+                        value={HEX_PATTERN.test(form[key]) ? form[key] : '#000000'}
+                        onChange={(event) => setField(key, event.target.value)}
+                        disabled={!canEdit}
+                      />
+                      <input
+                        aria-label={`${label} hex`}
+                        value={form[key]}
+                        onChange={(event) => setField(key, event.target.value)}
+                        disabled={!canEdit}
+                        aria-invalid={Boolean(fieldErrors[key])}
+                      />
+                    </div>
+                    {fieldErrors[key] ? <span className="field__error">{fieldErrors[key]}</span> : null}
                   </div>
-                  {fieldErrors[key] ? <span className="field__error">{fieldErrors[key]}</span> : null}
-                </div>
-              ))}
+                ))}
+              </div>
 
               <div className="field">
                 <label className="field__label" htmlFor="brand-logo">
@@ -202,50 +234,130 @@ export default function BrandingSettingsPage() {
                 />
                 {fieldErrors.logoUrl ? (
                   <span className="field__error">{fieldErrors.logoUrl}</span>
-                ) : null}
-              </div>
-
-              <div className="brand-preview">
-                <div className="brand-preview__mark" aria-hidden="true">
-                  {form.logoUrl ? (
-                    <img src={form.logoUrl} alt="" className="brand-preview__img" />
-                  ) : (
-                    (form.workspaceName || 'T')[0]
-                  )}
-                </div>
-                <div>
-                  <div style={{ fontWeight: 600 }}>{form.workspaceName || 'Workspace'}</div>
-                  <div className="muted" style={{ fontSize: 12 }}>
-                    {slug}.{baseDomain}
-                  </div>
-                </div>
+                ) : (
+                  <span className="field__hint">Use a square image that starts with https://.</span>
+                )}
               </div>
 
               {canEdit ? (
-                <div className="row" style={{ marginTop: 'var(--space-4)', justifyContent: 'flex-end' }}>
+                <div className="brand-form__footer">
+                  <span className="muted brand-form__footer-note">
+                    Changes apply to every member of this workspace.
+                  </span>
                   <button type="submit" className="btn btn--primary" disabled={saving}>
-                    {saving ? 'Saving…' : 'Save branding'}
+                    {saving ? (
+                      <>
+                        <span className="btn__spinner" aria-hidden="true" />
+                        Saving…
+                      </>
+                    ) : (
+                      <>
+                        <Icon name="check" size={15} />
+                        Save branding
+                      </>
+                    )}
                   </button>
                 </div>
               ) : null}
             </form>
 
-            <StateFeedback
-              status={flagsResource.data ? 'ready' : flagsResource.status}
-              error={flagsResource.error}
-              onRetry={flagsResource.reload}
-              loadingLabel="Loading feature flags…"
-            >
-              {flagsResource.data ? (
-                <FeatureFlagsPanel
-                  flags={flagsResource.data.items}
-                  canEdit={canEdit}
-                  pendingKey={pendingKey}
-                  error={flagError}
-                  onToggle={toggleFlag}
-                />
-              ) : null}
-            </StateFeedback>
+            <div className="stack">
+              <section className="card brand-preview-card">
+                <div className="card__head">
+                  <div>
+                    <h3 className="card__title">Live preview</h3>
+                    <p className="card__subtitle">How your workspace looks to members.</p>
+                  </div>
+                  <span className="badge">Preview</span>
+                </div>
+
+                <div
+                  className="brand-preview"
+                  aria-label="Brand preview"
+                  style={{
+                    '--preview-primary': previewPrimary,
+                    '--preview-secondary': previewSecondary,
+                  }}
+                >
+                  <div className="brand-preview__sidebar">
+                    <div className="brand-preview__brand">
+                      <span className="brand-preview__mark" aria-hidden="true">
+                        {form.logoUrl ? (
+                          <img src={form.logoUrl} alt="" className="brand-preview__img" />
+                        ) : (
+                          (previewName[0] || 'W').toUpperCase()
+                        )}
+                      </span>
+                      <span className="brand-preview__name">{previewName}</span>
+                    </div>
+                    <div className="brand-preview__nav">
+                      <span className="brand-preview__nav-item is-active">
+                        <span className="brand-preview__dot" />
+                        Dashboard
+                      </span>
+                      <span className="brand-preview__nav-item">
+                        <span className="brand-preview__dot" />
+                        Users
+                      </span>
+                      <span className="brand-preview__nav-item">
+                        <span className="brand-preview__dot" />
+                        Billing
+                      </span>
+                    </div>
+                  </div>
+                  <div className="brand-preview__main">
+                    <div className="brand-preview__topbar">
+                      <span className="brand-preview__title">Overview</span>
+                      <span className="brand-preview__avatar" aria-hidden="true">
+                        {(previewName[0] || 'W').toUpperCase()}
+                      </span>
+                    </div>
+                    <div className="brand-preview__content">
+                      <div className="brand-preview__banner">
+                        <div>
+                          <div className="brand-preview__banner-title">Welcome to {previewName}</div>
+                          <div className="brand-preview__banner-text">
+                            {workspaceHost || `${slug}.${baseDomain}`}
+                          </div>
+                        </div>
+                        <span className="brand-preview__button">Invite user</span>
+                      </div>
+                      <div className="brand-preview__tiles">
+                        <div className="brand-preview__tile">
+                          <span className="brand-preview__tile-label">Members</span>
+                          <span className="brand-preview__tile-value">4</span>
+                        </div>
+                        <div className="brand-preview__tile">
+                          <span className="brand-preview__tile-label">Roles</span>
+                          <span className="brand-preview__tile-value">4</span>
+                        </div>
+                      </div>
+                      <div className="brand-preview__badges">
+                        <span className="brand-preview__badge">Active</span>
+                        <span className="brand-preview__badge is-muted">Synced</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <StateFeedback
+                status={flagsResource.data ? 'ready' : flagsResource.status}
+                error={flagsResource.error}
+                onRetry={flagsResource.reload}
+                loadingLabel="Loading feature flags…"
+              >
+                {flagsResource.data ? (
+                  <FeatureFlagsPanel
+                    flags={flagsResource.data.items}
+                    canEdit={canEdit}
+                    pendingKey={pendingKey}
+                    error={flagError}
+                    onToggle={toggleFlag}
+                  />
+                ) : null}
+              </StateFeedback>
+            </div>
           </div>
         ) : null}
       </StateFeedback>

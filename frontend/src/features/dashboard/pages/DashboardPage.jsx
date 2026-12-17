@@ -1,48 +1,79 @@
 import { useCallback } from 'react';
-import StatsCards from '../components/StatsCards.jsx';
+import { Link } from 'react-router-dom';
+import Icon from '../../../components/Icon.jsx';
 import StateFeedback from '../../../components/StateFeedback.jsx';
+import StatsCards from '../components/StatsCards.jsx';
+import UsageTrend from '../components/UsageTrend.jsx';
 import { useApiResource } from '../../../hooks/useApiResource.js';
 import { usePermission } from '../../../hooks/usePermission.js';
 import { useTenant } from '../../../hooks/useTenant.js';
 import { billingService } from '../../billing/services/billing.service.js';
 import { api } from '../../../services/apiClient.js';
 import { endpoints } from '../../../services/endpoints.js';
-import { formatDate } from '../../../utils/format.js';
+import { formatCurrency, formatDate, formatNumber } from '../../../utils/format.js';
+
+const ACTIVITY_ICONS = {
+  'user.invited': 'mail',
+  'branding.updated': 'palette',
+  'role.updated': 'shield',
+};
 
 export default function DashboardPage() {
-  const { slug, tenant } = useTenant();
+  const { slug, tenant, baseDomain, workspaceHost, tenantSearch } = useTenant();
   const canReadBilling = usePermission('billing.read');
   const canReadUsers = usePermission('users.read');
   const canManageRoles = usePermission('roles.manage');
   const canEditBranding = usePermission('branding.update');
 
   const actions = [
-    canReadUsers && { to: '/users', label: 'Manage team' },
-    canManageRoles && { to: '/roles', label: 'Roles & permissions' },
-    canEditBranding && { to: '/settings', label: 'Branding & features' },
-    canReadBilling && { to: '/billing', label: 'Billing & usage' },
+    canReadUsers && { to: '/users', label: 'Manage team', icon: 'users' },
+    canManageRoles && { to: '/roles', label: 'Roles & permissions', icon: 'shield' },
+    canEditBranding && { to: '/settings', label: 'Branding & features', icon: 'palette' },
+    canReadBilling && { to: '/billing', label: 'Billing & usage', icon: 'creditCard' },
   ].filter(Boolean);
 
   const loader = useCallback(async () => {
-    const [stats, activity, usage] = await Promise.all([
+    const [stats, activity, usage, subscription] = await Promise.all([
       api.get(endpoints.dashboard.stats, { tenantSlug: slug }),
       api.get(endpoints.dashboard.activity, { tenantSlug: slug }).catch(() => ({ items: [] })),
-      canReadBilling ? billingService.getUsageMetrics(slug) : Promise.resolve(null),
+      canReadBilling ? billingService.getUsageMetrics(slug).catch(() => null) : Promise.resolve(null),
+      canReadBilling ? billingService.getSubscription(slug).catch(() => null) : Promise.resolve(null),
     ]);
-    return { stats, activity, usage };
+    return { stats, activity, usage, subscription };
   }, [slug, canReadBilling]);
 
   const { data, status, error, reload } = useApiResource(loader, [slug, canReadBilling]);
+
+  const workspaceName = tenant?.branding?.displayName || tenant?.name || 'Your workspace';
+  const initial = (workspaceName[0] || 'W').toUpperCase();
+  const planName = data?.subscription?.planName || (tenant?.plan ? `${tenant.plan[0].toUpperCase()}${tenant.plan.slice(1)}` : null);
+  const seats =
+    data?.usage && data.usage.seatsIncluded
+      ? `${formatNumber(data.usage.seatsUsed)} / ${formatNumber(data.usage.seatsIncluded)}`
+      : null;
 
   return (
     <div className="page">
       <div className="page__header">
         <div>
+          <div className="eyebrow">Workspace overview</div>
           <h2 className="page__title">Welcome back</h2>
           <p className="page__subtitle">
             {tenant?.name || 'Your workspace'} ·{' '}
             {tenant?.status === 'active' ? 'Active' : tenant?.status || 'Loading'}
           </p>
+        </div>
+        <div className="page__actions">
+          {actions.slice(0, 2).map((action, index) => (
+            <Link
+              key={action.to}
+              className={`btn${index === 0 ? ' btn--primary' : ''}`}
+              to={{ pathname: action.to, search: tenantSearch }}
+            >
+              <Icon name={action.icon} size={15} />
+              {action.label}
+            </Link>
+          ))}
         </div>
       </div>
 
@@ -55,25 +86,151 @@ export default function DashboardPage() {
       >
         {data ? (
           <>
-            <StatsCards stats={data.stats} usage={data.usage} actions={actions} />
+            <StatsCards stats={data.stats} usage={data.usage} />
 
-            <section className="card">
-              <h3 className="card__title">Recent activity</h3>
-              {data.activity.items?.length ? (
-                <ul className="timeline">
-                  {data.activity.items.map((item) => (
-                    <li key={item.id}>
-                      <div>{item.message}</div>
-                      <div className="muted" style={{ fontSize: 12 }}>
-                        {formatDate(item.at, { dateStyle: 'medium', timeStyle: 'short' })}
+            <div className="dashboard-grid">
+              <div className="stack">
+                {data.usage ? (
+                  <section className="card">
+                    <UsageTrend usage={data.usage} />
+                  </section>
+                ) : null}
+
+                <section className="card">
+                  <div className="card__head">
+                    <div>
+                      <h3 className="card__title">Recent activity</h3>
+                      <p className="card__subtitle">Latest changes in your workspace.</p>
+                    </div>
+                    <span className="icon-plate icon-plate--muted" aria-hidden="true">
+                      <Icon name="activity" size={17} />
+                    </span>
+                  </div>
+                  {data.activity.items?.length ? (
+                    <ul className="timeline">
+                      {data.activity.items.map((item) => (
+                        <li className="timeline__item" key={item.id}>
+                          <span className="timeline__icon" aria-hidden="true">
+                            <Icon name={ACTIVITY_ICONS[item.type] || 'activity'} size={16} />
+                          </span>
+                          <div className="timeline__body">
+                            <div className="timeline__message">{item.message}</div>
+                            <div className="timeline__time">
+                              {formatDate(item.at, { dateStyle: 'medium', timeStyle: 'short' })}
+                            </div>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="muted">No activity yet.</p>
+                  )}
+                </section>
+              </div>
+
+              <div className="stack">
+                <section className="card workspace-card">
+                  <div className="workspace-card__head">
+                    <div className="workspace-card__mark" aria-hidden="true">
+                      {tenant?.branding?.logoUrl ? (
+                        <img src={tenant.branding.logoUrl} alt="" className="workspace-card__logo" />
+                      ) : (
+                        initial
+                      )}
+                    </div>
+                    <div className="workspace-card__identity">
+                      <div className="workspace-card__name">{workspaceName}</div>
+                      <div className="workspace-card__host">
+                        {workspaceHost || `${slug}.${baseDomain}`}
                       </div>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="muted">No activity yet.</p>
-              )}
-            </section>
+                    </div>
+                    <span className="badge badge--active">
+                      <span className="badge__dot" aria-hidden="true" />
+                      {tenant?.status === 'active' ? 'Active' : tenant?.status || 'Active'}
+                    </span>
+                  </div>
+
+                  <dl className="detail-list">
+                    <div className="detail-list__row">
+                      <dt>Workspace ID</dt>
+                      <dd>{tenant?.id || '—'}</dd>
+                    </div>
+                    <div className="detail-list__row">
+                      <dt>Plan</dt>
+                      <dd>{planName || '—'}</dd>
+                    </div>
+                    <div className="detail-list__row">
+                      <dt>Team members</dt>
+                      <dd>{formatNumber(data.stats.totalUsers)}</dd>
+                    </div>
+                    <div className="detail-list__row">
+                      <dt>Roles</dt>
+                      <dd>{formatNumber(data.stats.totalRoles)}</dd>
+                    </div>
+                    {seats ? (
+                      <div className="detail-list__row">
+                        <dt>Seats used</dt>
+                        <dd>{seats}</dd>
+                      </div>
+                    ) : null}
+                  </dl>
+
+                  {data.subscription ? (
+                    <div className="plan-strip">
+                      <div>
+                        <div className="plan-strip__label">{data.subscription.planName} plan</div>
+                        <div className="plan-strip__price">
+                          {formatCurrency(data.subscription.priceCents, data.subscription.currency)}
+                          <span> / {data.subscription.interval}</span>
+                        </div>
+                      </div>
+                      <div className="plan-strip__meta">
+                        <span>
+                          Renews {formatDate(data.subscription.renewsOn)}
+                        </span>
+                        {data.subscription.paymentMethod ? (
+                          <span>
+                            {data.subscription.paymentMethod.brand} ending {data.subscription.paymentMethod.last4}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : null}
+                </section>
+
+                <section className="card">
+                  <div className="card__head">
+                    <div>
+                      <h3 className="card__title">Quick actions</h3>
+                      <p className="card__subtitle">Shortcuts for your role.</p>
+                    </div>
+                  </div>
+                  {actions.length ? (
+                    <div className="quick-actions">
+                      {actions.map((action) => (
+                        <Link
+                          key={action.to}
+                          className="quick-actions__link"
+                          to={{ pathname: action.to, search: tenantSearch }}
+                        >
+                          <span className="quick-actions__icon" aria-hidden="true">
+                            <Icon name={action.icon} size={16} />
+                          </span>
+                          <span className="quick-actions__label">{action.label}</span>
+                          <Icon
+                            name="chevronRight"
+                            size={15}
+                            className="quick-actions__arrow"
+                          />
+                        </Link>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="muted">No actions are available for your role.</p>
+                  )}
+                </section>
+              </div>
+            </div>
           </>
         ) : null}
       </StateFeedback>

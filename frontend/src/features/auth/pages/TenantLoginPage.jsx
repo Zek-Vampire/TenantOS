@@ -1,22 +1,28 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import Icon from '../../../components/Icon.jsx';
 import { useAuthContext } from '../../../contexts/AuthContext.jsx';
 import { useTenant } from '../../../hooks/useTenant.js';
 import { USE_MOCKS } from '../../../services/apiClient.js';
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export default function TenantLoginPage() {
   const { login, isAuthenticated, isLoading } = useAuthContext();
-  const { tenant, slug, baseDomain, source, usingMocks, isDevOverride } = useTenant();
+  const { tenant, slug, baseDomain, workspaceHost, source, usingMocks, isDevOverride } =
+    useTenant();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
   const from = location.state?.from || '/dashboard';
   const brandName = tenant?.branding?.displayName || tenant?.name || 'TenantOS';
+  const host = workspaceHost || (slug ? `${slug}.${baseDomain}` : 'TenantOS');
 
   if (!isLoading && isAuthenticated) {
     return <Navigate to={from} replace />;
@@ -26,9 +32,21 @@ export default function TenantLoginPage() {
     event.preventDefault();
     setError(null);
     setFieldErrors({});
+
+    const cleanEmail = email.trim();
+    const nextFieldErrors = {};
+    if (!cleanEmail) nextFieldErrors.email = 'Enter your email.';
+    else if (!EMAIL_PATTERN.test(cleanEmail)) nextFieldErrors.email = 'Enter a valid email address.';
+    if (!password) nextFieldErrors.password = 'Enter your password.';
+    if (Object.keys(nextFieldErrors).length) {
+      setFieldErrors(nextFieldErrors);
+      setError('Check the form fields.');
+      return;
+    }
+
     setSubmitting(true);
     try {
-      await login({ email: email.trim(), password });
+      await login({ email: cleanEmail, password });
       navigate(from, { replace: true });
     } catch (err) {
       setError(err.message);
@@ -40,85 +58,196 @@ export default function TenantLoginPage() {
 
   return (
     <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-card__brand">
-          <div className="app-sidebar__logo" aria-hidden="true">
-            {brandName[0]}
+      <div className="auth-shell">
+        <aside className="auth-aside" aria-label="About TenantOS">
+          <div className="auth-aside__brand">
+            <span className="sidebar__brand-mark" aria-hidden="true">
+              T
+            </span>
+            <span className="auth-aside__brand-name">TenantOS</span>
           </div>
-          <div>
-            <div className="auth-card__title">{brandName}</div>
-            <div className="app-sidebar__tenant">{slug ? `${slug}.${baseDomain}` : 'TenantOS'}</div>
+
+          <div className="auth-aside__content">
+            <span className="eyebrow auth-aside__eyebrow">Workspace access</span>
+            <h1 className="auth-aside__title">A secure console for every workspace.</h1>
+            <p className="auth-aside__text">
+              Manage your team, roles, brand and usage from one verified tenant workspace.
+            </p>
+
+            <ul className="auth-aside__list">
+              <li className="auth-aside__item">
+                <span className="auth-aside__item-icon" aria-hidden="true">
+                  <Icon name="shield" size={16} />
+                </span>
+                <span>
+                  <strong>Verified identity</strong>
+                  <span>Each workspace is confirmed by the server.</span>
+                </span>
+              </li>
+              <li className="auth-aside__item">
+                <span className="auth-aside__item-icon" aria-hidden="true">
+                  <Icon name="key" size={16} />
+                </span>
+                <span>
+                  <strong>Role-based access</strong>
+                  <span>Members see only the pages their role allows.</span>
+                </span>
+              </li>
+              <li className="auth-aside__item">
+                <span className="auth-aside__item-icon" aria-hidden="true">
+                  <Icon name="palette" size={16} />
+                </span>
+                <span>
+                  <strong>Brand and controls</strong>
+                  <span>Set your colours, flags and workspace details.</span>
+                </span>
+              </li>
+            </ul>
           </div>
-        </div>
 
-        <p className="auth-card__hint">Sign in to your workspace. Your role decides which pages you see.</p>
+          <p className="auth-aside__foot">TenantOS · Multi-tenant admin platform</p>
+        </aside>
 
-        {source === 'mock' || (usingMocks && source !== 'live') ? (
-          <p className="badge badge--pending" role="status">
-            Mock data: workspace details are local, not backend-verified.
+        <main className="auth-card">
+          <div className="auth-card__top">
+            <div className="auth-card__brand">
+              <div className="auth-card__mark" aria-hidden="true">
+                {tenant?.branding?.logoUrl ? (
+                  <img src={tenant.branding.logoUrl} alt="" className="auth-card__mark-img" />
+                ) : (
+                  brandName[0]
+                )}
+              </div>
+              <div>
+                <div className="auth-card__title">{brandName}</div>
+                <div className="auth-card__host">{host}</div>
+              </div>
+            </div>
+            <span className="badge badge--active auth-card__secure">
+              <Icon name="lock" size={12} />
+              Secure sign in
+            </span>
+          </div>
+
+          <h2 className="auth-card__heading">Welcome back</h2>
+          <p className="auth-card__hint">
+            Sign in to your workspace. Your role decides which pages you see.
           </p>
-        ) : null}
-        {isDevOverride ? (
-          <p className="muted" style={{ marginBottom: 'var(--space-3)', fontSize: 12 }}>
-            Development preview: this slug comes from ?tenant=, not the hostname.
+
+          {source === 'mock' || (usingMocks && source !== 'live') ? (
+            <p className="notice auth-card__notice" role="status">
+              <Icon name="info" size={15} />
+              Mock data: workspace details are local, not backend-verified.
+            </p>
+          ) : null}
+          {isDevOverride ? (
+            <p className="auth-card__dev-note">
+              Development preview: this slug comes from ?tenant=, not the hostname.
+            </p>
+          ) : null}
+          {error ? (
+            <div className="alert" role="alert">
+              <Icon name="alertCircle" size={16} />
+              <span>{error}</span>
+            </div>
+          ) : null}
+
+          <form className="auth-form" onSubmit={onSubmit} noValidate>
+            <div className="field">
+              <label className="field__label" htmlFor="login-email">
+                Work email
+              </label>
+              <div className="auth-input">
+                <Icon name="mail" size={16} className="auth-input__icon" />
+                <input
+                  id="login-email"
+                  name="email"
+                  type="email"
+                  autoComplete="username"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder={slug ? `you@${slug}.${baseDomain}` : 'you@example.com'}
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
+                  required
+                />
+              </div>
+              {fieldErrors.email ? (
+                <span className="field__error" id="login-email-error">
+                  {fieldErrors.email}
+                </span>
+              ) : null}
+            </div>
+
+            <div className="field">
+              <div className="field__label-row">
+                <label className="field__label" htmlFor="login-password">
+                  Password
+                </label>
+              </div>
+              <div className="password-field">
+                <div className="auth-input">
+                  <Icon name="lock" size={16} className="auth-input__icon" />
+                  <input
+                    id="login-password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    aria-invalid={Boolean(fieldErrors.password)}
+                    aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
+                    required
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="icon-btn password-field__toggle"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                >
+                  <Icon name={showPassword ? 'eyeOff' : 'eye'} size={17} />
+                </button>
+              </div>
+              {fieldErrors.password ? (
+                <span className="field__error" id="login-password-error">
+                  {fieldErrors.password}
+                </span>
+              ) : null}
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn--primary btn--block btn--lg"
+              disabled={submitting}
+            >
+              {submitting ? (
+                <>
+                  <span className="btn__spinner" aria-hidden="true" />
+                  Signing in…
+                </>
+              ) : (
+                <>
+                  Sign in
+                  <Icon name="arrowRight" size={16} />
+                </>
+              )}
+            </button>
+          </form>
+
+          {USE_MOCKS ? (
+            <p className="auth-card__demo-note">
+              Demo mode (mocks on): sign in as admin@{slug || 'demo'}.{baseDomain}, manager@ or
+              viewer@ with any password. Set VITE_USE_MOCKS=false for the real backend demo.
+            </p>
+          ) : null}
+
+          <p className="auth-card__trust">
+            <Icon name="shield" size={13} />
+            Protected workspace access
           </p>
-        ) : null}
-        {error ? (
-          <div className="alert" role="alert">
-            {error}
-          </div>
-        ) : null}
-
-        <form onSubmit={onSubmit} noValidate>
-          <div className="field">
-            <label className="field__label" htmlFor="login-email">
-              Work email
-            </label>
-            <input
-              id="login-email"
-              name="email"
-              type="email"
-              autoComplete="username"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder={slug ? `you@${slug}.${baseDomain}` : 'you@example.com'}
-              required
-            />
-            {fieldErrors.email ? <span className="field__error">{fieldErrors.email}</span> : null}
-          </div>
-
-          <div className="field">
-            <label className="field__label" htmlFor="login-password">
-              Password
-            </label>
-            <input
-              id="login-password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-            {fieldErrors.password ? <span className="field__error">{fieldErrors.password}</span> : null}
-          </div>
-
-          <button
-            type="submit"
-            className="btn btn--primary"
-            disabled={submitting}
-            style={{ width: '100%', justifyContent: 'center' }}
-          >
-            {submitting ? 'Signing in…' : 'Sign in'}
-          </button>
-        </form>
-
-        {USE_MOCKS ? (
-          <p className="muted" style={{ marginTop: 'var(--space-4)', fontSize: 12 }}>
-            Demo mode (mocks on): sign in as admin@{slug || 'demo'}.{baseDomain}, manager@ or viewer@
-            with any password. Set VITE_USE_MOCKS=false for the real backend demo.
-          </p>
-        ) : null}
+        </main>
       </div>
     </div>
   );

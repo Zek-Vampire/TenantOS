@@ -1,3 +1,5 @@
+import Icon from './Icon.jsx';
+
 /**
  * One component for the async states: loading, empty and error.
  * Render it in place of page content, or wrap content with <StateFeedback>.
@@ -39,11 +41,15 @@ export default function StateFeedback({
   if (status === 'error') {
     return (
       <div className="state state--error" role="alert">
-        <strong>Something went wrong</strong>
-        <span>{error?.message || 'We could not load this page.'}</span>
+        <span className="state__icon" aria-hidden="true">
+          <Icon name="alertCircle" size={22} />
+        </span>
+        <strong className="state__title">Something went wrong</strong>
+        <span className="state__text">{error?.message || 'We could not load this page.'}</span>
         {error?.requestId ? <span className="muted">Request {error.requestId}</span> : null}
         {onRetry ? (
-          <button type="button" className="btn" onClick={onRetry}>
+          <button type="button" className="btn btn--primary" onClick={onRetry}>
+            <Icon name="refresh" size={15} />
             Try again
           </button>
         ) : null}
@@ -54,8 +60,11 @@ export default function StateFeedback({
   if (isEmpty) {
     return (
       <div className="state">
-        <strong>{emptyTitle}</strong>
-        {emptyDescription ? <span>{emptyDescription}</span> : null}
+        <span className="state__icon state__icon--muted" aria-hidden="true">
+          <Icon name="layers" size={22} />
+        </span>
+        <strong className="state__title">{emptyTitle}</strong>
+        {emptyDescription ? <span className="state__text">{emptyDescription}</span> : null}
       </div>
     );
   }

@@ -1,11 +1,20 @@
 import { useEffect, useState } from 'react';
+import Icon from '../../../components/Icon.jsx';
 import PermissionSelector from '../../permissions/components/PermissionSelector.jsx';
 
 /**
  * Create/edit form for a role. `role` is null when creating.
  * System roles keep their name and cannot be deleted; their permissions stay editable.
  */
-export default function RoleEditor({ role, groups, canEdit = true, saving = false, onSave, onDelete }) {
+export default function RoleEditor({
+  role,
+  groups,
+  canEdit = true,
+  saving = false,
+  onSave,
+  onDelete,
+  onCancel,
+}) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [selected, setSelected] = useState([]);
@@ -20,6 +29,17 @@ export default function RoleEditor({ role, groups, canEdit = true, saving = fals
 
   const isNew = !role;
   const isSystem = Boolean(role?.isSystem);
+
+  function resetForm() {
+    setError(null);
+    if (isNew) {
+      onCancel?.();
+      return;
+    }
+    setName(role?.name || '');
+    setDescription(role?.description || '');
+    setSelected(role?.permissions || []);
+  }
 
   async function onSubmit(event) {
     event.preventDefault();
@@ -36,66 +56,121 @@ export default function RoleEditor({ role, groups, canEdit = true, saving = fals
   }
 
   return (
-    <form className="card" onSubmit={onSubmit} aria-labelledby="role-editor-title">
-      <h3 id="role-editor-title" className="card__title">
-        {isNew ? 'Create custom role' : `Edit role: ${role.name}`}
-      </h3>
+    <form className="card role-editor" onSubmit={onSubmit} aria-labelledby="role-editor-title">
+      <div className="role-editor__head">
+        <div>
+          <h3 id="role-editor-title" className="card__title">
+            {isNew ? 'Create custom role' : `Edit role: ${role.name}`}
+          </h3>
+          <p className="card__subtitle">
+            {isNew
+              ? 'Name the role and choose the permissions it grants.'
+              : 'Update the role details and permission access.'}
+          </p>
+        </div>
+        <span className={`badge ${isSystem ? 'badge--neutral' : 'badge--brand'}`}>
+          {isNew ? 'New role' : isSystem ? 'System role' : 'Custom role'}
+        </span>
+      </div>
 
       {isSystem ? (
-        <p className="muted" style={{ marginBottom: 'var(--space-4)' }}>
-          System role. The name is fixed and the role cannot be deleted. You can change its permissions.
+        <p className="role-editor__hint">
+          <Icon name="lock" size={14} />
+          System role. The name is fixed and the role cannot be deleted. You can change its
+          permissions.
+        </p>
+      ) : null}
+
+      {!canEdit ? (
+        <p className="role-editor__hint">
+          <Icon name="info" size={14} />
+          You have read-only access to roles.
         </p>
       ) : null}
 
       {error ? (
         <div className="alert" role="alert">
-          {error}
+          <Icon name="alertCircle" size={16} />
+          <span>{error}</span>
         </div>
       ) : null}
 
-      <div className="field">
-        <label className="field__label" htmlFor="role-name">
-          Name
-        </label>
-        <input
-          id="role-name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          disabled={!canEdit || isSystem}
-          required
-        />
+      <div className="form-grid">
+        <div className="field">
+          <label className="field__label" htmlFor="role-name">
+            Name
+          </label>
+          <input
+            id="role-name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            disabled={!canEdit || isSystem}
+            aria-invalid={Boolean(error && /role name/i.test(error))}
+            required
+          />
+        </div>
+
+        <div className="field">
+          <label className="field__label" htmlFor="role-description">
+            Description
+          </label>
+          <input
+            id="role-description"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            disabled={!canEdit}
+            placeholder="What is this role for?"
+          />
+        </div>
       </div>
 
-      <div className="field">
-        <label className="field__label" htmlFor="role-description">
-          Description
-        </label>
-        <input
-          id="role-description"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
+      <div className="role-editor__section">
+        <div className="role-editor__section-head">
+          <div>
+            <h4 className="role-editor__section-title">Permissions</h4>
+            <p className="card__subtitle">Choose what members with this role can see and change.</p>
+          </div>
+          <span className="badge">{selected.length} selected</span>
+        </div>
+
+        <PermissionSelector
+          groups={groups}
+          value={selected}
+          onChange={setSelected}
           disabled={!canEdit}
         />
       </div>
 
-      <PermissionSelector
-        groups={groups}
-        value={selected}
-        onChange={setSelected}
-        disabled={!canEdit}
-      />
-
       {canEdit ? (
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <span className="muted">{selected.length} permissions selected</span>
-          <div className="row">
+        <div className="role-editor__footer">
+          <span className="muted role-editor__count">{selected.length} permissions selected</span>
+          <div className="role-editor__actions">
             {!isNew && onDelete && !isSystem ? (
-              <button type="button" className="btn btn--danger" onClick={onDelete} disabled={saving}>
+              <button
+                type="button"
+                className="btn btn--danger"
+                onClick={onDelete}
+                disabled={saving}
+              >
+                <Icon name="trash" size={15} />
                 Delete role
               </button>
             ) : null}
+            <button type="button" className="btn" onClick={resetForm} disabled={saving}>
+              Cancel
+            </button>
             <button type="submit" className="btn btn--primary" disabled={saving}>
-              {saving ? 'Saving…' : isNew ? 'Create role' : 'Save changes'}
+              {saving ? (
+                <>
+                  <span className="btn__spinner" aria-hidden="true" />
+                  Saving…
+                </>
+              ) : (
+                <>
+                  <Icon name="check" size={15} />
+                  {isNew ? 'Create role' : 'Save changes'}
+                </>
+              )}
             </button>
           </div>
         </div>

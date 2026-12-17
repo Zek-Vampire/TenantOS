@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import Icon from '../../../components/Icon.jsx';
 import RoleEditor from '../components/RoleEditor.jsx';
 import StateFeedback from '../../../components/StateFeedback.jsx';
 import { useToast } from '../../../components/ToastProvider.jsx';
@@ -47,11 +48,11 @@ export default function RolesPage() {
       if (editingNew) {
         const { role } = await rolesService.createRole({ ...values, tenantSlug: slug });
         setSelectedId(role.id);
-        setNotice(`Role "${role.name}" created.`);
+        setNotice({ type: 'ok', message: `Role "${role.name}" created.` });
         toast.notify(`Role "${role.name}" created.`);
       } else {
         await rolesService.updateRole(selectedRole.id, values, slug);
-        setNotice('Role saved.');
+        setNotice({ type: 'ok', message: 'Role saved.' });
         toast.notify(`Changes to "${values.name}" saved.`);
       }
       reload();
@@ -67,11 +68,11 @@ export default function RolesPage() {
     try {
       await rolesService.deleteRole(selectedRole.id, slug);
       setSelectedId(null);
-      setNotice(`Role "${selectedRole.name}" deleted.`);
+      setNotice({ type: 'ok', message: `Role "${selectedRole.name}" deleted.` });
       toast.notify(`Role "${selectedRole.name}" deleted.`);
       reload();
     } catch (err) {
-      setNotice(err.message);
+      setNotice({ type: 'error', message: err.message });
     } finally {
       setSaving(false);
     }
@@ -81,19 +82,27 @@ export default function RolesPage() {
     <div className="page">
       <div className="page__header">
         <div>
+          <div className="eyebrow">Access control</div>
           <h2 className="page__title">Roles &amp; permissions</h2>
-          <p className="page__subtitle">A role is a named set of permissions. Each member gets one role.</p>
+          <p className="page__subtitle">
+            A role is a named set of permissions. Each member gets one role.
+          </p>
         </div>
         {canManage && !editingNew ? (
           <button type="button" className="btn btn--primary" onClick={() => setSelectedId(NEW_ROLE)}>
+            <Icon name="plus" size={16} />
             Create custom role
           </button>
         ) : null}
       </div>
 
       {notice ? (
-        <div className="notice" role="status">
-          {notice}
+        <div
+          className={notice.type === 'error' ? 'alert' : 'notice'}
+          role={notice.type === 'error' ? 'alert' : 'status'}
+        >
+          <Icon name={notice.type === 'error' ? 'alertCircle' : 'checkCircle'} size={16} />
+          <span>{notice.message}</span>
         </div>
       ) : null}
 
@@ -109,6 +118,10 @@ export default function RolesPage() {
         {data ? (
           <div className="split">
             <nav className="card role-list" aria-label="Roles">
+              <div className="role-list__head">
+                <span className="role-list__title">Roles</span>
+                <span className="badge">{data.roles.items.length}</span>
+              </div>
               {data.roles.items.map((role) => (
                 <button
                   key={role.id}
@@ -118,7 +131,10 @@ export default function RolesPage() {
                   className={`role-list__item${role.id === selectedId ? ' is-active' : ''}`}
                 >
                   <span className="role-list__name">
-                    {role.name}
+                    <span className="role-list__icon" aria-hidden="true">
+                      <Icon name={role.isSystem ? 'lock' : 'key'} size={14} />
+                    </span>
+                    <span className="role-list__label">{role.name}</span>
                     {role.isSystem ? <span className="badge">system</span> : null}
                   </span>
                   <span className="muted role-list__meta">
@@ -128,7 +144,12 @@ export default function RolesPage() {
               ))}
               {editingNew ? (
                 <div className="role-list__item is-active" aria-current="true">
-                  <span className="role-list__name">New role</span>
+                  <span className="role-list__name">
+                    <span className="role-list__icon" aria-hidden="true">
+                      <Icon name="plus" size={14} />
+                    </span>
+                    <span className="role-list__label">New role</span>
+                  </span>
                   <span className="muted role-list__meta">Not saved yet</span>
                 </div>
               ) : null}
@@ -143,6 +164,10 @@ export default function RolesPage() {
                 saving={saving}
                 onSave={saveRole}
                 onDelete={deleteRole}
+                onCancel={() => {
+                  setSelectedId(data.roles.items[0]?.id || null);
+                  setNotice(null);
+                }}
               />
             ) : (
               <div className="state">Select a role.</div>

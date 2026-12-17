@@ -1,3 +1,32 @@
+import { useEffect, useRef } from 'react';
+
+function GroupCheckbox({ group, value, disabled, onChange }) {
+  const ref = useRef(null);
+  const checkedCount = group.permissions.filter((permission) => value.includes(permission.key)).length;
+  const allChecked = checkedCount === group.permissions.length;
+  const someChecked = checkedCount > 0 && !allChecked;
+
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = someChecked;
+  }, [someChecked]);
+
+  return (
+    <label className="checkbox permission-group__all">
+      <input
+        ref={ref}
+        type="checkbox"
+        checked={allChecked}
+        disabled={disabled}
+        onChange={(event) => onChange(group.permissions, event.target.checked)}
+      />
+      <span>
+        Select all {group.label.toLowerCase()}
+        {someChecked ? ` (${checkedCount}/${group.permissions.length})` : ''}
+      </span>
+    </label>
+  );
+}
+
 /**
  * Grouped checkbox matrix of permission keys.
  * @param {{groups: Array<{resource, label, permissions}>, value: string[], onChange: (next: string[]) => void, disabled?: boolean}} props
@@ -22,24 +51,26 @@ export default function PermissionSelector({ groups = [], value = [], onChange, 
   }
 
   return (
-    <div>
+    <div className="permission-groups">
       {groups.map((group) => {
-        const allChecked = group.permissions.every((permission) => value.includes(permission.key));
+        const groupCount = group.permissions.filter((permission) => value.includes(permission.key)).length;
         return (
           <fieldset key={group.resource} className="permission-group">
-            <legend className="permission-group__title">{group.label}</legend>
-            <label className="checkbox permission-group__all">
-              <input
-                type="checkbox"
-                checked={allChecked}
-                disabled={disabled}
-                onChange={(event) => toggleGroup(group.permissions, event.target.checked)}
-              />
-              <span>Select all {group.label.toLowerCase()}</span>
-            </label>
+            <legend className="permission-group__title">
+              {group.label}
+              <span className="permission-group__count">
+                {groupCount}/{group.permissions.length}
+              </span>
+            </legend>
+            <GroupCheckbox
+              group={group}
+              value={value}
+              disabled={disabled}
+              onChange={toggleGroup}
+            />
             <div className="permission-group__items">
               {group.permissions.map((permission) => (
-                <label className="checkbox" key={permission.key}>
+                <label className="checkbox permission-option" key={permission.key}>
                   <input
                     type="checkbox"
                     checked={value.includes(permission.key)}

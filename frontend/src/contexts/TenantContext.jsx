@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, apiSources, USE_MOCKS } from '../services/apiClient.js';
 import { endpoints } from '../services/endpoints.js';
-import { BASE_DOMAIN, resolveTenantHost } from '../utils/hostname.js';
+import { BASE_DOMAIN, resolveTenantHost, tenantHostFor } from '../utils/hostname.js';
 import { useThemeContext } from './ThemeContext.jsx';
 
 const TenantContext = createContext(null);
@@ -65,6 +65,15 @@ export function TenantProvider({ children }) {
   );
 
   const slug = resolution.slug;
+  // The visible workspace host: the real hostname when the tenant came from
+  // the host, else the canonical dev/production host for the resolved slug.
+  const workspaceHost = useMemo(() => {
+    if (resolution.host.type === 'tenant') return resolution.host.hostname;
+    if (!slug) return null;
+    return tenantHostFor(slug, { hostname: window.location.hostname });
+  }, [resolution, slug]);
+  // Keep ?tenant=<slug> on internal routes when the dev query fallback is used.
+  const tenantSearch = resolution.devOverride && slug ? `?tenant=${encodeURIComponent(slug)}` : '';
   const hostError = useMemo(
     () =>
       resolution.host.type === 'invalid'
@@ -168,6 +177,8 @@ export function TenantProvider({ children }) {
     () => ({
       slug,
       baseDomain: BASE_DOMAIN,
+      workspaceHost,
+      tenantSearch,
       hostType: resolution.host.type,
       isDevOverride: resolution.devOverride,
       isSubdomainTenant: resolution.host.type === 'tenant',
@@ -180,7 +191,18 @@ export function TenantProvider({ children }) {
       reloadTenant: loadTenant,
       updateBranding,
     }),
-    [slug, resolution, tenant, source, status, error, loadTenant, updateBranding]
+    [
+      slug,
+      resolution,
+      workspaceHost,
+      tenantSearch,
+      tenant,
+      source,
+      status,
+      error,
+      loadTenant,
+      updateBranding,
+    ]
   );
 
   return <TenantContext.Provider value={value}>{children}</TenantContext.Provider>;

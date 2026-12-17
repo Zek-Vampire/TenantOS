@@ -17,9 +17,10 @@ import { ApiError, normalizeError } from './apiError.js';
 import { MOCK_MISS, runMock } from './mock/mockHandlers.js';
 import { tokenStore } from './tokenStore.js';
 import { isLiveEndpoint } from './endpoints.js';
+import { BASE_DOMAIN, DEV_HOST_FALLBACK_ENABLED } from '../utils/hostname.js';
 
 // {tenant} is replaced with the resolved slug, so the Host header matches.
-const DEFAULT_API_BASE_URL = 'http://{tenant}.tenantos.local:5000/api/v1';
+const DEFAULT_API_BASE_URL = `http://{tenant}.${BASE_DOMAIN}:5000/api/v1`;
 
 export const API_BASE_URL_TEMPLATE = (
   import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL
@@ -134,7 +135,9 @@ async function request(method, path, { body, query, tenantSlug } = {}) {
     throw new ApiError({
       status: 400,
       code: 'TENANT_NOT_RESOLVED',
-      message: 'This address is not a workspace. Open <workspace>.tenantos.local.',
+      message: `This address is not a workspace. Open <workspace>.${
+        DEV_HOST_FALLBACK_ENABLED ? 'localhost' : BASE_DOMAIN
+      }.`,
     });
   }
 
@@ -197,7 +200,11 @@ async function request(method, path, { body, query, tenantSlug } = {}) {
   // Only a missing route may use a pending mock. Domain errors stay real.
   const routeMissing =
     response.status === 501 || (response.status === 404 && error.code === 'NOT_FOUND');
-  if (USE_MOCKS && routeMissing) {
+  // A dev proxy with no API process answers 500/502/503/504. Mock mode treats
+  // that like a connection failure, which is the same as an unreachable API.
+  const mockTransportFailure =
+    USE_MOCKS && [500, 502, 503, 504].includes(response.status);
+  if (USE_MOCKS && (routeMissing || mockTransportFailure)) {
     const fallback = await tryMock();
     if (fallback !== MOCK_MISS) {
       recordSource(method, path, 'mock');

@@ -43,7 +43,7 @@ function TenantStatePage({ error, onRetry }) {
 }
 
 export default function AppRoutes() {
-  const { slug, status, error, reloadTenant } = useTenant();
+  const { slug, status, error, reloadTenant, tenantSearch } = useTenant();
 
   // Bare base domain or an unsupported preview host: show the workspace list.
   if (!slug) {
@@ -79,7 +79,10 @@ export default function AppRoutes() {
             </ProtectedRoute>
           }
         >
-          <Route index element={<Navigate to="/dashboard" replace />} />
+          <Route
+            index
+            element={<Navigate to={{ pathname: '/dashboard', search: tenantSearch }} replace />}
+          />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/users" element={guarded('users.read', <UsersPage />)} />
           <Route path="/roles" element={guarded('roles.read', <RolesPage />)} />
