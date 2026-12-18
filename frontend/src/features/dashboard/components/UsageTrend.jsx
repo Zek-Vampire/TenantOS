@@ -1,12 +1,16 @@
+import { useRef, useState } from 'react';
 import { formatDate, formatNumber, percent } from '../../../utils/format.js';
 
 const WIDTH = 600;
-const HEIGHT = 190;
-const PAD_X = 10;
-const PAD_Y = 16;
+const HEIGHT = 200;
+const PAD_LEFT = 46;
+const PAD_RIGHT = 12;
+const PAD_Y = 18;
 
 /** Line chart of daily API requests. It only draws data returned by /billing/usage. */
 export default function UsageTrend({ usage }) {
+  const [hoverIndex, setHoverIndex] = useState(null);
+  const svgRef = useRef(null);
   const days = (usage.daily || []).filter((day) => typeof day.requests === 'number');
   if (!days.length) {
     return (
@@ -20,9 +24,9 @@ export default function UsageTrend({ usage }) {
   }
 
   const max = Math.max(...days.map((day) => day.requests), 1);
-  const step = (WIDTH - PAD_X * 2) / Math.max(days.length - 1, 1);
+  const step = (WIDTH - PAD_LEFT - PAD_RIGHT) / Math.max(days.length - 1, 1);
   const points = days.map((day, index) => [
-    PAD_X + index * step,
+    PAD_LEFT + index * step,
     HEIGHT - PAD_Y - (day.requests / max) * (HEIGHT - PAD_Y * 2),
   ]);
   const linePath = points
@@ -34,6 +38,19 @@ export default function UsageTrend({ usage }) {
   const total = days.reduce((sum, day) => sum + day.requests, 0);
   const peak = days.reduce((best, day) => (day.requests > best.requests ? day : best), days[0]);
   const quotaPct = percent(usage.usedRequests, usage.includedRequests);
+  const activeIndex = hoverIndex ?? null;
+  const activeDay = activeIndex !== null ? days[activeIndex] : null;
+  const activePoint = activeIndex !== null ? points[activeIndex] : null;
+
+  function handlePointerMove(event) {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+    const x = ((event.clientX - rect.left) / rect.width) * WIDTH;
+    const index = Math.round((x - PAD_LEFT) / step);
+    setHoverIndex(Math.min(days.length - 1, Math.max(0, index)));
+  }
 
   return (
     <>
@@ -49,44 +66,80 @@ export default function UsageTrend({ usage }) {
 
       <div className="chart-wrap">
         <svg
+          ref={svgRef}
           className="chart"
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           role="img"
           aria-label={`Daily API requests for the last ${days.length} days. Peak ${formatNumber(peak.requests)} requests on ${formatDate(peak.date)}.`}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={() => setHoverIndex(null)}
         >
           <title>Daily API requests</title>
-          {[0.25, 0.5, 0.75, 1].map((fraction) => {
+          {[0, 0.5, 1].map((fraction) => {
             const y = HEIGHT - PAD_Y - fraction * (HEIGHT - PAD_Y * 2);
             return (
-              <line
-                key={fraction}
-                x1={PAD_X}
-                x2={WIDTH - PAD_X}
-                y1={y}
-                y2={y}
-                className="chart__grid"
-              />
+              <g key={fraction}>
+                <line
+                  x1={PAD_LEFT}
+                  x2={WIDTH - PAD_RIGHT}
+                  y1={y}
+                  y2={y}
+                  className="chart__grid"
+                />
+                <text x={0} y={y + 3.5} className="chart__label">
+                  {formatNumber(Math.round(max * fraction))}
+                </text>
+              </g>
             );
           })}
-          <line
-            x1={PAD_X}
-            x2={WIDTH - PAD_X}
-            y1={HEIGHT - PAD_Y}
-            y2={HEIGHT - PAD_Y}
-            className="chart__grid"
-          />
           <path d={areaPath} className="chart__area" />
           <path d={linePath} className="chart__line" />
+          {activePoint ? (
+            <line
+              x1={activePoint[0]}
+              x2={activePoint[0]}
+              y1={PAD_Y}
+              y2={HEIGHT - PAD_Y}
+              className="chart__guide"
+            />
+          ) : null}
           {points.map(([x, y], index) => (
             <circle
               key={days[index].date}
               cx={x}
               cy={y}
-              r={index === points.length - 1 ? 4 : 2.5}
-              className={index === points.length - 1 ? 'chart__dot is-last' : 'chart__dot'}
+              r={
+                index === activeIndex
+                  ? 5
+                  : index === points.length - 1
+                    ? 4
+                    : 2.5
+              }
+              className={
+                index === activeIndex || index === points.length - 1
+                  ? 'chart__dot is-last'
+                  : 'chart__dot'
+              }
             />
           ))}
         </svg>
+        {activeDay && activePoint ? (
+          <div
+            className="chart-tooltip"
+            role="status"
+            style={{
+              left: `${(activePoint[0] / WIDTH) * 100}%`,
+              top: `${(activePoint[1] / HEIGHT) * 100}%`,
+            }}
+          >
+            <span className="chart-tooltip__date">
+              {formatDate(activeDay.date, { month: 'short', day: 'numeric' })}
+            </span>
+            <span className="chart-tooltip__value">
+              {formatNumber(activeDay.requests)} requests
+            </span>
+          </div>
+        ) : null}
       </div>
 
       <div className="chart-axis">

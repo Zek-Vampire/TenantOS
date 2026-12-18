@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import BrandMark from '../../../components/BrandMark.jsx';
 import Icon from '../../../components/Icon.jsx';
 import { useAuthContext } from '../../../contexts/AuthContext.jsx';
 import { useTenant } from '../../../hooks/useTenant.js';
@@ -61,9 +62,7 @@ export default function TenantLoginPage() {
       <div className="auth-shell">
         <aside className="auth-aside" aria-label="About TenantOS">
           <div className="auth-aside__brand">
-            <span className="sidebar__brand-mark" aria-hidden="true">
-              T
-            </span>
+            <BrandMark className="sidebar__brand-mark" />
             <span className="auth-aside__brand-name">TenantOS</span>
           </div>
 

@@ -16,11 +16,17 @@ function initialTheme() {
   return 'light';
 }
 
+function syncThemeColor(theme) {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#09090b' : '#f8fafc');
+}
+
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(initialTheme);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    syncThemeColor(theme);
   }, [theme]);
 
   /**
@@ -34,7 +40,9 @@ export function ThemeProvider({ children }) {
 
     root.style.setProperty('--tenant-primary', primary);
     root.style.setProperty('--tenant-secondary', secondary);
-    root.style.setProperty('--tenant-tint-bg', `color-mix(in srgb, ${primary} 12%, transparent)`);
+    root.style.setProperty('--tenant-tint-bg', `color-mix(in srgb, ${primary} 10%, transparent)`);
+    root.style.setProperty('--tenant-tint-strong', `color-mix(in srgb, ${primary} 18%, transparent)`);
+    root.style.setProperty('--tenant-ring', `color-mix(in srgb, ${primary} 24%, transparent)`);
     root.style.setProperty('--tenant-active-gradient', `linear-gradient(135deg, ${primary}, ${secondary})`);
   }, []);
 

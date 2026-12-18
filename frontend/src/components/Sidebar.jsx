@@ -1,5 +1,7 @@
 import { Link, NavLink } from 'react-router-dom';
+import BrandMark from './BrandMark.jsx';
 import Icon from './Icon.jsx';
+import { useAuthContext } from '../contexts/AuthContext.jsx';
 import { useTenant } from '../hooks/useTenant.js';
 import { usePermission } from '../hooks/usePermission.js';
 import { useApiSources } from '../hooks/useApiSources.js';
@@ -13,8 +15,15 @@ const NAV_ITEMS = [
   { to: '/billing', label: 'Billing', icon: 'creditCard', permission: 'billing.read' },
 ];
 
+function initialsFor(user) {
+  const source = user?.name || user?.email || 'User';
+  const parts = source.trim().split(/\s+/).filter(Boolean).slice(0, 2);
+  return parts.map((part) => part[0].toUpperCase()).join('') || 'U';
+}
+
 export default function Sidebar({ collapsed = false, onToggleCollapse, onCloseMobile }) {
   const { tenant, slug, baseDomain, workspaceHost, tenantSearch } = useTenant();
+  const { user, logout } = useAuthContext();
   const sources = useApiSources();
   const mocked = sources.filter((item) => item.source === 'mock');
   const mockTitle = mocked.map((item) => `${item.method} ${item.path}`).join('\n');
@@ -26,16 +35,14 @@ export default function Sidebar({ collapsed = false, onToggleCollapse, onCloseMo
     : 'TenantOS workspace';
 
   return (
-    <aside className="app-sidebar" aria-label="Sidebar navigation">
+    <aside className="app-sidebar" id="app-sidebar" aria-label="Sidebar navigation">
       <div className="sidebar__top">
         <Link
           to={{ pathname: '/dashboard', search: tenantSearch }}
           className="sidebar__brand"
           aria-label="TenantOS dashboard"
         >
-          <span className="sidebar__brand-mark" aria-hidden="true">
-            T
-          </span>
+          <BrandMark className="sidebar__brand-mark" />
           <span className="sidebar__label sidebar__brand-text">
             <span className="sidebar__brand-name">TenantOS</span>
             <span className="sidebar__brand-tag">Admin console</span>
@@ -58,7 +65,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapse, onCloseMo
           className="sidebar__workspace-card"
           href={buildLauncherUrl()}
           aria-label={`Switch workspace. Current workspace: ${workspaceName}`}
-          title="All workspaces"
+          title={collapsed ? 'All workspaces' : undefined}
         >
           <span className="sidebar__tenant-logo" aria-hidden="true">
             {tenant?.branding?.logoUrl ? (
@@ -92,7 +99,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapse, onCloseMo
           <span className="sidebar__mock" title={mockTitle}>
             <span className="sidebar__mock-dot" aria-hidden="true" />
             <span className="sidebar__label">
-              Mock data{mocked.length > 1 ? ` (${mocked.length})` : ''}
+              Demo data{mocked.length > 1 ? ` (${mocked.length})` : ''}
             </span>
           </span>
         ) : null}
@@ -100,12 +107,32 @@ export default function Sidebar({ collapsed = false, onToggleCollapse, onCloseMo
           <span className="sidebar__plan-label">Current plan</span>
           <span className="sidebar__plan-name">{planName}</span>
         </div>
+        {user ? (
+          <div className="sidebar__user">
+            <span className="user-avatar sidebar__user-avatar" aria-hidden="true">
+              {initialsFor(user)}
+            </span>
+            <span className="sidebar__user-meta sidebar__label">
+              <span className="sidebar__user-name">{user.name}</span>
+              <span className="sidebar__user-role">{user.role}</span>
+            </span>
+            <button
+              type="button"
+              className="icon-btn sidebar__signout sidebar__label"
+              onClick={logout}
+              aria-label="Sign out"
+              title="Sign out"
+            >
+              <Icon name="logout" size={16} />
+            </button>
+          </div>
+        ) : null}
         <button
           type="button"
           className="sidebar__collapse"
           onClick={onToggleCollapse}
           aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
-          title={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+          title={collapsed ? 'Expand navigation' : undefined}
         >
           <Icon name="panelLeft" size={17} />
           <span className="sidebar__label">Collapse</span>

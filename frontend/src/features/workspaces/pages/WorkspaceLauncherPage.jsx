@@ -1,3 +1,4 @@
+import BrandMark from '../../../components/BrandMark.jsx';
 import Icon from '../../../components/Icon.jsx';
 import {
   buildTenantUrl,
@@ -26,14 +27,17 @@ export default function WorkspaceLauncherPage() {
   return (
     <div className="launcher">
       <div className="launcher__panel">
-        <div className="launcher__brand">
-          <span className="sidebar__brand-mark" aria-hidden="true">
-            T
-          </span>
-          <div>
-            <div className="auth-card__title">TenantOS</div>
-            <div className="launcher__domain">{launcherDomain}</div>
+        <div className="launcher__top">
+          <div className="launcher__brand">
+            <BrandMark className="sidebar__brand-mark" />
+            <div>
+              <div className="auth-card__title">TenantOS</div>
+              <div className="launcher__domain">{launcherDomain}</div>
+            </div>
           </div>
+          <span className="badge badge--neutral">
+            {DEMO_WORKSPACES.length} workspace{DEMO_WORKSPACES.length === 1 ? '' : 's'}
+          </span>
         </div>
 
         <div className="launcher__intro">
@@ -55,7 +59,7 @@ export default function WorkspaceLauncherPage() {
         <ul className="launcher__list">
           {DEMO_WORKSPACES.map((slug) => (
             <li key={slug}>
-              <a className="launcher__item" href={buildTenantUrl(slug)}>
+              <a className={`launcher__item launcher__item--${slug}`} href={buildTenantUrl(slug)}>
                 <span className="launcher__mark" aria-hidden="true">
                   {slug[0].toUpperCase()}
                 </span>

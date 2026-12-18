@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import BrandMark from './BrandMark.jsx';
 import Icon from './Icon.jsx';
 import { useTenant } from '../hooks/useTenant.js';
 
@@ -11,12 +12,20 @@ export default function NotFoundPage({
   retryLabel = 'Try again',
 }) {
   const { tenantSearch } = useTenant();
+  const standalone = !showDashboard;
   return (
-    <div className={`page${showDashboard ? '' : ' page--standalone'}`}>
-      <div className="state state--error" role="alert">
+    <div className={`page${standalone ? ' page--standalone' : ''}`}>
+      {standalone ? (
+        <div className="state-brand">
+          <BrandMark size={28} />
+          <span>TenantOS</span>
+        </div>
+      ) : null}
+      <div className={`state ${standalone ? 'state--error' : 'state--notfound'}`} role="alert">
         <span className="state__icon" aria-hidden="true">
-          <Icon name="alertCircle" size={22} />
+          <Icon name={standalone ? 'alertCircle' : 'search'} size={22} />
         </span>
+        <span className="state__eyebrow">{standalone ? 'Workspace error' : 'Error 404'}</span>
         <strong className="state__title">{title}</strong>
         <span className="state__text">{message}</span>
         {code ? <span className="badge badge--danger state__code">{code}</span> : null}
@@ -29,7 +38,7 @@ export default function NotFoundPage({
               </button>
             ) : null}
             {showDashboard ? (
-              <Link className="btn" to={{ pathname: '/dashboard', search: tenantSearch }}>
+              <Link className="btn btn--primary" to={{ pathname: '/dashboard', search: tenantSearch }}>
                 <Icon name="grid" size={15} />
                 Go to dashboard
               </Link>

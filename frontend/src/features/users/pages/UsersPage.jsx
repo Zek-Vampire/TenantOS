@@ -203,12 +203,13 @@ export default function UsersPage() {
                           {canRemove ? (
                             <button
                               type="button"
-                              className="btn btn--danger btn--sm"
+                              className="icon-btn icon-btn--danger"
                               disabled={busyId === user.id}
                               onClick={() => removeUser(user)}
+                              aria-label={`Remove ${user.email}`}
+                              title="Remove from workspace"
                             >
-                              <Icon name="trash" size={14} />
-                              Remove
+                              <Icon name="trash" size={16} />
                             </button>
                           ) : null}
                         </td>

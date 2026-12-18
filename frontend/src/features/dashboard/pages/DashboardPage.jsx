@@ -4,6 +4,7 @@ import Icon from '../../../components/Icon.jsx';
 import StateFeedback from '../../../components/StateFeedback.jsx';
 import StatsCards from '../components/StatsCards.jsx';
 import UsageTrend from '../components/UsageTrend.jsx';
+import { useAuthContext } from '../../../contexts/AuthContext.jsx';
 import { useApiResource } from '../../../hooks/useApiResource.js';
 import { usePermission } from '../../../hooks/usePermission.js';
 import { useTenant } from '../../../hooks/useTenant.js';
@@ -19,7 +20,8 @@ const ACTIVITY_ICONS = {
 };
 
 export default function DashboardPage() {
-  const { slug, tenant, baseDomain, workspaceHost, tenantSearch } = useTenant();
+  const { slug, tenant, baseDomain, workspaceHost, tenantSearch, usingMocks } = useTenant();
+  const { user } = useAuthContext();
   const canReadBilling = usePermission('billing.read');
   const canReadUsers = usePermission('users.read');
   const canManageRoles = usePermission('roles.manage');
@@ -56,9 +58,17 @@ export default function DashboardPage() {
     <div className="page">
       <div className="page__header">
         <div>
-          <div className="eyebrow">Workspace overview</div>
+          <div className="page__eyebrow-row">
+            <div className="eyebrow">Workspace overview</div>
+            {usingMocks ? (
+              <span className="badge badge--pending" title="This page uses local demo data, not the backend.">
+                Demo data
+              </span>
+            ) : null}
+          </div>
           <h2 className="page__title">Welcome back</h2>
           <p className="page__subtitle">
+            {user?.name ? `${user.name} · ` : ''}
             {tenant?.name || 'Your workspace'} ·{' '}
             {tenant?.status === 'active' ? 'Active' : tenant?.status || 'Loading'}
           </p>

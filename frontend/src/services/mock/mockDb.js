@@ -65,17 +65,19 @@ function titleCase(value = '') {
 
 function seedTenant(slug) {
   const name = titleCase(slug) || 'Workspace';
+  // Demo tenants use different plans and palettes so tenant branding is visible.
+  const isGlobex = slug === 'globex';
   return {
     tenant: {
       slug,
       name,
-      plan: 'growth',
+      plan: isGlobex ? 'starter' : 'growth',
       status: 'active',
       createdAt: '2025-03-14T00:00:00.000Z',
       branding: {
         displayName: name,
-        primaryColor: '#4f46e5',
-        secondaryColor: '#0ea5e9',
+        primaryColor: isGlobex ? '#0f766e' : '#4f46e5',
+        secondaryColor: isGlobex ? '#14b8a6' : '#0ea5e9',
         logoUrl: '',
         supportEmail: `support@${slug}.tenantos.local`,
       },
