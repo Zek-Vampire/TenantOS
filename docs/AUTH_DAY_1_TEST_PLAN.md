@@ -1,47 +1,55 @@
-# Day 1 authentication acceptance plan
+# Authentication acceptance and verification
 
-Planned coverage only. Use node:test and node:assert/strict, real Argon2id,
-JWT verification and random tokens with ephemeral test keys. Use isolated real
-MongoDB databases for concurrency and scope tests. Exercise actual Express
-middleware at integration time. Use controlled time for expiry boundaries.
+Run from backend on Node 26.13.1 after npm ci. The standard npm test command
+requires argon2 and jsonwebtoken. Missing crypto dependencies fail the suite.
+Use `node --test --test-isolation=none` for individual counts on Siddharth.
+In the combined checkout run each HTTP suite in a separate process so singleton
+runtime state and environment changes cannot leak between suites.
 
-## Day 2 — identity and credentials
+## Local verification
 
-First agree identity storage, trusted role and tenant resolver, registration policy,
-name validation, duplicate disclosure, secret provisioning and dependency support.
-Obtain repository projections and an isolated database fixture from Member 4.
+- npm test passed nine test files. Individual run passed 231 cases with no
+  failures or skips, including the 209 original tenant, branding and runtime cases.
+- tests/auth.test.js uses real Argon2id and JWTs with ephemeral keys. It checks
+  malformed inputs, password boundaries, whitespace, JWT claims, signature, TTL,
+  email normalization, policy gates, generic failures, current role, account
+  and session checks, error privacy, expiry, logout and replay.
+- Controlled repositories simulate registration rollback, unique email collisions,
+  stale digests, competing refreshes and logout racing a conditional update.
+  tests/auth-storage.test.js exercises the public export contract, one provider,
+  master ID lookup, scoped model binding, missing methods and cleanup.
+- npm run check:config validates the active environment. Production additionally
+  requires auth settings and database configuration. See the [benchmark](AUTH_CRYPTO_BENCHMARK.md).
 
-- Reject missing fields, blank name, invalid email, password outside 8–128 and
-  injected administrator role before writes. Verify email normalization, unique
-  index races and duplicate handling under the approved identity scope.
-- Register as member. Verify persisted encoded Argon2id hash against original
-  password, distinct salts for repeated passwords and no plaintext or returned hash.
-- Correct login creates one owned session with digest only. Wrong password and
-  unknown email perform verification and give identical status, code and body.
-  Inactive account, missing membership and suspended tenant issue no tokens.
-- Exercise invalid config, database failures and serialization. Assert no secrets,
-  internal errors or raw records in responses and logs.
-- Verify a valid signed token. Reject expired, tampered, wrong-key, wrong issuer,
-  wrong audience, unsigned and non-HS256 tokens, future iat and each missing or
-  mistyped claim. Check fresh jti and session-bounded expiry.
+## Temporary assembly
 
-## Day 3 — sessions and Express
+Godson 0046b16 and Rojin d3d9a9f were inspected separately. The temporary
+assembly used their relevant source files, Siddharth's shared ServiceError
+and service modules. With NODE_ENV=test and CLIENT_URL=http://tenantos.local:5173,
+run `node --test --test-isolation=none <file>` separately for each row.
 
-Require real conditional writes and the agreed controller and cookie contract.
+| File | Passed | Failed | Skipped |
+|---|---:|---:|---:|
+| tests/auth.test.js including the real middleware case | 19 | 0 | 0 |
+| tests/auth.middleware.test.js | 38 | 0 | 0 |
+| tests/authorization.middleware.test.js | 19 | 0 | 0 |
+| tests/error-contract.test.js unchanged | 29 | 2 | 0 |
+| Separate copy with proposed F5 expectations | 31 | 0 | 0 |
+| integration/team-contracts.js | 5 | 0 | 0 |
 
-- Exchange a valid refresh token. Confirm a new digest, same owner and sid,
-  unchanged deadline and fresh access token. Reject expired, revoked, unknown and
-  reused tokens. Race two independent clients on one digest. Require exactly one
-  success, one generic 401 and only the winning digest usable.
-- Deny logout by a different user. After owner logout, reject both the previously
-  valid JWT and refresh token. Race refresh with logout and verify final revocation.
-- Seed Acme and Globex with overlapping IDs. Try each token against the other
-  tenant in both directions. Check generic 401, no foreign reads or writes, and
-  no lookup before JWT tenant comparison. Trace user and session queries to the
-  resolved connection (master only for hybrid identity). Try spoofed tenant inputs.
-- Disable or remove user, change role and revoke membership after signing.
-  Verify immediate denial or updated role. Reject mismatched sid owner. Assert
-  exact frozen req.auth, generic middleware errors, safe 5xx propagation, cookie
-  rotation and clearing, allowlisted me output and no refresh token in JSON.
-- Rerun npm test and npm run check:config in backend. Keep Week 1 tenant,
-  branding, configuration and isolation coverage green.
+The two F5 failures require [assertion changes](MEMBER_2_HANDOFF.md). The
+combined auth run includes the local cases. Do not add overlapping totals.
+Real middleware checked frozen req.auth, single-role matching, missing/revoked
+sessions, foreign or malformed principals and a branded 503 reaching the error
+handler. Lifecycle checks used real Express and Mongoose code with simulated
+connections and queries. No live MongoDB authentication or cookie routes were tested.
+
+## Live acceptance still required
+
+Seed overlapping IDs in Acme and Globex. Exercise both directions, spoofed tenant
+fields and suspended tenants. Verify no foreign reads, membership fallback or
+credential leaks. Force failure between master and membership writes and inspect
+both databases. Race duplicate email inserts, two refresh clients and logout versus
+refresh. Require at most one rotation winner and no usable token after logout.
+Check expiry before TTL cleanup, role updates and suspended memberships. Confirm
+cookie flags, CSRF, HTTP failure envelopes, readiness and shutdown under outages.

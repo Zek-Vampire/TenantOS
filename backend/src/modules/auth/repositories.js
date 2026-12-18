@@ -1,42 +1,73 @@
 'use strict';
 
+const { ServiceError } = require('../../utils/service-error');
 const { failure, requireMethods, validId } = require('./errors');
+const { hasFields, normalizeEmail } = require('./validation');
+
+const sessionMethods = ['create', 'findById', 'findByRefreshTokenHash', 'rotate', 'revoke'];
+const membershipMethods = ['findByUserId', 'create'];
+const identityMethods = ['findById', 'findByEmail', 'create'];
 
 async function readStorage(operation) {
   try {
     return await operation();
   } catch (cause) {
-    throw failure('REPOSITORY_FAILURE', cause);
+    if (cause instanceof ServiceError && cause.code.startsWith('AUTH_')) throw cause;
+    throw failure('REPOSITORY_FAILURE', cause, 'Storage operation failed');
   }
+}
+
+function invalid(kind) {
+  throw failure('REPOSITORY_FAILURE', undefined, 'Invalid ' + kind + ' projection');
+}
+
+function identity(row, query) {
+  if (row === null) return null;
+  const login = Object.hasOwn(query, 'email');
+  if (!hasFields(row, ['id', 'email', 'status'], ['passwordHash']) || !validId(row.id) ||
+      !row.email || normalizeEmail(row.email) !== row.email || !validId(row.status) ||
+      (login ? row.email !== query.email || !Object.hasOwn(row, 'passwordHash') ||
+        typeof row.passwordHash !== 'string' : row.id !== query.userId)) invalid('identity');
+  return { id: row.id, email: row.email, status: row.status, ...(login && { passwordHash: row.passwordHash }) };
+}
+
+function scopedRecord(row, tenantId, membership) {
+  if (row === null) return null;
+  if (!hasFields(row, ['tenantId', 'userId']) || !validId(row.tenantId) || !validId(row.userId)) invalid('tenant');
+  if (row.tenantId !== tenantId) throw failure('TENANT_MISMATCH');
+  const { userId } = row;
+  if (membership) {
+    if (!hasFields(row, ['role', 'status']) || !validId(row.status) || !validId(row.role)) invalid('membership');
+    return { tenantId, userId, role: row.role, status: row.status };
+  }
+  if (!hasFields(row, ['sessionId', 'expiresAt', 'revokedAt']) || !validId(row.sessionId)) invalid('session');
+  const date = value => value instanceof Date && Number.isFinite(Date.prototype.getTime.call(value));
+  if (!date(row.expiresAt) || (row.revokedAt !== null && !date(row.revokedAt))) invalid('session');
+  return { tenantId, userId, sessionId: row.sessionId, expiresAt: new Date(row.expiresAt),
+    revokedAt: row.revokedAt === null ? null : new Date(row.revokedAt) };
 }
 
 function createRepositories(deps) {
   requireMethods(deps, ['membershipRepositoryProvider', 'sessionRepositoryProvider']);
   const { identityRepository } = deps;
-  requireMethods(identityRepository, ['findById', 'findByEmail']);
+  requireMethods(identityRepository, identityMethods);
 
   async function scoped(tenantId, provider, methods) {
     if (!validId(tenantId)) throw failure('TENANT_MISMATCH');
     const repository = await readStorage(() => provider({ tenantId }));
     requireMethods(repository, methods);
-    // Bind scope last. The repository must independently enforce connection ownership.
     return Object.fromEntries(methods.map(method => [method, async args => {
       const record = await readStorage(() => repository[method]({ ...args, tenantId }));
-      if (record !== null && (!record || !Object.hasOwn(record, 'tenantId'))) {
-        throw failure('REPOSITORY_FAILURE');
-      }
-      if (record && record.tenantId !== tenantId) throw failure('TENANT_MISMATCH');
-      return record;
+      return scopedRecord(record, tenantId, methods === membershipMethods);
     }]));
   }
 
   return {
-    identity: query => readStorage(() => Object.hasOwn(query, 'email')
-      ? identityRepository.findByEmail(query) : identityRepository.findById(query)),
-    memberships: tenantId => scoped(tenantId, deps.membershipRepositoryProvider, ['findByUserId']),
-    sessions: tenantId => scoped(tenantId, deps.sessionRepositoryProvider,
-      ['create', 'findById', 'findByRefreshTokenHash', 'rotate', 'revoke']),
+    identity: async query => identity(await readStorage(() => Object.hasOwn(query, 'email')
+      ? identityRepository.findByEmail(query) : identityRepository.findById(query)), query),
+    memberships: tenantId => scoped(tenantId, deps.membershipRepositoryProvider, membershipMethods),
+    sessions: tenantId => scoped(tenantId, deps.sessionRepositoryProvider, sessionMethods),
   };
 }
 
-module.exports = { createRepositories };
+module.exports = { createRepositories, identityMethods, membershipMethods, sessionMethods };

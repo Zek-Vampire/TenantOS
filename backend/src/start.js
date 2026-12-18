@@ -2,13 +2,13 @@
 
 const { existsSync } = require('node:fs');
 const { join } = require('node:path');
-const { loadBackendConfig } = require('./config/runtime');
+const { loadApplicationConfig } = require('./config/runtime');
 const { createDatabaseHooks } = require('./tenant-integration');
 const { createTenantHandlers } = require('./tenant-handlers');
 
-function start({ modelDefinitions = [], createAuthStorage } = {}) {
-  const config = loadBackendConfig();
-  if (!config.isProduction) {
+function start({ modelDefinitions, createAuthStorage, registrationPolicy, development = false } = {}) {
+  const config = loadApplicationConfig();
+  if (!config.isProduction && !(development && config.isDevelopment)) {
     throw new Error('Set NODE_ENV to production for npm start');
   }
   if (!existsSync(join(__dirname, 'server.js'))) {
@@ -19,6 +19,11 @@ function start({ modelDefinitions = [], createAuthStorage } = {}) {
   }
 
   const database = require('./database-bindings');
+  const definitions = modelDefinitions ?? (config.auth ? database.authModelDefinitions : []);
+  if (!Array.isArray(definitions) || (config.auth && !createAuthStorage &&
+      !['Membership', 'Session'].every(name => definitions.some(item => item?.name === name && item.schema)))) {
+    throw new Error('Missing database.authModelDefinitions for Membership and Session');
+  }
   const { createServerLifecycle } = require('./server');
   const { appRuntime } = require('./runtime/app-runtime');
   const tenantRoutes = require('./routes/tenant.routes');
@@ -28,7 +33,7 @@ function start({ modelDefinitions = [], createAuthStorage } = {}) {
   const lifecycle = createServerLifecycle({
     appConfig: config,
     runtime: appRuntime,
-    ...createDatabaseHooks(database, config, modelDefinitions, createAuthStorage),
+    ...createDatabaseHooks(database, config, definitions, createAuthStorage, registrationPolicy),
   });
   lifecycle.start();
 
@@ -44,6 +49,6 @@ function start({ modelDefinitions = [], createAuthStorage } = {}) {
   return lifecycle;
 }
 
-if (require.main === module) start();
+if (require.main === module) start({ development: process.argv.includes('--dev') });
 
 module.exports = { start };

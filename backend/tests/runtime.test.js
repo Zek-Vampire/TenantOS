@@ -91,6 +91,6 @@ test('configuration CLI reads process.env silently and never echoes rejected val
 });
 
 test('production startup rejects implicit development mode and incomplete configuration', () => {
-  assert.match(run('start.js', {}).stderr, /NODE_ENV/);
-  assert.match(run('start.js', { NODE_ENV: 'production' }).stderr, /PORT is required/);
+  assert.match(run('start.js', { CLIENT_URL: production.CLIENT_URL }).stderr, /NODE_ENV/);
+  assert.match(run('start.js', { NODE_ENV: 'production', CLIENT_URL: production.CLIENT_URL }).stderr, /PORT is required/);
 });

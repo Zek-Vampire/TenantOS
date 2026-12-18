@@ -3,6 +3,7 @@
 const { createServices } = require('./services');
 const { buildPublicTenantContext } = require('./modules/tenant/tenant.service');
 const { ServiceError } = require('./utils/service-error');
+const { createAuthStorage: bindAuth } = require('./modules/auth/storage-adapter');
 const { isDatabaseName } = require('./config/runtime');
 
 function invalidTenant() {
@@ -14,11 +15,11 @@ function invalidTenant() {
   });
 }
 
-function buildContainer({ database, masterConnection, provider, masterName, auth }) {
+function buildContainer({ master, provider, masterName, auth }) {
   const {
     tenantRepository,
     tenantBrandingRepository: brandingRepository,
-  } = database.createMasterDatabaseProvider({ masterConnection });
+  } = master;
   const services = createServices({
     tenantRepository,
     brandingRepository,
@@ -79,7 +80,7 @@ function buildContainer({ database, masterConnection, provider, masterName, auth
 
 // Supply these hooks to Member 1's createServerLifecycle. The listener,
 // readiness transitions and HTTP drain stay under that lifecycle's control.
-function createDatabaseHooks(database, config, modelDefinitions = [], createAuthStorage) {
+function createDatabaseHooks(database, config, modelDefinitions = [], createAuthStorage, registrationPolicy) {
   let provider;
   let closing;
 
@@ -94,16 +95,23 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
   function createContainer({ masterConnection }) {
     if (closing || provider) throw new Error('Tenant container initialization is unavailable');
     try {
+      const master = database.createMasterDatabaseProvider({ masterConnection });
+      if (config.isProduction && !config.auth) {
+        throw new ServiceError({ code: 'AUTH_CONFIGURATION_ERROR', message: 'Missing auth settings',
+          publicMessage: 'Authentication unavailable' });
+      }
       const modelRegistry = database.createTenantModelRegistry({ modelDefinitions });
       const connectionManager = database.createTenantConnectionManager({ uri: config.mongoUri });
       provider = database.createTenantDatabaseProvider({ connectionManager, modelRegistry });
       const auth = config.auth || createAuthStorage ? {
         config: config.auth,
-        storage: createAuthStorage?.({ masterConnection, provider }),
+        storage: (createAuthStorage ?? bindAuth)({
+          database, masterConnection, master, provider, masterName: config.mongoDbName, registrationPolicy,
+        }),
       } : undefined;
       return buildContainer({
         auth,
-        database, masterConnection, provider, masterName: config.mongoDbName,
+        master, provider, masterName: config.mongoDbName,
       });
     } catch (error) {
       if (error instanceof ServiceError && error.code === 'AUTH_CONFIGURATION_ERROR') throw error;

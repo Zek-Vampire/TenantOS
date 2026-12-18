@@ -41,6 +41,11 @@ class ServiceError extends Error {
     return this.publicMessage;
   }
 
+  // Node's default Error inspector prints even a non-enumerable cause.
+  [Symbol.for('nodejs.util.inspect.custom')]() {
+    return this.toJSON();
+  }
+
   hasPublicMessage() {
     return this.publicMessage !== null;
   }

@@ -3,7 +3,9 @@
 const { randomBytes } = require('node:crypto');
 const { failure } = require('./errors');
 
-const validPassword = value => typeof value === 'string' && value.length >= 8 && value.length <= 128;
+const parameters = Object.freeze({ memoryCost: 65536, timeCost: 3, parallelism: 1 });
+const validPassword = value => typeof value === 'string' && value.length >= 8 && value.length <= 128 &&
+  /\S/u.test(value) && value.isWellFormed();
 
 function createPasswordService() {
   const argon2 = require('argon2');
@@ -11,7 +13,7 @@ function createPasswordService() {
     if (!validPassword(password)) throw failure('INVALID_CREDENTIALS');
     try {
       return await argon2.hash(password, {
-        type: argon2.argon2id, memoryCost: 65536, timeCost: 3, parallelism: 1,
+        type: argon2.argon2id, ...parameters,
       });
     } catch (cause) {
       throw failure('CONFIGURATION_ERROR', cause);
@@ -35,4 +37,4 @@ function createPasswordService() {
   return { hash, verify };
 }
 
-module.exports = { createPasswordService, validPassword };
+module.exports = { createPasswordService, validPassword, parameters };

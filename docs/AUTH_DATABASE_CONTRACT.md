@@ -1,67 +1,77 @@
-# Authentication database contract
+# Hybrid authentication persistence
 
-Reviewed [Rojin d3d9a9f](https://github.com/Zek-Vampire/TenantOS/tree/d3d9a9fd210366bbed678ef75444193412463029/database/src).
-This is a source comparison, not a live MongoDB test. Member 4 owns persistence.
+Reviewed Rojin d3d9a9f. The current master provider exposes tenant and branding
+repositories. Tenant lookup supports slug only. The tenant-local User schema
+and createUserRepository support two user reads on one tenant connection.
+They cannot supply global credentials or memberships. None of the hybrid
+exports below was present. The Node adapter is implemented in
+[storage-adapter.js](../backend/src/modules/auth/storage-adapter.js).
 
-## Existing capabilities
+## Public package exports required
 
-- createTenantDatabaseProvider.getTenantModels (on the provider instance) obtains
-  a connection for a trusted tenant record and calls modelRegistry.getModels(connection).
-  The registry caches by connection in a WeakMap using definitions with name, schema
-  and optional collection. It does not discover models automatically.
-- The package exports createUserModel(tenantConnection) and
-  createUserRepository({ User, tenantId }). userSchema is exported from the model
-  file but absent from the package root. Agree a public definition export or use
-  the model factory on the trusted connection. Current hooks default to no definitions.
-- User has unique trimmed lowercase email per database, required trimmed name,
-  hidden passwordHash, timestamps and active/suspended status. No role field.
-  Tenant scope comes from the selected database and repository closure. The returned
-  tenantId comes from that closure, so pairing the wrong model with an ID is unsafe.
-- Existing reads below validate tenant equality and nonblank lookup inputs (TypeError
-  on failure), return lean projections or null and propagate database errors.
-  No user create method, membership repository, global identity repository or
-  session persistence was found.
+Paths are relative to database/src. Export through index.js. Use plain projections
+with own data properties, nonblank string IDs, null on misses and exceptions on
+outages. Reject foreign IDs before I/O. Validate all writes. Expose no model,
+connection, raw refresh token or password outside the repository boundary.
 
-## Proposed async adapter
+- Extend database/master-database-provider.js to include identityRepository on
+  its existing master connection. Add repositories/tenant.repository.js
+  findById({ tenantId }) using the indexed master ID. Return the trusted tenant
+  record including id, status and _internal.database. Only active exact matches
+  may reach provider.getTenantModels(record). Never use a tenant slug or ID as
+  a database name. Preserve the provider's private connection assignment checks.
+- Add models/identity.model.js and repositories/identity.repository.js in master.
+  findById({ userId }) returns { id, email, status }. findByEmail({ email })
+  adds passwordHash for login only. create({ email, name, passwordHash }) returns
+  the first shape. Require a unique index on the normalized global email,
+  nonblank approved name, hidden hash and active status on approved creation.
+  Use an atomic insert and translate unique collisions to code DUPLICATE.
+- Export authModelDefinitions as an array of { name, schema, collection? } for
+  Membership and Session from models/membership.model.js and models/session.model.js.
+  The existing registry caches models per connection. No private schema imports.
+- Export createMembershipRepository({ Membership, tenantId }) from
+  repositories/membership.repository.js. findByUserId({ tenantId, userId }) and
+  create({ tenantId, userId, role }) return { tenantId, userId, role, status }.
+  Enforce a unique userId per tenant DB, atomic insert and one current role string.
+  Use active/suspended status. Never derive grants from the request.
+- Export createSessionRepository({ Session, tenantId }) from
+  repositories/session.repository.js. Bind both tenant factories to the selected
+  connection and immutable ID. Reject scope mismatch on every call.
 
-Every call must use repositories bound to the verified tenant connection and reject
-a mismatched tenantId before I/O. Never route on a token or request database name.
-Validate returned IDs and scope. For all rows reject invalid arguments, propagate
-storage failures privately and map outages to AUTH_REPOSITORY_FAILURE in services.
-A miss is distinct from an outage. Reads need no multi-step transaction.
+## Sessions
 
-U = `{ id, tenantId, email, name, status }` with string IDs. Require a trusted
-role extension or separate membership projection before issuing credentials.
-S = `{ sessionId, tenantId, userId, expiresAt, revokedAt }` with UTC Dates and
-nullable revokedAt. Ownership is immutable. No raw token or digest in S.
+Return { tenantId, userId, sessionId, expiresAt, revokedAt }. Use valid UTC Date
+objects and explicit null revokedAt for active sessions. Preserve immutable owner
+and unique non-reused session ID. Use a partial unique index for existing digests,
+a TTL cleanup index on expiresAt and an indexed session ID. Check deadlines at
+read and write time even before cleanup. Store only the HMAC-SHA-256 hex digest.
 
-| Repository call | Result and failure | Atomicity and availability |
-|---|---|---|
-| userRepository.findByEmail({ tenantId, email }) | U plus passwordHash or null. Trim and lowercase, explicitly select hidden hash. | Existing single read for login |
-| userRepository.findById({ tenantId, userId }) | U or null, no hash. Reject malformed IDs before querying. | Existing single read for current identity |
-| userRepository.create({ tenantId, name, email, passwordHash, role }) | U plus role, no hash. Translate unique email collision to AUTH_USER_EXISTS. | Missing. Atomic insert under unique index, never check then insert as a uniqueness guarantee |
-| sessionRepository.create({ tenantId, userId, refreshTokenHash, expiresAt }) | New active S. Reject duplicate digest or invalid deadline. | Missing. Atomic insert with unique digest index in tenant DB |
-| sessionRepository.findByRefreshTokenHash({ tenantId, refreshTokenHash }) | S or null for unknown or replaced digest | Missing. Indexed single read |
-| sessionRepository.findById({ tenantId, sessionId }) | S or null. Needed for bearer checks and logout without a refresh token. | Missing. Single read |
-| sessionRepository.rotate({ tenantId, sessionId, oldTokenHash, newTokenHash, expiresAt }) | Updated S or null on failed condition. Reject digest collision. | Missing. One conditional update, no upsert |
-| sessionRepository.revoke({ tenantId, sessionId }) | Revoked S or null if absent or already revoked | Missing. Atomic state change and digest removal |
+| Operation | Required behavior |
+|---|---|
+| create({ tenantId, userId, refreshTokenHash, expiresAt }) | Atomic insert, return active row |
+| findById({ tenantId, sessionId }) | Scoped read for access and owner checks |
+| findByRefreshTokenHash({ tenantId, refreshTokenHash }) | Scoped indexed read, null after replacement |
+| rotate({ tenantId, sessionId, oldTokenHash, newTokenHash, expiresAt }) | One conditional update returning updated row or null |
+| revoke({ tenantId, sessionId }) | Atomically set revokedAt and unset digest, return revoked row or null |
 
-Rotation must match scope, session ID, current digest, unrevoked state and stored
-expiry after database now. Require a different digest and unchanged absolute expiry.
-Replace the digest in the same operation. Only one contender can match. Null means
-AUTH_SESSION_INVALID, never retry with the winner's digest. Use a partial unique
-digest index excluding revoked records with no digest. Enforce deadlines independently
-of any TTL index. Logout checks owner via findById before revoke. Never reuse IDs.
-If ownership can change, require expected userId in the atomic revoke filter too.
+Rotation must match scope, ID, old digest, explicit unrevoked state, exact original
+deadline and expiry after database now. Replace with a distinct digest in the same
+write without upsert. No retry on a lost race. Never extend expiry. The service
+checks the returned projection before releasing credentials. Null means no winner
+for that request. Revocation must prevent any later rotation.
 
-## Identity decision
+## Registration transaction
 
-The above user writes target the proposed local design. For the approved hybrid
-design in [Godson's contract](https://github.com/Zek-Vampire/TenantOS/blob/0046b1602b6263ff793fef261b31c8f23441a50a/docs/AUTH_CONTRACT.md),
-Member 4 must supply master credential reads by normalized email and ID, unique
-global create and a tenant membership lookup by global user ID returning
-`{ tenantId, userId, status, role }` or null. Require active account and membership.
-Agree atomic or recoverable membership provisioning and existing-account linking
-before registration. Never reset global credentials to join another tenant.
-Keep master access behind the scoped adapter. Do not use tenant User as a global
-lookup fallback. Confirm ID format, role source, indexes and model wiring first.
+Export withRegistration({ tenantId, identityRepository, Membership }, write).
+Call write({ identityRepository, membershipRepository }) with transaction-bound
+creates. Return its ID result only after commit. Roll back both inserts on error.
+Never attach an existing global identity based on email alone.
+
+The current master and tenant managers open separate Mongoose connections via
+createConnection. There is no shared MongoClient/session guarantee. A session
+created by one client cannot cover writes made through another. Use a shared
+client with database-specific handles on a transaction-capable deployment and
+pass the same session to both writes. Otherwise keep registration disabled until
+a recoverable provisioning workflow with retries, compensation, reconciliation
+and access denial for partial accounts is approved. A callback alone proves no
+atomicity. Verify rollback by forcing membership failure after master insert.

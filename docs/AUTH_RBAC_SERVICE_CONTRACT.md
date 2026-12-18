@@ -1,22 +1,15 @@
 # Authentication and authorization service contract
 
-Week 2 Day 1 proposal for Member 2. No authentication code is wired on Siddharth.
-See [Express integration](AUTH_EXPRESS_INTEGRATION.md), [database requirements](AUTH_DATABASE_CONTRACT.md)
-and [acceptance tests](AUTH_DAY_1_TEST_PLAN.md).
+The Node service implements hybrid identity. Credentials and account status belong
+to the master database. Each tenant owns its memberships, current roles and sessions.
+A global account alone grants no access. Persistence is pending the
+[database exports](AUTH_DATABASE_CONTRACT.md). See [HTTP mapping](AUTH_EXPRESS_INTEGRATION.md)
+and [test coverage](AUTH_DAY_1_TEST_PLAN.md).
 
-**Decision required before persistence work.** The requested tenant-local default matches
-Rojin's current model. Godson's contract marks hybrid identity as approved. Keep that
-approval in force unless the team explicitly changes it. Under hybrid identity, resolve
-credentials and account status globally, then require an active membership and current
-role in the verified tenant. Under local identity, perform both checks against the
-tenant user. In both cases sessions are tenant-local and a global account alone grants
-nothing. The operations below describe the same service boundary for either design.
+## Service operations
 
-## Async operations
-
-Inject scoped repositories, password and token helpers, validated config and a clock.
-Use plain data. Only verified Express context supplies tenantId. Reject missing or
-malformed inputs before database access. Reject unexpected privilege fields.
+Accept a plain object with own data fields. Reject arrays, custom prototypes,
+accessors and unknown keys. Derive tenantId exclusively from verified req.tenant.id.
 Public User is exactly `{ id, email, role }`. Construct it afresh, never spread records.
 Tokens below means `{ accessToken, tokenType: 'Bearer', expiresIn: 900, refreshToken }`
 with expiresIn in seconds derived from actual access TTL. Only the controller receives
@@ -24,13 +17,15 @@ the raw refresh token. Neither User nor principal contains credentials, session 
 private claims, models or database metadata.
 
 - `registerUser({ tenantId, name, email, password })` → `{ user: User }`, no auto-login.
-  Require a trimmed nonblank name, validated email and password. Hash before create.
+  Name is optional on input. When present it must be nonblank without control
+  characters. Pass its trimmed value to registrationPolicy. Only the policy may
+  approve registration and supply the final required name. Never link an existing
+  account on an email match. Require transactional creation of both records. Hash before create.
   Assign member server-side, never accept role. Map duplicate email to AUTH_USER_EXISTS.
   Public signup, invitation and administrator provisioning are **undecided**. Keep
   registration closed pending that decision and approval of duplicate disclosure.
 - `login({ tenantId, email, password })` → Tokens plus `user: User`. Look up normalized
-  email in the selected identity store. Run equivalent Argon2 verification against a
-  dummy hash on a miss. Reject unknown email and wrong password identically. Only
+  email in master. Perform a dummy Argon2id hash on a miss. Reject unknown email and wrong password identically. Only
   after verification check active account, tenant access and role. Generate refresh
   material, persist its digest with owner and expiry, then sign for that session.
   On signing failure revoke the new session and return no credentials.
@@ -47,7 +42,7 @@ private claims, models or database metadata.
 - `authenticateAccessToken({ accessToken, tenantId })` → exactly
   `{ userId, sessionId, tenantId, role, tokenId }`. Verify first, then call
   `getPrincipal({ tokenContext, tenantId })` with that verified output only.
-- `getPrincipal({ tokenContext, tenantId })` is private. Compare tenantId before
+- `getPrincipal({ tokenContext, tenantId })` accepts only a frozen context returned by this instance. Compare tenantId before
   any scoped lookup. Load sid in that tenant, require active, unexpired state and
   owner equal to sub. Reload active user and any required active membership. Reject
   missing or inconsistent records or role. Map sub, sid and jti to userId, sessionId
@@ -55,19 +50,19 @@ private claims, models or database metadata.
 - `getCurrentUser({ tenantId, userId })` → User from a fresh active identity lookup
   using authenticated IDs only. Reject missing or out-of-scope identity.
 
-This replaces the earlier authenticate and public getPrincipal proposal. Its expanded
-principal with roles and permissions would fail middleware validation.
+The principal contains exactly five fields. Current membership supplies one role.
 
-## Proposed security settings
+## Security settings
 
 Normalize email by trimming and lowercasing for registration and login. Require
-3–254 characters, one @, no whitespace and a dotted domain on registration.
-Validate password as a string of 8–128 characters using the agreed validator length
-semantics. Never trim, normalize, truncate, log, persist plaintext or encrypt reversibly.
+at most 254 UTF-16 units, one @, a nonempty local part, no whitespace and
+at least two nonempty domain labels. Use normalizeEmail from validation.js in
+both validators. Persist only canonical email. Passwords require 8–128 UTF-16
+units, well-formed Unicode and at least one non-whitespace character. Never trim, normalize, truncate, log, persist plaintext or encrypt reversibly.
 Use maintained Node `argon2` with explicit Argon2id, fresh library-generated salt,
-encoded parameters and library verify. Proposed starting configuration is memoryCost
+encoded parameters and library verify. Current configuration is memoryCost
 65536 KiB, timeCost 3 and parallelism 1. Benchmark concurrent load on the target
-host before approval. Keep parameters in validated server config.
+host before approval. Only this hash profile is accepted. Plan a migration before changing it.
 
 Generate each opaque refresh token with `crypto.randomBytes(32)` encoded as base64url.
 Require canonical encoding and length. Use HMAC-SHA-256 with a separate secret pepper
@@ -90,12 +85,16 @@ tokens, role or permission grants in the payload.
 | iat | Integer Unix seconds, no later than now |
 | exp | Integer Unix seconds after iat and now, bounded by access TTL and session expiry |
 
-## Runtime proposal
+## Deployment and environment example
 
-CommonJS backend targets Node 26.x (.nvmrc 26.13.1). No dependencies declared.
-Neither library is installed by this change. Before locking versions check engine and
-CommonJS support, Argon2 native binaries or build toolchain on deployment OS, CPU
-and libc, then smoke-test hashing and signing there. Use built-in node:crypto.
+Node 26.x (.nvmrc 26.13.1), CommonJS. Run npm ci in backend with native install
+scripts enabled. Confirm the target supports the Argon2 prebuild or has a native
+build toolchain. See [local measurements](AUTH_CRYPTO_BENCHMARK.md).
+
+Append this block to Godson’s backend/.env.example when assembling. Leave the
+two secret placeholders empty in version control. For local tenant-only development
+omit all six keys. Providing even one enables validation. Production always requires
+auth and the hybrid database exports.
 
 ```env
 AUTH_JWT_SECRET=
@@ -106,12 +105,21 @@ AUTH_REFRESH_TOKEN_TTL_DAYS=7
 AUTH_REFRESH_TOKEN_PEPPER=
 ```
 
-These are future inputs. Follow runtime.js source injection (default process.env)
-and frozen results. Preserve NODE_ENV, PORT, CLIENT_URL and backend MONGO_URI /
-MONGO_DB_NAME checks. Keep secrets non-enumerable and out of diagnostics.
-When auth is enabled fail startup on missing, weak or shared secrets, blank issuer
-or audience, invalid durations or nonpositive TTLs. Provision independent random
-secrets through deployment configuration. No secret defaults.
+Generate each value separately on a trusted machine, running this command twice.
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
+
+Use two independent 43-character unpadded values. The service uses the encoded
+strings as keys. Put them in the ignored backend/.env locally in the combined
+checkout. In production inject them from the deployment secret manager before
+startup, set NODE_ENV=production externally and avoid logging configuration.
+Coordinate rotation because changing keys invalidates existing credentials.
+The isolated service checkout reads process.env. The assembled startup and
+check:config load Godson’s config/env.js first, then validate and freeze the
+backend settings. Access TTL accepts 1–9999 whole minutes with m suffix and
+refresh TTL accepts 1–999 whole days. Use canonical decimal values without padding.
 
 ## Service failures
 
@@ -119,7 +127,7 @@ Use the existing branded ServiceError with statusCode, code and explicit publicM
 Constructor message becomes private internalMessage. Keep diagnostics and cause
 private and credential-free. Error.message is safe. toJSON() produces
 `{ success: false, error: { code, message } }` without status or cause.
-These are proposed service values before [HTTP mapping](AUTH_EXPRESS_INTEGRATION.md).
+These are service values before [HTTP mapping](AUTH_EXPRESS_INTEGRATION.md).
 
 | Code | HTTP | Public message | Condition |
 |---|---:|---|---|

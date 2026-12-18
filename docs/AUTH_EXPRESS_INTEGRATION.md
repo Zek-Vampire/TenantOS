@@ -3,7 +3,7 @@
 Compared [middleware](https://github.com/Zek-Vampire/TenantOS/blob/0046b1602b6263ff793fef261b31c8f23441a50a/backend/src/middleware/auth.middleware.js)
 and [contract](https://github.com/Zek-Vampire/TenantOS/blob/0046b1602b6263ff793fef261b31c8f23441a50a/docs/AUTH_CONTRACT.md)
 at Godson 0046b16. The document's opening implementation list lags the middleware
-source. This verifies the interface only. Routes and end-to-end behavior remain pending.
+source. The isolated assembly exercised the real middleware with repository doubles. Routes and end-to-end behavior remain pending.
 
 ## Composition and request order
 
@@ -11,13 +11,11 @@ Siddharth's createServices(repositories) returns tenantService, brandingService 
 tenantConfigService. The internal tenant service supports getTenantBySlug,
 getActiveTenant and getPublicTenantContext. createDatabaseHooks builds a frozen
 container exposing active and public lookups, getTenantBranding, tenantConfigService
-and resolveTenantDatabase(slug). Preserve these wrappers and lifecycle. Add
-authService before freezing the runtime container once dependencies are ready.
+and resolveTenantDatabase(slug). Configured auth adds authService before freezing the container.
 Do not expose raw database assignments through the principal.
 
-The current resolver takes a slug, while auth receives only an ID. Agree a private
-active-tenant lookup by verified ID or a request-bound repository resolver with
-Member 4. Match the resolved ID before binding models. Never use mutable global
+The private auth resolver uses master.tenantRepository.findById({ tenantId })
+and checks active status, exact ID and private assignment before binding models. Never use mutable global
 current-tenant state or interpret the ID as a slug.
 
 1. Godson resolves the active tenant before auth. Only the verified frozen
@@ -36,7 +34,7 @@ const principal = await authService.authenticateAccessToken({
 
 3. All five own data properties must be nonblank strings, with matching tenantId.
    No extras, symbols, getters, credentials or database details. Middleware freezes
-   a fresh req.auth. Godson's requireRole uses its current role. Proposed tokenId
+   a fresh req.auth. Godson's requireRole uses its current role. The tokenId
    source is jti. The old roles/permissions principal is incompatible.
 
 ## Controller handoff
@@ -48,7 +46,7 @@ session orchestration, rotation, revocation and safe projections.
 
 | /api/v1/auth operation | Proposed mapping with verified tenantId |
 |---|---|
-| POST register | registerUser with validated name, email and password. Return user only. Blocked on policy and validator changes. |
+| POST register | registerUser with email, password and optional name approved by policy. Return user only. Blocked on policy and validator changes. |
 | POST login | login with email and password. Set refresh cookie, return accessToken, tokenType, expiresIn and user. |
 | POST refresh | refreshSession with cookie value, empty body. Replace cookie only on success. Return accessToken, tokenType and expiresIn. |
 | POST logout | logoutSession with req.auth.userId and req.auth.sessionId. Clear cookie after success. Agree how to log out after access expiry. |
@@ -58,8 +56,9 @@ Never serialize the raw service token bundle. Agree cookie path, Secure, HttpOnl
 SameSite, expiry and CSRF controls with Godson. His register schema only declares
 email and password, and allows domains without a dot. Align name and email rules
 with the database before launch. Both password schemas specify 8–128. Confirm
-password whitespace preservation. Hybrid versus local identity remains a
-[database decision](AUTH_DATABASE_CONTRACT.md).
+password whitespace preservation. Use the shared normalizeEmail helper on both
+paths. Allow only email, password and optionally name on register. Do not accept
+tenantId or role from the body. See [hybrid persistence](AUTH_DATABASE_CONTRACT.md).
 
 ## Failures
 

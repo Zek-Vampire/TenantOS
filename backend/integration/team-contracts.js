@@ -8,6 +8,8 @@ const http = require('node:http');
 const { once } = require('node:events');
 
 Object.assign(process.env, {
+  AUTH_JWT_SECRET: require('node:crypto').randomBytes(32).toString('base64url'),
+  AUTH_REFRESH_TOKEN_PEPPER: require('node:crypto').randomBytes(32).toString('base64url'),
   NODE_ENV: 'production', CLIENT_URL: 'https://tenantos.example', PORT: '5000',
   ROOT_DOMAIN: 'tenantos.example', RESERVED_SUBDOMAINS: 'www,api,admin,app',
   MONGO_URI: 'mongodb://registry.example', MONGO_DB_NAME: 'registry',
@@ -219,13 +221,19 @@ test('Express, services, Mongoose queries and provider with simulated connection
     res.json({ slug: req.tenant.slug });
   });
   const masterProvider = t.mock.method(database, 'createMasterDatabaseProvider');
+  const unavailable = () => { throw new Error('Auth storage unavailable in tenant lifecycle test'); };
   const lifecycle = start({
+    createAuthStorage: () => ({
+      identityRepository: { findById: unavailable, findByEmail: unavailable, create: unavailable },
+      membershipRepositoryProvider: unavailable, sessionRepositoryProvider: unavailable,
+    }),
     modelDefinitions: [{ name: 'Example', schema: new mongoose.Schema({ label: String }) }],
   });
   t.after(() => lifecycle.shutdown());
   const server = lifecycle.getServer();
   if (!server.listening) await once(server, 'listening');
   assert.deepEqual(await lifecycle.getInitialization(), { ready: true });
+  assert.equal(typeof appRuntime.getTenantContainer().authService.authenticateAccessToken, 'function');
   for (const slug of ['acme', 'globex']) {
     assert.deepEqual(await get(server, slug, ''), {
       status: 200, body: { success: true, data: { slug, name: slug, status: 'active' } },

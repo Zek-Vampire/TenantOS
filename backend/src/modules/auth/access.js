@@ -8,6 +8,9 @@ function createTokenService({ secret, issuer, audience, seconds }) {
   const now = () => Math.floor(Date.now() / 1000);
 
   function sign({ userId, tenantId, sessionId, expiresAt }) {
+    if (![userId, tenantId, sessionId].every(validId) || !(expiresAt instanceof Date)) {
+      throw failure('SESSION_INVALID');
+    }
     const iat = now();
     const expiresIn = Math.min(seconds, Math.floor(expiresAt.getTime() / 1000) - iat);
     if (!(expiresIn > 0)) throw failure('SESSION_INVALID');

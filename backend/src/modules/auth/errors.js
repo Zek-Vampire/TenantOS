@@ -2,7 +2,7 @@
 
 const { ServiceError } = require('../../utils/service-error');
 
-function failure(reason, cause) {
+function failure(reason, cause, diagnostic = reason) {
   const [statusCode, publicMessage] = {
     CONFIGURATION_ERROR: [500, 'Authentication unavailable'],
     REPOSITORY_FAILURE: [503, 'Authentication unavailable'],
@@ -10,14 +10,15 @@ function failure(reason, cause) {
     USER_EXISTS: [409, 'Registration unavailable'],
   }[reason] || [401, 'Authentication required'];
   return new ServiceError({
-    code: 'AUTH_' + reason, message: reason, statusCode, publicMessage, cause,
+    code: 'AUTH_' + reason, message: diagnostic, statusCode, publicMessage, cause,
   });
 }
 
 function requireMethods(object, names) {
   for (const name of names) {
+    if (object == null) throw failure('CONFIGURATION_ERROR', undefined, 'Missing dependency for ' + name);
     if (typeof object?.[name] !== 'function') {
-      throw failure('CONFIGURATION_ERROR', new Error('Missing ' + name));
+      throw failure('CONFIGURATION_ERROR', undefined, 'Missing method ' + name);
     }
   }
 }

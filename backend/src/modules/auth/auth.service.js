@@ -3,14 +3,14 @@
 const { validPassword } = require('./password');
 const { createRepositories } = require('./repositories');
 const { failure, requireMethods, validId } = require('./errors');
+const { hasFields, input, normalizeEmail, validName } = require('./validation');
 
-function credentials(input) {
-  const { tenantId, email, password } = input;
-  if (!validId(tenantId) || typeof email !== 'string' || email.trim().length > 254 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || !validPassword(password)) {
-    throw failure('INVALID_CREDENTIALS');
-  }
-  return { tenantId, email: email.trim().toLowerCase(), password };
+function credentials(value, registration = false) {
+  const { tenantId, password } = input(value, ['tenantId', 'email', 'password'], registration ? ['name'] : []);
+  const email = normalizeEmail(value.email);
+  if (!validId(tenantId) || !email || !validPassword(password) ||
+      (Object.hasOwn(value, 'name') && !validName(value.name))) throw failure('INVALID_CREDENTIALS');
+  return { tenantId, email, password };
 }
 
 function activeSession(row, expected = {}) {
@@ -36,7 +36,7 @@ function createAuthService(deps = {}) {
   async function current(tenantId, userId, identity) {
     if (!validId(tenantId) || !validId(userId)) throw failure('INVALID_CREDENTIALS');
     const account = identity ?? await repositories.identity({ userId });
-    if (!account || account.id !== userId || !validId(account.email)) {
+    if (!account || account.id !== userId || normalizeEmail(account.email) !== account.email || !account.email) {
       throw failure('INVALID_CREDENTIALS');
     }
     if (account.status !== 'active') throw failure('USER_INACTIVE');
@@ -49,38 +49,46 @@ function createAuthService(deps = {}) {
   }
 
   async function registerUser(input = {}) {
-    const { tenantId, email, password } = credentials(input);
-    if (Object.keys(input).some(key => !['tenantId', 'email', 'password', 'name'].includes(key))) {
-      throw failure('INVALID_CREDENTIALS');
-    }
+    const { tenantId, email, password } = credentials(input, true);
     // No implicit public signup or linking to an existing global identity.
     requireMethods(deps, ['registrationPolicy', 'withRegistration']);
     let approval;
     try {
-      approval = await deps.registrationPolicy({ tenantId, email, name: input.name });
+      const name = Object.hasOwn(input, 'name') ? input.name.trim() : undefined;
+      approval = await deps.registrationPolicy({ tenantId, email, name });
     } catch (cause) {
-      throw failure('CONFIGURATION_ERROR', cause);
+      throw failure('CONFIGURATION_ERROR', cause, 'Registration policy failed');
     }
-    if (approval?.allowed !== true || typeof approval.name !== 'string' || !approval.name.trim()) {
-      throw failure('INVALID_CREDENTIALS');
+    if (!hasFields(approval, ['allowed', 'name']) || approval.allowed !== true || !validName(approval.name)) {
+      throw failure('INVALID_CREDENTIALS', undefined, 'Registration denied');
     }
+    const name = approval.name.trim();
     const passwordHash = await passwordService.hash(password);
+    let phase = 'Registration transaction';
+    let writtenId;
     try {
       const created = await deps.withRegistration({ tenantId }, async ({ identityRepository, membershipRepository }) => {
-        const account = await identityRepository.create({ email, name: approval.name.trim(), passwordHash });
-        if (!validId(account?.id) || account.email !== email || account.status !== 'active') {
+        phase = 'Identity creation';
+        const account = await identityRepository.create({ email, name, passwordHash });
+        if (!hasFields(account, ['id', 'email', 'status']) || !validId(account.id) || account.email !== email || account.status !== 'active') {
           throw failure('REPOSITORY_FAILURE');
         }
+        phase = 'Membership creation';
         const member = await membershipRepository.create({ tenantId, userId: account.id, role: 'member' });
-        if (member?.tenantId !== tenantId || member.userId !== account.id ||
+        if (!hasFields(member, ['tenantId', 'userId', 'role', 'status']) || member.tenantId !== tenantId || member.userId !== account.id ||
             member.role !== 'member' || member.status !== 'active') throw failure('REPOSITORY_FAILURE');
-        return account.id;
+        phase = 'Registration commit';
+        writtenId = account.id;
+        return writtenId;
       });
-      if (!validId(created)) throw failure('REPOSITORY_FAILURE');
+      if (!validId(created) || created !== writtenId) throw failure('REPOSITORY_FAILURE');
       return { user: { id: created, email, role: 'member' } };
     } catch (cause) {
-      if (cause?.code === 'DUPLICATE') throw failure('USER_EXISTS');
-      throw failure('REPOSITORY_FAILURE', cause);
+      if (cause?.code === 'DUPLICATE') throw failure('USER_EXISTS', cause, phase + ' duplicate');
+      if (cause?.code === 'AUTH_TENANT_MISMATCH' || cause?.code === 'AUTH_CONFIGURATION_ERROR') {
+        throw failure(cause.code.slice(5), cause, phase + ' rejected');
+      }
+      throw failure('REPOSITORY_FAILURE', cause, phase + ' failed');
     }
   }
 
@@ -94,7 +102,7 @@ function createAuthService(deps = {}) {
     const { refreshToken, refreshTokenHash } = refreshService.generate();
     const expiresAt = refreshService.deadline();
     const session = activeSession(await sessions.create({
-      userId: user.id, refreshTokenHash, expiresAt,
+      userId: user.id, refreshTokenHash, expiresAt: new Date(expiresAt),
     }), { userId: user.id, expiresAt });
     try {
       return { ...tokenService.sign(session), refreshToken, user };
@@ -104,7 +112,8 @@ function createAuthService(deps = {}) {
     }
   }
 
-  async function refreshSession({ tenantId, refreshToken } = {}) {
+  async function refreshSession(value) {
+    const { tenantId, refreshToken } = input(value, ['tenantId', 'refreshToken'], [], 'SESSION_INVALID');
     const oldTokenHash = refreshService.digest(refreshToken);
     const sessions = await repositories.sessions(tenantId);
     const session = activeSession(await sessions.findByRefreshTokenHash({ refreshTokenHash: oldTokenHash }));
@@ -113,14 +122,15 @@ function createAuthService(deps = {}) {
     const access = tokenService.sign(session);
     // The store must compare the old digest, active state and deadline in ONE write.
     const updated = await sessions.rotate({
-      sessionId: session.sessionId, expiresAt: session.expiresAt,
+      sessionId: session.sessionId, expiresAt: new Date(session.expiresAt),
       oldTokenHash, newTokenHash: next.refreshTokenHash,
     });
     activeSession(updated, session);
     return { ...access, refreshToken: next.refreshToken };
   }
 
-  async function logoutSession({ tenantId, userId, sessionId } = {}) {
+  async function logoutSession(value) {
+    const { tenantId, userId, sessionId } = input(value, ['tenantId', 'userId', 'sessionId'], [], 'SESSION_INVALID');
     if (!validId(userId) || !validId(sessionId)) throw failure('SESSION_INVALID');
     const sessions = await repositories.sessions(tenantId);
     activeSession(await sessions.findById({ sessionId }), { sessionId, userId });
@@ -132,13 +142,15 @@ function createAuthService(deps = {}) {
     return { loggedOut: true };
   }
 
-  function verifyAccessToken({ token } = {}) {
+  function verifyAccessToken(value) {
+    const { token } = input(value, ['token'], [], 'TOKEN_INVALID');
     const claims = Object.freeze(tokenService.verify(token));
     verified.add(claims);
     return claims;
   }
 
-  async function getPrincipal({ tokenContext, tenantId } = {}) {
+  async function getPrincipal(value) {
+    const { tokenContext, tenantId } = input(value, ['tokenContext', 'tenantId'], [], 'TOKEN_INVALID');
     // Public method, but only immutable contexts verified by this instance qualify.
     if (!verified.has(tokenContext) || tokenContext.exp <= Date.now() / 1000) {
       throw failure('TOKEN_INVALID');
@@ -152,13 +164,17 @@ function createAuthService(deps = {}) {
     return { userId, sessionId, tenantId, role, tokenId };
   }
 
-  async function authenticateAccessToken({ accessToken, tenantId } = {}) {
+  async function authenticateAccessToken(value) {
+    const { accessToken, tenantId } = input(value, ['accessToken', 'tenantId'], [], 'TOKEN_INVALID');
     return getPrincipal({ tokenContext: verifyAccessToken({ token: accessToken }), tenantId });
   }
 
   return Object.freeze({
     registerUser, login, refreshSession, logoutSession, verifyAccessToken, getPrincipal,
-    getCurrentUser: async ({ tenantId, userId } = {}) => current(tenantId, userId),
+    async getCurrentUser(value) {
+      const { tenantId, userId } = input(value, ['tenantId', 'userId']);
+      return current(tenantId, userId);
+    },
     authenticateAccessToken,
   });
 }

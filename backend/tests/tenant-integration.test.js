@@ -7,10 +7,15 @@ const { createDatabaseHooks } = require('../src/tenant-integration');
 const { createTenantHandlers } = require('../src/tenant-handlers');
 
 const env = {
+  AUTH_JWT_SECRET: require('node:crypto').randomBytes(32).toString('base64url'),
+  AUTH_REFRESH_TOKEN_PEPPER: require('node:crypto').randomBytes(32).toString('base64url'),
   NODE_ENV: 'production', PORT: '5000', CLIENT_URL: 'https://client.example',
   MONGO_URI: 'mongodb://registry.example', MONGO_DB_NAME: 'registry',
 };
 const config = loadBackendConfig(env);
+const tenantOnly = loadBackendConfig({
+  NODE_ENV: 'test', MONGO_URI: env.MONGO_URI, MONGO_DB_NAME: env.MONGO_DB_NAME,
+});
 const acme = {
   id: 'a'.repeat(24), slug: 'acme', name: 'Acme', status: 'active',
   _internal: { database: 'db_a' },
@@ -65,7 +70,7 @@ function setup({ records = { acme, globex }, brand = null, models, close, connec
       };
     },
   };
-  const hooks = createDatabaseHooks(database, config);
+  const hooks = createDatabaseHooks(database, tenantOnly);
   const container = hooks.buildContainer({ masterConnection: hooks.getDatabaseConnection() });
   const handlers = createTenantHandlers({ getTenantContainer: () => container });
   return { calls, hooks, container, handlers };
@@ -246,7 +251,7 @@ test('readiness cannot use a container without the official branding repository 
       tenantRepository: { async findBySlug() {} },
       tenantBrandingRepository: {},
     }),
-  }, config);
+  }, tenantOnly);
   assert.throws(() => hooks.buildContainer({ masterConnection: {} }),
     { message: 'Tenant container initialization failed' });
 });

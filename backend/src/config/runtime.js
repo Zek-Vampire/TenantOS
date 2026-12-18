@@ -78,7 +78,7 @@ function validateAuthConfig({ secret, pepper, issuer, audience, seconds, days })
 // Keep credentials out of the shared runtime snapshot and JSON output.
 function loadBackendConfig(source = process.env) {
   const runtime = loadRuntimeConfig(source);
-  const auth = authKeys.some(key => source[key] !== undefined)
+  const auth = runtime.isProduction || authKeys.some(key => source[key] !== undefined)
     ? loadAuthConfig(source) : undefined;
   const { MONGO_URI: uri, MONGO_DB_NAME: name } = source;
   if (!runtime.isProduction && uri === undefined && name === undefined) {
@@ -98,9 +98,17 @@ function loadBackendConfig(source = process.env) {
   }));
 }
 
+function loadApplicationConfig() {
+  // Godson owns dotenv. Import his environment module before reading process.env.
+  if (require('node:fs').existsSync(require('node:path').join(__dirname, 'env.js'))) {
+    require('./env');
+  }
+  return loadBackendConfig();
+}
+
 if (require.main === module) {
-  if (process.argv.includes('--backend')) loadBackendConfig();
+  if (process.argv.includes('--backend')) loadApplicationConfig();
   else loadRuntimeConfig();
 }
 
-module.exports = { loadRuntimeConfig, loadBackendConfig, loadAuthConfig, validateAuthConfig, isDatabaseName };
+module.exports = { loadApplicationConfig, loadRuntimeConfig, loadBackendConfig, loadAuthConfig, validateAuthConfig, isDatabaseName };

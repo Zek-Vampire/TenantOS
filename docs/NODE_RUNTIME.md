@@ -1,10 +1,10 @@
 # TenantOS backend runtime
 
 From `backend/`, use Node 26.x (`nvm use` selects 26.13.1) and run
-`npm ci`. This CommonJS package has no external dependencies.
+`npm ci`. Use the single backend lockfile for Express, Mongoose, Argon2 and JWT dependencies.
 
 - `npm test` runs the backend tests with Node's built-in runner.
-- `npm run dev` watches the service tests while developing without HTTP or MongoDB.
+- `npm run dev` runs the same src/start.js composition under Nodemon with --dev.
 - `npm run check:config` validates the process environment and exits silently on success.
 - `npm start` requires explicit production settings, then loads Member 1's
   `src/server.js`. It exits with an error until that entry point is integrated.
@@ -12,10 +12,13 @@ From `backend/`, use Node 26.x (`nvm use` selects 26.13.1) and run
 
 ## Shared environment
 
-Call `require('./src/config/runtime').loadBackendConfig()` for startup.
+Startup and check:config use loadApplicationConfig(). In a combined checkout
+Godson’s config/env.js loads dotenv first. The service-only checkout reads process.env.
+Use loadBackendConfig(source) for standalone validation.
 The smaller `loadRuntimeConfig()` remains available for shared HTTP settings. Pass an environment object instead for isolated tests.
-Supply variables through the process environment. This module reads no files,
-changes no environment variables and logs no configuration.
+Production requires [authentication configuration](AUTH_RBAC_SERVICE_CONTRACT.md#deployment-and-environment-example).
+Development enables authentication when any auth setting is present.
+Run npm run bench:auth to measure the local password profile.
 
 | Variable | Development and test | Production |
 | --- | --- | --- |
@@ -39,10 +42,8 @@ See [Day 4 integration](DAY_4_INTEGRATION.md) for lifecycle hooks, package
 requirements and combined test results.
 
 Member 1 retains hostname parsing, ROOT_DOMAIN, RESERVED_SUBDOMAINS and CORS.
-At integration, share the runtime loader with the HTTP configuration after
-environment loading to avoid divergent defaults. Reconcile the package scripts
-and lockfile with the Express and MongoDB dependencies. Confirm the Node target,
-production requirements and development client port (5173 versus 3000) together.
+Use [the assembly checklist](MEMBER_2_HANDOFF.md) for the single lifecycle,
+trusted ID resolver, provider exports and integration tests.
 
 ## Service composition
 
