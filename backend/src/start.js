@@ -6,7 +6,7 @@ const { loadBackendConfig } = require('./config/runtime');
 const { createDatabaseHooks } = require('./tenant-integration');
 const { createTenantHandlers } = require('./tenant-handlers');
 
-function start({ modelDefinitions = [] } = {}) {
+function start({ modelDefinitions = [], createAuthStorage } = {}) {
   const config = loadBackendConfig();
   if (!config.isProduction) {
     throw new Error('Set NODE_ENV to production for npm start');
@@ -28,7 +28,7 @@ function start({ modelDefinitions = [] } = {}) {
   const lifecycle = createServerLifecycle({
     appConfig: config,
     runtime: appRuntime,
-    ...createDatabaseHooks(database, config, modelDefinitions),
+    ...createDatabaseHooks(database, config, modelDefinitions, createAuthStorage),
   });
   lifecycle.start();
 

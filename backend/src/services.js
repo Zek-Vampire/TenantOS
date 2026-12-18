@@ -3,8 +3,9 @@
 const { createTenantService } = require('./modules/tenant/tenant.service');
 const { createBrandingService } = require('./modules/tenant/branding.service');
 const { createTenantConfigService } = require('./modules/tenant/tenant-config.service');
+const { composeAuth } = require('./modules/auth');
 
-function createServices(repositories) {
+function createServices(repositories, auth) {
   const tenantService = createTenantService(repositories);
   const brandingService = createBrandingService({
     tenantService,
@@ -15,7 +16,9 @@ function createServices(repositories) {
     brandingService,
   });
 
-  return { tenantService, brandingService, tenantConfigService };
+  const services = { tenantService, brandingService, tenantConfigService };
+  if (auth !== undefined) services.authService = composeAuth(auth?.storage, auth?.config);
+  return services;
 }
 
 module.exports = { createServices };

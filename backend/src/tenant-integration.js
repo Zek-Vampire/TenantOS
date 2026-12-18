@@ -14,7 +14,7 @@ function invalidTenant() {
   });
 }
 
-function buildContainer({ database, masterConnection, provider, masterName }) {
+function buildContainer({ database, masterConnection, provider, masterName, auth }) {
   const {
     tenantRepository,
     tenantBrandingRepository: brandingRepository,
@@ -24,7 +24,7 @@ function buildContainer({ database, masterConnection, provider, masterName }) {
     brandingRepository,
     // Check the normalized Mongo ID after lookup, outside the repository catch.
     isValidTenantId: (id) => /^[a-f0-9]{24}$/.test(id),
-  });
+  }, auth);
 
   // Only the resource resolver needs the original database assignment.
   // The registry middleware receives an immutable server-side identity.
@@ -73,12 +73,13 @@ function buildContainer({ database, masterConnection, provider, masterName }) {
       getTenantBranding: services.brandingService.getTenantBranding,
     }),
     resolveTenantDatabase,
+    ...(services.authService && { authService: services.authService }),
   });
 }
 
 // Supply these hooks to Member 1's createServerLifecycle. The listener,
 // readiness transitions and HTTP drain stay under that lifecycle's control.
-function createDatabaseHooks(database, config, modelDefinitions = []) {
+function createDatabaseHooks(database, config, modelDefinitions = [], createAuthStorage) {
   let provider;
   let closing;
 
@@ -96,10 +97,16 @@ function createDatabaseHooks(database, config, modelDefinitions = []) {
       const modelRegistry = database.createTenantModelRegistry({ modelDefinitions });
       const connectionManager = database.createTenantConnectionManager({ uri: config.mongoUri });
       provider = database.createTenantDatabaseProvider({ connectionManager, modelRegistry });
+      const auth = config.auth || createAuthStorage ? {
+        config: config.auth,
+        storage: createAuthStorage?.({ masterConnection, provider }),
+      } : undefined;
       return buildContainer({
+        auth,
         database, masterConnection, provider, masterName: config.mongoDbName,
       });
-    } catch {
+    } catch (error) {
+      if (error instanceof ServiceError && error.code === 'AUTH_CONFIGURATION_ERROR') throw error;
       throw new Error('Tenant container initialization failed');
     }
   }

@@ -1,0 +1,242 @@
+'use strict';
+
+const { test, describe } = require('node:test');
+const assert = require('node:assert/strict');
+const { randomBytes } = require('node:crypto');
+const { loadBackendConfig } = require('../src/config/runtime');
+const { createDatabaseHooks } = require('../src/tenant-integration');
+const { createAuthService } = require('../src/modules/auth/auth.service');
+const { createPasswordService } = require('../src/modules/auth/password');
+const { createTokenService } = require('../src/modules/auth/access');
+const { createRefreshService } = require('../src/modules/auth/refresh');
+const { ServiceError, SERVICE_ERROR_BRAND } = require('../src/utils/service-error');
+
+const key = () => randomBytes(32).toString('base64url');
+const env = { AUTH_JWT_SECRET: key(), AUTH_REFRESH_TOKEN_PEPPER: key() };
+const config = loadBackendConfig(env);
+const tenantId = 'acme';
+const credentials = { tenantId, email: 'member@example.org', password: key() };
+const invalid = { code: 'AUTH_INVALID_CREDENTIALS' };
+
+test('auth settings are optional, private and validated together', () => {
+  assert.equal(loadBackendConfig({}).auth, undefined);
+  assert.equal(config.auth.seconds, 900);
+  assert.equal(config.auth.days, 7);
+  assert.ok(!JSON.stringify(config.auth).includes(env.AUTH_JWT_SECRET));
+  for (const patch of [{ AUTH_JWT_SECRET: '' }, { AUTH_REFRESH_TOKEN_PEPPER: env.AUTH_JWT_SECRET },
+    { AUTH_ACCESS_TOKEN_TTL: '0m' }, { AUTH_JWT_AUDIENCE: ' ' }, { AUTH_REFRESH_TOKEN_TTL_DAYS: '-1' }]) {
+    assert.throws(() => loadBackendConfig({ ...env, ...patch }));
+  }
+});
+
+test('missing repositories fail closed with a branded configuration error', () => {
+  assert.throws(() => createAuthService({}), error =>
+    error instanceof ServiceError && error[SERVICE_ERROR_BRAND] && error.code === 'AUTH_CONFIGURATION_ERROR');
+});
+
+test('opaque tokens are unique, canonical and bound to a private pepper', () => {
+  const service = createRefreshService(config.auth);
+  const token = service.generate();
+  assert.notEqual(token.refreshToken, service.generate().refreshToken);
+  assert.equal(token.refreshTokenHash, service.digest(token.refreshToken));
+  assert.notEqual(token.refreshTokenHash, token.refreshToken);
+  assert.throws(() => service.digest('bad'), { code: 'AUTH_SESSION_INVALID' });
+});
+
+// Test doubles only. Each read returns a snapshot, rotation checks the current digest at write time.
+function fixture({ registration = true, duplicate = false } = {}) {
+  const state = { role: 'member', status: 'active', closed: [] };
+  const identityRepository = {
+    findByEmail: ({ email }) => email === credentials.email ? state.account : null,
+    findById: () => state.account,
+    create: input => (state.account = { ...input, status: 'active', id: 'user' }),
+  };
+  const membership = {
+    findByUserId: ({ userId }) => state.role ? { tenantId, userId, role: state.role, status: state.status } : null,
+    create: input => ({ ...input, status: 'active' }),
+  };
+  const sessions = {
+    create({ refreshTokenHash, ...input }) {
+      state.digest = refreshTokenHash;
+      state.row = { ...input, sessionId: 'session', revokedAt: null };
+      return { ...state.row };
+    },
+    findById: () => ({ ...state.row }),
+    findByRefreshTokenHash: ({ refreshTokenHash }) => refreshTokenHash === state.digest ? { ...state.row } : null,
+    rotate({ oldTokenHash, newTokenHash }) {
+      if (state.digest !== oldTokenHash || state.row.revokedAt || state.row.expiresAt <= new Date()) return null;
+      state.digest = newTokenHash;
+      return { ...state.row };
+    },
+    revoke() {
+      state.row.revokedAt = new Date();
+      state.digest = null;
+      return { ...state.row };
+    },
+  };
+  const storage = {
+    identityRepository,
+    membershipRepositoryProvider: () => membership,
+    sessionRepositoryProvider: () => sessions,
+    registrationPolicy: () => ({ allowed: true, name: 'Test' }),
+    withRegistration: (_, write) => write({ identityRepository, membershipRepository: membership }),
+  };
+  if (duplicate) identityRepository.create = () => { throw Object.assign(new Error(), { code: 'DUPLICATE' }); };
+  if (!registration) delete storage.registrationPolicy;
+  const database = {
+    createTenantConnectionManager: () => ({}),
+    createTenantModelRegistry: () => ({}),
+    createTenantDatabaseProvider: () => ({ closeAll: () => state.closed.push('tenant') }),
+    closeMasterDatabase: () => state.closed.push('master'),
+    createMasterDatabaseProvider: () => ({
+      tenantRepository: { findBySlug: () => null },
+      tenantBrandingRepository: { findByTenantId: () => null },
+    }),
+  };
+  const hooks = createDatabaseHooks(database, config, [], () => storage);
+  const container = hooks.buildContainer({ masterConnection: {} });
+  return { state, storage, sessions, hooks, container, auth: container.authService };
+}
+
+let unavailable = false;
+try {
+  require.resolve('argon2');
+  require.resolve('jsonwebtoken');
+} catch {
+  unavailable = 'Combined backend crypto dependencies unavailable';
+}
+
+describe('real crypto with hybrid repository doubles', { skip: unavailable }, () => {
+  test('Argon2id verification, wrong password, malformed hash and invalid input', async () => {
+    const passwords = createPasswordService();
+    const hash = await passwords.hash(credentials.password);
+    assert.match(hash, /^\$argon2id\$/);
+    assert.equal(await passwords.verify(credentials.password, hash), true);
+    assert.equal(await passwords.verify(key(), hash), false);
+    assert.equal(await passwords.verify(key(), 'malformed'), false);
+    assert.equal(await passwords.verify(undefined, hash), false);
+    await assert.rejects(passwords.hash(), invalid);
+    await assert.rejects(passwords.hash('x'.repeat(129)), invalid);
+  });
+
+  test('JWT signature, expiry, issuer, audience, algorithm and claim allowlist', () => {
+    const jwt = require('jsonwebtoken');
+    const tokens = createTokenService(config.auth);
+    const signed = tokens.sign({ tenantId, sessionId: 's', userId: 'u', expiresAt: new Date(Date.now() + 60000) });
+    const claims = tokens.verify(signed.accessToken);
+    assert.equal(claims.tenantId, tenantId);
+    const reject = token => assert.throws(() => tokens.verify(token), { code: 'AUTH_TOKEN_INVALID' });
+    reject(jwt.sign(claims, key()));
+    reject(jwt.sign(claims, config.auth.secret, { algorithm: 'HS384' }));
+    for (const patch of [{ exp: 1 }, { iss: 'other' }, { aud: 'other' }, { role: 'admin' }, { iat: claims.iat + 20 }]) {
+      reject(jwt.sign({ ...claims, ...patch }, config.auth.secret));
+    }
+    for (const field of Object.keys(claims)) {
+      const copy = { ...claims };
+      delete copy[field];
+      reject(jwt.sign(copy, config.auth.secret, { noTimestamp: field === 'iat' }));
+    }
+  });
+
+  test('registration policy, safe user and credential non-enumeration', async () => {
+    const { auth, state } = fixture();
+    await assert.rejects(auth.registerUser({ ...credentials, role: 'admin' }), invalid);
+    const { user } = await auth.registerUser(credentials);
+    assert.deepEqual(user, { id: 'user', email: credentials.email, role: 'member' });
+    assert.match(state.account.passwordHash, /^\$argon2id/);
+    assert.deepEqual(await auth.getCurrentUser({ tenantId, userId: 'user' }), user);
+    await assert.rejects(fixture({ registration: false }).auth.registerUser(credentials),
+      { code: 'AUTH_CONFIGURATION_ERROR' });
+
+    await assert.rejects(fixture({ duplicate: true }).auth.registerUser(credentials), { code: 'AUTH_USER_EXISTS' });
+    const errors = [];
+    for (const patch of [{ email: 'nobody@example.org' }, { password: key() }]) {
+      await assert.rejects(auth.login({ ...credentials, ...patch }), error => {
+        errors.push(error.toJSON());
+        return error.statusCode === 401;
+      });
+    }
+    assert.deepEqual(errors[0], errors[1]);
+    state.account.status = 'suspended';
+    await assert.rejects(auth.login(credentials), { code: 'AUTH_USER_INACTIVE' });
+  });
+
+  test('runtime principal checks live role, membership, account, scope and outages', async () => {
+    const { auth, state, storage, hooks, container } = fixture();
+    await auth.registerUser(credentials);
+    const { accessToken } = await auth.login(credentials);
+    const check = () => auth.authenticateAccessToken({ accessToken, tenantId });
+    const claims = auth.verifyAccessToken({ token: accessToken });
+    await assert.rejects(auth.getPrincipal({ tenantId, tokenContext: { ...claims } }));
+    await assert.rejects(auth.authenticateAccessToken({ accessToken, tenantId: 'globex' }),
+      { code: 'AUTH_TENANT_MISMATCH' });
+    state.role = 'editor';
+    assert.deepEqual(await check(), {
+      userId: 'user', tenantId, sessionId: 'session', role: 'editor', tokenId: claims.jti,
+    });
+    for (const role of [null, [], ' ']) {
+      state.role = role;
+      await assert.rejects(check(), invalid);
+    }
+    state.role = 'member';
+    state.row.userId = 'other';
+    await assert.rejects(check(), { code: 'AUTH_SESSION_INVALID' });
+    state.row.userId = 'user';
+    storage.identityRepository.findById = () => { throw new Error('driver detail'); };
+    await assert.rejects(check(), error => error.statusCode === 503 && !JSON.stringify(error).includes('driver'));
+    assert.ok(container.tenantService && container.brandingService && container.tenantConfigService);
+    await hooks.closeDatabase();
+    assert.deepEqual(state.closed.sort(), ['master', 'tenant']);
+  });
+
+  test('refresh has one winner, rejects replay, cross-tenant access, revoked and expired sessions', async () => {
+    const { auth, state } = fixture();
+    await auth.registerUser(credentials);
+    const { refreshToken, accessToken } = await auth.login(credentials);
+    const refresh = () => auth.refreshSession({ tenantId, refreshToken });
+    await assert.rejects(auth.refreshSession({ tenantId: 'globex', refreshToken }));
+    const results = await Promise.allSettled([refresh(), refresh()]);
+    assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+    const next = results.find(result => result.status === 'fulfilled').value;
+    assert.notEqual(next.refreshToken, refreshToken);
+    await assert.rejects(refresh(), { code: 'AUTH_SESSION_INVALID' });
+    const owner = { tenantId, sessionId: 'session', userId: 'user' };
+    await assert.rejects(auth.logoutSession({ ...owner, userId: 'other' }));
+    await assert.rejects(auth.logoutSession({ ...owner, tenantId: 'globex' }));
+    const expiry = state.row.expiresAt;
+    state.row.expiresAt = new Date(0);
+    await assert.rejects(auth.authenticateAccessToken({ tenantId, accessToken }));
+    await assert.rejects(auth.refreshSession({ tenantId, refreshToken: next.refreshToken }));
+    state.row.expiresAt = expiry;
+    await auth.logoutSession(owner);
+    await assert.rejects(auth.authenticateAccessToken({ tenantId, accessToken }), { code: 'AUTH_SESSION_REVOKED' });
+    await assert.rejects(auth.refreshSession({ tenantId, refreshToken: next.refreshToken }));
+  });
+});
+
+const assembled = require('node:fs').existsSync(require('node:path').join(__dirname, '../src/middleware/auth.middleware.js'));
+test('assembled runtime accepts service principal and rejects malformed or foreign principals',
+  { skip: unavailable || (!assembled && 'Requires Godson middleware') }, async () => {
+    const { appRuntime } = require('../src/runtime/app-runtime');
+    const { authenticate } = require('../src/middleware/auth.middleware');
+    const { requireRole } = require('../src/middleware/authorization.middleware');
+    const { auth, container, storage } = fixture();
+    await auth.registerUser(credentials);
+    const { accessToken } = await auth.login(credentials);
+    const runtimeContainer = { ...container };
+    appRuntime.setTenantContainer(runtimeContainer);
+    const request = id => ({ tenant: Object.freeze({ id }), headers: { authorization: 'Bearer ' + accessToken } });
+    const run = (middleware, req) => new Promise(resolve => middleware(req, {}, resolve));
+    const req = request(tenantId);
+    assert.equal(await run(authenticate, req), undefined);
+    assert.ok(Object.isFrozen(req.auth));
+    assert.equal(await run(requireRole('member'), req), undefined);
+    assert.equal((await run(requireRole('admin'), req)).statusCode, 403);
+    assert.equal((await run(authenticate, request('globex'))).code, 'UNAUTHORIZED');
+    storage.identityRepository.findById = () => { throw new Error('offline'); };
+    assert.equal((await run(authenticate, request(tenantId))).code, 'AUTH_REPOSITORY_FAILURE');
+    for (const patch of [{ extra: true }, { role: [] }, { tenantId: 'globex' }]) {
+      runtimeContainer.authService = { authenticateAccessToken: () => ({ ...req.auth, ...patch }) };
+      assert.equal((await run(authenticate, request(tenantId))).code, 'UNAUTHORIZED');
+    }
+  });

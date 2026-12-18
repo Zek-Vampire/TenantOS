@@ -41,12 +41,48 @@ function isDatabaseName(value) {
   return typeof value === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(value);
 }
 
+const authKeys = [
+  'AUTH_JWT_SECRET', 'AUTH_REFRESH_TOKEN_PEPPER', 'AUTH_JWT_ISSUER',
+  'AUTH_JWT_AUDIENCE', 'AUTH_ACCESS_TOKEN_TTL', 'AUTH_REFRESH_TOKEN_TTL_DAYS',
+];
+
+function loadAuthConfig(source = process.env) {
+  const {
+    AUTH_JWT_SECRET: secret, AUTH_REFRESH_TOKEN_PEPPER: pepper,
+    AUTH_JWT_ISSUER: issuer = 'tenantos', AUTH_JWT_AUDIENCE: audience = 'tenantos-api',
+    AUTH_ACCESS_TOKEN_TTL: ttl = '15m', AUTH_REFRESH_TOKEN_TTL_DAYS: days = '7',
+  } = source;
+  if (typeof ttl !== 'string' || !/^[1-9]\d{0,3}m$/.test(ttl) ||
+      typeof days !== 'string' || !/^[1-9]\d{0,2}$/.test(days)) {
+    throw new Error('Invalid authentication duration');
+  }
+  return validateAuthConfig({
+    secret, pepper, issuer, audience, seconds: Number(ttl.slice(0, -1)) * 60, days: Number(days),
+  });
+}
+
+function validateAuthConfig({ secret, pepper, issuer, audience, seconds, days }) {
+  const strong = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value) &&
+    Buffer.from(value, 'base64url').toString('base64url') === value && new Set(value).size >= 12;
+  if (!strong(secret) || !strong(pepper) || secret === pepper ||
+      ![issuer, audience].every(value => typeof value === 'string' && /^\S{1,256}$/.test(value)) ||
+      !Number.isInteger(seconds) || seconds % 60 !== 0 || seconds < 60 || seconds > 9999 * 60 ||
+      !Number.isInteger(days) || days < 1 || days > 999) {
+    throw new Error('Invalid authentication configuration');
+  }
+  return Object.freeze(Object.defineProperties({
+    issuer, audience, seconds, days,
+  }, { secret: { value: secret }, pepper: { value: pepper } }));
+}
+
 // Keep credentials out of the shared runtime snapshot and JSON output.
 function loadBackendConfig(source = process.env) {
   const runtime = loadRuntimeConfig(source);
+  const auth = authKeys.some(key => source[key] !== undefined)
+    ? loadAuthConfig(source) : undefined;
   const { MONGO_URI: uri, MONGO_DB_NAME: name } = source;
   if (!runtime.isProduction && uri === undefined && name === undefined) {
-    return runtime;
+    return auth ? Object.freeze(Object.defineProperty({ ...runtime }, 'auth', { value: auth })) : runtime;
   }
   if (typeof uri !== 'string' || !/^mongodb(?:\+srv)?:\/\/[^\s/?#]+(?:[/?][^\s#]*)?$/.test(uri) ||
       !URL.parse(uri)?.hostname) {
@@ -56,6 +92,7 @@ function loadBackendConfig(source = process.env) {
     throw new Error('MONGO_DB_NAME must contain 1-64 letters, digits, underscores or hyphens');
   }
   return Object.freeze(Object.defineProperties({ ...runtime }, {
+    auth: { value: auth },
     mongoUri: { value: uri },
     mongoDbName: { value: name },
   }));
@@ -66,4 +103,4 @@ if (require.main === module) {
   else loadRuntimeConfig();
 }
 
-module.exports = { loadRuntimeConfig, loadBackendConfig, isDatabaseName };
+module.exports = { loadRuntimeConfig, loadBackendConfig, loadAuthConfig, validateAuthConfig, isDatabaseName };
