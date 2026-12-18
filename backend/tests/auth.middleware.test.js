@@ -2,8 +2,19 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const http = require('node:http');
+const { once } = require('node:events');
+const express = require('express');
 
 const { authenticate } = require('../src/middleware/auth.middleware');
+const { requireRole } = require('../src/middleware/authorization.middleware');
+const {
+  tenantResolution,
+  requireTenant,
+  registryTenantResolution,
+} = require('../src/middleware/tenant-resolution.middleware');
+const errorHandler = require('../src/middleware/error.middleware');
+const config = require('../src/config/env');
 const { appRuntime } = require('../src/runtime/app-runtime');
 const { ServiceError } = require('../src/utils/service-error');
 
@@ -232,6 +243,63 @@ test('auth middleware: a valid-looking but mutable tenant is rejected with gener
   for (const tenant of mutableTenants) {
     assert.equal(Object.isFrozen(tenant), false);
 
+    const req = request({ tenant, headers: { authorization: 'Bearer token-123' } });
+    const error = await run(req);
+
+    assertGenericUnauthorized(error);
+    assert.equal(Object.hasOwn(req, 'auth'), false);
+  }
+
+  assert.equal(calls.length, 0);
+});
+
+test('auth middleware: a frozen tenant with a valid own data id is accepted', async () => {
+  const calls = installService(() => principal());
+  const frozenTenant = Object.freeze({ id: 'tenant-acme-001', slug: 'acme' });
+  const descriptor = Object.getOwnPropertyDescriptor(frozenTenant, 'id');
+
+  assert.equal(Object.isFrozen(frozenTenant), true);
+  assert.equal(Object.hasOwn(descriptor, 'value'), true);
+  assert.equal(descriptor.value, 'tenant-acme-001');
+
+  const req = request({ tenant: frozenTenant, headers: { authorization: 'Bearer token-123' } });
+  const error = await run(req);
+
+  assert.equal(error, undefined);
+  assert.deepEqual(calls, [{ accessToken: 'token-123', tenantId: 'tenant-acme-001' }]);
+  assert.equal(req.auth.tenantId, 'tenant-acme-001');
+});
+
+test('auth middleware: a frozen tenant with an accessor getter for id is rejected with generic 401', async () => {
+  const calls = installService(() => principal());
+  const accessorTenant = Object.freeze({
+    get id() {
+      return 'tenant-acme-001';
+    },
+  });
+
+  assert.equal(Object.isFrozen(accessorTenant), true);
+  assert.equal(typeof Object.getOwnPropertyDescriptor(accessorTenant, 'id').get, 'function');
+
+  const req = request({ tenant: accessorTenant, headers: { authorization: 'Bearer token-123' } });
+  const error = await run(req);
+
+  assertGenericUnauthorized(error);
+  assert.equal(Object.hasOwn(req, 'auth'), false);
+  assert.equal(calls.length, 0);
+});
+
+test('auth middleware: a frozen tenant with missing or inherited id is rejected with generic 401', async () => {
+  const calls = installService(() => principal());
+
+  const missingId = Object.freeze({ slug: 'acme' });
+  const inheritedId = Object.freeze(Object.create({ id: 'tenant-acme-001' }));
+
+  assert.equal(Object.isFrozen(missingId), true);
+  assert.equal(Object.isFrozen(inheritedId), true);
+  assert.equal(Object.hasOwn(inheritedId, 'id'), false);
+
+  for (const tenant of [missingId, inheritedId]) {
     const req = request({ tenant, headers: { authorization: 'Bearer token-123' } });
     const error = await run(req);
 
@@ -618,5 +686,283 @@ test('auth middleware: client-supplied identity and role values are ignored on s
     tenantId: 'tenant-acme-001',
     role: 'admin',
     tokenId: 'token-1',
+  });
+});
+
+// --- middleware chain: tenant resolution to protected handler ------------
+
+const chainTenantService = {
+  async getActiveTenant(slug) {
+    if (slug !== 'acme') {
+      throw new ServiceError({
+        code: 'TENANT_NOT_FOUND',
+        message: 'Tenant not found',
+        statusCode: 404,
+        publicMessage: 'Tenant not found',
+      });
+    }
+
+    return {
+      id: 'tenant-acme-001',
+      slug: 'acme',
+      name: 'Acme Technologies',
+      status: 'active',
+    };
+  },
+};
+
+const chainTokens = {
+  'admin-token': {
+    userId: 'user-admin',
+    sessionId: 'session-admin',
+    tenantId: 'tenant-acme-001',
+    role: 'admin',
+    tokenId: 'token-admin',
+  },
+  'member-token': {
+    userId: 'user-member',
+    sessionId: 'session-member',
+    tenantId: 'tenant-acme-001',
+    role: 'member',
+    tokenId: 'token-member',
+  },
+  'cross-tenant-token': {
+    userId: 'user-other',
+    sessionId: 'session-other',
+    tenantId: 'tenant-other-999',
+    role: 'admin',
+    tokenId: 'token-other',
+  },
+};
+
+const installChainContainer = () => {
+  const calls = [];
+
+  appRuntime.setTenantContainer({
+    tenantService: chainTenantService,
+    authService: {
+      async authenticateAccessToken(credentials) {
+        calls.push(credentials);
+
+        const found = chainTokens[credentials.accessToken];
+
+        if (!found) {
+          throw new ServiceError({
+            code: 'UNAUTHORIZED',
+            message: 'Invalid access token',
+            statusCode: 401,
+            publicMessage: 'Authentication required',
+          });
+        }
+
+        return { ...found };
+      },
+    },
+  });
+
+  return calls;
+};
+
+function buildChainApp(onProtected) {
+  const mini = express();
+
+  mini.get(
+    '/protected',
+    tenantResolution,
+    requireTenant,
+    registryTenantResolution,
+    authenticate,
+    requireRole('admin'),
+    (req, res) => {
+      onProtected(req);
+      res.status(200).json({
+        success: true,
+        data: {
+          tenant: req.tenant,
+          tenantContext: req.tenantContext,
+          auth: req.auth,
+          authFrozen: Object.isFrozen(req.auth),
+        },
+      });
+    }
+  );
+
+  mini.use(errorHandler);
+  return mini;
+}
+
+function chainRequest(port, { path = '/protected', headers = {} } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      {
+        host: '127.0.0.1',
+        port,
+        path,
+        method: 'GET',
+        headers: {
+          Host: 'acme.tenantos.local',
+          Connection: 'close',
+          ...headers,
+        },
+      },
+      (res) => {
+        let raw = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk) => {
+          raw += chunk;
+        });
+        res.on('end', () => {
+          let body = raw;
+          try {
+            body = JSON.parse(raw);
+          } catch {
+            body = raw;
+          }
+          resolve({ status: res.statusCode, body, raw });
+        });
+      }
+    );
+
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+async function withChainApp({ onProtected = () => {}, run }) {
+  const app = buildChainApp(onProtected);
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+
+  try {
+    await run(server.address().port);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+function assertErrorEnvelope(response, expectedStatus, expectedCode, expectedMessage) {
+  assert.equal(response.status, expectedStatus);
+  assert.equal(response.body.success, false);
+  assert.deepEqual(Object.keys(response.body).sort(), ['error', 'success']);
+  assert.equal(response.body.error.code, expectedCode);
+  assert.equal(response.body.error.message, expectedMessage);
+
+  const errorKeys = Object.keys(response.body.error).sort();
+  if (config.isDevelopment) {
+    // Development may add a stack. Production must not.
+    assert.equal(errorKeys.every((key) => ['code', 'message', 'stack'].includes(key)), true);
+  } else {
+    assert.deepEqual(errorKeys, ['code', 'message']);
+  }
+}
+
+test('auth chain: a valid tenant and admin principal reach the protected handler', async () => {
+  const calls = installChainContainer();
+  let handlerCalls = 0;
+
+  await withChainApp({
+    onProtected: () => {
+      handlerCalls += 1;
+    },
+    async run(port) {
+      const response = await chainRequest(port, {
+        path: '/protected?tenant=ghouls&role=member',
+        headers: {
+          Authorization: 'Bearer admin-token',
+          'X-Tenant-Slug': 'ghouls',
+          'X-Tenant-Id': 'tenant-other-999',
+          'X-Role': 'member',
+        },
+      });
+
+      assert.equal(response.status, 200);
+      assert.equal(handlerCalls, 1);
+      assert.deepEqual(calls, [{ accessToken: 'admin-token', tenantId: 'tenant-acme-001' }]);
+      assert.deepEqual(response.body.data.tenant, {
+        id: 'tenant-acme-001',
+        slug: 'acme',
+        name: 'Acme Technologies',
+        status: 'active',
+      });
+      assert.deepEqual(response.body.data.auth, chainTokens['admin-token']);
+      assert.deepEqual(
+        Object.keys(response.body.data.auth).sort(),
+        ['role', 'sessionId', 'tenantId', 'tokenId', 'userId']
+      );
+      assert.equal(response.body.data.authFrozen, true);
+      assert.equal(response.body.data.tenantContext.slug, 'acme');
+      assert.equal(response.raw.includes('admin-token'), false);
+    },
+  });
+});
+
+test('auth chain: a cross-tenant principal is rejected before the handler', async () => {
+  const calls = installChainContainer();
+  let handlerCalls = 0;
+
+  await withChainApp({
+    onProtected: () => {
+      handlerCalls += 1;
+    },
+    async run(port) {
+      const response = await chainRequest(port, {
+        headers: { Authorization: 'Bearer cross-tenant-token' },
+      });
+
+      assertErrorEnvelope(response, 401, 'UNAUTHORIZED', 'Authentication required');
+      assert.equal(handlerCalls, 0);
+      assert.deepEqual(calls, [
+        { accessToken: 'cross-tenant-token', tenantId: 'tenant-acme-001' },
+      ]);
+      assert.equal(response.raw.includes('cross-tenant-token'), false);
+      assert.equal(response.raw.includes('tenant-other-999'), false);
+      assert.equal(response.raw.includes('tenant-acme-001'), false);
+    },
+  });
+});
+
+test('auth chain: missing credentials are rejected before the service and handler', async () => {
+  const calls = installChainContainer();
+  let handlerCalls = 0;
+
+  await withChainApp({
+    onProtected: () => {
+      handlerCalls += 1;
+    },
+    async run(port) {
+      const response = await chainRequest(port, {
+        headers: { 'X-Role': 'admin', 'X-Tenant-Slug': 'acme' },
+      });
+
+      assertErrorEnvelope(response, 401, 'UNAUTHORIZED', 'Authentication required');
+      assert.equal(handlerCalls, 0);
+      assert.equal(calls.length, 0);
+    },
+  });
+});
+
+test('auth chain: an unauthorized role is rejected and client role values cannot override it', async () => {
+  const calls = installChainContainer();
+  let handlerCalls = 0;
+
+  await withChainApp({
+    onProtected: () => {
+      handlerCalls += 1;
+    },
+    async run(port) {
+      const response = await chainRequest(port, {
+        path: '/protected?role=admin',
+        headers: {
+          Authorization: 'Bearer member-token',
+          'X-Role': 'admin',
+          'X-Admin': 'true',
+        },
+      });
+
+      assertErrorEnvelope(response, 403, 'FORBIDDEN', 'Forbidden');
+      assert.equal(handlerCalls, 0);
+      assert.equal(calls.length, 1);
+      assert.equal(response.raw.includes('member-token'), false);
+    },
   });
 });

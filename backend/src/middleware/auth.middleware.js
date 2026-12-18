@@ -50,14 +50,26 @@ const configurationError = (message, cause) =>
     cause,
   });
 
-// A verified tenant must be a frozen object with an own nonempty string id.
-const isVerifiedTenant = (tenant) =>
-  tenant !== null &&
-  typeof tenant === 'object' &&
-  !Array.isArray(tenant) &&
-  Object.isFrozen(tenant) === true &&
-  hasOwn(tenant, 'id') &&
-  isNonEmptyString(tenant.id);
+// A verified tenant must be a frozen object with an own ordinary data property
+// `id` that holds a nonempty string. Accessor properties for `id` are rejected.
+const isVerifiedTenant = (tenant) => {
+  if (
+    tenant === null ||
+    typeof tenant !== 'object' ||
+    Array.isArray(tenant) ||
+    Object.isFrozen(tenant) !== true
+  ) {
+    return false;
+  }
+
+  const idDescriptor = Object.getOwnPropertyDescriptor(tenant, 'id');
+
+  return (
+    Boolean(idDescriptor) &&
+    hasOwn(idDescriptor, 'value') &&
+    isNonEmptyString(idDescriptor.value)
+  );
+};
 
 // Returns the token, or null when the header is missing or not a valid Bearer
 // credential.
