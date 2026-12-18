@@ -6,6 +6,10 @@ const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
 
 const {
+  userSchema,
+} = require('../../src/models/user.model');
+
+const {
   connectMasterDatabase,
   getMasterConnection,
   closeMasterDatabase,
@@ -13,6 +17,7 @@ const {
   createTenantConnectionManager,
   createTenantDatabaseProvider,
   createTenantModelRegistry,
+  createUserRepository,
 } = require('../../src');
 
 const TEST_URI = process.env.TENANTOS_TEST_MONGODB_URI;
@@ -144,6 +149,10 @@ test(
             name: 'IntegrationRecord',
             schema: recordSchema,
           },
+          {
+            name: 'User',
+            schema: userSchema,
+          },
         ],
       });
 
@@ -152,7 +161,7 @@ test(
         modelRegistry,
       });
 
-      // Connect tenant A and capture its connection immediately.
+      // Connect tenant A.
       const modelsA = await tenantProvider.getTenantModels(
         storedTenantA
       );
@@ -160,7 +169,7 @@ test(
       const connectionA = modelsA.IntegrationRecord.db;
       tenantConnections.push(connectionA);
 
-      // Connect tenant B and capture its connection immediately.
+      // Connect tenant B.
       const modelsB = await tenantProvider.getTenantModels(
         storedTenantB
       );
@@ -168,7 +177,15 @@ test(
       const connectionB = modelsB.IntegrationRecord.db;
       tenantConnections.push(connectionB);
 
-      // Verify that tenants have independent connections.
+      // Verify that each tenant has independent models and connections.
+      assert.ok(modelsA.User);
+      assert.ok(modelsB.User);
+
+      assert.notStrictEqual(
+        modelsA.User,
+        modelsB.User
+      );
+
       assert.notStrictEqual(connectionA, connectionB);
 
       assert.equal(
@@ -208,6 +225,94 @@ test(
 
       assert.equal(leakedRecord, null);
 
+      // Create the same email address independently in both tenants.
+      const sharedEmail = 'shared@example.test';
+
+      await modelsA.User.create({
+        email: sharedEmail,
+        name: 'Tenant A User',
+        passwordHash: 'tenant-a-password-hash',
+        status: 'active',
+      });
+
+      await modelsB.User.create({
+        email: sharedEmail,
+        name: 'Tenant B User',
+        passwordHash: 'tenant-b-password-hash',
+        status: 'active',
+      });
+
+      // Create repositories bound to their trusted tenant IDs.
+      const userRepositoryA = createUserRepository({
+        User: modelsA.User,
+        tenantId: storedTenantA.id,
+      });
+
+      const userRepositoryB = createUserRepository({
+        User: modelsB.User,
+        tenantId: storedTenantB.id,
+      });
+
+      // Verify each tenant retrieves its own user.
+      const userA = await userRepositoryA.findByEmail({
+        tenantId: storedTenantA.id,
+        email: sharedEmail,
+      });
+
+      const userB = await userRepositoryB.findByEmail({
+        tenantId: storedTenantB.id,
+        email: sharedEmail,
+      });
+
+      assert.equal(userA.name, 'Tenant A User');
+      assert.equal(userB.name, 'Tenant B User');
+
+      assert.equal(
+        userA.passwordHash,
+        'tenant-a-password-hash'
+      );
+
+      assert.equal(
+        userB.passwordHash,
+        'tenant-b-password-hash'
+      );
+
+      // Verify normal queries do not expose passwordHash.
+      const normalUserQuery =
+        await modelsA.User.findOne({
+          email: sharedEmail,
+        }).lean();
+
+      assert.ok(normalUserQuery);
+      assert.equal(
+        Object.hasOwn(normalUserQuery, 'passwordHash'),
+        false
+      );
+
+      // Verify the identity lookup excludes passwordHash.
+      const identityUser = await userRepositoryA.findById({
+        tenantId: storedTenantA.id,
+        userId: userA.id,
+      });
+
+      assert.ok(identityUser);
+      assert.equal(identityUser.name, 'Tenant A User');
+
+      assert.equal(
+        Object.hasOwn(identityUser, 'passwordHash'),
+        false
+      );
+
+      // Verify the repository rejects a different tenant ID.
+      await assert.rejects(
+        () =>
+          userRepositoryA.findByEmail({
+            tenantId: storedTenantB.id,
+            email: sharedEmail,
+          }),
+        /Tenant scope mismatch/
+      );
+
       // Verify that cached models and connections are reused.
       const reusedModelsA =
         await tenantProvider.getTenantModels(storedTenantA);
@@ -215,6 +320,11 @@ test(
       assert.strictEqual(
         reusedModelsA.IntegrationRecord,
         modelsA.IntegrationRecord
+      );
+
+      assert.strictEqual(
+        reusedModelsA.User,
+        modelsA.User
       );
 
       assert.strictEqual(

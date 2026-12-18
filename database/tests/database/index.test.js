@@ -1,3 +1,4 @@
+
 'use strict';
 
 const test = require('node:test');
@@ -14,9 +15,11 @@ const expectedExports = [
   'createTenantDatabaseProvider',
   'createTenantModel',
   'createTenantBrandingModel',
+  'createUserModel',
   'createTenantModelRegistry',
   'createTenantRepository',
   'createTenantBrandingRepository',
+  'createUserRepository',
 ];
 
 test('exports every public database function', () => {

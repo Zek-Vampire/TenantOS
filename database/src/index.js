@@ -1,3 +1,4 @@
+
 'use strict';
 
 const {
@@ -27,6 +28,10 @@ const {
 } = require('./models/tenant-branding.model');
 
 const {
+  createUserModel,
+} = require('./models/user.model');
+
+const {
   createTenantModelRegistry,
 } = require('./models/tenant-model-registry');
 
@@ -37,6 +42,10 @@ const {
 const {
   createTenantBrandingRepository,
 } = require('./repositories/tenant-branding.repository');
+
+const {
+  createUserRepository,
+} = require('./repositories/user.repository');
 
 module.exports = {
   connectMasterDatabase,
@@ -50,8 +59,10 @@ module.exports = {
 
   createTenantModel,
   createTenantBrandingModel,
+  createUserModel,
   createTenantModelRegistry,
 
   createTenantRepository,
   createTenantBrandingRepository,
+  createUserRepository,
 };
