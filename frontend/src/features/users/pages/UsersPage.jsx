@@ -36,13 +36,16 @@ export default function UsersPage() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const loader = useCallback(async () => {
-    const [users, roles] = await Promise.all([
-      usersService.getUsers({ search, status: statusFilter, tenantSlug: slug }),
-      rolesService.getRoles(slug),
-    ]);
-    return { users, roles };
-  }, [slug, search, statusFilter]);
+  const loader = useCallback(
+    async (signal) => {
+      const [users, roles] = await Promise.all([
+        usersService.getUsers({ search, status: statusFilter, tenantSlug: slug, signal }),
+        rolesService.getRoles(slug, { signal }),
+      ]);
+      return { users, roles };
+    },
+    [slug, search, statusFilter]
+  );
 
   const { data, status, error, reload } = useApiResource(loader, [slug, search, statusFilter]);
 

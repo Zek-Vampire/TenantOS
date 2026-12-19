@@ -29,7 +29,7 @@ function jsonResponse(payload, status = 200) {
 function tenantSuccess(slug, name) {
   return jsonResponse({
     success: true,
-    data: { id: `tenant-${slug}-001`, slug, name, status: 'active' },
+    data: { slug, name, status: 'active' },
   });
 }
 
@@ -68,7 +68,7 @@ describe('Week 1 tenant routing with verified backend identity', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, options] = fetchMock.mock.calls[0];
     expect(url).toBe('http://acme.tenantos.local:5000/api/v1/tenant');
-    expect(options.headers['X-Tenant-Slug']).toBe('acme');
+    expect(options.headers['X-Tenant-Slug']).toBeUndefined();
     expect(url).not.toContain('/tenant/context');
   });
 
@@ -96,7 +96,7 @@ describe('Week 1 tenant routing with verified backend identity', () => {
     expect(screen.getByText('Acme')).toBeTruthy();
     expect(screen.getByText('acme.localhost')).toBeTruthy();
     expect(fetchMock.mock.calls[0][0]).toBe('http://acme.tenantos.local:5000/api/v1/tenant');
-    expect(fetchMock.mock.calls[0][1].headers['X-Tenant-Slug']).toBe('acme');
+    expect(fetchMock.mock.calls[0][1].headers['X-Tenant-Slug']).toBeUndefined();
   });
 
   it('shows the Globex login shell from globex.localhost in development', async () => {
@@ -308,6 +308,98 @@ describe('Week 1 tenant routing with verified backend identity', () => {
     expect(screen.getByText('RESERVED_SUBDOMAIN')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects an unsupported domain with an unsupported-domain state', () => {
+    host.hostname = 'preview.example.com';
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderAt('/login');
+
+    expect(screen.getByText('Unsupported domain')).toBeTruthy();
+    expect(screen.getByText('UNSUPPORTED_DOMAIN')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('shows an invalid workspace response for a mismatched slug and no retry', async () => {
+    host.hostname = 'acme.tenantos.local';
+    const fetchMock = vi.fn().mockResolvedValue(tenantSuccess('globex', 'Globex'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderAt('/login');
+
+    await waitFor(() => expect(screen.getByText('Invalid workspace response')).toBeTruthy());
+    expect(screen.getByText('INVALID_TENANT_RESPONSE')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+  });
+
+  it('rejects a response with unexpected identity fields such as id', async () => {
+    host.hostname = 'acme.tenantos.local';
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        success: true,
+        data: { id: 'tenant-acme-001', slug: 'acme', name: 'Acme', status: 'active' },
+      })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderAt('/login');
+
+    await waitFor(() => expect(screen.getByText('Invalid workspace response')).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+  });
+
+  it('shows inactive for a valid 200 response with status inactive', async () => {
+    host.hostname = 'acme.tenantos.local';
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({ success: true, data: { slug: 'acme', name: 'Acme', status: 'inactive' } })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderAt('/login');
+
+    await waitFor(() => expect(screen.getByText('Workspace unavailable')).toBeTruthy());
+    expect(screen.getByText('TENANT_INACTIVE')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+  });
+
+  it.each([
+    ['TENANT_REQUIRED', 400, 'Choose a workspace'],
+    ['UNSUPPORTED_DOMAIN', 400, 'Unsupported domain'],
+    ['MISSING_HOSTNAME', 400, 'Hostname missing'],
+    ['INVALID_HOSTNAME', 400, 'Not a workspace address'],
+    ['RESERVED_SUBDOMAIN', 403, 'Not a workspace address'],
+  ])('maps %s to its address error state', async (code, status, title) => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({ success: false, error: { code, message: `Server says ${code}` } }, status)
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderAt('/login');
+
+    await waitFor(() => expect(screen.getByText(title)).toBeTruthy());
+    expect(screen.getByText(code)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+  });
+
+  it.each([
+    ['TENANT_CONTAINER_UNAVAILABLE', 'Workspace temporarily unavailable'],
+    ['TENANT_REPOSITORY_FAILURE', 'Workspace lookup unavailable'],
+  ])('maps 503 %s to a retryable service state', async (code, title) => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({ success: false, error: { code, message: `Server says ${code}` } }, 503)
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderAt('/login');
+
+    await waitFor(() => expect(screen.getByText(title)).toBeTruthy());
+    expect(screen.getByText(code)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
   });
 });
 

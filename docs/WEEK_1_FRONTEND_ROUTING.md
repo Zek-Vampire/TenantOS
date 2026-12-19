@@ -62,7 +62,9 @@ tenant hostname. `AppRoutes` gates every route on that state.
 | `http://acme.tenantos.local:3000/login` when `/tenant` route is missing | 404 `NOT_FOUND` | "Cannot load workspace" with `TENANT_ENDPOINT_MISSING`; not treated as unknown tenant |
 
 The login shell does not need branding, plan or feature flags. The backend
-identity response supplies `id`, `slug`, `name` and `status`.
+identity response supplies only `slug`, `name` and `status` (no `id`). Phase
+2A also compares the returned slug with the hostname slug and requires explicit
+`status: "active"`. See `docs/FRONTEND_INTEGRATION.md` for the Phase 2A rules.
 
 ## 3. API contract
 
@@ -85,13 +87,15 @@ Success (`200`):
 {
   "success": true,
   "data": {
-    "id": "tenant-acme-001",
     "slug": "acme",
     "name": "Acme Technologies",
     "status": "active"
   }
 }
 ```
+
+The public `data` object has exactly three fields. It does not return `id`,
+`tenantId`, `databaseName`, branding, feature flags or plan.
 
 Error envelope:
 
@@ -122,7 +126,9 @@ frontend no longer calls it and never treats it as proof that a tenant exists.
 Mock fallback rule in `apiClient.js`: a pending route or a missing route
 (`501` or `404 NOT_FOUND`) may use a mock only when `VITE_USE_MOCKS=true`.
 Domain errors (`TENANT_NOT_FOUND`, `TENANT_INACTIVE`, any 403) and connection
-failures in live mode never fall back to mock data.
+failures in live mode never fall back to mock data. In explicit demo mode
+(`VITE_USE_MOCKS=true`), `GET /tenant` uses the mock only, with the visible
+mock-data notice; a failed live verification never becomes a mock success.
 
 ## 4. Unknown and suspended tenant behaviour
 
@@ -262,8 +268,11 @@ Committed base: `cb1ea85` on branch `Nitesh`. Changes below are uncommitted.
 
 - `frontend/src/utils/hostname.js`: backend-aligned hostname parser,
   `classifyHost`, `resolveTenantHost`, dev-only `?tenant=` override.
+- `frontend/src/utils/tenantIdentity.js`: strict Phase 2A tenant identity
+  response validation.
 - `frontend/src/contexts/TenantContext.jsx`: calls `GET /tenant` only;
-  authoritative tenant identity; error mapping; explicit state; mock source.
+  authoritative tenant identity; strict response validation; separated demo
+  workspace config; stale-response guard; error mapping; explicit state.
 - `frontend/src/app/router.jsx`: blocks the tenant shell until status is ready;
   distinct not-found, unavailable, invalid-address and service-error pages.
 - `frontend/src/components/NotFoundPage.jsx`: optional retry action and alert role.

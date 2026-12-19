@@ -85,8 +85,8 @@ describe('BillingPage permission gating', () => {
     renderGated('billing.read');
 
     await waitFor(() => expect(screen.getByText('Growth')).toBeTruthy());
-    expect(service.getSubscription).toHaveBeenCalledWith('acme');
-    expect(service.getUsageMetrics).toHaveBeenCalledWith('acme');
+    expect(service.getSubscription).toHaveBeenCalledWith('acme', expect.anything());
+    expect(service.getUsageMetrics).toHaveBeenCalledWith('acme', expect.anything());
     expect(screen.getByText(/142,308 \/ 250,000 requests/)).toBeTruthy();
     expect(screen.getByText('Synced')).toBeTruthy();
     expect(screen.getByText(/Visa ending 4242/)).toBeTruthy();

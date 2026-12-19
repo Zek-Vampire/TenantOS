@@ -1,38 +1,123 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, apiSources, USE_MOCKS } from '../services/apiClient.js';
 import { endpoints } from '../services/endpoints.js';
-import { BASE_DOMAIN, resolveTenantHost, tenantHostFor } from '../utils/hostname.js';
+import { getDemoTenantConfig } from '../services/mock/mockDb.js';
+import {
+  BASE_DOMAIN,
+  isLocalDevHostname,
+  resolveTenantHost,
+  tenantHostFor,
+} from '../utils/hostname.js';
+import { validateTenantIdentityResponse } from '../utils/tenantIdentity.js';
 import { useThemeContext } from './ThemeContext.jsx';
 
 const TenantContext = createContext(null);
 
-const ADDRESS_ERROR_CODES = new Set([
-  'TENANT_REQUIRED',
-  'TENANT_NOT_RESOLVED',
-  'INVALID_HOSTNAME',
-  'RESERVED_SUBDOMAIN',
-  'UNSUPPORTED_DOMAIN',
-  'MISSING_HOSTNAME',
-  'INVALID_TENANT_SLUG',
-]);
+const DEFAULT_WORKSPACE_CONFIG = Object.freeze({
+  branding: null,
+  featureFlags: {},
+  plan: null,
+  source: 'none',
+});
 
-/** Maps API and hostname failures to controlled Week 1 UI states. */
-function mapTenantError(error) {
+function forbiddenError(message) {
+  const error = new Error(message || 'This workspace is unavailable.');
+  error.code = 'TENANT_INACTIVE';
+  error.status = 403;
+  return error;
+}
+
+function hostStateError(host) {
+  if (host.type === 'invalid') {
+    const title =
+      host.code === 'INVALID_HOSTNAME' || host.code === 'RESERVED_SUBDOMAIN'
+        ? 'Not a workspace address'
+        : 'Not a workspace address';
+    return {
+      kind: 'invalid_address',
+      code: host.code,
+      status: 0,
+      title,
+      message: host.message || 'This address is not a workspace.',
+      retryable: false,
+    };
+  }
+  if (host.type === 'unsupported' && !isLocalDevHostname(host.hostname)) {
+    return {
+      kind: 'invalid_address',
+      code: 'UNSUPPORTED_DOMAIN',
+      status: 400,
+      title: 'Unsupported domain',
+      message: 'This domain is not supported for workspaces.',
+      retryable: false,
+    };
+  }
+  return null;
+}
+
+/** Maps API and hostname failures to controlled tenant error states. */
+export function mapTenantError(error) {
   const code = error?.code || 'UNKNOWN_ERROR';
   const status = error?.status ?? 0;
   const message = error?.message || '';
 
-  if (code === 'TENANT_NOT_FOUND') {
-    return { kind: 'not_found', code, status, message: message || 'Tenant not found' };
+  const make = (kind, title, fallback, retryable = false) => ({
+    kind,
+    code,
+    status,
+    title,
+    message: message || fallback,
+    retryable,
+  });
+
+  switch (code) {
+    case 'TENANT_REQUIRED':
+      return make('invalid_address', 'Choose a workspace', 'Open a workspace address to continue.');
+    case 'INVALID_HOSTNAME':
+      return make('invalid_address', 'Not a workspace address', 'This address is not a valid workspace address.');
+    case 'UNSUPPORTED_DOMAIN':
+      return make('invalid_address', 'Unsupported domain', 'This domain is not supported for workspaces.');
+    case 'MISSING_HOSTNAME':
+      return make('invalid_address', 'Hostname missing', 'The browser did not send a hostname.');
+    case 'RESERVED_SUBDOMAIN':
+      return make(
+        'invalid_address',
+        'Not a workspace address',
+        'This subdomain is reserved and cannot be used as a workspace.'
+      );
+    case 'INVALID_TENANT_SLUG':
+      return make('invalid_address', 'Not a workspace address', 'This address is not a workspace.');
+    case 'TENANT_NOT_FOUND':
+      return make('not_found', 'Workspace not found', 'Tenant not found');
+    case 'TENANT_INACTIVE':
+      return make('unavailable', 'Workspace unavailable', 'This workspace is inactive or suspended.');
+    case 'TENANT_CONTAINER_UNAVAILABLE':
+      return make(
+        'service_error',
+        'Workspace temporarily unavailable',
+        'The workspace service is temporarily unavailable. Try again.',
+        true
+      );
+    case 'TENANT_REPOSITORY_FAILURE':
+      return make(
+        'service_error',
+        'Workspace lookup unavailable',
+        'The workspace lookup service is unavailable. Try again.',
+        true
+      );
+    case 'INVALID_TENANT_RESPONSE':
+      return make(
+        'service_error',
+        'Invalid workspace response',
+        'The server returned an invalid workspace response.',
+        false
+      );
+    default:
+      break;
   }
-  if (code === 'TENANT_INACTIVE' || status === 403) {
-    return { kind: 'unavailable', code, status, message: message || 'Tenant is not active' };
-  }
-  if (ADDRESS_ERROR_CODES.has(code)) {
-    return { kind: 'invalid_address', code, status, message: message || 'This address is not a workspace.' };
-  }
-  if (code === 'INVALID_TENANT_RESPONSE') {
-    return { kind: 'service_error', code, status, message: message || 'The server returned an invalid workspace record.' };
+
+  if (status === 403) {
+    return make('unavailable', 'Workspace unavailable', 'This workspace is unavailable.');
   }
   // A plain 404 NOT_FOUND means the route is missing, not that the tenant is unknown.
   if (status === 404 && code !== 'TENANT_NOT_FOUND') {
@@ -40,28 +125,45 @@ function mapTenantError(error) {
       kind: 'service_error',
       code: 'TENANT_ENDPOINT_MISSING',
       status,
+      title: 'Cannot load workspace',
       message: 'The workspace lookup endpoint is not available. Check the backend and try again.',
+      retryable: false,
     };
   }
   if (status === 0 || code === 'TIMEOUT') {
-    return {
-      kind: 'service_error',
-      code,
-      status,
-      message: message || 'Cannot reach the server. Check your connection and try again.',
-    };
+    return make(
+      'service_error',
+      'Cannot load workspace',
+      'Cannot reach the server. Check your connection and try again.',
+      true
+    );
   }
-  return { kind: 'service_error', code, status, message: message || 'Could not load the workspace.' };
+  if ([500, 502, 503, 504].includes(status)) {
+    return make(
+      'service_error',
+      'Cannot load workspace',
+      'The workspace service is unavailable. Try again.',
+      true
+    );
+  }
+  return make('service_error', 'Cannot load workspace', 'Could not load the workspace.', false);
 }
 
-export function TenantProvider({ children }) {
+function demoWorkspaceConfig(slug) {
+  try {
+    return getDemoTenantConfig(slug);
+  } catch {
+    return DEFAULT_WORKSPACE_CONFIG;
+  }
+}
+
+export function TenantProvider({ children, hostname, search }) {
+  const currentHostname = hostname ?? window.location.hostname;
+  const currentSearch = search ?? window.location.search;
+
   const resolution = useMemo(
-    () =>
-      resolveTenantHost({
-        hostname: window.location.hostname,
-        search: window.location.search,
-      }),
-    []
+    () => resolveTenantHost({ hostname: currentHostname, search: currentSearch }),
+    [currentHostname, currentSearch]
   );
 
   const slug = resolution.slug;
@@ -70,33 +172,33 @@ export function TenantProvider({ children }) {
   const workspaceHost = useMemo(() => {
     if (resolution.host.type === 'tenant') return resolution.host.hostname;
     if (!slug) return null;
-    return tenantHostFor(slug, { hostname: window.location.hostname });
-  }, [resolution, slug]);
+    return tenantHostFor(slug, { hostname: currentHostname });
+  }, [resolution, slug, currentHostname]);
   // Keep ?tenant=<slug> on internal routes when the dev query fallback is used.
   const tenantSearch = resolution.devOverride && slug ? `?tenant=${encodeURIComponent(slug)}` : '';
-  const hostError = useMemo(
-    () =>
-      resolution.host.type === 'invalid'
-        ? {
-            kind: 'invalid_address',
-            code: resolution.host.code,
-            status: 0,
-            message: resolution.host.message,
-          }
-        : null,
-    [resolution]
-  );
+  const hostError = useMemo(() => hostStateError(resolution.host), [resolution]);
 
   const { applyTenantPalette } = useThemeContext();
   const [tenant, setTenant] = useState(null);
+  const [workspaceConfig, setWorkspaceConfig] = useState(DEFAULT_WORKSPACE_CONFIG);
   const [status, setStatus] = useState(hostError ? 'error' : slug ? 'loading' : 'root');
   const [error, setError] = useState(hostError);
   const [source, setSource] = useState(null);
+  const requestSeq = useRef(0);
+  const activeSlug = useRef(slug);
+  const abortRef = useRef(null);
 
   const loadTenant = useCallback(
     async ({ quiet = false } = {}) => {
+      const seq = ++requestSeq.current;
+      activeSlug.current = slug;
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
       if (!slug) {
         setTenant(null);
+        setWorkspaceConfig(DEFAULT_WORKSPACE_CONFIG);
         setSource(null);
         setError(hostError);
         setStatus(hostError ? 'error' : 'root');
@@ -107,68 +209,90 @@ export function TenantProvider({ children }) {
 
       try {
         // Backend-verified identity. The Host header selects the tenant on the
-        // server; the slug here is only the request context.
-        const data = await api.get(endpoints.tenant.identity, { tenantSlug: slug });
+        // server; the slug here is the expected tenant for equality checking.
+        // In explicit demo mode the mock answers alone (never after a live failure).
+        const response = await api.get(endpoints.tenant.identity, {
+          tenantSlug: slug,
+          raw: true,
+          mockOnly: USE_MOCKS,
+          signal: controller.signal,
+        });
 
-        if (!data || typeof data !== 'object' || !data.slug || !data.name) {
-          const invalid = new Error('The server returned an invalid workspace record.');
-          invalid.code = 'INVALID_TENANT_RESPONSE';
-          throw invalid;
-        }
-        if (data.status && data.status !== 'active') {
-          const inactive = new Error('Tenant is not active');
-          inactive.code = 'TENANT_INACTIVE';
-          inactive.status = 403;
-          throw inactive;
-        }
+        // Ignore responses from an older tenant or an unmounted provider.
+        if (seq !== requestSeq.current || activeSlug.current !== slug) return null;
+
+        const identity = validateTenantIdentityResponse(response.payload, {
+          requestedSlug: slug,
+          httpStatus: response.status,
+        });
+        if (identity.status !== 'active') throw forbiddenError();
 
         const sourceEntry = apiSources
           .getSnapshot()
-          .find((entry) => entry.method === 'GET' && entry.path === endpoints.tenant.identity);
+          .find(
+            (entry) =>
+              entry.tenantSlug === slug &&
+              entry.method === 'GET' &&
+              entry.path === endpoints.tenant.identity
+          );
 
-        const nextTenant = {
-          id: data.id,
-          slug: data.slug,
-          name: data.name,
-          status: data.status || 'active',
-          // Optional fields stay null in live Week 1 mode. Branding is not
-          // required to render the login shell.
-          branding: data.branding || null,
-          featureFlags: data.featureFlags || {},
-          plan: data.plan || null,
-        };
+        // Identity and workspace configuration are separate. Live identity has
+        // no branding, flags or plan; only explicit demo mode supplies them.
+        const config = USE_MOCKS ? demoWorkspaceConfig(slug) : DEFAULT_WORKSPACE_CONFIG;
 
-        setTenant(nextTenant);
+        setTenant(identity);
+        setWorkspaceConfig(config);
         setSource(sourceEntry?.source || null);
         setError(null);
         setStatus('ready');
-        return nextTenant;
+        return identity;
       } catch (err) {
+        if (seq !== requestSeq.current || activeSlug.current !== slug) return null;
+        if (err?.isCancelled || err?.code === 'CANCELLED') return null;
         setTenant(null);
+        setWorkspaceConfig(DEFAULT_WORKSPACE_CONFIG);
         setSource(null);
         setError(mapTenantError(err));
         setStatus('error');
         return null;
+      } finally {
+        if (abortRef.current === controller) abortRef.current = null;
       }
     },
     [slug, hostError]
   );
 
   useEffect(() => {
+    // Clear all tenant-specific state before loading a new workspace.
+    setTenant(null);
+    setWorkspaceConfig(DEFAULT_WORKSPACE_CONFIG);
+    setSource(null);
+    setError(hostError);
+    setStatus(hostError ? 'error' : slug ? 'loading' : 'root');
     loadTenant();
-  }, [loadTenant]);
+    return () => {
+      // Cancel any in-flight request and clear tenant-scoped source records.
+      requestSeq.current += 1;
+      abortRef.current?.abort();
+      apiSources.clearTenant(slug);
+    };
+  }, [loadTenant, hostError, slug]);
 
   useEffect(() => {
-    applyTenantPalette(tenant?.branding);
-    const name = tenant?.branding?.displayName || tenant?.name;
-    if (name) document.title = `${name} · TenantOS`;
-  }, [tenant, applyTenantPalette]);
+    const branding = workspaceConfig.branding;
+    applyTenantPalette(branding);
+    const name = branding?.displayName || tenant?.name;
+    document.title = name ? `${name} · TenantOS` : 'TenantOS';
+  }, [tenant, workspaceConfig, applyTenantPalette]);
 
   /** Optimistic branding update: repaint CSS variables, then merge state. */
   const updateBranding = useCallback(
     (branding) => {
       applyTenantPalette(branding);
-      setTenant((prev) => (prev ? { ...prev, branding: { ...prev.branding, ...branding } } : prev));
+      setWorkspaceConfig((prev) => ({
+        ...prev,
+        branding: { ...(prev.branding || {}), ...branding },
+      }));
     },
     [applyTenantPalette]
   );
@@ -185,7 +309,10 @@ export function TenantProvider({ children }) {
       usingMocks: USE_MOCKS,
       source,
       tenant,
-      featureFlags: tenant?.featureFlags || {},
+      branding: workspaceConfig.branding,
+      featureFlags: workspaceConfig.featureFlags,
+      plan: workspaceConfig.plan,
+      workspaceConfig,
       status,
       error,
       reloadTenant: loadTenant,
@@ -197,6 +324,7 @@ export function TenantProvider({ children }) {
       workspaceHost,
       tenantSearch,
       tenant,
+      workspaceConfig,
       source,
       status,
       error,

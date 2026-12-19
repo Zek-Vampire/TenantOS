@@ -1,57 +1,221 @@
 /**
- * HTTP client for the TenantOS API with per-endpoint hybrid routing.
+ * Centralized HTTP client for the TenantOS API.
  *
- * - The API is called on the tenant hostname. The backend resolves the tenant
- *   from the Host header; X-Tenant-Slug is only a request hint.
- * - Live backend routes always go to the API first.
- * - Pending routes use the local mock first when VITE_USE_MOCKS=true.
- * - A live route that answers 404 NOT_FOUND or 501 (route missing) falls back
- *   to a mock only when VITE_USE_MOCKS=true. Domain errors such as
- *   404 TENANT_NOT_FOUND, 403 TENANT_INACTIVE or connection failures in live
- *   mode are never replaced by a mock.
- * - Copies of tenant identity (tenantId, databaseName) are stripped from every
- *   outgoing payload. The backend derives the tenant from the Host header.
- * - Records whether each path answered live or from a mock, for the UI badge.
+ * Mode rules:
+ *  - LIVE: a request answered by the real backend.
+ *  - DEMO: a request answered by an explicitly enabled local mock
+ *    (VITE_USE_MOCKS=true, and in a production build only with
+ *    VITE_ENABLE_DEMO_TOOLS=true, as used by the screenshot/preview build).
+ *  - PENDING: an operation without a confirmed backend route or mock handler.
+ *
+ * Live routes always try the backend first, except an explicit `mockOnly` call
+ * (used for isolated demo tenant verification). Pending routes prefer the mock
+ * in demo mode. A missing-route response (404 NOT_FOUND or 501) may fall back
+ * to a mock only for eligible non-sensitive GET operations in demo mode.
+ * Auth, tenant verification, mutations, domain errors, timeouts and network
+ * failures never become mock success.
+ *
+ * Tenant selection uses the Host header only. Requests are built from a
+ * validated tenant slug and the configured, trusted API base template. The
+ * frontend does not send X-Tenant-Slug or a Host override.
  */
-import { ApiError, normalizeError } from './apiError.js';
+import { ApiError, cancelledError, normalizeError } from './apiError.js';
 import { MOCK_MISS, runMock } from './mock/mockHandlers.js';
 import { tokenStore } from './tokenStore.js';
-import { isLiveEndpoint } from './endpoints.js';
-import { BASE_DOMAIN, DEV_HOST_FALLBACK_ENABLED } from '../utils/hostname.js';
+import {
+  isAuthLoginPath,
+  isAuthPath,
+  isLiveEndpoint as defaultIsLiveEndpoint,
+  isMockFallbackEligible,
+} from './endpoints.js';
+import {
+  BASE_DOMAIN,
+  DEV_HOST_FALLBACK_ENABLED,
+  isReservedSlug,
+  isValidSlug,
+} from '../utils/hostname.js';
 
-// {tenant} is replaced with the resolved slug, so the Host header matches.
+// {tenant} is replaced with the validated slug, so the Host header matches.
 const DEFAULT_API_BASE_URL = `http://{tenant}.${BASE_DOMAIN}:5000/api/v1`;
 
-export const API_BASE_URL_TEMPLATE = (
+export const API_BASE_URL_TEMPLATE = String(
   import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL
-).replace(/\/$/, '');
-export const USE_MOCKS = String(import.meta.env.VITE_USE_MOCKS ?? 'false').toLowerCase() === 'true';
+)
+  .trim()
+  .replace(/\/+$/, '');
 
-/** Builds the API origin for this tenant. Supports an explicit non-template URL too. */
-export function getApiBaseUrl(slug) {
-  if (API_BASE_URL_TEMPLATE.includes('{tenant}')) {
-    return API_BASE_URL_TEMPLATE.replaceAll('{tenant}', slug || '');
-  }
-  return API_BASE_URL_TEMPLATE;
+/**
+ * In a production build, demo mocks require the explicit local preview flag.
+ * A stray VITE_USE_MOCKS=true can never silently enable demo mode in production.
+ */
+export function resolveMockMode({ envUseMocks = false, production = false, demoTools = false } = {}) {
+  if (!envUseMocks) return false;
+  if (production && !demoTools) return false;
+  return true;
 }
 
-// Local mock mode should not wait long for an absent Express server.
-const REQUEST_TIMEOUT_MS = USE_MOCKS ? 3_000 : 12_000;
+export const USE_MOCKS = resolveMockMode({
+  envUseMocks: String(import.meta.env.VITE_USE_MOCKS ?? 'false').toLowerCase() === 'true',
+  production: Boolean(import.meta.env.PROD),
+  demoTools: String(import.meta.env.VITE_ENABLE_DEMO_TOOLS ?? 'false').toLowerCase() === 'true',
+});
+
+/* ---------- URL construction ---------- */
+
+function invalidConfiguration(code, message) {
+  return new ApiError({ status: 500, code, message });
+}
+
+export function validateTenantSlug(slug) {
+  if (typeof slug !== 'string' || !isValidSlug(slug) || isReservedSlug(slug)) {
+    throw new ApiError({
+      status: 400,
+      code: 'INVALID_TENANT_SLUG',
+      message: 'This address is not a valid workspace.',
+    });
+  }
+  return slug;
+}
+
+function isTrustedHostname(hostname) {
+  const host = String(hostname || '').toLowerCase();
+  if (host === BASE_DOMAIN || host.endsWith(`.${BASE_DOMAIN}`)) return true;
+  if (host === 'localhost' || host === '127.0.0.1') return true;
+  return false;
+}
+
+/**
+ * Builds a safe API base URL from the configured template.
+ * Accepts a same-origin relative path (dev proxy, e.g. /api/v1) or an absolute
+ * http(s) URL on a trusted workspace host. Rejects credentials, protocol-
+ * relative URLs, non-http protocols, unexpected origins and invalid slugs.
+ */
+export function buildApiBaseUrl(slug, template = API_BASE_URL_TEMPLATE) {
+  const raw = String(template || '')
+    .trim()
+    .replace(/\/+$/, '');
+  if (!raw) throw invalidConfiguration('INVALID_API_CONFIGURATION', 'The API address is not configured.');
+  if (raw.startsWith('//') || raw.includes('\\') || /\s/.test(raw)) {
+    throw invalidConfiguration('INVALID_API_CONFIGURATION', 'The API address is not valid.');
+  }
+
+  const hasTemplate = raw.includes('{tenant}');
+  let resolved = raw;
+  let safeSlug = null;
+  if (hasTemplate) {
+    safeSlug = validateTenantSlug(slug);
+    resolved = raw.replaceAll('{tenant}', encodeURIComponent(safeSlug));
+  }
+  if (resolved.includes('{tenant}')) {
+    throw invalidConfiguration('INVALID_API_CONFIGURATION', 'The API address is not valid.');
+  }
+
+  // Same-origin relative path for the local Vite proxy.
+  if (resolved.startsWith('/')) {
+    if (resolved.startsWith('//') || /[?#]/.test(resolved)) {
+      throw invalidConfiguration('INVALID_API_CONFIGURATION', 'The API address is not valid.');
+    }
+    return resolved;
+  }
+
+  let url;
+  try {
+    url = new URL(resolved);
+  } catch {
+    throw invalidConfiguration('INVALID_API_CONFIGURATION', 'The API address is not valid.');
+  }
+  if (!['http:', 'https:'].includes(url.protocol)) {
+    throw invalidConfiguration('INVALID_API_CONFIGURATION', 'The API address must use http or https.');
+  }
+  if (url.username || url.password || url.search || url.hash) {
+    throw invalidConfiguration('INVALID_API_CONFIGURATION', 'The API address is not valid.');
+  }
+  if (!isTrustedHostname(url.hostname)) {
+    throw new ApiError({
+      status: 400,
+      code: 'UNTRUSTED_API_ORIGIN',
+      message: 'The API origin is not a trusted workspace origin.',
+    });
+  }
+  if (safeSlug && !url.hostname.split('.').includes(safeSlug)) {
+    throw new ApiError({
+      status: 400,
+      code: 'UNTRUSTED_API_ORIGIN',
+      message: 'The API origin does not match the workspace.',
+    });
+  }
+  return resolved;
+}
+
+/** Builds the API base for this tenant from the configured template. */
+export function getApiBaseUrl(slug) {
+  return buildApiBaseUrl(slug, API_BASE_URL_TEMPLATE);
+}
+
+function validatePath(path, baseUrl) {
+  if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) {
+    throw new ApiError({
+      status: 400,
+      code: 'INVALID_REQUEST_PATH',
+      message: 'The request path is not valid.',
+    });
+  }
+  if (/[\s\\#]/.test(path) || path.includes('://')) {
+    throw new ApiError({
+      status: 400,
+      code: 'INVALID_REQUEST_PATH',
+      message: 'The request path is not valid.',
+    });
+  }
+  const pathOnly = path.split('?')[0];
+  let basePath = baseUrl;
+  if (/^https?:\/\//i.test(baseUrl)) {
+    try {
+      basePath = new URL(baseUrl).pathname;
+    } catch {
+      basePath = '';
+    }
+  }
+  const basePrefix = basePath.replace(/\/+$/, '');
+  if (basePrefix.endsWith('/api/v1') && pathOnly.startsWith('/api/v1/')) {
+    throw new ApiError({
+      status: 400,
+      code: 'INVALID_REQUEST_PATH',
+      message: 'The request path repeats the API prefix.',
+    });
+  }
+  return path;
+}
+
+/* ---------- Payload sanitization ---------- */
 
 const SENSITIVE_KEYS = new Set([
   'tenantId',
   'tenant_id',
   'tenantid',
+  'tenantSlug',
+  'tenant_slug',
+  'tenantslug',
+  'internalTenantId',
+  'internal_tenant_id',
   'databaseName',
   'database_name',
   'databasename',
   'dbName',
   'db_name',
+  'dbname',
+  'database',
+  'databaseUri',
+  'database_uri',
+  'connectionString',
+  'connection_string',
+  'mongoUri',
+  'mongo_uri',
 ]);
 
 /**
- * Deep copy of a request payload with tenant identity fields removed.
- * These values are server-owned and must never travel from the browser.
+ * Deep copy of a request payload with tenant identity and database metadata
+ * removed. These values are server-owned and must never travel from the browser.
  */
 export function sanitizePayload(value) {
   if (Array.isArray(value)) return value.map(sanitizePayload);
@@ -63,50 +227,121 @@ export function sanitizePayload(value) {
   }, {});
 }
 
-/* ---------- Source tracking (live vs mocked) ---------- */
+/* ---------- Tenant-scoped source tracking ---------- */
 
-const listeners = new Set();
-const sources = new Map();
-let snapshot = [];
+export function createApiSources() {
+  const listeners = new Set();
+  const entries = new Map();
+  let snapshot = [];
 
-function emit() {
-  snapshot = Array.from(sources.values());
-  listeners.forEach((listener) => listener());
+  function emit() {
+    snapshot = Array.from(entries.values());
+    listeners.forEach((listener) => listener());
+  }
+
+  return {
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    getSnapshot() {
+      return snapshot;
+    },
+    record(tenantSlug, method, path, source) {
+      const slug = tenantSlug || 'demo';
+      const clean = String(path).split('?')[0];
+      const key = `${slug}|${method} ${clean}`;
+      entries.set(key, { tenantSlug: slug, method, path: clean, source, at: Date.now() });
+      emit();
+    },
+    clearTenant(tenantSlug) {
+      const slug = tenantSlug || 'demo';
+      let changed = false;
+      for (const [key, entry] of entries) {
+        if (entry.tenantSlug === slug) {
+          entries.delete(key);
+          changed = true;
+        }
+      }
+      if (changed) emit();
+    },
+    clear() {
+      if (entries.size) {
+        entries.clear();
+        emit();
+      }
+    },
+  };
 }
 
-function recordSource(method, path, source) {
-  const key = `${method} ${String(path).split('?')[0]}`;
-  sources.set(key, { method, path, source, at: Date.now() });
-  emit();
-}
+const defaultSources = createApiSources();
 
 export const apiSources = {
-  subscribe(listener) {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  },
-  getSnapshot() {
-    return snapshot;
-  },
+  subscribe: defaultSources.subscribe,
+  getSnapshot: defaultSources.getSnapshot,
+  clearTenant: defaultSources.clearTenant,
+  clear: defaultSources.clear,
 };
 
-/** ?tenant=<slug> lets the app run on preview hosts without wildcard DNS. */
-function currentSlug(slug) {
-  return slug || null;
+/* ---------- Auth failure handler (Phase 3A/3B integration point) ---------- */
+
+let authFailureHandler = null;
+const lastUnauthorized = new Map();
+
+/**
+ * Registers one centralized handler for session 401 failures. The default
+ * handler dispatches the `tenantos:unauthorized` browser event. Returns an
+ * unregister function.
+ */
+export function setAuthFailureHandler(handler) {
+  authFailureHandler = typeof handler === 'function' ? handler : null;
+  return () => {
+    if (authFailureHandler === handler) authFailureHandler = null;
+  };
 }
 
-function withQuery(path, query) {
+function notifyUnauthorized({ tenantSlug, token, sessionGeneration = null, error }) {
+  const slug = tenantSlug || '';
+  const sessionKey = `${token || 'anonymous'}|${sessionGeneration ?? 'na'}`;
+  if (lastUnauthorized.get(slug) === sessionKey) return; // avoid duplicate notifications
+  lastUnauthorized.set(slug, sessionKey);
+  const detail = {
+    tenantSlug: slug,
+    code: error?.code || 'UNAUTHORIZED',
+    status: error?.status || 401,
+    sessionGeneration,
+  };
+  if (authFailureHandler) {
+    authFailureHandler(detail);
+    return;
+  }
+  if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+    window.dispatchEvent(new CustomEvent('tenantos:unauthorized', { detail }));
+  }
+}
+
+/* ---------- Response helpers ---------- */
+
+export function withQuery(path, query) {
   if (!query) return path;
   const params = new URLSearchParams();
   Object.entries(query).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== '') params.append(key, String(value));
+    if (value === undefined || value === null || value === '') return;
+    if (Array.isArray(value)) {
+      value.forEach((item) => {
+        if (item !== undefined && item !== null && item !== '') params.append(key, String(item));
+      });
+      return;
+    }
+    params.append(key, String(value));
   });
   const qs = params.toString();
-  return qs ? `${path}${path.includes('?') ? '&' : '?'}${qs}` : path;
+  if (!qs) return path;
+  return `${path}${path.includes('?') ? '&' : '?'}${qs}`;
 }
 
-/** Accepts both envelopes the backend may use: { success, data } and { data, error }. */
-function unwrap(payload) {
+/** Unwraps the confirmed `{ success: true, data }` envelope (and legacy `{ data, error }`). */
+export function unwrapResponse(payload) {
   if (!payload || typeof payload !== 'object') return payload;
   if ('error' in payload && 'data' in payload) return payload.data;
   if (payload.success === true && 'data' in payload) return payload.data;
@@ -115,114 +350,240 @@ function unwrap(payload) {
 
 async function readBody(response) {
   const text = await response.text();
-  if (!text) return null;
+  if (!text || !text.trim()) return { value: null, malformed: false };
   try {
-    return JSON.parse(text);
+    return { value: JSON.parse(text), malformed: false };
   } catch {
-    return text;
+    return { value: null, malformed: true };
   }
 }
 
-/**
- * @param {'GET'|'POST'|'PUT'|'PATCH'|'DELETE'} method
- * @param {string} path - path after the API base, e.g. '/users'
- * @param {{body?: any, query?: object, tenantSlug?: string}} [options]
- */
-async function request(method, path, { body, query, tenantSlug } = {}) {
-  const slug = currentSlug(tenantSlug);
+/* ---------- Client factory ---------- */
 
-  if (!slug && !USE_MOCKS) {
-    throw new ApiError({
-      status: 400,
-      code: 'TENANT_NOT_RESOLVED',
-      message: `This address is not a workspace. Open <workspace>.${
-        DEV_HOST_FALLBACK_ENABLED ? 'localhost' : BASE_DOMAIN
-      }.`,
-    });
-  }
+export function createApiClient(options = {}) {
+  const useMocks = options.useMocks ?? USE_MOCKS;
+  const baseUrlTemplate = options.baseUrlTemplate ?? API_BASE_URL_TEMPLATE;
+  const mockRunner = options.mockRunner ?? runMock;
+  const liveEndpointMatcher = options.isLiveEndpoint ?? defaultIsLiveEndpoint;
+  const sources = options.sources ?? defaultSources;
+  const tokens = options.tokenStore ?? tokenStore;
+  const fetchImpl = options.fetchImpl ?? ((...args) => fetch(...args));
+  const mockTimeout = options.timeoutMs ?? (useMocks ? 3_000 : 12_000);
 
-  const live = isLiveEndpoint(method, path);
-  const tryMock = () => runMock({ method, path, body, query, tenantSlug: slug || 'demo' });
-  const cleanBody = body === undefined ? undefined : sanitizePayload(body);
-
-  // Pending routes prefer the mock. Live routes always try the server first.
-  if (USE_MOCKS && !live) {
-    const mocked = await tryMock();
-    if (mocked !== MOCK_MISS) {
-      recordSource(method, path, 'mock');
-      return mocked;
+  async function tryMock(payload) {
+    try {
+      return await mockRunner(payload);
+    } catch (error) {
+      if (error instanceof ApiError && !error.source) error.source = 'mock';
+      throw error;
     }
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  const token = tokenStore.get(slug);
+  async function request(
+    method,
+    path,
+    { body, query, tenantSlug, raw = false, mockOnly = false, signal, timeoutMs } = {}
+  ) {
+    const hasSlug = tenantSlug !== undefined && tenantSlug !== null;
+    const slug = hasSlug ? validateTenantSlug(tenantSlug) : null;
 
-  let response;
-  try {
-    response = await fetch(`${getApiBaseUrl(slug)}${withQuery(path, query)}`, {
-      method,
-      headers: {
-        Accept: 'application/json',
-        ...(cleanBody ? { 'Content-Type': 'application/json' } : {}),
-        ...(slug ? { 'X-Tenant-Slug': slug } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: cleanBody ? JSON.stringify(cleanBody) : undefined,
-      credentials: 'include',
-      signal: controller.signal,
-    });
-  } catch (error) {
-    if (USE_MOCKS) {
-      const fallback = await tryMock();
-      if (fallback !== MOCK_MISS) {
-        recordSource(method, path, 'mock');
-        return fallback;
+    if (!slug && !useMocks) {
+      throw new ApiError({
+        status: 400,
+        code: 'TENANT_NOT_RESOLVED',
+        message: `This address is not a workspace. Open <workspace>.${
+          DEV_HOST_FALLBACK_ENABLED ? 'localhost' : BASE_DOMAIN
+        }.`,
+      });
+    }
+
+    const cleanPath = validatePath(path, baseUrlTemplate);
+    const liveRoute = Boolean(liveEndpointMatcher(method, cleanPath));
+    const mockSlug = slug || 'demo';
+    const sourceSlug = slug || 'demo';
+    const wrapMock = (mocked) =>
+      raw ? { status: 200, payload: { success: true, data: mocked } } : mocked;
+    const cleanBody = body === undefined ? undefined : sanitizePayload(body);
+
+    // Explicit demo behavior is selected before any network call. Demo auth
+    // operations never try the live API, even if a route becomes live later.
+    if (useMocks && (mockOnly || !liveRoute || isAuthPath(cleanPath))) {
+      const mocked = await tryMock({
+        method,
+        path: cleanPath,
+        body,
+        query,
+        tenantSlug: mockSlug,
+      });
+      if (mocked !== MOCK_MISS) {
+        sources.record(sourceSlug, method, cleanPath, 'mock');
+        return wrapMock(mocked);
+      }
+      if (mockOnly) {
+        throw new ApiError({
+          status: 404,
+          code: 'NOT_FOUND',
+          message: 'Mock route not found.',
+          source: 'mock',
+        });
       }
     }
-    if (error?.name === 'AbortError') {
-      throw new ApiError({ status: 0, code: 'TIMEOUT', message: 'The server took too long to answer.' });
+
+    // Pending authentication routes are never called speculatively in live
+    // mode. They return a safe pending state before any network request.
+    if (!useMocks && isAuthPath(cleanPath) && !liveRoute) {
+      throw new ApiError({
+        status: 501,
+        code: 'AUTH_UNAVAILABLE',
+        message: 'Authentication is not available for this environment yet.',
+        retryable: false,
+        source: 'live',
+      });
     }
-    throw normalizeError(null, 0);
-  } finally {
-    clearTimeout(timeout);
-  }
 
-  const payload = await readBody(response);
+    const baseUrl = buildApiBaseUrl(slug, baseUrlTemplate);
+    const url = `${baseUrl}${withQuery(cleanPath, query)}`;
+    const controller = new AbortController();
+    let timedOut = false;
+    let callerAborted = false;
+    const limit = timeoutMs ?? mockTimeout;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, limit);
 
-  if (response.ok) {
-    recordSource(method, path, 'live');
-    return unwrap(payload);
-  }
+    const onCallerAbort = () => {
+      callerAborted = true;
+      controller.abort();
+    };
 
-  const error = normalizeError(payload, response.status);
-
-  // Only a missing route may use a pending mock. Domain errors stay real.
-  const routeMissing =
-    response.status === 501 || (response.status === 404 && error.code === 'NOT_FOUND');
-  // A dev proxy with no API process answers 500/502/503/504. Mock mode treats
-  // that like a connection failure, which is the same as an unreachable API.
-  const mockTransportFailure =
-    USE_MOCKS && [500, 502, 503, 504].includes(response.status);
-  if (USE_MOCKS && (routeMissing || mockTransportFailure)) {
-    const fallback = await tryMock();
-    if (fallback !== MOCK_MISS) {
-      recordSource(method, path, 'mock');
-      return fallback;
+    if (signal) {
+      if (signal.aborted) {
+        clearTimeout(timer);
+        throw cancelledError('live');
+      }
+      signal.addEventListener('abort', onCallerAbort, { once: true });
     }
+
+    const token = tokens.get(slug);
+    const requestGeneration =
+      typeof tokens.getGeneration === 'function' ? tokens.getGeneration(slug) : null;
+    let response;
+    let parsed;
+    try {
+      response = await fetchImpl(url, {
+        method,
+        headers: {
+          Accept: 'application/json',
+          ...(cleanBody !== undefined ? { 'Content-Type': 'application/json' } : {}),
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: cleanBody !== undefined ? JSON.stringify(cleanBody) : undefined,
+        credentials: 'include',
+        signal: controller.signal,
+      });
+      parsed = await readBody(response);
+    } catch (error) {
+      if (timedOut && !callerAborted) {
+        throw new ApiError({
+          status: 0,
+          code: 'TIMEOUT',
+          message: 'The server took too long to answer.',
+          source: 'live',
+        });
+      }
+      if (callerAborted || signal?.aborted || error?.name === 'AbortError') {
+        throw cancelledError('live');
+      }
+      // Network failure: never replaced by mock data.
+      throw normalizeError(null, 0, { source: 'live' });
+    } finally {
+      clearTimeout(timer);
+      if (signal) signal.removeEventListener('abort', onCallerAbort);
+    }
+
+    if (response.ok) {
+      if (parsed.malformed) {
+        throw new ApiError({
+          status: response.status,
+          code: 'INVALID_RESPONSE',
+          message: 'The server returned a response that is not valid JSON.',
+          source: 'live',
+        });
+      }
+      const payload = parsed.value;
+      // HTTP 200 with an explicit failure envelope is still a failure.
+      if (payload && typeof payload === 'object' && !Array.isArray(payload) && payload.success === false) {
+        throw normalizeError(payload, response.status, { source: 'live' });
+      }
+      sources.record(sourceSlug, method, cleanPath, 'live');
+      return raw ? { status: response.status, payload } : unwrapResponse(payload);
+    }
+
+    const error = normalizeError(parsed.malformed ? null : parsed.value, response.status, {
+      source: 'live',
+    });
+
+    // Only a generic missing-route response may use a pending mock, and only
+    // for eligible non-sensitive GET operations in explicit demo mode.
+    if (
+      useMocks &&
+      !mockOnly &&
+      isMockFallbackEligible({
+        method,
+        path: cleanPath,
+        status: response.status,
+        code: error.code,
+      })
+    ) {
+      const fallback = await tryMock({
+        method,
+        path: cleanPath,
+        body,
+        query,
+        tenantSlug: mockSlug,
+      });
+      if (fallback !== MOCK_MISS) {
+        sources.record(sourceSlug, method, cleanPath, 'mock');
+        return wrapMock(fallback);
+      }
+    }
+
+    // 401 session handling. A failed login stays a login failure. 403 never
+    // signs out. A stale response from an older session/tenant is ignored.
+    if (error.isUnauthorized && !isAuthLoginPath(cleanPath)) {
+      const currentToken = tokens.get(slug);
+      const currentGeneration =
+        typeof tokens.getGeneration === 'function' ? tokens.getGeneration(slug) : null;
+      const staleToken = Boolean(token) && currentToken !== token;
+      const staleGeneration =
+        requestGeneration !== null &&
+        currentGeneration !== null &&
+        requestGeneration !== currentGeneration;
+      if (!staleToken && !staleGeneration) {
+        if (token) tokens.clear(slug);
+        notifyUnauthorized({
+          tenantSlug: slug,
+          token,
+          sessionGeneration: requestGeneration,
+          error,
+        });
+      }
+    }
+
+    throw error;
   }
 
-  if (error.isUnauthorized) {
-    tokenStore.clear(slug);
-    window.dispatchEvent(new CustomEvent('tenantos:unauthorized', { detail: { tenantSlug: slug } }));
-  }
-  throw error;
+  return {
+    request,
+    get: (path, requestOptions) => request('GET', path, requestOptions),
+    post: (path, body, requestOptions) => request('POST', path, { ...requestOptions, body }),
+    put: (path, body, requestOptions) => request('PUT', path, { ...requestOptions, body }),
+    patch: (path, body, requestOptions) => request('PATCH', path, { ...requestOptions, body }),
+    delete: (path, requestOptions) => request('DELETE', path, requestOptions),
+  };
 }
 
-export const api = {
-  get: (path, options) => request('GET', path, options),
-  post: (path, body, options) => request('POST', path, { ...options, body }),
-  put: (path, body, options) => request('PUT', path, { ...options, body }),
-  patch: (path, body, options) => request('PATCH', path, { ...options, body }),
-  delete: (path, options) => request('DELETE', path, options),
-};
+const defaultClient = createApiClient();
+
+export const api = defaultClient;

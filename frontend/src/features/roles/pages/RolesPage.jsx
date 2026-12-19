@@ -19,13 +19,16 @@ export default function RolesPage() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null);
 
-  const loader = useCallback(async () => {
-    const [roles, permissions] = await Promise.all([
-      rolesService.getRoles(slug),
-      permissionsService.getPermissions(slug),
-    ]);
-    return { roles, permissions };
-  }, [slug]);
+  const loader = useCallback(
+    async (signal) => {
+      const [roles, permissions] = await Promise.all([
+        rolesService.getRoles(slug, { signal }),
+        permissionsService.getPermissions(slug, { signal }),
+      ]);
+      return { roles, permissions };
+    },
+    [slug]
+  );
 
   const { data, status, error, reload } = useApiResource(loader, [slug]);
 

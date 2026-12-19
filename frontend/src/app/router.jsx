@@ -33,7 +33,7 @@ function PageLoading({ label = 'Loading page…' }) {
 function TenantStatePage({ error, onRetry }) {
   return (
     <NotFoundPage
-      title={ERROR_TITLES[error.kind] || ERROR_TITLES.service_error}
+      title={error.title || ERROR_TITLES[error.kind] || ERROR_TITLES.service_error}
       message={error.message}
       code={error.code}
       showDashboard={false}
@@ -63,7 +63,7 @@ export default function AppRoutes() {
   }
 
   if (status === 'error' || error) {
-    const retry = error?.kind === 'service_error' ? reloadTenant : undefined;
+    const retry = error?.retryable ? reloadTenant : undefined;
     return <TenantStatePage error={error} onRetry={retry} />;
   }
 

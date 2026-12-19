@@ -3,5 +3,6 @@ import { endpoints } from '../../../services/endpoints.js';
 
 export const permissionsService = {
   /** Catalogue grouped by resource: { items, groups: [{ resource, label, permissions }] }. */
-  getPermissions: (tenantSlug) => api.get(endpoints.permissions.list, { tenantSlug }),
+  getPermissions: (tenantSlug, options = {}) =>
+    api.get(endpoints.permissions.list, { tenantSlug, signal: options?.signal }),
 };

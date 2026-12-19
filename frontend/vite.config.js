@@ -17,9 +17,10 @@ const RESERVED_SLUGS = new Set(['www', 'api', 'admin', 'app']);
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
 /**
- * Finds the tenant slug for a proxied API request. This mirrors the browser
- * resolver: *.localhost host or X-Tenant-Slug hint from the API client.
- * The backend still validates the tenant; this only sets the Host header.
+ * Finds the tenant slug for a proxied API request from the browser hostname
+ * (*.localhost or <slug>.<baseDomain>). The client does not send a tenant
+ * header; the backend derives the tenant from Host. This dev-only proxy sets
+ * the canonical Host header. Live local mode must use a workspace hostname.
  */
 function tenantSlugFromRequest(req) {
   const rawHost = String(req.headers.host || '')
@@ -30,11 +31,9 @@ function tenantSlugFromRequest(req) {
   let slug = null;
   if (hostname.endsWith('.localhost') && hostname !== 'localhost') {
     slug = hostname.slice(0, -'.localhost'.length);
-  }
-  if (!slug) {
-    slug = String(req.headers['x-tenant-slug'] || '')
-      .trim()
-      .toLowerCase();
+  } else if (hostname.endsWith(`.${baseDomain}`)) {
+    const sub = hostname.slice(0, -(baseDomain.length + 1));
+    if (!sub.includes('.')) slug = sub;
   }
   if (!slug || slug.includes('.') || !SLUG_PATTERN.test(slug) || RESERVED_SLUGS.has(slug)) {
     return null;

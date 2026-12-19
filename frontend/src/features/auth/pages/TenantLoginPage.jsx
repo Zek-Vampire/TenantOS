@@ -5,12 +5,13 @@ import Icon from '../../../components/Icon.jsx';
 import { useAuthContext } from '../../../contexts/AuthContext.jsx';
 import { useTenant } from '../../../hooks/useTenant.js';
 import { USE_MOCKS } from '../../../services/apiClient.js';
+import { AUTH_UNAVAILABLE_MESSAGE } from '../services/auth.service.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function TenantLoginPage() {
   const { login, isAuthenticated, isLoading } = useAuthContext();
-  const { tenant, slug, baseDomain, workspaceHost, source, usingMocks, isDevOverride } =
+  const { tenant, branding, slug, baseDomain, workspaceHost, source, usingMocks, isDevOverride } =
     useTenant();
   const navigate = useNavigate();
   const location = useLocation();
@@ -22,7 +23,7 @@ export default function TenantLoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const from = location.state?.from || '/dashboard';
-  const brandName = tenant?.branding?.displayName || tenant?.name || 'TenantOS';
+  const brandName = branding?.displayName || tenant?.name || 'TenantOS';
   const host = workspaceHost || (slug ? `${slug}.${baseDomain}` : 'TenantOS');
 
   if (!isLoading && isAuthenticated) {
@@ -47,8 +48,8 @@ export default function TenantLoginPage() {
 
     setSubmitting(true);
     try {
-      await login({ email: cleanEmail, password });
-      navigate(from, { replace: true });
+      const signedInUser = await login({ email: cleanEmail, password });
+      if (signedInUser) navigate(from, { replace: true });
     } catch (err) {
       setError(err.message);
       setFieldErrors(err.fieldErrors || {});
@@ -111,8 +112,8 @@ export default function TenantLoginPage() {
           <div className="auth-card__top">
             <div className="auth-card__brand">
               <div className="auth-card__mark" aria-hidden="true">
-                {tenant?.branding?.logoUrl ? (
-                  <img src={tenant.branding.logoUrl} alt="" className="auth-card__mark-img" />
+                {branding?.logoUrl ? (
+                  <img src={branding.logoUrl} alt="" className="auth-card__mark-img" />
                 ) : (
                   brandName[0]
                 )}
@@ -137,6 +138,12 @@ export default function TenantLoginPage() {
             <p className="notice auth-card__notice" role="status">
               <Icon name="info" size={15} />
               Mock data: workspace details are local, not backend-verified.
+            </p>
+          ) : null}
+          {!usingMocks ? (
+            <p className="notice auth-card__notice" role="status">
+              <Icon name="info" size={15} />
+              {AUTH_UNAVAILABLE_MESSAGE} Live sign-in is pending backend route approval.
             </p>
           ) : null}
           {isDevOverride ? (

@@ -359,25 +359,8 @@ const PAGES = [
   ),
 ];
 
-function adminUser(slug) {
-  return {
-    id: 'usr-1',
-    name: 'Ada Okafor',
-    email: `admin@${slug}.tenantos.local`,
-    roleId: 'role-admin',
-    role: 'Admin',
-    permissions: [
-      'users.read',
-      'users.invite',
-      'users.update',
-      'users.remove',
-      'roles.read',
-      'roles.assign',
-      'roles.manage',
-      'branding.update',
-      'billing.read',
-    ],
-  };
+function demoAdminEmail(slug) {
+  return `admin@${slug}.tenantos.local`;
 }
 
 async function cleanOldPngs(dir) {
@@ -392,20 +375,26 @@ async function cleanOldPngs(dir) {
 
 async function seedContext(context, authenticated, slug, theme) {
   await context.addInitScript(
-    ({ isAuthed, admin, tenantSlug, selectedTheme }) => {
+    ({ isAuthed, demoEmail, tenantSlug, selectedTheme }) => {
       try {
         localStorage.setItem('tenantos.theme', selectedTheme);
         localStorage.setItem('tenantos.sidebar.collapsed', 'false');
         // Fresh mock DB on each page load keeps every capture deterministic.
         localStorage.setItem('tenantos.mockdb.v2', '{}');
         if (!tenantSlug) return;
+        // Demo-only account reference. No token, password or permission profile
+        // is persisted; the app resolves the email against the mock database.
+        const demoKey = `tenantos.demo.account.${tenantSlug}`;
+        const legacyKeys = [
+          `tenantos.token.${tenantSlug}`,
+          `tenantos.refresh.${tenantSlug}`,
+          `tenantos.user.${tenantSlug}`,
+        ];
+        legacyKeys.forEach((key) => localStorage.removeItem(key));
         if (isAuthed) {
-          localStorage.setItem(`tenantos.token.${tenantSlug}`, 'mock-screenshot-session');
-          localStorage.setItem(`tenantos.user.${tenantSlug}`, JSON.stringify(admin));
+          localStorage.setItem(demoKey, demoEmail);
         } else {
-          localStorage.removeItem(`tenantos.token.${tenantSlug}`);
-          localStorage.removeItem(`tenantos.refresh.${tenantSlug}`);
-          localStorage.removeItem(`tenantos.user.${tenantSlug}`);
+          localStorage.removeItem(demoKey);
         }
       } catch {
         /* storage blocked: page still renders its default state */
@@ -413,7 +402,7 @@ async function seedContext(context, authenticated, slug, theme) {
     },
     {
       isAuthed: authenticated,
-      admin: slug ? adminUser(slug) : null,
+      demoEmail: slug ? demoAdminEmail(slug) : null,
       tenantSlug: slug,
       selectedTheme: theme || 'light',
     }

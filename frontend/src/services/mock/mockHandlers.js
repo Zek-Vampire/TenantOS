@@ -65,6 +65,31 @@ function userFromEmail(db, email) {
   };
 }
 
+/**
+ * Demo-only restoration: resolves a stored demo account reference against the
+ * current tenant's synthetic mock user database. Returns null when the account
+ * does not exist for this tenant. No token, password or stored permissions are
+ * trusted; role permissions come from the current mock database.
+ */
+export function resolveDemoUser({ tenantSlug, email }) {
+  const normalized = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  if (!tenantSlug || !normalized || !normalized.includes('@')) return null;
+  const db = getTenantDb(tenantSlug);
+  const stored = db.users.find((user) => String(user.email || '').toLowerCase() === normalized);
+  if (!stored) return null;
+  const role =
+    db.roles.find((item) => item.id === stored.roleId) ||
+    db.roles.find((item) => item.name === stored.role);
+  return {
+    id: stored.id,
+    name: stored.name,
+    email: stored.email,
+    roleId: role?.id ?? stored.roleId,
+    role: role?.name || stored.role,
+    permissions: Array.isArray(role?.permissions) ? [...role.permissions] : [],
+  };
+}
+
 function tenantPayload(db) {
   return { id: `ten_${db.tenant.slug}`, ...db.tenant, userCount: db.users.length };
 }
@@ -190,7 +215,9 @@ const routes = [
       if (status !== 'active') {
         throw new ApiError({ status: 403, code: 'TENANT_INACTIVE', message: 'Tenant is not active' });
       }
-      return tenantPayload(getTenantDb(tenantSlug));
+      // Same public identity contract as live GET /tenant: exactly three fields.
+      const db = getTenantDb(tenantSlug);
+      return { slug: db.tenant.slug, name: db.tenant.name, status: db.tenant.status };
     },
   },
   {

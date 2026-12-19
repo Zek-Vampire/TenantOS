@@ -20,13 +20,16 @@ function titleCase(value = '') {
 export default function BillingPage() {
   const { slug } = useTenant();
 
-  const loader = useCallback(async () => {
-    const [subscription, usage] = await Promise.all([
-      billingService.getSubscription(slug),
-      billingService.getUsageMetrics(slug),
-    ]);
-    return { subscription, usage };
-  }, [slug]);
+  const loader = useCallback(
+    async (signal) => {
+      const [subscription, usage] = await Promise.all([
+        billingService.getSubscription(slug, { signal }),
+        billingService.getUsageMetrics(slug, { signal }),
+      ]);
+      return { subscription, usage };
+    },
+    [slug]
+  );
 
   const { data, status, error, reload } = useApiResource(loader, [slug]);
 

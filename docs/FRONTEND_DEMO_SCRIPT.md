@@ -1,10 +1,12 @@
 # TenantOS — Frontend Demo Script (Trainer Review)
 
-Status as of this build: the Express backend answers **two** routes only,
-`GET /api/v1/health` and `GET /api/v1/tenant/context`. Auth, users, roles,
-permissions, branding writes, feature flags and billing are **not merged** on
-any branch, so the demo runs in mock mode. Say this out loud in the review:
-the UI contract is ready, the server side is the remaining work.
+Status as of this build: the verified backend contract provides
+`GET /api/v1/health` and public `GET /api/v1/tenant` (Host-derived identity
+with exactly `slug`, `name` and `status`). `/tenant/context` is a legacy route
+and is not called by the frontend. Auth, users, roles, permissions, branding
+writes, feature flags and billing are **not merged** on any branch, so the
+demo runs in mock mode. Say this out loud in the review: the UI contract is
+ready, the server side is the remaining work.
 
 ## 1. Before you start
 
@@ -14,24 +16,38 @@ npm install
 npm run dev          # http://127.0.0.1:3000
 ```
 
-Add the hosts entries once (Windows: `C:\Windows\System32\drivers\etc\hosts`):
+No hosts file is needed for the local demo. Open the dev URLs directly:
 
 ```
-127.0.0.1 tenantos.local
-127.0.0.1 acme.tenantos.local
-127.0.0.1 globex.tenantos.local
+http://localhost:3000/
+http://acme.localhost:3000/
+http://globex.localhost:3000/
+http://localhost:3000/?tenant=acme
+http://localhost:3000/?tenant=globex
 ```
 
-Check `frontend/.env`:
+Production-style hosts such as `acme.tenantos.local` still work when hosts
+entries or wildcard DNS exist. A `?tenant=` value never overrides a real tenant
+hostname and is off in production builds.
+
+Local development uses `frontend/.env.development`:
 
 ```
 VITE_USE_MOCKS=true
-VITE_API_BASE_URL=http://api.tenantos.local:5000/api/v1
+VITE_API_BASE_URL=/api/v1
 VITE_APP_BASE_DOMAIN=tenantos.local
 ```
 
-If wildcard DNS is not set up on the demo laptop, append `?tenant=acme` to
-every URL. The slug is kept in `sessionStorage`, so link clicks keep it.
+The production/live default in `frontend/.env.example` is:
+
+```
+VITE_USE_MOCKS=false
+VITE_API_BASE_URL=http://{tenant}.tenantos.local:5000/api/v1
+VITE_APP_BASE_DOMAIN=tenantos.local
+```
+
+In development, `?tenant=<slug>` works on localhost only as a routing hint.
+The workspace still verifies identity before any workspace route renders.
 
 Open `http://127.0.0.1:3000` in a second device or a phone on the same LAN to
 show that one build serves every tenant.
@@ -122,12 +138,13 @@ Permission keys in use: `users.read`, `users.invite`, `users.update`,
 
 ## 7. Closing slide (1 min)
 
-- What is live: `GET /health`, `GET /tenant/context`, hostname routing, CORS
-  origin policy, rate limiting.
-- What is mocked per endpoint: auth, tenant config, branding writes, flags,
-  users, roles, permissions, billing. The client falls back only when
-  `VITE_USE_MOCKS=true` and the route is pending or answers 404/501. Real
-  server errors are never hidden.
+- What is live: `GET /health`, `GET /tenant` (hostname tenant identity with
+  exactly `slug`, `name` and `status`), hostname routing, CORS origin policy,
+  rate limiting. `/tenant/context` is legacy and unused.
+- What is mocked per endpoint: auth, branding, flags, users, roles,
+  permissions, dashboard and billing. In explicit demo mode `GET /tenant`
+  uses the mock only with a visible notice. The client falls back for pending
+  routes only when `VITE_USE_MOCKS=true`; real server errors are never hidden.
 - Next step: merge `origin/Godson`, `origin/Siddharth` and `origin/Rojin`,
   add auth + RBAC + billing modules, then set `VITE_USE_MOCKS=false`.
 

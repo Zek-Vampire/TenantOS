@@ -47,7 +47,7 @@ export default function StateFeedback({
         <strong className="state__title">Something went wrong</strong>
         <span className="state__text">{error?.message || 'We could not load this page.'}</span>
         {error?.requestId ? <span className="muted">Request {error.requestId}</span> : null}
-        {onRetry ? (
+        {onRetry && error?.isRetryable !== false ? (
           <button type="button" className="btn btn--primary" onClick={onRetry}>
             <Icon name="refresh" size={15} />
             Try again

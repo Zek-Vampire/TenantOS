@@ -35,7 +35,7 @@ describe('apiClient payload sanitization', () => {
     expect(input.meta.databaseName).toBe('nested_db');
   });
 
-  it('sends a clean body with the tenant slug only in the header', async () => {
+  it('sends a clean body on the tenant-specific URL without a tenant header', async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ success: true, data: { user: { id: 'usr-1' } } }));
     vi.stubGlobal('fetch', fetchMock);
 
@@ -49,8 +49,21 @@ describe('apiClient payload sanitization', () => {
     const body = JSON.parse(options.body);
     expect(url).toBe('http://acme.tenantos.local:5000/api/v1/users/invitations');
     expect(body).toEqual({ email: 'ada@acme.local', roleId: 'role-admin' });
-    expect(options.headers['X-Tenant-Slug']).toBe('acme');
+    expect(options.headers['X-Tenant-Slug']).toBeUndefined();
     expect(options.headers.Authorization).toBeUndefined();
+  });
+
+  it('returns the raw envelope when raw is requested', async () => {
+    const envelope = {
+      success: true,
+      data: { slug: 'acme', name: 'Acme Technologies', status: 'active' },
+    };
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(envelope, 200));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await api.get('/tenant', { tenantSlug: 'acme', raw: true });
+
+    expect(result).toEqual({ status: 200, payload: envelope });
   });
 
   it('maps backend validation details onto field errors', async () => {

@@ -12,12 +12,12 @@ import { brandingService } from '../services/branding.service.js';
 const HEX_PATTERN = /^#[0-9a-f]{6}$/i;
 
 export default function BrandingSettingsPage() {
-  const { tenant, slug, baseDomain, workspaceHost, status, error, reloadTenant, updateBranding } =
+  const { tenant, branding, slug, baseDomain, workspaceHost, status, error, reloadTenant, updateBranding } =
     useTenant();
   const canEdit = usePermission('branding.update');
   const toast = useToast();
 
-  const flagsLoader = useCallback(() => brandingService.getFeatureFlags(slug), [slug]);
+  const flagsLoader = useCallback((signal) => brandingService.getFeatureFlags(slug, { signal }), [slug]);
   const flagsResource = useApiResource(flagsLoader, [slug]);
 
   const [form, setForm] = useState(null);
@@ -30,12 +30,12 @@ export default function BrandingSettingsPage() {
   useEffect(() => {
     if (!tenant) return;
     setForm({
-      workspaceName: tenant.branding?.displayName || tenant.name || '',
-      primaryColor: tenant.branding?.primaryColor || DEFAULT_PRIMARY,
-      secondaryColor: tenant.branding?.secondaryColor || DEFAULT_SECONDARY,
-      logoUrl: tenant.branding?.logoUrl || '',
+      workspaceName: branding?.displayName || tenant.name || '',
+      primaryColor: branding?.primaryColor || DEFAULT_PRIMARY,
+      secondaryColor: branding?.secondaryColor || DEFAULT_SECONDARY,
+      logoUrl: branding?.logoUrl || '',
     });
-  }, [tenant]);
+  }, [tenant, branding]);
 
   function setField(key, value) {
     setForm((prev) => ({ ...prev, [key]: value }));

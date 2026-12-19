@@ -6,6 +6,7 @@ import { useTenant } from '../hooks/useTenant.js';
 import { usePermission } from '../hooks/usePermission.js';
 import { useApiSources } from '../hooks/useApiSources.js';
 import { buildLauncherUrl } from '../utils/hostname.js';
+import { displayName, displayRole, userInitials } from '../utils/publicUser.js';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: 'grid' },
@@ -15,23 +16,17 @@ const NAV_ITEMS = [
   { to: '/billing', label: 'Billing', icon: 'creditCard', permission: 'billing.read' },
 ];
 
-function initialsFor(user) {
-  const source = user?.name || user?.email || 'User';
-  const parts = source.trim().split(/\s+/).filter(Boolean).slice(0, 2);
-  return parts.map((part) => part[0].toUpperCase()).join('') || 'U';
-}
-
 export default function Sidebar({ collapsed = false, onToggleCollapse, onCloseMobile }) {
-  const { tenant, slug, baseDomain, workspaceHost, tenantSearch } = useTenant();
+  const { tenant, branding, plan, slug, baseDomain, workspaceHost, tenantSearch } = useTenant();
   const { user, logout } = useAuthContext();
-  const sources = useApiSources();
+  const sources = useApiSources(slug);
   const mocked = sources.filter((item) => item.source === 'mock');
   const mockTitle = mocked.map((item) => `${item.method} ${item.path}`).join('\n');
 
-  const workspaceName = tenant?.branding?.displayName || tenant?.name || 'Workspace';
+  const workspaceName = branding?.displayName || tenant?.name || 'Workspace';
   const host = workspaceHost || (slug ? `${slug}.${baseDomain}` : baseDomain);
-  const planName = tenant?.plan
-    ? `${tenant.plan[0].toUpperCase()}${tenant.plan.slice(1)} plan`
+  const planName = plan
+    ? `${plan[0].toUpperCase()}${plan.slice(1)} plan`
     : 'TenantOS workspace';
 
   return (
@@ -68,8 +63,8 @@ export default function Sidebar({ collapsed = false, onToggleCollapse, onCloseMo
           title={collapsed ? 'All workspaces' : undefined}
         >
           <span className="sidebar__tenant-logo" aria-hidden="true">
-            {tenant?.branding?.logoUrl ? (
-              <img src={tenant.branding.logoUrl} alt="" className="sidebar__tenant-logo-img" />
+            {branding?.logoUrl ? (
+              <img src={branding.logoUrl} alt="" className="sidebar__tenant-logo-img" />
             ) : (
               (workspaceName[0] || slug || 'T').toUpperCase()
             )}
@@ -110,11 +105,11 @@ export default function Sidebar({ collapsed = false, onToggleCollapse, onCloseMo
         {user ? (
           <div className="sidebar__user">
             <span className="user-avatar sidebar__user-avatar" aria-hidden="true">
-              {initialsFor(user)}
+              {userInitials(user)}
             </span>
             <span className="sidebar__user-meta sidebar__label">
-              <span className="sidebar__user-name">{user.name}</span>
-              <span className="sidebar__user-role">{user.role}</span>
+              <span className="sidebar__user-name">{displayName(user)}</span>
+              <span className="sidebar__user-role">{displayRole(user)}</span>
             </span>
             <button
               type="button"

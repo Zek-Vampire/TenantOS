@@ -9,9 +9,9 @@ import { useApiResource } from '../../../hooks/useApiResource.js';
 import { usePermission } from '../../../hooks/usePermission.js';
 import { useTenant } from '../../../hooks/useTenant.js';
 import { billingService } from '../../billing/services/billing.service.js';
-import { api } from '../../../services/apiClient.js';
-import { endpoints } from '../../../services/endpoints.js';
+import { dashboardService } from '../services/dashboard.service.js';
 import { formatCurrency, formatDate, formatNumber } from '../../../utils/format.js';
+import { displayName } from '../../../utils/publicUser.js';
 
 const ACTIVITY_ICONS = {
   'user.invited': 'mail',
@@ -20,7 +20,8 @@ const ACTIVITY_ICONS = {
 };
 
 export default function DashboardPage() {
-  const { slug, tenant, baseDomain, workspaceHost, tenantSearch, usingMocks } = useTenant();
+  const { slug, tenant, branding, plan, baseDomain, workspaceHost, tenantSearch, usingMocks } =
+    useTenant();
   const { user } = useAuthContext();
   const canReadBilling = usePermission('billing.read');
   const canReadUsers = usePermission('users.read');
@@ -34,21 +35,29 @@ export default function DashboardPage() {
     canReadBilling && { to: '/billing', label: 'Billing & usage', icon: 'creditCard' },
   ].filter(Boolean);
 
-  const loader = useCallback(async () => {
-    const [stats, activity, usage, subscription] = await Promise.all([
-      api.get(endpoints.dashboard.stats, { tenantSlug: slug }),
-      api.get(endpoints.dashboard.activity, { tenantSlug: slug }).catch(() => ({ items: [] })),
-      canReadBilling ? billingService.getUsageMetrics(slug).catch(() => null) : Promise.resolve(null),
-      canReadBilling ? billingService.getSubscription(slug).catch(() => null) : Promise.resolve(null),
-    ]);
-    return { stats, activity, usage, subscription };
-  }, [slug, canReadBilling]);
+  const loader = useCallback(
+    async (signal) => {
+      const [stats, activity, usage, subscription] = await Promise.all([
+        dashboardService.getStats(slug, { signal }),
+        dashboardService.getActivity(slug, { signal }).catch(() => ({ items: [] })),
+        canReadBilling
+          ? billingService.getUsageMetrics(slug, { signal }).catch(() => null)
+          : Promise.resolve(null),
+        canReadBilling
+          ? billingService.getSubscription(slug, { signal }).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      return { stats, activity, usage, subscription };
+    },
+    [slug, canReadBilling]
+  );
 
   const { data, status, error, reload } = useApiResource(loader, [slug, canReadBilling]);
 
-  const workspaceName = tenant?.branding?.displayName || tenant?.name || 'Your workspace';
+  const workspaceName = branding?.displayName || tenant?.name || 'Your workspace';
   const initial = (workspaceName[0] || 'W').toUpperCase();
-  const planName = data?.subscription?.planName || (tenant?.plan ? `${tenant.plan[0].toUpperCase()}${tenant.plan.slice(1)}` : null);
+  const planName =
+    data?.subscription?.planName || (plan ? `${plan[0].toUpperCase()}${plan.slice(1)}` : null);
   const seats =
     data?.usage && data.usage.seatsIncluded
       ? `${formatNumber(data.usage.seatsUsed)} / ${formatNumber(data.usage.seatsIncluded)}`
@@ -68,7 +77,7 @@ export default function DashboardPage() {
           </div>
           <h2 className="page__title">Welcome back</h2>
           <p className="page__subtitle">
-            {user?.name ? `${user.name} · ` : ''}
+            {user ? `${displayName(user)} · ` : ''}
             {tenant?.name || 'Your workspace'} ·{' '}
             {tenant?.status === 'active' ? 'Active' : tenant?.status || 'Loading'}
           </p>
@@ -142,8 +151,8 @@ export default function DashboardPage() {
                 <section className="card workspace-card">
                   <div className="workspace-card__head">
                     <div className="workspace-card__mark" aria-hidden="true">
-                      {tenant?.branding?.logoUrl ? (
-                        <img src={tenant.branding.logoUrl} alt="" className="workspace-card__logo" />
+                      {branding?.logoUrl ? (
+                        <img src={branding.logoUrl} alt="" className="workspace-card__logo" />
                       ) : (
                         initial
                       )}
@@ -162,8 +171,8 @@ export default function DashboardPage() {
 
                   <dl className="detail-list">
                     <div className="detail-list__row">
-                      <dt>Workspace ID</dt>
-                      <dd>{tenant?.id || '—'}</dd>
+                      <dt>Workspace slug</dt>
+                      <dd>{tenant?.slug || slug || '—'}</dd>
                     </div>
                     <div className="detail-list__row">
                       <dt>Plan</dt>

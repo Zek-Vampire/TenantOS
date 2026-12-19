@@ -196,3 +196,17 @@ export function saveTenantDb(slug, data) {
   writeDb(db);
   return data;
 }
+
+/**
+ * Demo-only workspace configuration (branding, flags, plan). The live
+ * GET /tenant identity response does not carry these fields.
+ */
+export function getDemoTenantConfig(slug) {
+  const db = getTenantDb(slug);
+  return {
+    branding: { ...db.tenant.branding },
+    featureFlags: { ...db.tenant.featureFlags },
+    plan: db.tenant.plan,
+    source: 'demo',
+  };
+}

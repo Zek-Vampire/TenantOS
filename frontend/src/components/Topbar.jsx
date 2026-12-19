@@ -4,6 +4,7 @@ import Icon from './Icon.jsx';
 import { useAuthContext } from '../contexts/AuthContext.jsx';
 import { useThemeContext } from '../contexts/ThemeContext.jsx';
 import { useTenant } from '../hooks/useTenant.js';
+import { displayName, displayRole, userInitials } from '../utils/publicUser.js';
 
 const TITLES = {
   '/dashboard': 'Dashboard',
@@ -13,22 +14,16 @@ const TITLES = {
   '/billing': 'Billing & usage',
 };
 
-function initialsFor(user) {
-  const source = user?.name || user?.email || 'User';
-  const parts = source.trim().split(/\s+/).filter(Boolean).slice(0, 2);
-  return parts.map((part) => part[0].toUpperCase()).join('') || 'U';
-}
-
 export default function Topbar({ onOpenMenu }) {
   const { pathname } = useLocation();
   const { user, logout, login, demoAccounts } = useAuthContext();
   const { theme, toggleTheme } = useThemeContext();
-  const { tenant } = useTenant();
+  const { tenant, branding } = useTenant();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
 
   const title = TITLES[pathname] || 'TenantOS';
-  const workspaceName = tenant?.branding?.displayName || tenant?.name || 'Workspace';
+  const workspaceName = branding?.displayName || tenant?.name || 'Workspace';
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -76,7 +71,7 @@ export default function Topbar({ onOpenMenu }) {
             <span className="demo-switch__label">View as</span>
             <select
               aria-label="View as demo user"
-              value={user.email}
+              value={user.email || ''}
               onChange={(event) => login({ email: event.target.value, password: 'demo-password' })}
             >
               {demoAccounts.map((account) => (
@@ -106,14 +101,14 @@ export default function Topbar({ onOpenMenu }) {
               onClick={() => setMenuOpen((open) => !open)}
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              aria-label={`Account menu for ${user.name}`}
+              aria-label={`Account menu for ${displayName(user)}`}
             >
               <span className="user-avatar" aria-hidden="true">
-                {initialsFor(user)}
+                {userInitials(user)}
               </span>
               <span className="user-menu__meta">
-                <span className="user-menu__name">{user.name}</span>
-                <span className="user-menu__role">{user.role}</span>
+                <span className="user-menu__name">{displayName(user)}</span>
+                <span className="user-menu__role">{displayRole(user)}</span>
               </span>
               <Icon name="chevronDown" size={14} className="user-menu__chevron" />
             </button>
@@ -122,15 +117,15 @@ export default function Topbar({ onOpenMenu }) {
               <div className="user-menu__panel" role="menu" aria-label="Account">
                 <div className="user-menu__header">
                   <span className="user-avatar user-avatar--lg" aria-hidden="true">
-                    {initialsFor(user)}
+                    {userInitials(user)}
                   </span>
                   <div className="user-menu__identity">
-                    <span className="user-menu__name">{user.name}</span>
-                    <span className="user-menu__email">{user.email}</span>
+                    <span className="user-menu__name">{displayName(user)}</span>
+                    {user.email ? <span className="user-menu__email">{user.email}</span> : null}
                   </div>
                 </div>
                 <div className="user-menu__role-row">
-                  <span className="badge badge--brand">{user.role}</span>
+                  <span className="badge badge--brand">{displayRole(user)}</span>
                 </div>
                 <div className="user-menu__divider" />
                 <button
