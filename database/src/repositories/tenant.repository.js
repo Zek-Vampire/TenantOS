@@ -1,7 +1,10 @@
 'use strict';
 
 function createTenantRepository({ Tenant }) {
-  if (!Tenant || typeof Tenant.findOne !== 'function') {
+  if (
+    !Tenant ||
+    typeof Tenant.findOne !== 'function'
+  ) {
     throw new TypeError('A valid Tenant model is required');
   }
 
@@ -30,7 +33,35 @@ function createTenantRepository({ Tenant }) {
     return record;
   }
 
-  return { findBySlug };
+  async function findById({ tenantId } = {}) {
+    if (
+      typeof tenantId !== 'string' ||
+      !/^\S{1,256}$/u.test(tenantId)
+    ) {
+      throw new TypeError('A valid tenant ID is required');
+    }
+
+    const tenant = await Tenant.findOne({ _id: tenantId })
+      .select('+_internal.database')
+      .lean();
+
+    if (!tenant) {
+      return null;
+    }
+
+    return {
+      id: String(tenant._id),
+      status: tenant.status,
+      _internal: {
+        database: tenant._internal?.database,
+      },
+    };
+  }
+
+  return {
+    findBySlug,
+    findById,
+  };
 }
 
 module.exports = {

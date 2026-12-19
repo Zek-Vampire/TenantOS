@@ -1,0 +1,366 @@
+﻿'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const {
+  createSessionRepository,
+} = require('../../src/repositories/session.repository');
+
+const TENANT_ID = 'tenant-a';
+const SESSION_ID = 'session-123';
+const USER_ID = 'identity-123';
+const OLD_HASH = 'a'.repeat(64);
+const NEW_HASH = 'b'.repeat(64);
+const EXPIRES_AT = new Date(Date.now() + 60 * 60 * 1000);
+
+function createFakeSessionModel() {
+  const calls = {
+    findOne: [],
+    findOneAndUpdate: [],
+    create: [],
+  };
+
+  const session = {
+    sessionId: SESSION_ID,
+    userId: USER_ID,
+    refreshTokenHash: OLD_HASH,
+    expiresAt: EXPIRES_AT,
+    revokedAt: null,
+  };
+
+  const Session = {
+    findOne(filter) {
+      calls.findOne.push(filter);
+
+      return {
+        lean: async () => session,
+      };
+    },
+
+    findOneAndUpdate(filter, update, options) {
+      calls.findOneAndUpdate.push({
+        filter,
+        update,
+        options,
+      });
+
+      return {
+        lean: async () => ({
+          ...session,
+          ...(update.$set || {}),
+        }),
+      };
+    },
+
+    async create(data) {
+      calls.create.push(data);
+
+      return {
+        sessionId: SESSION_ID,
+        ...data,
+      };
+    },
+  };
+
+  return { Session, calls, session };
+}
+
+function createRepository(Session) {
+  return createSessionRepository({
+    Session,
+    tenantId: TENANT_ID,
+  });
+}
+
+test('creates a tenant-scoped session', async () => {
+  const { Session, calls } = createFakeSessionModel();
+  const repository = createRepository(Session);
+
+  const result = await repository.create({
+    tenantId: TENANT_ID,
+    userId: USER_ID,
+    refreshTokenHash: OLD_HASH,
+    expiresAt: EXPIRES_AT,
+  });
+
+  assert.deepEqual(calls.create, [{
+    userId: USER_ID,
+    refreshTokenHash: OLD_HASH,
+    expiresAt: EXPIRES_AT,
+    revokedAt: null,
+  }]);
+
+  assert.deepEqual(result, {
+    tenantId: TENANT_ID,
+    userId: USER_ID,
+    sessionId: SESSION_ID,
+    expiresAt: EXPIRES_AT,
+    revokedAt: null,
+  });
+});
+
+test('maps duplicate session errors to DUPLICATE', async () => {
+  const { Session } = createFakeSessionModel();
+
+  Session.create = async () => {
+    const error = new Error('Duplicate key');
+    error.code = 11000;
+    throw error;
+  };
+
+  const repository = createRepository(Session);
+
+  await assert.rejects(
+    repository.create({
+      tenantId: TENANT_ID,
+      userId: USER_ID,
+      refreshTokenHash: OLD_HASH,
+      expiresAt: EXPIRES_AT,
+    }),
+    (error) => error.code === 'DUPLICATE'
+  );
+});
+
+test('findById returns the matching session', async () => {
+  const { Session, calls } = createFakeSessionModel();
+  const repository = createRepository(Session);
+
+  const result = await repository.findById({
+    tenantId: TENANT_ID,
+    sessionId: SESSION_ID,
+  });
+
+  assert.deepEqual(calls.findOne, [
+    { sessionId: SESSION_ID },
+  ]);
+
+  assert.equal(result.sessionId, SESSION_ID);
+  assert.equal(result.userId, USER_ID);
+  assert.equal(result.tenantId, TENANT_ID);
+});
+
+test('findById returns null when no session exists', async () => {
+  const { Session } = createFakeSessionModel();
+
+  Session.findOne = () => ({
+    lean: async () => null,
+  });
+
+  const repository = createRepository(Session);
+
+  const result = await repository.findById({
+    tenantId: TENANT_ID,
+    sessionId: SESSION_ID,
+  });
+
+  assert.equal(result, null);
+});
+
+test('findByRefreshTokenHash finds a session by its hash', async () => {
+  const { Session, calls } = createFakeSessionModel();
+  const repository = createRepository(Session);
+
+  const result = await repository.findByRefreshTokenHash({
+    tenantId: TENANT_ID,
+    refreshTokenHash: OLD_HASH,
+  });
+
+  assert.deepEqual(calls.findOne, [
+    { refreshTokenHash: OLD_HASH },
+  ]);
+
+  assert.equal(result.sessionId, SESSION_ID);
+});
+
+test('rotate atomically replaces the old refresh token hash', async () => {
+  const { Session, calls } = createFakeSessionModel();
+  const repository = createRepository(Session);
+
+  const result = await repository.rotate({
+    tenantId: TENANT_ID,
+    sessionId: SESSION_ID,
+    expiresAt: EXPIRES_AT,
+    oldTokenHash: OLD_HASH,
+    newTokenHash: NEW_HASH,
+  });
+
+  const call = calls.findOneAndUpdate[0];
+
+  assert.equal(call.filter.sessionId, SESSION_ID);
+  assert.equal(call.filter.refreshTokenHash, OLD_HASH);
+  assert.equal(call.filter.revokedAt, null);
+
+  assert.deepEqual(call.filter.$and[0], {
+    expiresAt: EXPIRES_AT,
+  });
+
+  assert.ok(call.filter.$and[1].expiresAt.$gt instanceof Date);
+
+  assert.deepEqual(call.update, {
+    $set: {
+      refreshTokenHash: NEW_HASH,
+    },
+  });
+
+  assert.deepEqual(call.options, {
+    returnDocument: 'after',
+    runValidators: true,
+  });
+
+  assert.equal(result.sessionId, SESSION_ID);
+  assert.equal(result.userId, USER_ID);
+  assert.equal(result.tenantId, TENANT_ID);
+});
+
+test('rotate returns null when the atomic condition does not match', async () => {
+  const { Session } = createFakeSessionModel();
+
+  Session.findOneAndUpdate = () => ({
+    lean: async () => null,
+  });
+
+  const repository = createRepository(Session);
+
+  const result = await repository.rotate({
+    tenantId: TENANT_ID,
+    sessionId: SESSION_ID,
+    expiresAt: EXPIRES_AT,
+    oldTokenHash: OLD_HASH,
+    newTokenHash: NEW_HASH,
+  });
+
+  assert.equal(result, null);
+});
+
+test('revoke marks an active session as revoked', async () => {
+  const { Session, calls } = createFakeSessionModel();
+  const repository = createRepository(Session);
+
+  const result = await repository.revoke({
+    tenantId: TENANT_ID,
+    sessionId: SESSION_ID,
+  });
+
+  const call = calls.findOneAndUpdate[0];
+
+  assert.equal(call.filter.sessionId, SESSION_ID);
+  assert.equal(call.filter.revokedAt, null);
+  assert.ok(call.filter.expiresAt.$gt instanceof Date);
+
+  assert.deepEqual(call.options, {
+    returnDocument: 'after',
+    runValidators: true,
+  });
+
+  assert.ok(call.update.$set.revokedAt instanceof Date);
+  assert.equal(result.sessionId, SESSION_ID);
+  assert.equal(result.userId, USER_ID);
+  assert.ok(result.revokedAt instanceof Date);
+});
+
+test('rejects mismatched tenant scope without database calls', async () => {
+  const { Session, calls } = createFakeSessionModel();
+  const repository = createRepository(Session);
+
+  await assert.rejects(
+    repository.findById({
+      tenantId: 'tenant-b',
+      sessionId: SESSION_ID,
+    }),
+    /Tenant scope mismatch/
+  );
+
+  await assert.rejects(
+    repository.create({
+      tenantId: 'tenant-b',
+      userId: USER_ID,
+      refreshTokenHash: OLD_HASH,
+      expiresAt: EXPIRES_AT,
+    }),
+    /Tenant scope mismatch/
+  );
+
+  await assert.rejects(
+    repository.rotate({
+      tenantId: 'tenant-b',
+      sessionId: SESSION_ID,
+      expiresAt: EXPIRES_AT,
+      oldTokenHash: OLD_HASH,
+      newTokenHash: NEW_HASH,
+    }),
+    /Tenant scope mismatch/
+  );
+
+  assert.equal(calls.findOne.length, 0);
+  assert.equal(calls.findOneAndUpdate.length, 0);
+  assert.equal(calls.create.length, 0);
+});
+
+test('rejects invalid refresh token hashes', async () => {
+  const { Session, calls } = createFakeSessionModel();
+  const repository = createRepository(Session);
+
+  await assert.rejects(
+    repository.findByRefreshTokenHash({
+      tenantId: TENANT_ID,
+      refreshTokenHash: 'invalid',
+    }),
+    /valid refresh token hash/
+  );
+
+  assert.equal(calls.findOne.length, 0);
+});
+
+test('rejects identical old and new refresh token hashes', async () => {
+  const { Session, calls } = createFakeSessionModel();
+  const repository = createRepository(Session);
+
+  await assert.rejects(
+    repository.rotate({
+      tenantId: TENANT_ID,
+      sessionId: SESSION_ID,
+      expiresAt: EXPIRES_AT,
+      oldTokenHash: OLD_HASH,
+      newTokenHash: OLD_HASH,
+    }),
+    /must be different/
+  );
+
+  assert.equal(calls.findOneAndUpdate.length, 0);
+});
+
+test('rejects invalid session expiry dates', async () => {
+  const { Session, calls } = createFakeSessionModel();
+  const repository = createRepository(Session);
+
+  await assert.rejects(
+    repository.create({
+      tenantId: TENANT_ID,
+      userId: USER_ID,
+      refreshTokenHash: OLD_HASH,
+      expiresAt: 'not-a-date',
+    }),
+    /valid session expiry date/
+  );
+
+  assert.equal(calls.create.length, 0);
+});
+
+test('requires a valid Session model', () => {
+  assert.throws(
+    () => createSessionRepository({
+      tenantId: TENANT_ID,
+    }),
+    /valid Session model/
+  );
+});
+
+test('requires a trusted tenant ID', () => {
+  const { Session } = createFakeSessionModel();
+
+  assert.throws(
+    () => createSessionRepository({ Session }),
+    /trusted tenant ID/
+  );
+});

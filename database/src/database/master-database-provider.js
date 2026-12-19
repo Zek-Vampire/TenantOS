@@ -1,4 +1,3 @@
-
 'use strict';
 
 const {
@@ -10,12 +9,20 @@ const {
 } = require('../models/tenant-branding.model');
 
 const {
+  createIdentityModel,
+} = require('../models/identity.model');
+
+const {
   createTenantRepository,
 } = require('../repositories/tenant.repository');
 
 const {
   createTenantBrandingRepository,
 } = require('../repositories/tenant-branding.repository');
+
+const {
+  createIdentityRepository,
+} = require('../repositories/identity.repository');
 
 function createMasterDatabaseProvider({ masterConnection } = {}) {
   if (
@@ -28,6 +35,7 @@ function createMasterDatabaseProvider({ masterConnection } = {}) {
 
   const Tenant = createTenantModel(masterConnection);
   const TenantBranding = createTenantBrandingModel(masterConnection);
+  const Identity = createIdentityModel(masterConnection);
 
   const tenantRepository = createTenantRepository({
     Tenant,
@@ -37,11 +45,17 @@ function createMasterDatabaseProvider({ masterConnection } = {}) {
     TenantBranding,
   });
 
+  const identityRepository = createIdentityRepository({
+    Identity,
+  });
+
   return {
     Tenant,
     TenantBranding,
+    Identity,
     tenantRepository,
     tenantBrandingRepository,
+    identityRepository,
   };
 }
 

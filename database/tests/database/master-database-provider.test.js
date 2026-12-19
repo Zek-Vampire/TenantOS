@@ -1,4 +1,3 @@
-
 'use strict';
 
 const test = require('node:test');
@@ -22,8 +21,13 @@ function createMasterConnection() {
         modelName: name,
         schema,
         collection,
+
         findOne() {
           throw new Error('Database query not configured in this test');
+        },
+
+        async create() {
+          throw new Error('Database creation not configured in this test');
         },
       };
 
@@ -33,7 +37,7 @@ function createMasterConnection() {
   };
 }
 
-test('registers Tenant and TenantBranding on the same master connection', () => {
+test('registers Tenant, TenantBranding and Identity on the same master connection', () => {
   const masterConnection = createMasterConnection();
 
   const provider = createMasterDatabaseProvider({
@@ -41,33 +45,28 @@ test('registers Tenant and TenantBranding on the same master connection', () => 
   });
 
   assert.strictEqual(provider.Tenant, masterConnection.models.Tenant);
-  assert.strictEqual(
-    provider.TenantBranding,
-    masterConnection.models.TenantBranding
-  );
+  assert.strictEqual(provider.TenantBranding, masterConnection.models.TenantBranding);
+  assert.strictEqual(provider.Identity, masterConnection.models.Identity);
 
   assert.ok(provider.Tenant);
   assert.ok(provider.TenantBranding);
+  assert.ok(provider.Identity);
 
-  assert.equal(Object.keys(masterConnection.models).length, 2);
+  assert.equal(Object.keys(masterConnection.models).length, 3);
 });
 
-test('creates both master repositories', () => {
+test('creates all master repositories', () => {
   const masterConnection = createMasterConnection();
 
   const provider = createMasterDatabaseProvider({
     masterConnection,
   });
 
-  assert.equal(
-    typeof provider.tenantRepository.findBySlug,
-    'function'
-  );
-
-  assert.equal(
-    typeof provider.tenantBrandingRepository.findByTenantId,
-    'function'
-  );
+  assert.equal(typeof provider.tenantRepository.findBySlug, 'function');
+  assert.equal(typeof provider.tenantBrandingRepository.findByTenantId, 'function');
+  assert.equal(typeof provider.identityRepository.findById, 'function');
+  assert.equal(typeof provider.identityRepository.findByEmail, 'function');
+  assert.equal(typeof provider.identityRepository.create, 'function');
 });
 
 test('reuses existing models registered on the master connection', () => {
@@ -82,12 +81,10 @@ test('reuses existing models registered on the master connection', () => {
   });
 
   assert.strictEqual(firstProvider.Tenant, secondProvider.Tenant);
-  assert.strictEqual(
-    firstProvider.TenantBranding,
-    secondProvider.TenantBranding
-  );
+  assert.strictEqual(firstProvider.TenantBranding, secondProvider.TenantBranding);
+  assert.strictEqual(firstProvider.Identity, secondProvider.Identity);
 
-  assert.equal(Object.keys(masterConnection.models).length, 2);
+  assert.equal(Object.keys(masterConnection.models).length, 3);
 });
 
 test('rejects a missing master connection', () => {
@@ -123,25 +120,23 @@ test('registers real Mongoose models on the master connection', async () => {
     });
 
     assert.equal(provider.Tenant.modelName, 'Tenant');
-    assert.equal(
-      provider.TenantBranding.modelName,
-      'TenantBranding'
-    );
+    assert.equal(provider.TenantBranding.modelName, 'TenantBranding');
+    assert.equal(provider.Identity.modelName, 'Identity');
 
-    assert.equal(typeof provider.Tenant.findOne, 'function');
-    assert.equal(typeof provider.TenantBranding.findOne, 'function');
+    assert.equal(typeof provider.Identity.findOne, 'function');
+    assert.equal(typeof provider.Identity.create, 'function');
 
     assert.strictEqual(provider.Tenant.db, masterConnection);
     assert.strictEqual(provider.TenantBranding.db, masterConnection);
+    assert.strictEqual(provider.Identity.db, masterConnection);
 
-    assert.strictEqual(
-      masterConnection.models.Tenant,
-      provider.Tenant
-    );
+    assert.strictEqual(masterConnection.models.Identity, provider.Identity);
 
-    assert.strictEqual(
-      masterConnection.models.TenantBranding,
-      provider.TenantBranding
+    assert.ok(
+      provider.Identity.schema.indexes().some(
+        ([fields, options]) =>
+          fields.email === 1 && options.unique === true
+      )
     );
 
     assert.ok(

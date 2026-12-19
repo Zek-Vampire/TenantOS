@@ -25,6 +25,24 @@ function createTenantModelMock(result) {
   };
 }
 
+function createTenantIdModelMock(result) {
+  return {
+    findOne(query) {
+      assert.deepEqual(query, { _id: 'tenant-acme-001' });
+
+      return {
+        select(fields) {
+          assert.equal(fields, '+_internal.database');
+          return this;
+        },
+        lean() {
+          return Promise.resolve(result);
+        },
+      };
+    },
+  };
+}
+
 test('findBySlug returns a tenant with normalized id and private database', async () => {
   const Tenant = createTenantModelMock({
     _id: 'tenant-acme-001',
@@ -82,6 +100,85 @@ test('findBySlug propagates database query errors unchanged', async () => {
 
   await assert.rejects(
     repository.findBySlug('acme-corp'),
+    (error) => error === databaseError
+  );
+});
+
+test('findById returns the trusted tenant assignment', async () => {
+  const Tenant = createTenantIdModelMock({
+    _id: 'tenant-acme-001',
+    status: 'active',
+    _internal: {
+      database: 'db_acme',
+    },
+  });
+
+  const repository = createTenantRepository({ Tenant });
+  const result = await repository.findById({
+    tenantId: 'tenant-acme-001',
+  });
+
+  assert.deepEqual(result, {
+    id: 'tenant-acme-001',
+    status: 'active',
+    _internal: {
+      database: 'db_acme',
+    },
+  });
+});
+
+test('findById returns null when tenant does not exist', async () => {
+  const Tenant = createTenantIdModelMock(null);
+  const repository = createTenantRepository({ Tenant });
+
+  const result = await repository.findById({
+    tenantId: 'tenant-acme-001',
+  });
+
+  assert.equal(result, null);
+});
+
+test('findById rejects an invalid tenant ID', async () => {
+  const Tenant = {
+    findOne() {
+      throw new Error('Query should not execute');
+    },
+  };
+
+  const repository = createTenantRepository({ Tenant });
+
+  await assert.rejects(
+    repository.findById({ tenantId: 'invalid tenant ID' }),
+    {
+      name: 'TypeError',
+      message: 'A valid tenant ID is required',
+    }
+  );
+});
+
+test('findById propagates database query errors unchanged', async () => {
+  const databaseError = new Error('MongoDB connection lost');
+
+  const Tenant = {
+    findOne(query) {
+      assert.deepEqual(query, { _id: 'tenant-acme-001' });
+
+      return {
+        select(fields) {
+          assert.equal(fields, '+_internal.database');
+          return this;
+        },
+        lean() {
+          return Promise.reject(databaseError);
+        },
+      };
+    },
+  };
+
+  const repository = createTenantRepository({ Tenant });
+
+  await assert.rejects(
+    repository.findById({ tenantId: 'tenant-acme-001' }),
     (error) => error === databaseError
   );
 });

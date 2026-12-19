@@ -1,4 +1,3 @@
-
 'use strict';
 
 const {
@@ -20,6 +19,10 @@ const {
 } = require('./database/tenant-database-provider');
 
 const {
+  withRegistration,
+} = require('./database/registration');
+
+const {
   createTenantModel,
 } = require('./models/tenant.model');
 
@@ -32,8 +35,26 @@ const {
 } = require('./models/user.model');
 
 const {
+  createIdentityModel,
+} = require('./models/identity.model');
+
+const {
+  membershipSchema,
+  createMembershipModel,
+} = require('./models/membership.model');
+
+const {
+  sessionSchema,
+  createSessionModel,
+} = require('./models/session.model');
+
+const {
   createTenantModelRegistry,
 } = require('./models/tenant-model-registry');
+
+const {
+  createTenantAuthModelRegistry,
+} = require('./models/tenant-auth-model-registry');
 
 const {
   createTenantRepository,
@@ -47,6 +68,29 @@ const {
   createUserRepository,
 } = require('./repositories/user.repository');
 
+const {
+  createIdentityRepository,
+} = require('./repositories/identity.repository');
+
+const {
+  createMembershipRepository,
+} = require('./repositories/membership.repository');
+
+const {
+  createSessionRepository,
+} = require('./repositories/session.repository');
+
+const authModelDefinitions = [
+  {
+    name: 'Membership',
+    schema: membershipSchema,
+  },
+  {
+    name: 'Session',
+    schema: sessionSchema,
+  },
+];
+
 module.exports = {
   connectMasterDatabase,
   getMasterConnection,
@@ -56,13 +100,23 @@ module.exports = {
 
   createTenantConnectionManager,
   createTenantDatabaseProvider,
+  withRegistration,
 
   createTenantModel,
   createTenantBrandingModel,
   createUserModel,
+  createIdentityModel,
+  createMembershipModel,
+  createSessionModel,
+
   createTenantModelRegistry,
+  createTenantAuthModelRegistry,
+  authModelDefinitions,
 
   createTenantRepository,
   createTenantBrandingRepository,
   createUserRepository,
+  createIdentityRepository,
+  createMembershipRepository,
+  createSessionRepository,
 };

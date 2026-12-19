@@ -1,5 +1,4 @@
-
-'use strict';
+﻿'use strict';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -16,6 +15,10 @@ const {
 const {
   createTenantModelRegistry,
 } = require('../../src/models/tenant-model-registry');
+
+const {
+  createTenantAuthModelRegistry,
+} = require('../../src/models/tenant-auth-model-registry');
 
 function createDependencies() {
   const connection = { name: 'tenant-connection' };
@@ -252,6 +255,119 @@ test('isolates models across tenants through the complete database architecture'
 
     assert.strictEqual(
       tenantBModels.User.db,
+      createdConnections[1]
+    );
+  } finally {
+    await provider.closeAll();
+  }
+});
+
+test('provides isolated Membership and Session models for each tenant', async () => {
+  const createdConnections = [];
+
+  function createFakeMongooseConnection(dbName) {
+    const connection = {
+      dbName,
+      readyState: 1,
+      models: {},
+
+      model(name, schema, collection) {
+        const model = {
+          modelName: name,
+          schema,
+          collection,
+          db: this,
+        };
+
+        this.models[name] = model;
+        return model;
+      },
+
+      async close() {
+        this.readyState = 0;
+      },
+    };
+
+    createdConnections.push(connection);
+
+    return connection;
+  }
+
+  const connectionManager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017/tenantos',
+
+    createConnection(uri, options) {
+      return {
+        asPromise: async () =>
+          createFakeMongooseConnection(options.dbName),
+      };
+    },
+  });
+
+  const modelRegistry = createTenantAuthModelRegistry();
+
+  const provider = createTenantDatabaseProvider({
+    connectionManager,
+    modelRegistry,
+  });
+
+  const tenantA = {
+    id: 'tenant-a',
+    status: 'active',
+    _internal: {
+      database: 'tenant_a',
+    },
+  };
+
+  const tenantB = {
+    id: 'tenant-b',
+    status: 'active',
+    _internal: {
+      database: 'tenant_b',
+    },
+  };
+
+  try {
+    const tenantAModels = await provider.getTenantModels(tenantA);
+    const tenantBModels = await provider.getTenantModels(tenantB);
+
+    assert.equal(createdConnections.length, 2);
+
+    assert.equal(createdConnections[0].dbName, 'tenant_a');
+    assert.equal(createdConnections[1].dbName, 'tenant_b');
+
+    assert.ok(tenantAModels.Membership);
+    assert.ok(tenantAModels.Session);
+    assert.ok(tenantBModels.Membership);
+    assert.ok(tenantBModels.Session);
+
+    assert.notStrictEqual(
+      tenantAModels.Membership,
+      tenantBModels.Membership
+    );
+
+    assert.notStrictEqual(
+      tenantAModels.Session,
+      tenantBModels.Session
+    );
+
+    assert.strictEqual(
+      tenantAModels.Membership.db,
+      createdConnections[0]
+    );
+
+    assert.strictEqual(
+      tenantAModels.Session.db,
+      createdConnections[0]
+    );
+
+    assert.strictEqual(
+      tenantBModels.Membership.db,
+      createdConnections[1]
+    );
+
+    assert.strictEqual(
+      tenantBModels.Session.db,
       createdConnections[1]
     );
   } finally {
