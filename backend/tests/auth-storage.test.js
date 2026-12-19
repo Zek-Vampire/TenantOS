@@ -60,6 +60,7 @@ function fixture() {
     closeAll() { calls.push('close tenants'); },
   };
   const database = {
+    authModelDefinitions: definitions,
     createMasterDatabaseProvider() { calls.push('master'); return master; },
     createTenantModelRegistry({ modelDefinitions }) { assert.deepEqual(modelDefinitions, definitions); return {}; },
     createTenantConnectionManager() { calls.push('manager'); return {}; },

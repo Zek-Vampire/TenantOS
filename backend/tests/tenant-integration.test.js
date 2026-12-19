@@ -208,7 +208,7 @@ test('provider exceptions never expose driver details in API errors', async () =
 test('connection failure reaches the lifecycle without private diagnostics', async () => {
   const hooks = createDatabaseHooks({
     async connectMasterDatabase() { throw new Error('private-detail'); },
-  }, config);
+  }, tenantOnly);
   await assert.rejects(hooks.connectDatabase({ uri: config.mongoUri, dbName: config.mongoDbName }),
     { message: 'Master database connection failed' });
 });

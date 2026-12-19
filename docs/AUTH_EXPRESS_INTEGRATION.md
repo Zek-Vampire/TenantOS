@@ -1,73 +1,71 @@
-# Express integration for authentication
+# Express authentication integration
 
-Compared [middleware](https://github.com/Zek-Vampire/TenantOS/blob/0046b1602b6263ff793fef261b31c8f23441a50a/backend/src/middleware/auth.middleware.js)
-and [contract](https://github.com/Zek-Vampire/TenantOS/blob/0046b1602b6263ff793fef261b31c8f23441a50a/docs/AUTH_CONTRACT.md)
-at Godson 0046b16. The document's opening implementation list lags the middleware
-source. The isolated assembly exercised the real middleware with repository doubles. Routes and end-to-end behavior remain pending.
+Verified Godson 0046b16 against the composed service in an isolated assembly.
+The real registry and Bearer middleware accepted a live MongoDB-backed principal.
+Registration, login, refresh, logout and me HTTP endpoints remain controller work.
 
-## Composition and request order
+## Runtime
 
-Siddharth's createServices(repositories) returns tenantService, brandingService and
-tenantConfigService. The internal tenant service supports getTenantBySlug,
-getActiveTenant and getPublicTenantContext. createDatabaseHooks builds a frozen
-container exposing active and public lookups, getTenantBranding, tenantConfigService
-and resolveTenantDatabase(slug). Configured auth adds authService before freezing the container.
-Do not expose raw database assignments through the principal.
+Use backend/src/start.js for both production and development. The environment
+module loads dotenv before loadBackendConfig validates the secrets. Production
+requires both auth secrets. The lifecycle connects master, creates the provider
+and one frozen container, then marks readiness. The container exposes tenantService,
+brandingService, tenantConfigService, resolveTenantDatabase and authService.
+Use the [compatibility patch](../backend/integration/patches/godson.patch)
+to guard the older server CLI, fix null-package handling and align error tests.
 
-The private auth resolver uses master.tenantRepository.findById({ tenantId })
-and checks active status, exact ID and private assignment before binding models. Never use mutable global
-current-tenant state or interpret the ID as a slug.
-
-1. Godson resolves the active tenant before auth. Only the verified frozen
-   req.tenant with an own nonblank data property id is authoritative. Ignore body,
-   query, browser grants and unverified headers for scope.
-2. Middleware extracts Bearer credentials and calls the shared service.
+Run hostname resolution, requireTenant and registryTenantResolution before
+authentication. Only frozen req.tenant.id establishes scope. Ignore browser role,
+query, body and header claims about tenant authority. Keep the existing call
 
 ```js
 const { authService } = appRuntime.getTenantContainer();
 const principal = await authService.authenticateAccessToken({
-  accessToken,
-  tenantId: req.tenant.id,
+  accessToken, tenantId: req.tenant.id,
 });
 // Exactly { userId, sessionId, tenantId, role, tokenId }
 ```
 
-3. All five own data properties must be nonblank strings, with matching tenantId.
-   No extras, symbols, getters, credentials or database details. Middleware freezes
-   a fresh req.auth. Godson's requireRole uses its current role. The tokenId
-   source is jti. The old roles/permissions principal is incompatible.
+All five fields are nonblank strings. Middleware rejects extra keys or a foreign
+tenant and freezes req.auth. The current active membership supplies a single
+role for requireRole. The signed jti supplies tokenId. Verify JWT signature,
+session ownership and expiry, global account and membership on each request.
 
-## Controller handoff
+## Controller mapping
 
-Godson owns validation, routes, controllers, middleware, authorization, cookie
-creation and clearing, CSRF policy and HTTP serialization. Siddharth owns
-[service logic](AUTH_RBAC_SERVICE_CONTRACT.md), hashing, signing, verification,
-session orchestration, rotation, revocation and safe projections.
+Use tenantId from req.tenant.id throughout. Authentication validators currently
+allow only email and password on register and login. Reject unknown fields.
+Use normalizeEmail from src/modules/auth/validation.js for both paths. Trim,
+lowercase, cap at 254, require one @ and a dotted domain without empty labels.
+Password is 8–128 UTF-16 units, well-formed and not all whitespace. Preserve it
+exactly. The service accepts optional name, but the HTTP body does not. An
+approved policy must provide the final name or the team must approve extending
+the validator. Never derive membership eligibility from email alone.
 
-| /api/v1/auth operation | Proposed mapping with verified tenantId |
-|---|---|
-| POST register | registerUser with email, password and optional name approved by policy. Return user only. Blocked on policy and validator changes. |
-| POST login | login with email and password. Set refresh cookie, return accessToken, tokenType, expiresIn and user. |
-| POST refresh | refreshSession with cookie value, empty body. Replace cookie only on success. Return accessToken, tokenType and expiresIn. |
-| POST logout | logoutSession with req.auth.userId and req.auth.sessionId. Clear cookie after success. Agree how to log out after access expiry. |
-| GET me | getCurrentUser with req.auth.userId. Add only verified public tenant id, slug and name. |
+| Method and path under /api/v1/auth | Service input | HTTP result |
+|---|---|---|
+| POST register | registerUser({ tenantId, email, password }) | Keep closed. On future approval return user only. |
+| POST login | login({ tenantId, email, password }) | Set refresh cookie. Return accessToken, tokenType, expiresIn and user. |
+| POST refresh | refreshSession({ tenantId, refreshToken }) from cookie, empty body | Replace cookie only on successful rotation. Return accessToken, tokenType and expiresIn. |
+| POST logout | logoutSession({ tenantId, userId, sessionId }) using req.auth | Clear cookie after revocation. Return loggedOut. |
+| GET me | getCurrentUser({ tenantId, userId }) using req.auth | Return id, email, role and only approved public tenant fields. |
 
-Never serialize the raw service token bundle. Agree cookie path, Secure, HttpOnly,
-SameSite, expiry and CSRF controls with Godson. His register schema only declares
-email and password, and allows domains without a dot. Align name and email rules
-with the database before launch. Both password schemas specify 8–128. Confirm
-password whitespace preservation. Use the shared normalizeEmail helper on both
-paths. Allow only email, password and optionally name on register. Do not accept
-tenantId or role from the body. See [hybrid persistence](AUTH_DATABASE_CONTRACT.md).
+Never serialize a token bundle wholesale. Godson owns cookie scope, Secure,
+HttpOnly, SameSite, expiry, CSRF and clearing. Confirm how logout after access
+expiry and repeated logout should behave. The current service rejects revocation
+of an already revoked session.
 
-## Failures
+## Error boundary
 
-Middleware collapses rejected credentials (including inactive-user 403) and invalid
-principals to 401 UNAUTHORIZED with “Authentication required”. Only same-class,
-branded ServiceError instances with integer status >= 500 pass through that catch.
-Share the error module. Missing service wiring is SERVICE_CONFIGURATION_ERROR.
-Use the same generic 401 for unknown login email, wrong password, token and session
-failures in controllers. Suppress inactive-account detail on login pending agreement.
-Do not forward internal AUTH_* codes through toJSON unchanged for these cases.
-Keep TENANT_INACTIVE (403) before auth and FORBIDDEN (403) for role denial.
-Agree registration conflict disclosure and safe 5xx mappings before publishing.
+Use Siddharth's src/utils/service-error.js once. Both instanceof and the global
+brand matter. Use internalMessage for private diagnostics. Error.message and
+toJSON() stay safe. Keep { success: false, error: { code, message } }.
+
+- Return generic 401 UNAUTHORIZED with “Authentication required” for incorrect
+  credentials, absent membership, inactive login, bad JWT, revoked/missing session
+  or tenant mismatch. Bearer middleware already collapses these failures.
+- Preserve TENANT_INACTIVE 403 during tenant resolution and FORBIDDEN 403 for
+  role denial. Keep AUTH_USER_EXISTS 409 private until disclosure is approved.
+- Pass branded AUTH_CONFIGURATION_ERROR 500 and AUTH_REPOSITORY_FAILURE 503
+  through the central handler with “Authentication unavailable”. Never forward
+  causes, private assignments or credential material.

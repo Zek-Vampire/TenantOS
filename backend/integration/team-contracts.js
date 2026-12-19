@@ -221,19 +221,26 @@ test('Express, services, Mongoose queries and provider with simulated connection
     res.json({ slug: req.tenant.slug });
   });
   const masterProvider = t.mock.method(database, 'createMasterDatabaseProvider');
-  const unavailable = () => { throw new Error('Auth storage unavailable in tenant lifecycle test'); };
+  const manager = t.mock.method(database, 'createTenantConnectionManager');
+  const provider = t.mock.method(database, 'createTenantDatabaseProvider');
+  assert.equal(appRuntime.getReadiness().ready, false);
   const lifecycle = start({
-    createAuthStorage: () => ({
-      identityRepository: { findById: unavailable, findByEmail: unavailable, create: unavailable },
-      membershipRepositoryProvider: unavailable, sessionRepositoryProvider: unavailable,
-    }),
     modelDefinitions: [{ name: 'Example', schema: new mongoose.Schema({ label: String }) }],
   });
   t.after(() => lifecycle.shutdown());
   const server = lifecycle.getServer();
   if (!server.listening) await once(server, 'listening');
   assert.deepEqual(await lifecycle.getInitialization(), { ready: true });
-  assert.equal(typeof appRuntime.getTenantContainer().authService.authenticateAccessToken, 'function');
+  const container = appRuntime.getTenantContainer();
+  assert.deepEqual(Object.keys(container).sort(), [
+    'authService', 'brandingService', 'resolveTenantDatabase', 'tenantConfigService', 'tenantService',
+  ]);
+  assert.equal(typeof container.authService.authenticateAccessToken, 'function');
+  assert.equal(appRuntime.getTenantContainer().authService, container.authService);
+  assert.equal(appRuntime.getReadiness().ready, true);
+  assert.throws(() => start(), /already initiated/);
+  assert.equal(manager.mock.callCount(), 1);
+  assert.equal(provider.mock.callCount(), 1);
   for (const slug of ['acme', 'globex']) {
     assert.deepEqual(await get(server, slug, ''), {
       status: 200, body: { success: true, data: { slug, name: slug, status: 'active' } },
@@ -266,5 +273,6 @@ test('Express, services, Mongoose queries and provider with simulated connection
   assert.equal(masterProvider.mock.callCount(), 1);
   assert.deepEqual(opened, ['registry', 'db_acme', 'db_globex']);
   await lifecycle.shutdown();
+  assert.equal(appRuntime.getReadiness().ready, false);
   assert.deepEqual(closed.sort(), opened.sort());
 });

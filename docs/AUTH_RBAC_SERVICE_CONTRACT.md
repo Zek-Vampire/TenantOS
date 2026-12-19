@@ -2,7 +2,7 @@
 
 The Node service implements hybrid identity. Credentials and account status belong
 to the master database. Each tenant owns its memberships, current roles and sessions.
-A global account alone grants no access. Persistence is pending the
+A global account alone grants no access. Existing-account persistence was verified with the
 [database exports](AUTH_DATABASE_CONTRACT.md). See [HTTP mapping](AUTH_EXPRESS_INTEGRATION.md)
 and [test coverage](AUTH_DAY_1_TEST_PLAN.md).
 
@@ -91,7 +91,7 @@ Node 26.x (.nvmrc 26.13.1), CommonJS. Run npm ci in backend with native install
 scripts enabled. Confirm the target supports the Argon2 prebuild or has a native
 build toolchain. See [local measurements](AUTH_CRYPTO_BENCHMARK.md).
 
-Append this block to Godson’s backend/.env.example when assembling. Leave the
+The combined backend/.env.example includes these fields. Leave the
 two secret placeholders empty in version control. For local tenant-only development
 omit all six keys. Providing even one enables validation. Production always requires
 auth and the hybrid database exports.

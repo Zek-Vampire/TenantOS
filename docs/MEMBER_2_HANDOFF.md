@@ -2,16 +2,18 @@
 
 ## Godson — Member 1
 
-- Use Siddharth’s backend/package.json, package-lock.json, .nvmrc and
-  src/utils/service-error.js together. Keep one class with the global brand.
-  Use npm start (production) or npm run dev. Both enter src/start.js and inject
-  createDatabaseHooks into your createServerLifecycle. Do not run server.js
-  separately. Keep your config/env.js as the sole dotenv loader. Append the
-  [environment block](AUTH_RBAC_SERVICE_CONTRACT.md#deployment-and-environment-example)
-  to your .env.example. No deployment keys in source.
-- The runtime composes `const { createServices } = require('./services')`
-  followed by `createServices(repositories, { storage, config: config.auth })`.
-  Controllers use the installed instance. Do not construct services per request.
+Use Siddharth's backend/package.json, package-lock.json, .nvmrc, .env.example
+and src/utils/service-error.js together with Godson 0046b16 and Rojin ac58f2e.
+Review [godson.patch](../backend/integration/patches/godson.patch). From the
+assembled repository root preview with
+`patch --dry-run -p1 < backend/integration/patches/godson.patch`.
+Apply the reviewed changes in your integration branch. The patch prevents direct
+server.js startup, distinguishes explicit null from an omitted database package
+and checks diagnostics on internalMessage while testing public-safe message.
+No changes to authenticate or requireRole are needed.
+
+Use npm start or npm run dev. Both call start.js. The injected hooks call
+createServices(repositories, { storage, config: config.auth }) once. Middleware uses
 
 ```js
 const { authService } = appRuntime.getTenantContainer();
@@ -19,72 +21,50 @@ const { userId, sessionId, tenantId, role, tokenId } =
   await authService.authenticateAccessToken({ accessToken, tenantId: req.tenant.id });
 ```
 
-- Only the verified tenant supplies tenantId. Register with registerUser({ tenantId,
-  email, password, name? }). Require an approved name source and eligibility
-  policy before opening the route. Reject unknown keys. Share normalizeEmail from
-  src/modules/auth/validation.js for both validators. Preserve passwords exactly.
-- Use login({ tenantId, email, password }), refreshSession({ tenantId, refreshToken }),
-  logoutSession({ tenantId, userId, sessionId }) and getCurrentUser({ tenantId, userId }).
-  Take userId and sessionId from req.auth. Put refresh credentials only in the
-  approved cookie. Confirm cookie attributes, CSRF, logout after expiry and
-  repeated logout policy. See [response fields](AUTH_EXPRESS_INTEGRATION.md).
-- Return 401 UNAUTHORIZED / Authentication required for failed credentials, missing
-  membership, inactive login and invalid session/token. Preserve TENANT_INACTIVE
-  403 before auth and FORBIDDEN 403 for role denial. AUTH_USER_EXISTS is service
-  409, keep registration closed pending disclosure approval. Forward branded
-  AUTH_CONFIGURATION_ERROR 500 and AUTH_REPOSITORY_FAILURE 503 with public
-  Authentication unavailable. The [service table](AUTH_RBAC_SERVICE_CONTRACT.md#service-failures)
-  distinguishes service codes from HTTP mapping.
-- Update two F5 assertions in backend/tests/error-contract.test.js at 0046b16.
-  The unmodified suite expects diagnostics on message. This exact proposal was
-  verified on a separate test copy.
+Keep register and login bodies limited to email and password. A registration
+policy must supply an approved name unless a new request field is approved.
+Match the service's normalizeEmail helper in validators. Implement the
+[controller and error mappings](AUTH_EXPRESS_INTEGRATION.md), cookies and CSRF.
 
-```diff
--  assert.equal(safe.message, 'lookup failed for a missing record');
-+  assert.equal(safe.internalMessage, 'lookup failed for a missing record');
-+  assert.equal(safe.message, 'Tenant not found');
--  assert.equal(error.message, 'internal only');
-+  assert.equal(error.internalMessage, 'internal only');
-+  assert.equal(error.message, 'Internal server error');
-```
-
-Run `NODE_ENV=test CLIENT_URL=http://tenantos.local:5173 node --test tests/auth.test.js tests/auth.middleware.test.js tests/authorization.middleware.test.js tests/error-contract.test.js`
-from the combined backend. Middleware operates on five strings with one exact role.
+In the assembled backend run npm ci, npm run check:config and npm test with test
+configuration. Run `node --test integration/team-contracts.js` separately.
+For isolated middleware checks run
+`NODE_ENV=test CLIENT_URL=http://tenantos.local:5173 node --test tests/auth.test.js tests/auth.middleware.test.js tests/authorization.middleware.test.js tests/error-contract.test.js`.
 
 ## Rojin — Member 4
 
-- Implement the [exact record shapes and indexes](AUTH_DATABASE_CONTRACT.md).
-  Extend the existing master provider with identityRepository.findByEmail({ email }),
-  findById({ userId }), create({ email, name, passwordHash }) and tenantRepository.findById({ tenantId })
-  returning an active matching trusted record with private assignment.
-- Export authModelDefinitions for Membership and Session, createMembershipRepository({ Membership, tenantId })
-  with findByUserId({ tenantId, userId }) and create({ tenantId, userId, role }),
-  and createSessionRepository({ Session, tenantId }) with create, findById,
-  findByRefreshTokenHash, rotate and revoke. Enforce scope, unique normalized global
-  email, unique tenant membership, unique session IDs and unique live digests.
-  Rotate by one conditional write on scope, ID, digest, unrevoked state and
-  unchanged future deadline. Return updated row or null. Revoke and clear digest together.
-- Export withRegistration({ tenantId, identityRepository, Membership }, write)
-  using one shared client/session or obtain approval for recoverable provisioning.
-  Force rollback and exercise concurrent refresh using two independent callers.
-- Run `node --test tests/auth-storage.test.js` in backend for the executable
-  package fixture. Then run `node --test integration/team-contracts.js` in the
-  combined backend. These use doubles or simulated connections. Run npm test in
-  database and add live transaction and compare-and-swap tests there.
+The public providers, authModelDefinitions, master findById, identity,
+membership and session interfaces work. The [database contract](AUTH_DATABASE_CONTRACT.md)
+lists verified signatures and caveats. Address missing-field handling, enforce
+unique assignments, agree role syntax and define expiry cleanup. Keep
+withRegistration disabled until a recoverable strategy is approved.
+
+Run npm ci in database and backend. From backend run
+`node --test integration/auth-repositories.js` for driver doubles. For live
+checks use only a disposable MongoDB server listening on 127.0.0.1:27018.
+The database package tests drop their dedicated databases. From the repository root run
+
+```sh
+export TENANTOS_TEST_MONGODB_URI=mongodb://127.0.0.1:27018
+(cd database && node --test --test-isolation=none)
+(cd backend && node --test integration/auth-live.js)
+```
 
 ## Siddharth — Member 2
 
-- Complete in this branch: crypto, validation, authentication operations, strict
-  storage adapter, ID resolution, configuration, single bootstrap, shared error,
-  real crypto tests, controlled races and benchmark.
-- Once the exports match, start.js automatically consumes database.authModelDefinitions
-  and the default storage adapter. No service changes are expected. Add the approved
-  registrationPolicy to the existing start call only after storage guarantees are
-  verified. Approve eligibility, name, member default, duplicate handling and any
-  existing-account invitation flow first. No implicit account linking.
-- Run npm ci, npm run check:config, npm test, npm run bench:auth and
-  `node --test integration/team-contracts.js` from backend. Start with npm start
-  against a configured staging deployment. Exercise HTTP registration rollback,
-  login, cookie rotation races, cross-tenant denial, live role change and logout.
-  Verify startup readiness and shutdown. Production remains blocked until those
-  checks and the database and HTTP deliverables are complete.
+The canonical lifecycle, scoped repositories, real middleware and existing-user
+flow are verified. No redesign of the existing-user service is pending.
+After Rojin implements transaction-bound creation run from the assembled backend
+with the dedicated test URI set on a transaction-capable instance
+
+```sh
+node integration/auth-live.js --registration-contract
+```
+
+This separate future gate expects both inserts to roll back on a forced callback
+failure and successful registration to commit once, support login and reject
+duplicates. It deliberately fails against disabled registration. If the team
+chooses compensation, replace the transaction-specific assertions with agreed
+recovery and partial-account checks. Then supply the approved registrationPolicy
+to start, update the disabled-state checks, and test the actual controller flow,
+cookie flags, CSRF, logout and account-linking rules. Rebenchmark on deployment.

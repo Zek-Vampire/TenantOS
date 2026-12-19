@@ -1,55 +1,33 @@
-# Hybrid authentication integration handoff
+# Hybrid authentication integration status
 
-## Godson — Member 1
+Source baseline: Siddharth fe6757a, Godson 0046b16, Rojin ac58f2e. Independent
+branches were assembled in a temporary directory for testing. The service checkout
+does not contain a database package or Express application.
 
-Compatibility review (Siddharth baseline cf134a2, Godson 0046b16, Rojin d3d9a9f).
+## Verified
 
-| Boundary | Current support | Member 2 implemented | Required handoff |
-|---|---|---|---|
-| Access | Bearer middleware, frozen tenant and single role | Exact principal, current state checks | Godson confirms jti mapping and HTTP errors |
-| Credentials | Tenant-local reads only | Global credential verification via injection | Rojin supplies master identity |
-| Registration | Email/password validator, name required by local schema | Policy-gated creation | Godson decides name, eligibility and duplicates. Rojin provides transaction |
-| Membership | No trusted role source | Active membership check | Rojin supplies scoped projection. Confirm member default |
-| Sessions | No session model | Rotation and revocation orchestration | Rojin supplies atomic writes. Godson confirms logout and cookie rules |
-| Runtime | Independent branches | Combined manifest and private ID resolver | Use start.js and supply hybrid exports |
+- Node 26.13.1, npm 11.20.0. The backend lockfile preserves Godson's existing
+  versions and adds argon2 0.45.3 and jsonwebtoken 9.0.3. No extra loader.
+- Production start.js calls Godson's lifecycle once with the database hooks.
+  One master provider, connection manager and tenant provider supply the frozen
+  container. Model definitions from the database package take precedence over
+  extra definitions with the same name. Registry lookup by ID works.
+- MongoDB 8.0.40 on an isolated local instance passed real password login,
+  global identity and tenant membership reads, current role changes, signed
+  token checks, tenant binding, concurrent refresh, replay rejection, logout,
+  session expiry and shutdown. Seed data used the real repository create methods.
+  The service called the real registration gate separately and wrote nothing.
+- The [test report](AUTH_DAY_1_TEST_PLAN.md) separates live runs from driver
+  doubles and shows results before and after the proposed Express patch.
 
-Keep the injected buildContainer in start.js. The default registry adapter alone
-does not compose auth. No middleware or runtime changes are required.
+## Outstanding decisions and implementation
 
-```js
-const { authService } = appRuntime.getTenantContainer();
-const principal = await authService.authenticateAccessToken({
-  accessToken, tenantId: req.tenant.id,
-});
-// Exactly { userId, sessionId, tenantId, role, tokenId }
-```
+| Owner | Remaining work |
+|---|---|
+| Godson | Review [compatibility patch](../backend/integration/patches/godson.patch), keep one entrypoint and error class, implement controllers, cookies and CSRF. Confirm the name source and registration disclosure. |
+| Rojin | Keep registration closed until provisioning is recoverable. Confirm database assignment uniqueness, role format, handling of malformed rows and revoked digest retention. |
+| Team | Decide eligibility, existing-account linking, logout after access expiry, repeated logout behavior and production hashing capacity. |
+| Siddharth | Run the transaction acceptance command after provisioning lands. Supply an approved policy and validate the HTTP flow once routes exist. |
 
-All five fields are nonblank strings. Use a single current membership role and
-exact requireRole checks. The signed jti becomes tokenId. The service checks sid,
-sub, tenant and deadline against storage. There is no separate per-jti allowlist.
-Confirm whether individual JWT revocation is needed. Today rotation replaces the
-refresh digest and logout invalidates all access tokens for that session.
-
-Retain Siddharth's src/utils/service-error.js once in the assembled backend.
-The middleware checks both instanceof and Symbol.for('tenantos.ServiceError').
-Keep private diagnostics out of JSON. Collapse credential failures to generic
-401 UNAUTHORIZED and propagate branded operational errors (500/503). Agree
-whether duplicate registration may expose 409. Keep registration closed until
-policy approval. Align name sourcing and dotted email validation. Preserve password
-whitespace and the 8–128 limit. Handle refresh cookie and CSRF at the HTTP layer.
-Return only accessToken, tokenType, expiresIn and login user in JSON. Confirm
-access-authenticated logout, handling after expiry and whether repeated logout
-should return success. Currently a revoked session fails.
-
-## Rojin — Member 4
-
-The [database contract](AUTH_DATABASE_CONTRACT.md) specifies the package exports,
-transaction callback and indexes consumed by storage-adapter.js. The current
-tenant User repository cannot fulfill this interface. Repositories must enforce
-scope even when a caller bypasses the Node service.
-
-## Siddharth — Member 2
-
-Use the [handoff checklist](MEMBER_2_HANDOFF.md) for assembly and verification.
-The package and storage boundary are ready. Registration remains policy-gated.
-Live rollback, index enforcement and concurrent conditional writes remain unproven.
+No JWT-level revocation list is assumed. Rotation invalidates the old refresh
+credential. Previously issued access tokens still require an active session.

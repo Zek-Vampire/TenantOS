@@ -21,35 +21,33 @@ runtime state and environment changes cannot leak between suites.
 - npm run check:config validates the active environment. Production additionally
   requires auth settings and database configuration. See the [benchmark](AUTH_CRYPTO_BENCHMARK.md).
 
-## Temporary assembly
+## Cross-branch verification
 
-Godson 0046b16 and Rojin d3d9a9f were inspected separately. The temporary
-assembly used their relevant source files, Siddharth's shared ServiceError
-and service modules. With NODE_ENV=test and CLIENT_URL=http://tenantos.local:5173,
-run `node --test --test-isolation=none <file>` separately for each row.
+The isolated assembly combined Godson 0046b16 and Rojin ac58f2e with the current
+Siddharth implementation. See [commands and prerequisites](MEMBER_2_HANDOFF.md).
+All final rows had zero failures and zero skips. Rows overlap.
 
-| File | Passed | Failed | Skipped |
-|---|---:|---:|---:|
-| tests/auth.test.js including the real middleware case | 19 | 0 | 0 |
-| tests/auth.middleware.test.js | 38 | 0 | 0 |
-| tests/authorization.middleware.test.js | 19 | 0 | 0 |
-| tests/error-contract.test.js unchanged | 29 | 2 | 0 |
-| Separate copy with proposed F5 expectations | 31 | 0 | 0 |
-| integration/team-contracts.js | 5 | 0 | 0 |
+| Scope | Passed | Boundary |
+|---|---:|---|
+| Combined backend npm test | 526 | With proposed Godson compatibility patch |
+| Auth service file in assembly | 19 | Includes middleware with repository doubles |
+| Godson authentication and authorization middleware | 38 + 19 | Real Express middleware |
+| Centralized error contract | 31 | Two updated diagnostic assertions |
+| integration/team-contracts.js | 5 | Express lifecycle and Mongoose with simulated driver operations |
+| integration/auth-repositories.js | 2 | Real repository factories, registry and Mongoose, driver doubles |
+| Database npm test | 149 | 147 unit cases and two live MongoDB suites |
+| integration/auth-live.js | 6 | One parent and five live subtests on MongoDB 8.0.40 |
 
-The two F5 failures require [assertion changes](MEMBER_2_HANDOFF.md). The
-combined auth run includes the local cases. Do not add overlapping totals.
-Real middleware checked frozen req.auth, single-role matching, missing/revoked
-sessions, foreign or malformed principals and a branded 503 reaching the error
-handler. Lifecycle checks used real Express and Mongoose code with simulated
-connections and queries. No live MongoDB authentication or cookie routes were tested.
+Before applying the patch to the temporary assembly, 523 backend tests passed
+and three failed. Two expected private diagnostics in Error.message and one
+revealed that an explicitly null database package silently used the installed
+package. The patch fixes the fallback, aligns assertions and guards server.js.
 
-## Live acceptance still required
-
-Seed overlapping IDs in Acme and Globex. Exercise both directions, spoofed tenant
-fields and suspended tenants. Verify no foreign reads, membership fallback or
-credential leaks. Force failure between master and membership writes and inspect
-both databases. Race duplicate email inserts, two refresh clients and logout versus
-refresh. Require at most one rotation winner and no usable token after logout.
-Check expiry before TTL cleanup, role updates and suspended memberships. Confirm
-cookie flags, CSRF, HTTP failure envelopes, readiness and shutdown under outages.
+The live run used a disposable local server and random database names. The
+actual disabled registration callback left both collections empty. Independent
+existing-account fixtures exercised login, membership updates, cross-tenant
+denial, expiration, revocation, concurrent refresh, replay and refresh racing
+logout. The database suite also raced the repository operation directly.
+Controlled rollback tests do not establish live provisioning. The separate
+future registration acceptance command requires an approved implementation.
+HTTP endpoint cookies and CSRF still require controller tests.

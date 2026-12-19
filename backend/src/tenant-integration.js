@@ -81,6 +81,18 @@ function buildContainer({ master, provider, masterName, auth }) {
 // Supply these hooks to Member 1's createServerLifecycle. The listener,
 // readiness transitions and HTTP drain stay under that lifecycle's control.
 function createDatabaseHooks(database, config, modelDefinitions = [], createAuthStorage, registrationPolicy) {
+  // Keep extra tenant models while registering the package-owned auth schemas exactly once.
+  let definitions = modelDefinitions;
+  if (config.auth && !createAuthStorage) {
+    const authModels = database.authModelDefinitions;
+    if (!Array.isArray(authModels) || !['Membership', 'Session'].every(name =>
+      authModels.filter(item => item?.name === name && item.schema).length === 1)) {
+      throw new ServiceError({ code: 'AUTH_CONFIGURATION_ERROR', message: 'Missing database.authModelDefinitions',
+        publicMessage: 'Authentication unavailable' });
+    }
+    const names = new Set(authModels.map(item => item.name));
+    definitions = [...authModels, ...modelDefinitions.filter(item => !names.has(item.name))];
+  }
   let provider;
   let closing;
 
@@ -100,7 +112,7 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
         throw new ServiceError({ code: 'AUTH_CONFIGURATION_ERROR', message: 'Missing auth settings',
           publicMessage: 'Authentication unavailable' });
       }
-      const modelRegistry = database.createTenantModelRegistry({ modelDefinitions });
+      const modelRegistry = database.createTenantModelRegistry({ modelDefinitions: definitions });
       const connectionManager = database.createTenantConnectionManager({ uri: config.mongoUri });
       provider = database.createTenantDatabaseProvider({ connectionManager, modelRegistry });
       const auth = config.auth || createAuthStorage ? {

@@ -1,0 +1,23 @@
+--- a/backend/tests/error-contract.test.js
++++ b/backend/tests/error-contract.test.js
+@@ -443 +443,2 @@
+-  assert.equal(safe.message, 'lookup failed for a missing record');
++  assert.equal(safe.internalMessage, 'lookup failed for a missing record');
++  assert.equal(safe.message, 'Tenant not found');
+@@ -454 +455,2 @@
+-  assert.equal(error.message, 'internal only');
++  assert.equal(error.internalMessage, 'internal only');
++  assert.equal(error.message, 'Internal server error');
+--- a/backend/src/integration/tenant-registry.adapter.js
++++ b/backend/src/integration/tenant-registry.adapter.js
+@@ -154 +154 @@
+-  const pkg = databasePackage || loadOfficialDatabasePackage();
++  const pkg = databasePackage === undefined ? loadOfficialDatabasePackage() : databasePackage;
+@@ -262 +262 @@
+-  const database = validateDatabasePackage(databasePackage || loadOfficialDatabasePackage());
++  const database = validateDatabasePackage(databasePackage === undefined ? loadOfficialDatabasePackage() : databasePackage);
+--- a/backend/src/server.js
++++ b/backend/src/server.js
+@@ -321 +321 @@
+-  startFromCommandLine();
++  throw new Error('Use npm start or npm run dev to install the complete service container');
