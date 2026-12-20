@@ -4,6 +4,7 @@ const { Router } = require('express');
 const { appRuntime } = require('../runtime/app-runtime');
 const { tenantResolution } = require('../middleware/tenant-resolution.middleware');
 const tenantRoutes = require('./tenant.routes');
+const authRoutes = require('./auth.routes');
 
 const router = Router();
 
@@ -41,5 +42,6 @@ router.get('/health/ready', (req, res) => {
 router.use(tenantResolution);
 
 router.use('/tenant', tenantRoutes);
+router.use('/auth', authRoutes);
 
 module.exports = router;
