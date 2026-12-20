@@ -26,9 +26,9 @@ export default function StatsCards({ stats, usage }) {
     {
       label: 'API usage this period',
       value: usage ? formatNumber(usage.usedRequests) : '—',
-      hint: usage
+      hint: usage && usagePct !== null
         ? `${usagePct}% of ${formatNumber(usage.includedRequests)} included`
-        : 'No usage yet',
+        : 'Quota unavailable',
       icon: 'activity',
       progress: usage ? usagePct : null,
     },

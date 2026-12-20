@@ -94,7 +94,7 @@ export function buildApiBaseUrl(slug, template = API_BASE_URL_TEMPLATE) {
   const raw = String(template || '')
     .trim()
     .replace(/\/+$/, '');
-  if (!raw) throw invalidConfiguration('INVALID_API_CONFIGURATION', 'The API address is not configured.');
+  if (!raw || /[\\\s]/.test(raw)) throw invalidConfiguration('INVALID_API_CONFIGURATION', 'The API address is not configured.');
   if (raw.startsWith('//') || raw.includes('\\') || /\s/.test(raw)) {
     throw invalidConfiguration('INVALID_API_CONFIGURATION', 'The API address is not valid.');
   }
@@ -137,7 +137,7 @@ export function buildApiBaseUrl(slug, template = API_BASE_URL_TEMPLATE) {
       message: 'The API origin is not a trusted workspace origin.',
     });
   }
-  if (safeSlug && !url.hostname.split('.').includes(safeSlug)) {
+  if (safeSlug && url.hostname.split('.')[0] !== safeSlug) {
     throw new ApiError({
       status: 400,
       code: 'UNTRUSTED_API_ORIGIN',
@@ -300,11 +300,12 @@ export function setAuthFailureHandler(handler) {
   };
 }
 
-function notifyUnauthorized({ tenantSlug, token, sessionGeneration = null, error }) {
+function notifyUnauthorized({ tenantSlug, sessionGeneration = null, error }) {
   const slug = tenantSlug || '';
-  const sessionKey = `${token || 'anonymous'}|${sessionGeneration ?? 'na'}`;
-  if (lastUnauthorized.get(slug) === sessionKey) return; // avoid duplicate notifications
-  lastUnauthorized.set(slug, sessionKey);
+  if (sessionGeneration !== null) {
+    if (lastUnauthorized.get(slug) === sessionGeneration) return;
+    lastUnauthorized.set(slug, sessionGeneration);
+  }
   const detail = {
     tenantSlug: slug,
     code: error?.code || 'UNAUTHORIZED',
@@ -384,6 +385,7 @@ export function createApiClient(options = {}) {
     path,
     { body, query, tenantSlug, raw = false, mockOnly = false, signal, timeoutMs } = {}
   ) {
+    if (signal?.aborted) throw cancelledError(useMocks ? 'mock' : 'live');
     const hasSlug = tenantSlug !== undefined && tenantSlug !== null;
     const slug = hasSlug ? validateTenantSlug(tenantSlug) : null;
 
@@ -407,6 +409,9 @@ export function createApiClient(options = {}) {
 
     // Explicit demo behavior is selected before any network call. Demo auth
     // operations never try the live API, even if a route becomes live later.
+    if (mockOnly && !useMocks) {
+      throw new ApiError({ status: 501, code: 'DEMO_ONLY', message: 'Available in demo mode only.' });
+    }
     if (useMocks && (mockOnly || !liveRoute || isAuthPath(cleanPath))) {
       const mocked = await tryMock({
         method,
@@ -415,11 +420,12 @@ export function createApiClient(options = {}) {
         query,
         tenantSlug: mockSlug,
       });
+      if (signal?.aborted) throw cancelledError('mock');
       if (mocked !== MOCK_MISS) {
         sources.record(sourceSlug, method, cleanPath, 'mock');
         return wrapMock(mocked);
       }
-      if (mockOnly) {
+      if (mockOnly || isAuthPath(cleanPath)) {
         throw new ApiError({
           status: 404,
           code: 'NOT_FOUND',
@@ -438,6 +444,13 @@ export function createApiClient(options = {}) {
         message: 'Authentication is not available for this environment yet.',
         retryable: false,
         source: 'live',
+      });
+    }
+
+    if (options.confirmedOnly && !liveRoute) {
+      throw new ApiError({
+        status: 501, code: 'INTEGRATION_PENDING', retryable: false,
+        message: 'This feature is awaiting server integration.',
       });
     }
 
@@ -502,7 +515,13 @@ export function createApiClient(options = {}) {
       if (signal) signal.removeEventListener('abort', onCallerAbort);
     }
 
+    if (callerAborted || signal?.aborted) throw cancelledError('live');
+    const sessionChanged = () =>
+      tokens.get(slug) !== token ||
+      (requestGeneration !== null && tokens.getGeneration(slug) !== requestGeneration);
+
     if (response.ok) {
+      if (token && sessionChanged()) throw cancelledError('live');
       if (parsed.malformed) {
         throw new ApiError({
           status: response.status,
@@ -551,23 +570,16 @@ export function createApiClient(options = {}) {
 
     // 401 session handling. A failed login stays a login failure. 403 never
     // signs out. A stale response from an older session/tenant is ignored.
-    if (error.isUnauthorized && !isAuthLoginPath(cleanPath)) {
-      const currentToken = tokens.get(slug);
-      const currentGeneration =
-        typeof tokens.getGeneration === 'function' ? tokens.getGeneration(slug) : null;
-      const staleToken = Boolean(token) && currentToken !== token;
-      const staleGeneration =
-        requestGeneration !== null &&
-        currentGeneration !== null &&
-        requestGeneration !== currentGeneration;
-      if (!staleToken && !staleGeneration) {
-        if (token) tokens.clear(slug);
+    if (response.status === 401 && !isAuthLoginPath(cleanPath) && !sessionChanged()) {
+      // The provider must see the request generation before cleanup advances it.
+      try {
         notifyUnauthorized({
           tenantSlug: slug,
-          token,
           sessionGeneration: requestGeneration,
           error,
         });
+      } finally {
+        if (token && !sessionChanged()) tokens.clear(slug);
       }
     }
 
@@ -587,3 +599,6 @@ export function createApiClient(options = {}) {
 const defaultClient = createApiClient();
 
 export const api = defaultClient;
+
+// Feature modules can use approved HTTP operations or their explicit demo handlers.
+export const featureApi = createApiClient({ confirmedOnly: true });

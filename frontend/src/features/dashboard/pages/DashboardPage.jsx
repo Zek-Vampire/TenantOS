@@ -1,3 +1,5 @@
+import { safeLogo } from '../../../utils/branding.js';
+import { cleanSubscription, cleanUsage, optionalPanel } from '../../billing/metrics.js';
 import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../../components/Icon.jsx';
@@ -39,15 +41,20 @@ export default function DashboardPage() {
     async (signal) => {
       const [stats, activity, usage, subscription] = await Promise.all([
         dashboardService.getStats(slug, { signal }),
-        dashboardService.getActivity(slug, { signal }).catch(() => ({ items: [] })),
+        optionalPanel(dashboardService.getActivity(slug, { signal })),
         canReadBilling
-          ? billingService.getUsageMetrics(slug, { signal }).catch(() => null)
+          ? optionalPanel(billingService.getUsageMetrics(slug, { signal }))
           : Promise.resolve(null),
         canReadBilling
-          ? billingService.getSubscription(slug, { signal }).catch(() => null)
+          ? optionalPanel(billingService.getSubscription(slug, { signal }))
           : Promise.resolve(null),
       ]);
-      return { stats, activity, usage, subscription };
+      return {
+        stats: stats || {},
+        activity: Array.isArray(activity?.items) ? activity.items.filter(item => typeof item?.message === 'string') : null,
+        usage: cleanUsage(usage),
+        subscription: cleanSubscription(subscription),
+      };
     },
     [slug, canReadBilling]
   );
@@ -97,7 +104,7 @@ export default function DashboardPage() {
       </div>
 
       <StateFeedback
-        status={data ? 'ready' : status}
+        status={status}
         error={error}
         onRetry={reload}
         skeleton
@@ -105,6 +112,11 @@ export default function DashboardPage() {
       >
         {data ? (
           <>
+            {(!data.activity || !Object.keys(data.stats).length || (canReadBilling && (!data.usage || !data.subscription))) && (
+              <div role="alert" className="notice">Some workspace data is unavailable.
+                <button className="btn" onClick={reload}>Retry</button>
+              </div>
+            )}
             <StatsCards stats={data.stats} usage={data.usage} />
 
             <div className="dashboard-grid">
@@ -125,9 +137,9 @@ export default function DashboardPage() {
                       <Icon name="activity" size={17} />
                     </span>
                   </div>
-                  {data.activity.items?.length ? (
+                  {data.activity?.length ? (
                     <ul className="timeline">
-                      {data.activity.items.map((item) => (
+                      {data.activity.map((item) => (
                         <li className="timeline__item" key={item.id}>
                           <span className="timeline__icon" aria-hidden="true">
                             <Icon name={ACTIVITY_ICONS[item.type] || 'activity'} size={16} />
@@ -142,7 +154,7 @@ export default function DashboardPage() {
                       ))}
                     </ul>
                   ) : (
-                    <p className="muted">No activity yet.</p>
+                    <p className="muted">{data.activity ? 'No activity yet.' : 'Activity unavailable.'}</p>
                   )}
                 </section>
               </div>
@@ -151,8 +163,8 @@ export default function DashboardPage() {
                 <section className="card workspace-card">
                   <div className="workspace-card__head">
                     <div className="workspace-card__mark" aria-hidden="true">
-                      {branding?.logoUrl ? (
-                        <img src={branding.logoUrl} alt="" className="workspace-card__logo" />
+                      {safeLogo(branding?.logoUrl) ? (
+                        <img key={branding.logoUrl} referrerPolicy="no-referrer" src={safeLogo(branding.logoUrl)} alt="" className="workspace-card__logo" />
                       ) : (
                         initial
                       )}

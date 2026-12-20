@@ -1,3 +1,4 @@
+import { cleanSubscription, cleanUsage, optionalPanel } from '../../billing/metrics.js';
 import { useCallback } from 'react';
 import Icon from '../../../components/Icon.jsx';
 import UsageMetrics from '../components/UsageMetrics.jsx';
@@ -18,15 +19,15 @@ function titleCase(value = '') {
 }
 
 export default function BillingPage() {
-  const { slug } = useTenant();
+  const { slug, usingMocks } = useTenant();
 
   const loader = useCallback(
     async (signal) => {
       const [subscription, usage] = await Promise.all([
-        billingService.getSubscription(slug, { signal }),
-        billingService.getUsageMetrics(slug, { signal }),
+        optionalPanel(billingService.getSubscription(slug, { signal })),
+        optionalPanel(billingService.getUsageMetrics(slug, { signal })),
       ]);
-      return { subscription, usage };
+      return { subscription: cleanSubscription(subscription), usage: cleanUsage(usage) };
     },
     [slug]
   );
@@ -39,12 +40,12 @@ export default function BillingPage() {
         <div className="eyebrow">Account</div>
         <h2 className="page__title">Billing &amp; usage</h2>
         <p className="page__subtitle">
-          Your Stripe subscription, renewal date and metered API usage.
+          {usingMocks && 'Demo data · '}Subscription, renewal date and metered API usage.
         </p>
       </div>
 
       <StateFeedback
-        status={data ? 'ready' : status}
+        status={status}
         error={error}
         onRetry={reload}
         skeleton
@@ -52,7 +53,14 @@ export default function BillingPage() {
       >
         {data ? (
           <>
-            <section className="card subscription-card">
+            {(!data.subscription || !data.usage) && (
+              <div role="alert" className="notice">
+                {!data.subscription && 'Subscription unavailable. '}
+                {!data.usage && 'Usage unavailable. '}
+                <button className="btn" onClick={reload}>Retry</button>
+              </div>
+            )}
+            {data.subscription && <section className="card subscription-card">
               <div className="card__head">
                 <div className="card__title-group">
                   <span className="icon-plate" aria-hidden="true">
@@ -96,7 +104,7 @@ export default function BillingPage() {
                 <div className="info-tile">
                   <span className="info-tile__label">Billing cycle</span>
                   <span className="info-tile__value">
-                    {titleCase(data.subscription.interval)}ly
+                    {data.subscription.interval ? titleCase(data.subscription.interval) + 'ly' : 'Unknown'}
                   </span>
                 </div>
                 <div className="info-tile">
@@ -108,9 +116,9 @@ export default function BillingPage() {
                   </span>
                 </div>
               </div>
-            </section>
+            </section>}
 
-            <UsageMetrics usage={data.usage} />
+            {data.usage && <UsageMetrics usage={data.usage} />}
           </>
         ) : null}
       </StateFeedback>

@@ -60,6 +60,8 @@ describe('Phase 3A token storage', () => {
   });
 
   it('stores only a validated demo email reference under the demo namespace', () => {
+    demoAccountStore.set('acme', JSON.stringify({ email: 'admin@acme.local' }));
+    expect(localStorage.getItem(`${DEMO_ACCOUNT_PREFIX}acme`)).toBeNull();
     demoAccountStore.set('acme', '  admin@acme.tenantos.local ');
     expect(localStorage.getItem(`${DEMO_ACCOUNT_PREFIX}acme`)).toBe('admin@acme.tenantos.local');
     expect(demoAccountStore.get('acme')).toBe('admin@acme.tenantos.local');
@@ -110,6 +112,18 @@ describe('Phase 3A token storage', () => {
 
     migrateLegacyAuthStorage({ clearDemoAccounts: true });
     expect(demoAccountStore.get('acme')).toBeNull();
+  });
+
+  it('cleans session storage even when the local storage getter throws', () => {
+    sessionStorage.setItem('tenantos.token.acme', 'legacy');
+    tokenStore.set('acme', 'memory');
+    vi.spyOn(globalThis, 'localStorage', 'get').mockImplementation(() => {
+      throw new Error('storage unavailable');
+    });
+    migrateLegacyAuthStorage();
+    expect(sessionStorage.getItem('tenantos.token.acme')).toBeNull();
+    clearSession('acme');
+    expect(tokenStore.get('acme')).toBeNull();
   });
 
   it('handles blocked or failing storage without throwing', () => {

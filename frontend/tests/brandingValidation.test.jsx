@@ -135,6 +135,47 @@ describe('BrandingSettingsPage validation (branding.validator.js rules)', () => 
     );
   });
 
+  it('keeps preview separate from saved branding and resets the whole draft', async () => {
+    await renderPage();
+    const name = screen.getByLabelText('Workspace name');
+    fireEvent.change(name, { target: { value: 'Draft' } });
+    fireEvent.change(screen.getByLabelText('Primary color hex'), {target:{value:'#112233'}});
+    expect(name.value).toBe('Draft');
+    expect(state.updateBranding).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Reset draft'));
+    expect(name.value).toBe('Acme Corporation');
+  });
+
+  it.each(['javascript:alert(1)', 'http://example.test/a', 'https://name:secret@example.test'])(
+    'rejects invalid logo %s before rendering', async value => {
+      await renderPage();
+      fireEvent.change(screen.getByLabelText('Logo URL'), {target:{value}});
+      submit();
+      expect(screen.getByText(/without credentials/)).toBeTruthy();
+      expect(document.querySelector('.brand-preview img')).toBeNull();
+      expect(service.updateBranding).not.toHaveBeenCalled();
+    }
+  );
+
+  it('does not publish an unconfirmed save', async () => {
+    service.updateBranding.mockResolvedValueOnce({});
+    await renderPage();
+    submit();
+    await screen.findByText('Branding save was not confirmed.');
+    expect(state.updateBranding).not.toHaveBeenCalled();
+  });
+
+  it('retains the saved flag on rejection', async () => {
+    service.getFeatureFlags.mockResolvedValue({items:[{key:'flag', label:'Reports', enabled:true}]});
+    service.toggleFeatureFlag.mockRejectedValueOnce(new Error('Flag denied'));
+    await renderPage();
+    const toggle = await screen.findByRole('switch');
+    fireEvent.click(toggle);
+    await screen.findByText('Flag denied');
+    expect(toggle.checked).toBe(true);
+    expect(state.reloadTenant).not.toHaveBeenCalled();
+  });
+
   it('hides the save button without branding.update', async () => {
     state.canEdit = false;
     await renderPage();

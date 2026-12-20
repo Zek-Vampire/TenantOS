@@ -1,10 +1,10 @@
 export function formatNumber(value) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
+  if (!Number.isFinite(value) || value < 0) return '—';
   return new Intl.NumberFormat('en-US').format(Number(value));
 }
 
 export function formatCurrency(cents, currency = 'USD') {
-  if (cents === null || cents === undefined) return '—';
+  if (!Number.isFinite(cents) || cents < 0 || !/^[A-Z]{3}$/.test(currency)) return '—';
   return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100);
 }
 
@@ -22,6 +22,6 @@ export function formatDate(value, options = { year: 'numeric', month: 'short', d
 }
 
 export function percent(used, limit) {
-  if (!limit) return 0;
+  if (!Number.isFinite(used) || used < 0 || !Number.isFinite(limit) || limit <= 0) return null;
   return Math.min(100, Math.round((used / limit) * 100));
 }

@@ -39,7 +39,7 @@ The command:
 5. Captures desktop (1440 × 1000) and mobile (390 × 844) screenshots, including
    light and dark theme variants.
 6. Checks horizontal overflow at 1920 × 1080, 1440 × 900, 1366 × 768,
-   1280 × 800, 768 × 1024 and 360 × 800.
+   1280 × 800, 768 × 1024, 390 × 844 and 360 × 800.
 7. Replaces the old PNG files in `desktop/` and `mobile/`.
 8. Rewrites `manifest.json` and `index.html`.
 
@@ -69,6 +69,7 @@ The watcher waits for file changes to settle, then runs the same capture.
 | Acme roles & permissions | `acme.localhost/roles` | `roles.png`, `roles-dark.png` |
 | Role editor | `acme.localhost/roles` | `role-editor.png` |
 | Permissions | `acme.localhost/roles` | `permissions.png` |
+| Viewer access denied | `acme.localhost/billing` | `billing-denied.png` |
 | Acme billing & usage | `acme.localhost/billing` | `billing.png`, `billing-dark.png` |
 | Acme branding & features | `acme.localhost/settings` | `branding.png`, `branding-dark.png` |
 | Feature flags | `acme.localhost/settings` | `feature-flags.png` |

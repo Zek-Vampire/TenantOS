@@ -16,14 +16,14 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
   const containerRef = useRef(null);
   const emailRef = useRef(null);
 
-  useDialogFocus({ open, containerRef, initialFocusRef: emailRef, onClose });
+  useDialogFocus({ open, containerRef, initialFocusRef: emailRef, onClose: saving ? undefined : onClose });
 
   useEffect(() => {
     if (!open) return;
     setEmail('');
     setError(null);
     setFieldErrors({});
-    setRoleId(roles?.[0]?.id || '');
+    setRoleId(roles?.find(role => role.id === 'role-viewer')?.id || '');
   }, [open, roles]);
 
   if (!open) return null;
@@ -32,11 +32,12 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
 
   async function onSubmit(event) {
     event.preventDefault();
+    if (saving) return;
     setError(null);
     const nextFieldErrors = {};
     const cleanEmail = email.trim().toLowerCase();
     if (!EMAIL_PATTERN.test(cleanEmail)) nextFieldErrors.email = 'Enter a valid email address.';
-    if (!roleId) nextFieldErrors.roleId = 'Pick a role.';
+    if (!selectedRole) nextFieldErrors.roleId = 'Pick a role.';
     setFieldErrors(nextFieldErrors);
     if (Object.keys(nextFieldErrors).length) {
       setError('Check the form fields.');
@@ -46,6 +47,7 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
     setSaving(true);
     try {
       const { user } = await usersService.inviteUser({ email: cleanEmail, roleId, tenantSlug: slug });
+      if (!user?.id || user.email !== cleanEmail) throw new Error('Invitation was not confirmed.');
       onInvited?.(user);
       onClose();
     } catch (err) {
@@ -59,7 +61,7 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
   return (
     <div
       className="modal-backdrop"
-      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+      onMouseDown={(event) => !saving && event.target === event.currentTarget && onClose()}
     >
       <div
         ref={containerRef}
@@ -79,11 +81,11 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
                 Invite a teammate
               </h3>
               <p className="modal__subtitle">
-                They will get access to this workspace with the role you choose.
+                Demo only. This records an invitation locally without sending email.
               </p>
             </div>
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+          <button type="button" className="icon-btn" disabled={saving} onClick={onClose} aria-label="Close">
             <Icon name="x" size={18} />
           </button>
         </div>
@@ -148,7 +150,7 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
           </div>
 
           <div className="modal__footer">
-            <button type="button" className="btn" onClick={onClose}>
+            <button type="button" className="btn" disabled={saving} onClick={onClose}>
               Cancel
             </button>
             <button type="submit" className="btn btn--primary" disabled={saving}>
@@ -160,7 +162,7 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
               ) : (
                 <>
                   <Icon name="mail" size={15} />
-                  Send invite
+                  Record invite
                 </>
               )}
             </button>

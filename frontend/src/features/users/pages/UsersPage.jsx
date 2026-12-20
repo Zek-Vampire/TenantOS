@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useAuthContext } from '../../../contexts/AuthContext.jsx';
 import Icon from '../../../components/Icon.jsx';
 import InviteUserDialog from '../components/InviteUserDialog.jsx';
 import StateFeedback from '../../../components/StateFeedback.jsx';
@@ -18,7 +19,9 @@ function initialsFor(name = '') {
 }
 
 export default function UsersPage() {
-  const { slug } = useTenant();
+  const { slug, usingMocks } = useTenant();
+  const { user: currentUser } = useAuthContext();
+  const canUpdate = usePermission('users.update') && usingMocks;
   const toast = useToast();
   const canInvite = usePermission('users.invite');
   const canAssign = usePermission('roles.assign');
@@ -40,21 +43,23 @@ export default function UsersPage() {
     async (signal) => {
       const [users, roles] = await Promise.all([
         usersService.getUsers({ search, status: statusFilter, tenantSlug: slug, signal }),
-        rolesService.getRoles(slug, { signal }),
+        canAssign || canInvite ? rolesService.getRoles(slug, { signal }) : { items: [] },
       ]);
       return { users, roles };
     },
-    [slug, search, statusFilter]
+    [slug, search, statusFilter, canAssign, canInvite]
   );
 
   const { data, status, error, reload } = useApiResource(loader, [slug, search, statusFilter]);
 
-  async function changeRole(user, roleId) {
+  async function updateMember(user, operation, message) {
+    if (busyId || user.email === currentUser?.email) return;
     setRowError(null);
     setBusyId(user.id);
     try {
-      await usersService.updateUserRole(user.id, roleId, slug);
-      toast.notify(`Role updated for ${user.email}.`);
+      const result = await operation();
+      if (!result?.ok && result?.user?.id !== user.id) throw new Error('Change was not confirmed.');
+      toast.notify(message);
       reload();
     } catch (err) {
       setRowError(err.message);
@@ -63,19 +68,22 @@ export default function UsersPage() {
     }
   }
 
-  async function removeUser(user) {
-    if (!window.confirm(`Remove ${user.email} from this workspace?`)) return;
-    setRowError(null);
-    setBusyId(user.id);
-    try {
-      await usersService.removeUser(user.id, slug);
-      toast.notify(`${user.email} removed from the workspace.`);
-      reload();
-    } catch (err) {
-      setRowError(err.message);
-    } finally {
-      setBusyId(null);
-    }
+  function changeRole(user, roleId) {
+    if (canAssign) return updateMember(user,
+      () => usersService.updateUserRole(user.id, roleId, slug), 'Role updated for ' + user.email);
+  }
+
+  function toggleMembership(user) {
+    const suspend = user.status === 'active';
+    if (!canUpdate || (suspend && !window.confirm('Suspend workspace access for ' + user.email + '?'))) return;
+    return updateMember(user,
+      () => usersService.updateMembership(user.id, suspend ? 'suspended' : 'active', slug),
+      suspend ? 'Membership suspended.' : 'Membership activated.');
+  }
+
+  function removeUser(user) {
+    if (!canRemove || !window.confirm('Remove ' + user.email + ' from this workspace only?')) return;
+    return updateMember(user, () => usersService.removeUser(user.id, slug), 'Membership removed.');
   }
 
   const memberCount = data?.users.items.length || 0;
@@ -84,7 +92,7 @@ export default function UsersPage() {
     <div className="page">
       <div className="page__header">
         <div>
-          <div className="eyebrow">Team</div>
+          <div className="eyebrow">Team {usingMocks && '(demo)'}</div>
           <h2 className="page__title">Users</h2>
           <p className="page__subtitle">Invite people and give each one a role.</p>
         </div>
@@ -137,7 +145,7 @@ export default function UsersPage() {
 
         <div className="card__body">
           <StateFeedback
-            status={data ? 'ready' : status}
+            status={status}
             error={error}
             onRetry={reload}
             skeleton
@@ -175,12 +183,12 @@ export default function UsersPage() {
                           </div>
                         </td>
                         <td data-label="Role">
-                          {canAssign ? (
+                          {canAssign && user.email !== currentUser?.email ? (
                             <select
                               className="table-select"
                               aria-label={`Role for ${user.email}`}
                               value={user.roleId}
-                              disabled={busyId === user.id}
+                              disabled={Boolean(busyId)}
                               onChange={(event) => changeRole(user, event.target.value)}
                             >
                               {data.roles.items.map((role) => (
@@ -203,11 +211,17 @@ export default function UsersPage() {
                           {user.lastActiveAt ? formatDate(user.lastActiveAt) : 'Never'}
                         </td>
                         <td className="table__actions" data-label="Actions">
-                          {canRemove ? (
+                          {canUpdate && user.email !== currentUser?.email && user.status !== 'invited' && (
+                            <button type="button" className="btn" disabled={Boolean(busyId)}
+                              onClick={() => toggleMembership(user)}>
+                              {user.status === 'active' ? 'Suspend' : 'Activate'}
+                            </button>
+                          )}
+                          {canRemove && user.email !== currentUser?.email ? (
                             <button
                               type="button"
                               className="icon-btn icon-btn--danger"
-                              disabled={busyId === user.id}
+                              disabled={Boolean(busyId)}
                               onClick={() => removeUser(user)}
                               aria-label={`Remove ${user.email}`}
                               title="Remove from workspace"
@@ -227,11 +241,11 @@ export default function UsersPage() {
       </div>
 
       <InviteUserDialog
-        open={dialogOpen}
+        open={canInvite && dialogOpen}
         roles={data?.roles.items || []}
         onClose={() => setDialogOpen(false)}
         onInvited={(user) => {
-          toast.notify(`Invitation sent to ${user?.email || 'the new teammate'}.`);
+          toast.notify(`Demo invitation recorded for ${user?.email || 'the new teammate'}.`);
           reload();
         }}
       />

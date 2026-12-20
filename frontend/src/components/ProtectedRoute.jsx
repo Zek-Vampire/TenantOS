@@ -8,7 +8,7 @@ import StateFeedback from './StateFeedback.jsx';
  * Blocks a route for signed-out users, and for users who lack `permission`.
  */
 export default function ProtectedRoute({ permission, children }) {
-  const { isAuthenticated, isLoading, can } = useAuthContext();
+  const { isAuthenticated, isLoading, can, permissionsPending } = useAuthContext();
   const { tenantSearch } = useTenant();
   const location = useLocation();
 
@@ -32,7 +32,7 @@ export default function ProtectedRoute({ permission, children }) {
     );
   }
 
-  if (permission && !can(permission)) {
+  if (permission != null && !can(permission)) {
     return (
       <div className="page page--standalone">
         <div className="state state--denied" role="alert">
@@ -40,7 +40,7 @@ export default function ProtectedRoute({ permission, children }) {
             <Icon name="lock" size={22} />
           </span>
           <strong className="state__title">You do not have access to this page</strong>
-          <span className="state__text">Your role needs the “{permission}” permission.</span>
+          <span className="state__text">{permissionsPending ? 'Workspace permissions are pending server integration.' : 'Required permission: ' + permission}</span>
           <div className="state__actions">
             <Link
               className="btn btn--primary"

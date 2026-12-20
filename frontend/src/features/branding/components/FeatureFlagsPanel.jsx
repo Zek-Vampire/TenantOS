@@ -4,7 +4,7 @@ import Icon from '../../../components/Icon.jsx';
  * Tenant feature flags. Each switch saves on change; `pendingKey` shows which
  * flag is on its way to the server.
  */
-export default function FeatureFlagsPanel({ flags = [], canEdit = true, pendingKey, error, onToggle }) {
+export default function FeatureFlagsPanel({ flags = [], canEdit = false, pendingKey, error, onToggle }) {
   const enabledCount = flags.filter((flag) => flag.enabled).length;
 
   return (
@@ -58,7 +58,7 @@ export default function FeatureFlagsPanel({ flags = [], canEdit = true, pendingK
                     aria-labelledby={`flag-${flag.key}-label`}
                     aria-describedby={`flag-${flag.key}-desc`}
                     checked={flag.enabled}
-                    disabled={!canEdit || pendingKey === flag.key}
+                    disabled={!canEdit || Boolean(pendingKey)}
                     onChange={(event) => onToggle(flag.key, event.target.checked)}
                   />
                   <span className="switch__track" aria-hidden="true" />

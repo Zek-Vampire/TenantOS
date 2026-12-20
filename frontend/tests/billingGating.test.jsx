@@ -93,6 +93,32 @@ describe('BillingPage permission gating', () => {
     expect(screen.queryByText(/over the quota/)).toBeNull();
   });
 
+  it('keeps the plan visible on usage failure and offers retry', async () => {
+    auth.can.mockReturnValue(true);
+    service.getUsageMetrics.mockRejectedValueOnce(new Error('offline'));
+    renderGated('billing.read');
+    expect(await screen.findByText('Growth')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toContain('Usage unavailable');
+    screen.getByRole('button', { name: 'Retry' }).click();
+    expect(await screen.findByText('Synced')).toBeTruthy();
+  });
+
+  it.each([0, null, -1, Infinity])('avoids invalid quota for %s', async limit => {
+    auth.can.mockReturnValue(true);
+    service.getUsageMetrics.mockResolvedValue({usedRequests:0, includedRequests:limit, daily:[null]});
+    renderGated('billing.read');
+    expect(await screen.findByText(/0 requests. Quota unavailable/)).toBeTruthy();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('respects a server denial even when subscription data is available', async () => {
+    auth.can.mockReturnValue(true);
+    service.getUsageMetrics.mockRejectedValueOnce({ status: 403, message: 'Access denied' });
+    renderGated('billing.read');
+    expect(await screen.findByText('Access denied')).toBeTruthy();
+    expect(screen.queryByText('Growth')).toBeNull();
+  });
+
   it('shows overage when used requests pass the quota', async () => {
     auth.can.mockReturnValue(true);
     service.getUsageMetrics.mockResolvedValue({

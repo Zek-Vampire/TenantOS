@@ -1,9 +1,11 @@
-# TenantOS Frontend Integration Audit — Phase 1
+# TenantOS Frontend Integration through Phase 3A
 
 Date: 2026-12-19
 Owner: Nitesh (Member 3, React/Vite frontend)
 Branch: `Nitesh`
-Status: Audit only. No application code changed.
+The current authentication behavior is documented in [Phase 3A](#14-phase-3a-authentication-and-session-isolation).
+Sections 1–13 retain earlier audit findings and historical check results.
+Proposed payloads in those sections are unconfirmed.
 
 ## 1. Scope and evidence
 
@@ -62,13 +64,11 @@ Status: Audit only. No application code changed.
    (`TENANT_INACTIVE` or any 403), invalid address, missing endpoint
    (`404 NOT_FOUND`) or service error. No workspace route renders before
    `status === 'ready'`.
-3. **Session.** `AuthProvider` reads `tenantos.token.<slug>` and
-   `tenantos.user.<slug>` from `localStorage`. In live mode it restores the
-   session with `GET /auth/me`. A 401 or the `tenantos:unauthorized` event
-   clears the token, refresh token and cached user. Login stores
-   `data.accessToken || data.token`, optional `data.refreshToken`, and
-   `data.user`. Logout calls `POST /auth/logout`, then clears local storage even
-   if the call fails.
+3. **Session (Phase 3A).** Login and restoration require a verified tenant.
+   Demo mode resolves the saved email against the workspace's mock accounts.
+   Live auth remains disabled and a live reload starts anonymous. Logout
+   clears local state immediately. The registered API failure handler ignores
+   401 responses from other workspaces and superseded sessions.
 4. **Route.** `/login` is public. All other tenant paths sit under
    `ProtectedRoute` → `AppShell`. `/dashboard` has no permission gate. `/users`,
    `/roles`, `/settings` and `/billing` need `users.read`, `roles.read`,
@@ -90,7 +90,7 @@ Status: Audit only. No application code changed.
 | `status` check | `if (data.status && data.status !== 'active')` | Missing `status` is treated as active. Snapshot always sends `status`. Risk is low but should be tightened once the contract is fixed. |
 | Returned slug check | Only `!data.slug` is checked | **Gap.** A response for another slug would be accepted. |
 | `X-Tenant-Slug` | Sent on every request with a slug | Hint only. The dev Vite proxy rewrites `Host` from it; production relies on the `{tenant}` URL template. |
-| Token/user storage | `localStorage` keys scoped by slug: `tenantos.token.<slug>`, `tenantos.refresh.<slug>`, `tenantos.user.<slug>` | Sessions are separate per tenant. Tokens are exposed to XSS. Refresh token is stored but never used. |
+| Token/user storage | Tenant-scoped access tokens in memory and demo emails in `tenantos.demo.account.<slug>` | Startup removes legacy token, refresh and user keys. Live mode also removes demo references. |
 | Mock re-login | With `VITE_USE_MOCKS=true`, a stored user is signed in again with `authService.login` and password `demo-password` | Works only against mock `/auth/login`. Never active in the live config. |
 | Permissions arrays | `hasPermission` uses `user?.permissions?.includes(permission)` | Mocks provide arrays. The published live user `{id,email,role}` has none, so every gated route and control would be denied until the auth contract exposes permissions. |
 | `/tenant/context` | Not called. Removed from `endpoints.js` | Correct. |
@@ -124,7 +124,7 @@ All paths are relative to `VITE_API_BASE_URL` (for example
 | `authService.login` via `AuthContext.login` | `POST /auth/login` | `{success:true,data:{accessToken\|token,refreshToken?,user:{id,email,name,role,roleId?,permissions:[]}}}` | Proposed | No mounted route. Response field names are guesses (`accessToken` or `token`). `user` must include display `name`, role text and `permissions[]`; public user has only `{id,email,role}`. No refresh or CSRF flow. | Godson (HTTP), Siddharth (tokens) | Sign in on `acme` host returns a token and a user with permissions; wrong password returns 401; token rejected on `globex` host returns 403. |
 | `authService.me` via `AuthContext` mount | `GET /auth/me` | `{success:true,data:{user:{...same fields}}}` | Proposed | Same shape gap. A live session restore cannot render permissions from `{id,email,role}` alone. | Godson, Siddharth | Reload with a valid token shows the same user and permissions. A 401 clears token, refresh token and cached user and returns to `/login`. |
 | `authService.logout` via `AuthContext.logout` | `POST /auth/logout` | Any success envelope | Proposed | Revocation and refresh-token invalidation are not defined. | Siddharth, Godson | Logout revokes the session on the server; the old token fails on the next request. |
-| none | `POST /auth/refresh` | Undecided | Unavailable | `refreshTokenStore` is written and cleared but never read. Transport (cookie or body) and CSRF are open. | Godson, Siddharth | Agree transport and CSRF; expired access token refreshes once, then a 401 signs the user out. |
+| none | `POST /auth/refresh` | Undecided | Unavailable | No refresh token is stored. Transport (cookie or body) and CSRF are open. | Godson, Siddharth | Agree transport and CSRF; expired access token refreshes once, then a 401 signs the user out. |
 
 ### 3.3 Branding and feature flags (`frontend/src/features/branding/services/branding.service.js`)
 
@@ -223,8 +223,7 @@ Notes:
    `name`, role display text and `permissions[]`. Without an agreed HTTP shape,
    a live sign-in would lock users out of gated pages. Owners: Godson,
    Siddharth.
-4. Refresh transport and CSRF: undecided in the snapshot; the frontend stores
-   a refresh token and sends `credentials: 'include'` with no CSRF header.
+4. Refresh transport and CSRF remain undecided. Refresh is disabled.
    Owners: Godson, Siddharth.
 5. Branding read: the settings page expects branding from `GET /tenant`, but
    the snapshot response has none and no read route is defined. Owner: Godson.
@@ -264,9 +263,7 @@ Notes:
 
 ### P2 — hardening and cleanup
 
-9. **Token storage.** Access and refresh tokens are in `localStorage`. Decide
-   whether the access token stays in memory and the refresh token moves to an
-   HttpOnly cookie if cookie transport is chosen.
+9. **Token storage.** Agree on refresh transport and CSRF protection before enabling persistent live sessions.
 10. **Docs update.** Correct `WEEK_1_FRONTEND_ROUTING.md` (no `id`) and
     `FRONTEND_DEMO_SCRIPT.md` (live routes and mock defaults).
 11. **Unused health endpoint.** Either use `GET /health` for a status check or
@@ -763,7 +760,7 @@ endpoint below was verified against a running backend in this phase.
 | health | GET | `/api/v1/health/ready` | Yes (snapshot) | No | No (confirmed public) | LIVE registry, no UI caller | Confirm whether UI should call readiness | Godson |
 | tenant | GET | `/api/v1/tenant` | Yes (snapshot) | Yes (mock tenant fixtures) | No (confirmed public) | LIVE verified by Phase 2A strict validator; demo uses `mockOnly` | None for identity; Host configuration for local live | Godson (route), Nitesh (client) |
 | auth | POST | `/api/v1/auth/login` | No — planned, not mounted in snapshot | Yes | No (planned public login) | DEMO; client route marked pending until confirmed | Confirm route, token field name and user/permissions response shape | Godson, Siddharth |
-| auth | GET | `/api/v1/auth/me` | No — planned, not mounted in snapshot | No | Yes (planned) | PENDING; live restore path exists, demo restores via mock login | Confirm route and user/permissions response shape | Godson, Siddharth |
+| auth | GET | `/api/v1/auth/me` | No — planned, not mounted in snapshot | No | Yes (planned) | PENDING; live restore path exists, demo resolves a tenant account locally | Confirm route and user/permissions response shape | Godson, Siddharth |
 | auth | POST | `/api/v1/auth/logout` | No — planned, not mounted in snapshot | Yes | Yes (planned) | DEMO; client route marked pending until confirmed | Confirm revocation and route contract | Godson, Siddharth |
 | auth | POST | `/api/v1/auth/refresh` | No — undecided | No | Not confirmed | Not defined in `endpoints.js` and never called | Agree transport (cookie or body), CSRF and rotation | Godson, Siddharth |
 | branding | PATCH | `/api/v1/tenant/branding` | No — no confirmed route | Yes | Not confirmed | DEMO only; route marked pending until confirmed | Confirm live route, read contract and validation rules | Godson |
@@ -847,13 +844,12 @@ From `frontend/`:
 
 - Live auth integration is still pending; all auth operations remain planned/
   demo until contracts and routes are confirmed.
-- `GET /auth/me` has no mock handler; demo session restore signs in again via
-  mock `POST /auth/login` as before.
+- `GET /auth/me` has no mock handler; demo restoration uses a local account lookup.
 - Local live mode with only `?tenant=` on `localhost` cannot set a tenant Host
   through the dev proxy without a workspace hostname (the old tenant hint header
   was removed). Use `acme.localhost` or `acme.tenantos.local` for live local
   proxy checks.
-- Before Phase 3A: freeze auth contracts and permission shape, mark confirmed
+- Before enabling live authentication, confirm contracts and permission shape, mark confirmed
   auth operations live in `OPERATIONS`, define refresh/CSRF/revocation, decide
   single-flight refresh behavior and wire it through `setAuthFailureHandler`,
   and update the auth tests with the real live contracts.
@@ -863,3 +859,105 @@ From `frontend/`:
 Read-only branch check confirms `Nitesh`. No branch switch, fetch, pull, merge,
 rebase, cherry-pick, staging, commit or push was done. All Phase 2A and Phase 2B
 changes remain uncommitted in the working tree.
+
+## 14. Phase 3A authentication and session isolation
+
+### Session lifecycle
+
+- Tenant verification gates both login and restoration. While verification is
+  pending or failed, the provider hides the previous user and permissions.
+- The token store holds access tokens in a tenant-keyed memory map. Starting,
+  replacing or clearing a session advances that tenant's generation, even
+  when the replacement token has the same value.
+- Startup removes legacy `tenantos.token.*`, `tenantos.refresh.*` and
+  `tenantos.user.*` entries from local and session storage where accessible.
+  Blocked storage does not prevent in-memory cleanup. Preferences remain intact.
+- Demo login and logout use the mock handlers. Restoration resolves the
+  validated `tenantos.demo.account.<slug>` email against that workspace’s
+  current mock accounts and roles. A missing account signs out locally.
+  Live mode removes demo references and starts anonymous on reload.
+- A public user with `id`, `email` and `role` can be displayed without a name
+  or avatar. Permission checks require an explicit array containing the
+  requested permission. Role labels never grant access.
+
+### Concurrent requests and failures
+
+Login attempts supersede earlier attempts. Logout and tenant changes abort
+pending auth work. The provider checks the request sequence and generation
+before accepting results. A late successful request using a superseded bearer
+credential is cancelled before its data or source can be published.
+
+For a current session 401 the client notifies the registered provider before
+clearing the token. This lets the provider match the original generation,
+clear the affected workspace and return to anonymous state. The client
+clears any remaining unchanged token if no provider handled it. Concurrent
+401s are deduplicated by slug and generation without retaining token values.
+Login failures and HTTP 403 responses leave the active credentials intact.
+
+Logout clears local state immediately, even if a subsequent logout request
+fails. Server revocation remains unverified. All four live auth operations
+remain disabled. Login and logout have demo handlers only. Session lookup
+and refresh have no demo handlers. No refresh request, persistent live
+session, token transport change or new HTTP contract was introduced.
+
+### Verification
+
+- `npm test` passed all 166 tests across 14 files, including Phase 2A and
+  2B coverage. The previous baseline was 128 tests across 12 files.
+- `npm run build` succeeded. The production build was repeated after capture
+  to replace the mock preview build.
+- `npm run ui:screenshots` generated 22 desktop and 23 mobile images across
+  23 views. All six responsive viewport checks passed. The [gallery](ui-screenshots/index.html)
+  was reviewed for blank pages, loading states and layout regressions.
+- Live session scenarios use test doubles. These checks do not verify a
+  deployed authentication server, persistence or revocation.
+
+## 15. Current frontend behavior through Phase 6
+
+This section supersedes earlier proposed UI behavior. Section 13.10 lists the operation inventory. The supplied snapshot confirms health, readiness, tenant and tenant context reads. Only the tenant read establishes workspace identity. No integrated backend was exercised. The historical branch references 0046b16, fe6757a and ac58f2e do not prove runtime availability.
+
+### Routes and permissions
+
+The workspace guard waits for identity, then session restoration. Login accepts only known route paths and the current development tenant query. Logout removes protected content immediately. Expired sessions get a prompt to sign in again. An inactive tenant is blocked by the workspace gate. No speculative membership status is inferred from the public user.
+
+| Screen | Required grant | Additional actions |
+| --- | --- | --- |
+| Dashboard | Authenticated | Billing reads require billing.read |
+| Users | users.read | users.invite, roles.assign, users.update, users.remove |
+| Roles | roles.read | roles.manage and enabled custom roles |
+| Branding | branding.update | Same grant for flags |
+| Billing | billing.read | Read-only demo |
+
+The router and sidebar read utils/authorization.js. Controls call the same policy via usePermission. No granular live permissions are trusted until a source is agreed. A server denial must still be enforced even when a control is visible. No client privilege follows from spelling a role name or using a particular email prefix.
+
+### Data and mutation boundaries
+
+- Feature modules share featureApi, a createApiClient instance that requires a registered live operation or a local demo response. The generic Phase 2B client remains available for transport tests and confirmed tenant reads.
+- A failed optional panel offers a retry while successful panels remain visible. A 401 or 403 is never presented as a successful partial read. Unknown limits have no percentage. No unlimited-plan sentinel, checkout, invoice history or payment outcome has been assumed.
+- Demo memberships live in tenant-specific mock records. Invitations create records only. Suspension affects that membership, and removing it does not delete a global identity. Seeded accounts use their assigned role. Unknown demo sign-ins create a Viewer. Mock users are synthetic and demo access is not an identity check.
+- The settings form holds drafts locally. Only a confirmed response updates the palette. Reset discards unsaved input. Logo previews require HTTPS without credentials. Flag controls stay on the saved state until acknowledgement and reload. Demo writes require available browser storage.
+- Feature and authentication integration remain pending. Godson must approve HTTP routes, error envelopes, permission and configuration shapes. Siddharth must settle session renewal, transport, expiry, CSRF and revocation. Rojin must demonstrate tenant membership, session persistence and isolation. Billing requires an agreed provider-facing backend and usage semantics.
+
+### Local regression workflow
+
+Run the frontend tests and production build, then generate screenshots. The mock build remains in dist until the next build. Run `node scripts/check-workflows.mjs` from frontend immediately after capture, with port 3000 free. It starts and closes a local preview and uses isolated Chromium state. Rebuild normally before distributing any production bundle.
+
+### Defensive review evidence
+
+| Priority | Observation and affected file | Resolution and retest | Dependency |
+| --- | --- | --- | --- |
+| High | Pending feature services could reach the generic network path in services/apiClient.js | Feature client requires an approved route. Synthetic GET and DELETE made zero fetches | Godson route sign-off |
+| High | AuthContext and ProtectedRoute could accept an unchecked return destination via TenantLoginPage | Allowlisted workspace routes and exact development query. External, encoded and wrong-tenant cases rejected | None |
+| High | AuthContext had no approved source for live grants | utils/authorization.js denies live grants. Viewer navigation and direct access tested on both hosts | Godson permission schema |
+| Medium | services/mock/mockHandlers.js inferred privilege from substrings | New synthetic accounts use Viewer. Existing memberships resolve assigned roles. Manipulated email regression passed | Demo only |
+| Medium | hooks/useApiResource.js and TenantContext.jsx held previous content until effects | Suppress data on dependency change, abort old requests and clear old source records. Isolation tests passed | None |
+| Medium | BrandingSettingsPage updated the shared palette while editing and accepted missing confirmation | Local resettable drafts and explicit confirmation. Invalid logos, failed writes and flag rollback covered | Live settings contract |
+| Medium | services/mock/mockDb.js reported success when storage failed | Propagate failed writes. Simulated storage error test passed | Browser storage for demo |
+| Medium | AppShell.jsx left hidden mobile links in the tab order and focus stayed outside the drawer | Hide closed drawer, wait for visible focus target, restore focus on Escape. Chromium retest passed in reduced motion | Manual assistive technology review remains |
+| Low | ThemeContext.jsx used fixed primary button text regardless of the background | Relative luminance selects black or white. Dark and light samples passed | Full theme contrast audit remains |
+
+The review also checked hostname resolution, origin validation, in-memory token storage, legacy cleanup, late 401s, request cancellation, error normalization and separation of mock and production configuration. No application console logging of credentials was found. A synthetic session response does not establish live identity or authorization. Client checks are presentation safeguards only.
+
+### Phase 7 verification
+
+204 tests in 18 files passed. Playwright checked the five local URLs, missing workspace, return paths, session restoration, role restrictions, membership search and invitation, custom role creation, chart navigation, theme switching, settings persistence, mobile navigation and Back after logout. The offline gallery now contains 47 captures across 24 views. Run `node scripts/check-gallery.mjs` to compare paths and exercise its controls. After the normal build, `node scripts/check-live-boundary.mjs` checks the production bundle with local interception. It requires the standard tenantos.local base domain. See the [final report](FRONTEND_FINAL_REPORT.md) for detailed evidence and limitations.

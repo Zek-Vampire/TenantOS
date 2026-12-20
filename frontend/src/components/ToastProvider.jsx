@@ -15,6 +15,7 @@ const DEFAULT_DURATION = 4000;
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const timers = useRef(new Map());
+  const mounted = useRef(false);
 
   const dismiss = useCallback((id) => {
     setToasts((current) => current.filter((toast) => toast.id !== id));
@@ -27,7 +28,7 @@ export function ToastProvider({ children }) {
 
   const notify = useCallback(
     (message, { tone = 'success', duration = DEFAULT_DURATION } = {}) => {
-      if (!message) return;
+      if (!mounted.current || !message) return;
       const id = (nextToastId += 1);
       // Keep at most four toasts on screen.
       setToasts((current) => [...current.slice(-3), { id, message, tone }]);
@@ -38,8 +39,10 @@ export function ToastProvider({ children }) {
   );
 
   useEffect(() => {
+    mounted.current = true;
     const pending = timers.current;
     return () => {
+      mounted.current = false;
       pending.forEach((timer) => clearTimeout(timer));
       pending.clear();
     };

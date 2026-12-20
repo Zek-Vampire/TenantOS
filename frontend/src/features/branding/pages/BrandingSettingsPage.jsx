@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Icon from '../../../components/Icon.jsx';
 import FeatureFlagsPanel from '../components/FeatureFlagsPanel.jsx';
 import StateFeedback from '../../../components/StateFeedback.jsx';
@@ -9,10 +9,15 @@ import { usePermission } from '../../../hooks/usePermission.js';
 import { useTenant } from '../../../hooks/useTenant.js';
 import { brandingService } from '../services/branding.service.js';
 
-const HEX_PATTERN = /^#[0-9a-f]{6}$/i;
+import { HEX_PATTERN, safeLogo } from '../../../utils/branding.js';
 
 export default function BrandingSettingsPage() {
-  const { tenant, branding, slug, baseDomain, workspaceHost, status, error, reloadTenant, updateBranding } =
+  const { slug } = useTenant();
+  return <WorkspaceSettings key={slug} />;
+}
+
+function WorkspaceSettings() {
+  const { tenant, branding, slug, usingMocks, baseDomain, workspaceHost, status, error, reloadTenant, updateBranding } =
     useTenant();
   const canEdit = usePermission('branding.update');
   const toast = useToast();
@@ -20,31 +25,40 @@ export default function BrandingSettingsPage() {
   const flagsLoader = useCallback((signal) => brandingService.getFeatureFlags(slug, { signal }), [slug]);
   const flagsResource = useApiResource(flagsLoader, [slug]);
 
-  const [form, setForm] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
   const [feedback, setFeedback] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [pendingKey, setPendingKey] = useState(null);
   const [flagError, setFlagError] = useState(null);
 
-  useEffect(() => {
-    if (!tenant) return;
-    setForm({
-      workspaceName: branding?.displayName || tenant.name || '',
-      primaryColor: branding?.primaryColor || DEFAULT_PRIMARY,
-      secondaryColor: branding?.secondaryColor || DEFAULT_SECONDARY,
-      logoUrl: branding?.logoUrl || '',
-    });
-  }, [tenant, branding]);
+  const form = draft || (tenant && {
+    workspaceName: branding?.displayName || tenant.name || '',
+    primaryColor: branding?.primaryColor || DEFAULT_PRIMARY,
+    secondaryColor: branding?.secondaryColor || DEFAULT_SECONDARY,
+    logoUrl: branding?.logoUrl || '',
+  });
+
+  function resetDraft() {
+    setDraft(null);
+    setFeedback(null);
+    setFieldErrors({});
+  }
 
   function setField(key, value) {
-    setForm((prev) => ({ ...prev, [key]: value }));
-    // Optimistic preview: repaint the palette before the save request.
-    if (key === 'primaryColor' || key === 'secondaryColor') updateBranding({ [key]: value });
+    setDraft({ ...form, [key]: value });
+    setFeedback(null);
+    setFieldErrors({});
   }
 
   async function saveBranding(event) {
     event.preventDefault();
+    if (!canEdit || saving || pendingKey) return;
     setFeedback(null);
     setFieldErrors({});
 
@@ -62,6 +76,10 @@ export default function BrandingSettingsPage() {
       return;
     }
 
+    if (form.logoUrl.trim() && !safeLogo(form.logoUrl.trim())) {
+      setFieldErrors({ logoUrl: 'Enter an HTTPS image URL without credentials.' });
+      return;
+    }
     setSaving(true);
     try {
       const result = await brandingService.updateBranding({
@@ -71,25 +89,19 @@ export default function BrandingSettingsPage() {
         logoUrl: form.logoUrl.trim(),
         tenantSlug: slug,
       });
-      // Backend contract: { branding, tenant }. Apply the persisted values now.
-      const branding = result.branding || {
-        displayName: form.workspaceName.trim(),
-        primaryColor: form.primaryColor,
-        secondaryColor: form.secondaryColor,
-        logoUrl: form.logoUrl.trim(),
-      };
-      updateBranding(branding);
-      if (result.tenant) {
-        setForm((prev) => ({
-          ...prev,
-          workspaceName: branding.displayName || prev.workspaceName,
-          logoUrl: branding.logoUrl ?? prev.logoUrl,
-        }));
+      if (!active.current) return;
+      const branding = result?.branding;
+      if (!branding?.displayName?.trim() || !HEX_PATTERN.test(branding.primaryColor) ||
+          !HEX_PATTERN.test(branding.secondaryColor) || (branding.logoUrl && !safeLogo(branding.logoUrl)) ||
+          (result.tenant?.slug && result.tenant.slug !== slug)) {
+        throw new Error('Branding save was not confirmed.');
       }
+      updateBranding(branding);
+      setDraft(null);
       const savedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       setFeedback({
         type: 'ok',
-        message: `Branding saved at ${savedAt}. The server persisted “${branding.displayName}” with ${branding.primaryColor} and ${branding.secondaryColor}.`,
+        message: 'Branding saved at ' + savedAt + (usingMocks ? ' in this browser (demo).' : '.'),
       });
       toast.notify(`Branding saved for ${branding.displayName}.`);
       reloadTenant({ quiet: true });
@@ -102,10 +114,15 @@ export default function BrandingSettingsPage() {
   }
 
   async function toggleFlag(flagKey, enabled) {
+    if (!canEdit || pendingKey || saving) return;
     setFlagError(null);
     setPendingKey(flagKey);
     try {
-      await brandingService.toggleFeatureFlag(flagKey, enabled, slug);
+      const result = await brandingService.toggleFeatureFlag(flagKey, enabled, slug);
+      if (!active.current) return;
+      if (result?.item?.key !== flagKey || result.item.enabled !== enabled) {
+        throw new Error('Feature change was not confirmed.');
+      }
       toast.notify(`Feature flag "${flagKey.replaceAll('_', ' ')}" ${enabled ? 'enabled' : 'disabled'}.`);
       flagsResource.reload();
       reloadTenant({ quiet: true });
@@ -177,7 +194,7 @@ export default function BrandingSettingsPage() {
                   id="brand-name"
                   value={form.workspaceName}
                   onChange={(event) => setField('workspaceName', event.target.value)}
-                  disabled={!canEdit}
+                  disabled={!canEdit || saving}
                   aria-invalid={Boolean(fieldErrors.displayName || fieldErrors.workspaceName)}
                 />
                 {fieldErrors.displayName || fieldErrors.workspaceName ? (
@@ -205,13 +222,13 @@ export default function BrandingSettingsPage() {
                         id={`brand-${key}`}
                         value={HEX_PATTERN.test(form[key]) ? form[key] : '#000000'}
                         onChange={(event) => setField(key, event.target.value)}
-                        disabled={!canEdit}
+                        disabled={!canEdit || saving}
                       />
                       <input
                         aria-label={`${label} hex`}
                         value={form[key]}
                         onChange={(event) => setField(key, event.target.value)}
-                        disabled={!canEdit}
+                        disabled={!canEdit || saving}
                         aria-invalid={Boolean(fieldErrors[key])}
                       />
                     </div>
@@ -229,7 +246,7 @@ export default function BrandingSettingsPage() {
                   value={form.logoUrl}
                   onChange={(event) => setField('logoUrl', event.target.value)}
                   placeholder="https://example.com/logo.png"
-                  disabled={!canEdit}
+                  disabled={!canEdit || saving}
                   aria-invalid={Boolean(fieldErrors.logoUrl)}
                 />
                 {fieldErrors.logoUrl ? (
@@ -242,9 +259,10 @@ export default function BrandingSettingsPage() {
               {canEdit ? (
                 <div className="brand-form__footer">
                   <span className="muted brand-form__footer-note">
-                    Changes apply to every member of this workspace.
+                    {usingMocks ? 'Demo changes stay in this browser.' : 'Changes apply to this workspace.'}
                   </span>
-                  <button type="submit" className="btn btn--primary" disabled={saving}>
+                  <button type="button" className="btn" disabled={!draft || saving} onClick={resetDraft}>Reset draft</button>
+                  <button type="submit" className="btn btn--primary" disabled={saving || Boolean(pendingKey)}>
                     {saving ? (
                       <>
                         <span className="btn__spinner" aria-hidden="true" />
@@ -282,8 +300,8 @@ export default function BrandingSettingsPage() {
                   <div className="brand-preview__sidebar">
                     <div className="brand-preview__brand">
                       <span className="brand-preview__mark" aria-hidden="true">
-                        {form.logoUrl ? (
-                          <img src={form.logoUrl} alt="" className="brand-preview__img" />
+                        {safeLogo(form.logoUrl) ? (
+                          <img key={form.logoUrl} referrerPolicy="no-referrer" src={safeLogo(form.logoUrl)} alt="" className="brand-preview__img" />
                         ) : (
                           (previewName[0] || 'W').toUpperCase()
                         )}
@@ -342,7 +360,7 @@ export default function BrandingSettingsPage() {
               </section>
 
               <StateFeedback
-                status={flagsResource.data ? 'ready' : flagsResource.status}
+                status={flagsResource.status}
                 error={flagsResource.error}
                 onRetry={flagsResource.reload}
                 loadingLabel="Loading feature flags…"
@@ -350,7 +368,7 @@ export default function BrandingSettingsPage() {
                 {flagsResource.data ? (
                   <FeatureFlagsPanel
                     flags={flagsResource.data.items}
-                    canEdit={canEdit}
+                    canEdit={canEdit && !saving}
                     pendingKey={pendingKey}
                     error={flagError}
                     onToggle={toggleFlag}

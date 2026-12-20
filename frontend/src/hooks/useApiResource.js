@@ -60,5 +60,9 @@ export function useApiResource(loader, deps = []) {
 
   const reload = useCallback(() => setNonce((count) => count + 1), []);
 
+  // Effects run after rendering. Hide the previous query during that first render.
+  if (previousDepsKey.current !== depsKey) {
+    return { data: null, status: 'loading', error: null, reload };
+  }
   return { data, status, error, reload };
 }

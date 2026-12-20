@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -30,7 +31,7 @@ vi.mock('../src/contexts/TenantContext.jsx', () => ({
 }));
 
 import { AuthProvider, hasPermission, useAuthContext } from '../src/contexts/AuthContext.jsx';
-import { apiSources } from '../src/services/apiClient.js';
+import { apiSources, createApiClient } from '../src/services/apiClient.js';
 import {
   clearSession,
   demoAccountStore,
@@ -91,13 +92,27 @@ function renderAuth({ demo = false, strict = false } = {}) {
       <Probe />
     </AuthProvider>
   );
-  return render(strict ? tree : tree);
+  return render(strict ? <StrictMode>{tree}</StrictMode> : tree);
 }
 
+let failureHandler;
+vi.mock('../src/services/apiClient.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    setAuthFailureHandler(handler) {
+      const unregister = actual.setAuthFailureHandler(handler);
+      failureHandler = handler;
+      return () => {
+        unregister();
+        if (failureHandler === handler) failureHandler = null;
+      };
+    },
+  };
+});
+
 function unauthorized(detail) {
-  act(() => {
-    window.dispatchEvent(new CustomEvent('tenantos:unauthorized', { detail }));
-  });
+  act(() => { failureHandler?.(detail); });
 }
 
 describe('AuthContext Phase 3A session lifecycle', () => {
@@ -128,6 +143,93 @@ describe('AuthContext Phase 3A session lifecycle', () => {
     await waitFor(() => expect(screen.getByTestId('state').textContent).toBe('anonymous'));
     expect(mocks.me).not.toHaveBeenCalled();
     expect(mocks.restoreDemoSession).not.toHaveBeenCalled();
+  });
+
+  it('signs out once on concurrent client 401s with the real handler under StrictMode', async () => {
+    tokenStore.set('acme', 'current');
+    mocks.isOperationLive.mockReturnValue(true);
+    mocks.me.mockResolvedValue({ user: MINIMAL_USER });
+    renderAuth({ strict: true });
+    await waitFor(() => expect(auth.isAuthenticated).toBe(true));
+    const generation = tokenStore.getGeneration('acme');
+    const client = createApiClient({
+      useMocks: false,
+      isLiveEndpoint: () => true,
+      fetchImpl: async () => new Response('{}', { status: 401 }),
+    });
+    await act(async () => {
+      const requests = [1, 2].map(() => client.get('/auth/me', { tenantSlug: 'acme' }));
+      for (const result of await Promise.allSettled(requests)) {
+        expect(result.reason.status).toBe(401);
+      }
+    });
+    expect(auth.isAuthenticated).toBe(false);
+    expect(tokenStore.get('acme')).toBeNull();
+    expect(tokenStore.getGeneration('acme')).toBe(generation + 1);
+  });
+
+  it.each([200, 401])('ignores an old %i response after reusing the same token', async (status) => {
+    const pending = deferred();
+    tokenStore.set('acme', 'same');
+    const client = createApiClient({
+      useMocks: false,
+      isLiveEndpoint: () => true,
+      fetchImpl: () => pending.promise,
+    });
+    const request = client.get('/auth/me', { tenantSlug: 'acme' });
+    const generation = tokenStore.set('acme', 'same');
+    pending.resolve(new Response('{}', { status }));
+    await expect(request).rejects.toMatchObject(status === 200 ? { code: 'CANCELLED' } : { status });
+    expect(tokenStore.getGeneration('acme')).toBe(generation);
+    expect(tokenStore.get('acme')).toBe('same');
+  });
+
+  it('keeps the newest login when a previous attempt resolves last', async () => {
+    const older = deferred();
+    mocks.login.mockReturnValueOnce(older.promise).mockResolvedValueOnce({ user: MINIMAL_USER });
+    renderAuth({ demo: true });
+    await act(async () => {
+      const first = auth.login({ email: ADA.email });
+      await auth.login({ email: MINIMAL_USER.email });
+      older.resolve({ user: ADA });
+      expect(await first).toBeNull();
+    });
+    expect(auth.user).toEqual(MINIMAL_USER);
+    expect(demoAccountStore.get('acme')).toBe(MINIMAL_USER.email);
+  });
+
+  it('discards a late restore after logout even when server logout fails', async () => {
+    const pending = deferred();
+    mocks.isOperationLive.mockReturnValue(true);
+    mocks.me.mockReturnValueOnce(pending.promise);
+    mocks.logout.mockRejectedValueOnce(new Error('offline'));
+    tokenStore.set('acme', 'current');
+    renderAuth();
+    expect(auth.isLoading).toBe(true);
+    await act(async () => {
+      await auth.logout();
+      pending.resolve({ user: ADA });
+    });
+    expect(auth.isAuthenticated).toBe(false);
+    expect(tokenStore.get('acme')).toBeNull();
+  });
+
+  it('rejects malformed identities without creating a demo session', async () => {
+    mocks.login.mockResolvedValueOnce({ user: { role: 'Admin' } });
+    renderAuth({ demo: true });
+    await expect(auth.login({ email: ADA.email })).rejects.toMatchObject({
+      code: 'INVALID_AUTH_RESPONSE',
+    });
+    expect(demoAccountStore.get('acme')).toBeNull();
+  });
+
+  it('blocks login until the workspace is verified', async () => {
+    tenantState.status = 'loading';
+    renderAuth({ demo: true });
+    await expect(auth.login({ email: ADA.email })).rejects.toMatchObject({
+      code: 'TENANT_NOT_RESOLVED',
+    });
+    expect(mocks.login).not.toHaveBeenCalled();
   });
 
   it('returns anonymous on live reload, clears old credentials and never trusts cached profiles', async () => {
@@ -496,6 +598,9 @@ describe('AuthContext Phase 3A session lifecycle', () => {
 });
 
 describe('public user compatibility', () => {
+  it('rejects permissions supplied as a string', () => {
+    expect(hasPermission({ permissions: 'billing.read.all' }, 'billing.read')).toBe(false);
+  });
   it('never grants permissions from a role string alone', () => {
     expect(hasPermission({ id: 'u1', email: 'a@b.c', role: 'Admin' }, 'billing.read')).toBe(false);
     expect(hasPermission({ id: 'u1', email: 'a@b.c', role: 'Admin' }, 'users.remove')).toBe(false);

@@ -7,7 +7,7 @@ import {
 } from '../src/features/auth/services/auth.service.js';
 import { createApiClient, createApiSources } from '../src/services/apiClient.js';
 import { endpoints, getOperationStatus } from '../src/services/endpoints.js';
-import { runMock } from '../src/services/mock/mockHandlers.js';
+import { MOCK_MISS, runMock } from '../src/services/mock/mockHandlers.js';
 import { displayName, displayRole, userInitials } from '../src/utils/publicUser.js';
 
 describe('Phase 3A auth service boundaries', () => {
@@ -17,15 +17,24 @@ describe('Phase 3A auth service boundaries', () => {
     vi.restoreAllMocks();
   });
 
-  it('keeps all auth operations pending in the endpoint registry', () => {
-    expect(getOperationStatus('POST', '/auth/login')).toBe('pending');
+  it('supports demo login and logout while keeping all live auth disabled', () => {
+    expect(getOperationStatus('POST', '/auth/login')).toBe('demo');
     expect(getOperationStatus('GET', '/auth/me')).toBe('pending');
-    expect(getOperationStatus('POST', '/auth/logout')).toBe('pending');
+    expect(getOperationStatus('POST', '/auth/logout')).toBe('demo');
     expect(getOperationStatus('POST', '/auth/refresh')).toBe('pending');
     for (const operation of ['login', 'me', 'logout', 'refresh']) {
       expect(isAuthOperationLive(operation)).toBe(false);
       expect(defaultAuthService.isOperationLive(operation)).toBe(false);
     }
+  });
+
+  it('never sends a missing demo auth operation to the network', async () => {
+    const fetchImpl = vi.fn();
+    const client = createApiClient({ useMocks: true, fetchImpl, mockRunner: () => MOCK_MISS });
+    await expect(client.get('/auth/me', { tenantSlug: 'acme' })).rejects.toMatchObject({
+      source: 'mock', code: 'NOT_FOUND',
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it('blocks pending live auth operations before any network call', async () => {

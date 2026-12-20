@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { routePermissions } from '../utils/authorization.js';
 import AppShell from '../components/AppShell.jsx';
 import NotFoundPage from '../components/NotFoundPage.jsx';
 import ProtectedRoute from '../components/ProtectedRoute.jsx';
@@ -22,8 +23,8 @@ const ERROR_TITLES = {
   service_error: 'Cannot load workspace',
 };
 
-function guarded(permission, element) {
-  return <ProtectedRoute permission={permission}>{element}</ProtectedRoute>;
+function guarded(path, element) {
+  return <ProtectedRoute permission={routePermissions[path] ?? ''}>{element}</ProtectedRoute>;
 }
 
 function PageLoading({ label = 'Loading page…' }) {
@@ -84,10 +85,10 @@ export default function AppRoutes() {
             element={<Navigate to={{ pathname: '/dashboard', search: tenantSearch }} replace />}
           />
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/users" element={guarded('users.read', <UsersPage />)} />
-          <Route path="/roles" element={guarded('roles.read', <RolesPage />)} />
-          <Route path="/settings" element={guarded('branding.update', <BrandingSettingsPage />)} />
-          <Route path="/billing" element={guarded('billing.read', <BillingPage />)} />
+          <Route path="/users" element={guarded('/users', <UsersPage />)} />
+          <Route path="/roles" element={guarded('/roles', <RolesPage />)} />
+          <Route path="/settings" element={guarded('/settings', <BrandingSettingsPage />)} />
+          <Route path="/billing" element={guarded('/billing', <BillingPage />)} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

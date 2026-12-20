@@ -1,4 +1,6 @@
+import { safeLogo } from '../utils/branding.js';
 import { Link, NavLink } from 'react-router-dom';
+import { routePermissions } from '../utils/authorization.js';
 import BrandMark from './BrandMark.jsx';
 import Icon from './Icon.jsx';
 import { useAuthContext } from '../contexts/AuthContext.jsx';
@@ -10,13 +12,13 @@ import { displayName, displayRole, userInitials } from '../utils/publicUser.js';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: 'grid' },
-  { to: '/users', label: 'Users', icon: 'users', permission: 'users.read' },
-  { to: '/roles', label: 'Roles', icon: 'shield', permission: 'roles.read' },
-  { to: '/settings', label: 'Branding', icon: 'palette', permission: 'branding.update' },
-  { to: '/billing', label: 'Billing', icon: 'creditCard', permission: 'billing.read' },
+  { to: '/users', label: 'Users', icon: 'users' },
+  { to: '/roles', label: 'Roles', icon: 'shield' },
+  { to: '/settings', label: 'Branding', icon: 'palette' },
+  { to: '/billing', label: 'Billing', icon: 'creditCard' },
 ];
 
-export default function Sidebar({ collapsed = false, onToggleCollapse, onCloseMobile }) {
+export default function Sidebar({ drawerRef, collapsed = false, onToggleCollapse, onCloseMobile }) {
   const { tenant, branding, plan, slug, baseDomain, workspaceHost, tenantSearch } = useTenant();
   const { user, logout } = useAuthContext();
   const sources = useApiSources(slug);
@@ -30,7 +32,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapse, onCloseMo
     : 'TenantOS workspace';
 
   return (
-    <aside className="app-sidebar" id="app-sidebar" aria-label="Sidebar navigation">
+    <aside ref={drawerRef} className="app-sidebar" id="app-sidebar" aria-label="Sidebar navigation">
       <div className="sidebar__top">
         <Link
           to={{ pathname: '/dashboard', search: tenantSearch }}
@@ -63,8 +65,8 @@ export default function Sidebar({ collapsed = false, onToggleCollapse, onCloseMo
           title={collapsed ? 'All workspaces' : undefined}
         >
           <span className="sidebar__tenant-logo" aria-hidden="true">
-            {branding?.logoUrl ? (
-              <img src={branding.logoUrl} alt="" className="sidebar__tenant-logo-img" />
+            {safeLogo(branding?.logoUrl) ? (
+              <img key={branding.logoUrl} referrerPolicy="no-referrer" src={safeLogo(branding.logoUrl)} alt="" className="sidebar__tenant-logo-img" />
             ) : (
               (workspaceName[0] || slug || 'T').toUpperCase()
             )}
@@ -138,7 +140,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapse, onCloseMo
 }
 
 function SidebarItem({ item, collapsed, tenantSearch = '' }) {
-  const allowed = usePermission(item.permission);
+  const allowed = usePermission(routePermissions[item.to]);
   if (!allowed) return null;
   return (
     <NavLink

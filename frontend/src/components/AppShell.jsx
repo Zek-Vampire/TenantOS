@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { useAuthContext } from '../contexts/AuthContext.jsx';
+import useDialogFocus from '../hooks/useDialogFocus.js';
+import { ToastProvider } from './ToastProvider.jsx';
 import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
 
@@ -17,23 +20,26 @@ export default function AppShell() {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const { user } = useAuthContext();
 
   // Close the mobile drawer on every route change.
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);
 
+  const drawer = useRef(null);
+  useDialogFocus({ open: mobileOpen, containerRef: drawer, onClose: () => setMobileOpen(false) });
+
   // Lock page scroll and close the drawer on Escape while it is open.
   useEffect(() => {
     if (!mobileOpen) return undefined;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    function onKeyDown(event) {
-      if (event.key === 'Escape') setMobileOpen(false);
-    }
-    document.addEventListener('keydown', onKeyDown);
+    const desktop = window.matchMedia('(min-width: 961px)');
+    const close = () => { if (desktop.matches) setMobileOpen(false); };
+    desktop.addEventListener('change', close);
     return () => {
-      document.removeEventListener('keydown', onKeyDown);
+      desktop.removeEventListener('change', close);
       document.body.style.overflow = previousOverflow;
     };
   }, [mobileOpen]);
@@ -51,28 +57,31 @@ export default function AppShell() {
   }, []);
 
   return (
-    <div
-      className={`app-shell${collapsed ? ' is-collapsed' : ''}${mobileOpen ? ' is-nav-open' : ''}`}
-    >
-      <Sidebar
-        collapsed={collapsed}
-        onToggleCollapse={toggleCollapsed}
-        onCloseMobile={() => setMobileOpen(false)}
-      />
-      {mobileOpen ? (
-        <button
-          type="button"
-          className="app-shell__scrim"
-          aria-label="Close navigation"
-          onClick={() => setMobileOpen(false)}
+    <ToastProvider key={user?.email}>
+      <div
+        className={`app-shell${collapsed ? ' is-collapsed' : ''}${mobileOpen ? ' is-nav-open' : ''}`}
+      >
+        <Sidebar
+          drawerRef={drawer}
+          collapsed={collapsed}
+          onToggleCollapse={toggleCollapsed}
+          onCloseMobile={() => setMobileOpen(false)}
         />
-      ) : null}
-      <div className="app-main">
-        <Topbar onOpenMenu={() => setMobileOpen(true)} />
-        <main className="app-content">
-          <Outlet />
-        </main>
+        {mobileOpen ? (
+          <button
+            type="button"
+            className="app-shell__scrim"
+            aria-label="Close navigation"
+            onClick={() => setMobileOpen(false)}
+          />
+        ) : null}
+        <div className="app-main">
+          <Topbar mobileOpen={mobileOpen} onOpenMenu={() => setMobileOpen(true)} />
+          <main className="app-content">
+            <Outlet />
+          </main>
+        </div>
       </div>
-    </div>
+    </ToastProvider>
   );
 }

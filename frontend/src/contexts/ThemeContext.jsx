@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
+import { HEX_PATTERN, onAccent } from '../utils/branding.js';
+
 const ThemeContext = createContext(null);
+
 const STORAGE_KEY = 'tenantos.theme';
 
 export const DEFAULT_PRIMARY = '#4f46e5';
@@ -35,10 +38,11 @@ export function ThemeProvider({ children }) {
    */
   const applyTenantPalette = useCallback((branding) => {
     const root = document.documentElement;
-    const primary = branding?.primaryColor || DEFAULT_PRIMARY;
-    const secondary = branding?.secondaryColor || DEFAULT_SECONDARY;
+    const primary = HEX_PATTERN.test(branding?.primaryColor) ? branding.primaryColor : DEFAULT_PRIMARY;
+    const secondary = HEX_PATTERN.test(branding?.secondaryColor) ? branding.secondaryColor : DEFAULT_SECONDARY;
 
     root.style.setProperty('--tenant-primary', primary);
+    root.style.setProperty('--tenant-action-text', onAccent(primary));
     root.style.setProperty('--tenant-secondary', secondary);
     root.style.setProperty('--tenant-tint-bg', `color-mix(in srgb, ${primary} 10%, transparent)`);
     root.style.setProperty('--tenant-tint-strong', `color-mix(in srgb, ${primary} 18%, transparent)`);

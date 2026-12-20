@@ -9,7 +9,7 @@ import PermissionSelector from '../../permissions/components/PermissionSelector.
 export default function RoleEditor({
   role,
   groups,
-  canEdit = true,
+  canEdit = false,
   saving = false,
   onSave,
   onDelete,
@@ -43,6 +43,7 @@ export default function RoleEditor({
 
   async function onSubmit(event) {
     event.preventDefault();
+    if (!canEdit || saving) return;
     setError(null);
     if (!name.trim()) {
       setError('Enter a role name.');
@@ -104,7 +105,7 @@ export default function RoleEditor({
             id="role-name"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            disabled={!canEdit || isSystem}
+            disabled={saving || !canEdit || isSystem}
             aria-invalid={Boolean(error && /role name/i.test(error))}
             required
           />
@@ -118,7 +119,7 @@ export default function RoleEditor({
             id="role-description"
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            disabled={!canEdit}
+            disabled={saving || !canEdit}
             placeholder="What is this role for?"
           />
         </div>
@@ -137,7 +138,7 @@ export default function RoleEditor({
           groups={groups}
           value={selected}
           onChange={setSelected}
-          disabled={!canEdit}
+          disabled={saving || !canEdit}
         />
       </div>
 

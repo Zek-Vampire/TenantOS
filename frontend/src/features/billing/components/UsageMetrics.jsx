@@ -3,6 +3,7 @@ import { formatDate, formatNumber, percent } from '../../../utils/format.js';
 
 function Meter({ label, used, limit, unit = 'requests', footLabel }) {
   const pct = percent(used, limit);
+  if (pct === null) return <p>{label}: {formatNumber(used)} {unit}. Quota unavailable.</p>;
   return (
     <div className="meter">
       <div className="meter__head">
@@ -39,7 +40,7 @@ function BarList({ title, items, labelFor, max }) {
           <span className="bar__track">
             <span
               className="bar__fill"
-              style={{ width: `${Math.max(2, Math.round((item.requests / top) * 100))}%` }}
+              style={{ width: `${Math.max(0, Math.round((item.requests / top) * 100))}%` }}
             />
           </span>
           <span className="bar__value">{formatNumber(item.requests)}</span>
@@ -76,7 +77,7 @@ function DailyBars({ days }) {
             <div className="usage-bars__track">
               <div
                 className="usage-bars__fill"
-                style={{ height: `${Math.max(4, Math.round((day.requests / max) * 100))}%` }}
+                style={{ height: `${Math.max(0, Math.round((day.requests / max) * 100))}%` }}
               />
             </div>
             <span className="usage-bars__label" aria-hidden="true">
@@ -113,7 +114,7 @@ export default function UsageMetrics({ usage }) {
         </div>
         <span className={`badge ${usage.syncStatus === 'synced' ? 'badge--active' : 'badge--pending'}`}>
           <span className="badge__dot" aria-hidden="true" />
-          {usage.syncStatus === 'synced' ? 'Synced' : 'Syncing'}
+          {usage.syncStatus === 'synced' ? 'Synced' : usage.syncStatus === 'syncing' ? 'Syncing' : 'Sync unknown'}
         </span>
       </div>
 
@@ -124,9 +125,9 @@ export default function UsageMetrics({ usage }) {
             used={usage.usedRequests}
             limit={usage.includedRequests}
           />
-          {overage > 0 ? (
+          {percent(usage.usedRequests, usage.includedRequests) === null ? null : overage > 0 ? (
             <p className="meter-panel__note">
-              {formatNumber(overage)} requests over the quota. Stripe adds them to the next invoice.
+              {formatNumber(overage)} requests over the quota.
             </p>
           ) : (
             <p className="meter-panel__note">

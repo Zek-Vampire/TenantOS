@@ -78,11 +78,15 @@ function removeItemSafe(storage, key) {
   }
 }
 
+function validDemoEmail(value) {
+  return value.length <= 254 && /^[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(value);
+}
+
 function writeDemoAccount(slug, email) {
   if (!slug) return;
   try {
     const value = typeof email === 'string' ? email.trim() : '';
-    if (value) localStorage.setItem(DEMO_ACCOUNT_PREFIX + slug, value);
+    if (validDemoEmail(value)) localStorage.setItem(DEMO_ACCOUNT_PREFIX + slug, value);
     else localStorage.removeItem(DEMO_ACCOUNT_PREFIX + slug);
   } catch {
     /* storage blocked: demo continuity is simply unavailable */
@@ -100,7 +104,7 @@ export const demoAccountStore = {
       const raw = localStorage.getItem(DEMO_ACCOUNT_PREFIX + slug);
       if (!raw) return null;
       const value = String(raw).trim();
-      if (!value || value.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      if (!validDemoEmail(value)) {
         removeItemSafe(localStorage, DEMO_ACCOUNT_PREFIX + slug);
         return null;
       }
@@ -116,6 +120,15 @@ export const demoAccountStore = {
     writeDemoAccount(slug, null);
   },
 };
+
+function availableStorage(name) {
+  try {
+    return globalThis[name];
+  } catch {
+    // Browsers may reject access to the storage property itself.
+    return null;
+  }
+}
 
 function purgePrefixes(storage, prefixes) {
   if (!storage || !prefixes.length) return;
@@ -149,8 +162,8 @@ export function migrateLegacyAuthStorage({ clearDemoAccounts = false } = {}) {
   const storagePrefixes = clearDemoAccounts
     ? [...LEGACY_AUTH_PREFIXES, DEMO_ACCOUNT_PREFIX]
     : [...LEGACY_AUTH_PREFIXES];
-  purgePrefixes(typeof localStorage !== 'undefined' ? localStorage : null, storagePrefixes);
-  purgePrefixes(typeof sessionStorage !== 'undefined' ? sessionStorage : null, storagePrefixes);
+  purgePrefixes(availableStorage('localStorage'), storagePrefixes);
+  purgePrefixes(availableStorage('sessionStorage'), storagePrefixes);
 }
 
 /**
@@ -161,12 +174,9 @@ export function migrateLegacyAuthStorage({ clearDemoAccounts = false } = {}) {
 export function clearSession(slug) {
   if (!slug) return 0;
   const generation = tokenStore.clear(slug);
-  demoAccountStore.clear(slug);
-  const storages = [
-    typeof localStorage !== 'undefined' ? localStorage : null,
-    typeof sessionStorage !== 'undefined' ? sessionStorage : null,
-  ];
+  const storages = [availableStorage('localStorage'), availableStorage('sessionStorage')];
   storages.forEach((storage) => {
+    removeItemSafe(storage, DEMO_ACCOUNT_PREFIX + slug);
     LEGACY_AUTH_PREFIXES.forEach((prefix) => removeItemSafe(storage, prefix + slug));
   });
   return generation;

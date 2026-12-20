@@ -167,23 +167,26 @@ function seedTenant(slug) {
 function readDb() {
   try {
     const raw = localStorage.getItem(DB_KEY);
-    return raw ? JSON.parse(raw) : {};
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
   } catch {
     return {};
   }
 }
 
-function writeDb(db) {
+function writeDb(db, required = false) {
   try {
     localStorage.setItem(DB_KEY, JSON.stringify(db));
   } catch {
-    /* storage blocked: mocks stay in memory for this call only */
+    if (required) throw new Error('Demo changes could not be saved. Check browser storage.');
   }
 }
 
 export function getTenantDb(slug) {
   const db = readDb();
-  if (!db[slug]) {
+  const saved = Object.hasOwn(db, slug) && db[slug];
+  if (!saved || saved.tenant?.slug !== slug || !Array.isArray(saved.users) ||
+      !Array.isArray(saved.roles)) {
     db[slug] = seedTenant(slug);
     writeDb(db);
   }
@@ -193,7 +196,7 @@ export function getTenantDb(slug) {
 export function saveTenantDb(slug, data) {
   const db = readDb();
   db[slug] = data;
-  writeDb(db);
+  writeDb(db, true);
   return data;
 }
 

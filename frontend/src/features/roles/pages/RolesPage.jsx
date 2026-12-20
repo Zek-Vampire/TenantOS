@@ -12,9 +12,9 @@ import { rolesService } from '../services/roles.service.js';
 const NEW_ROLE = 'new';
 
 export default function RolesPage() {
-  const { slug } = useTenant();
+  const { slug, featureFlags, usingMocks } = useTenant();
   const toast = useToast();
-  const canManage = usePermission('roles.manage');
+  const canManage = usePermission('roles.manage') && usingMocks && featureFlags?.custom_roles !== false;
   const [selectedId, setSelectedId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null);
@@ -45,6 +45,7 @@ export default function RolesPage() {
   const editingNew = selectedId === NEW_ROLE;
 
   async function saveRole(values) {
+    if (!canManage || saving) return;
     setSaving(true);
     setNotice(null);
     try {
@@ -65,6 +66,7 @@ export default function RolesPage() {
   }
 
   async function deleteRole() {
+    if (saving || !canManage || !selectedRole || selectedRole.isSystem) return;
     if (!window.confirm(`Delete the role "${selectedRole.name}"?`)) return;
     setSaving(true);
     setNotice(null);
@@ -86,6 +88,7 @@ export default function RolesPage() {
       <div className="page__header">
         <div>
           <div className="eyebrow">Access control</div>
+          {usingMocks && <span className="badge">Demo roles</span>}
           <h2 className="page__title">Roles &amp; permissions</h2>
           <p className="page__subtitle">
             A role is a named set of permissions. Each member gets one role.
@@ -110,7 +113,7 @@ export default function RolesPage() {
       ) : null}
 
       <StateFeedback
-        status={data ? 'ready' : status}
+        status={status}
         error={error}
         onRetry={reload}
         skeleton
@@ -129,6 +132,7 @@ export default function RolesPage() {
                 <button
                   key={role.id}
                   type="button"
+                  disabled={saving}
                   onClick={() => setSelectedId(role.id)}
                   aria-pressed={role.id === selectedId}
                   className={`role-list__item${role.id === selectedId ? ' is-active' : ''}`}

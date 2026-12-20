@@ -1,6 +1,6 @@
 /**
  * Mock handlers for the endpoints the backend has not shipped yet (Week 3-4).
- * They return the same shapes the real services must return.
+ * Their response shapes are local fixtures, not approved HTTP contracts.
  */
 import { ApiError } from '../apiError.js';
 import { FEATURE_FLAGS, PERMISSIONS, RESOURCE_LABELS, getTenantDb, saveTenantDb } from './mockDb.js';
@@ -43,20 +43,13 @@ function titleCase(value = '') {
     .join(' ');
 }
 
-/** Demo login: the email prefix decides the role. */
+// Only seeded accounts and explicit membership assignments confer demo privileges.
 function userFromEmail(db, email) {
-  const part = localPart(email).toLowerCase();
-  const roleId =
-    part.includes('admin') || part.includes('owner')
-      ? 'role-admin'
-      : part.includes('manager')
-        ? 'role-manager'
-        : part.includes('billing')
-          ? 'role-billing'
-          : 'role-viewer';
-  const role = db.roles.find((item) => item.id === roleId) || db.roles[db.roles.length - 1];
+  const part = localPart(email);
+  const role = db.roles.find(item => item.id === 'role-viewer');
+  if (!role) throw forbidden('Demo membership is unavailable.');
   return {
-    id: `usr-${part || 'demo'}`,
+    id: 'usr-' + crypto.randomUUID(),
     name: titleCase(part) || 'Teammate',
     email,
     roleId: role.id,
@@ -76,7 +69,7 @@ export function resolveDemoUser({ tenantSlug, email }) {
   if (!tenantSlug || !normalized || !normalized.includes('@')) return null;
   const db = getTenantDb(tenantSlug);
   const stored = db.users.find((user) => String(user.email || '').toLowerCase() === normalized);
-  if (!stored) return null;
+  if (!stored || stored.status === 'suspended') return null;
   const role =
     db.roles.find((item) => item.id === stored.roleId) ||
     db.roles.find((item) => item.name === stored.role);
@@ -172,7 +165,8 @@ const routes = [
       }
       const db = getTenantDb(tenantSlug);
       const known = db.users.find((user) => user.email.toLowerCase() === email);
-      const user = userFromEmail(db, email);
+      if (known?.status === 'suspended') throw forbidden('This membership is suspended.');
+      const user = known ? resolveDemoUser({ tenantSlug, email }) : userFromEmail(db, email);
       if (!known) {
         db.users.push({ ...user, status: 'active', lastActiveAt: new Date().toISOString() });
         saveTenantDb(tenantSlug, db);
@@ -376,7 +370,10 @@ const routes = [
         user.role = role.name;
       }
       if (body?.name) user.name = body.name;
-      if (body?.status) user.status = body.status;
+      if (body?.status) {
+        if (!['active', 'suspended'].includes(body.status)) throw badRequest('Invalid membership status.');
+        user.status = body.status;
+      }
       saveTenantDb(tenantSlug, db);
       return { user };
     },
@@ -444,6 +441,9 @@ const routes = [
       if (role.isSystem && body?.name && body.name !== role.name) {
         throw forbidden('System role names cannot change.');
       }
+      if (body?.name !== undefined && (!body.name.trim() || db.roles.some(other =>
+        other.id !== role.id && other.name.toLowerCase() === body.name.trim().toLowerCase()
+      ))) throw badRequest('Choose a unique role name.');
       Object.assign(role, {
         name: body?.name ?? role.name,
         description: body?.description ?? role.description,

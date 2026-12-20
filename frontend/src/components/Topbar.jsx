@@ -4,6 +4,7 @@ import Icon from './Icon.jsx';
 import { useAuthContext } from '../contexts/AuthContext.jsx';
 import { useThemeContext } from '../contexts/ThemeContext.jsx';
 import { useTenant } from '../hooks/useTenant.js';
+import { useToast } from './ToastProvider.jsx';
 import { displayName, displayRole, userInitials } from '../utils/publicUser.js';
 
 const TITLES = {
@@ -14,9 +15,10 @@ const TITLES = {
   '/billing': 'Billing & usage',
 };
 
-export default function Topbar({ onOpenMenu }) {
+export default function Topbar({ mobileOpen, onOpenMenu }) {
   const { pathname } = useLocation();
-  const { user, logout, login, demoAccounts } = useAuthContext();
+  const toast = useToast();
+  const { user, logout, login, demoAccounts, authStatus } = useAuthContext();
   const { theme, toggleTheme } = useThemeContext();
   const { tenant, branding } = useTenant();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -50,6 +52,7 @@ export default function Topbar({ onOpenMenu }) {
           onClick={onOpenMenu}
           aria-label="Open navigation"
           aria-controls="app-sidebar"
+          aria-expanded={mobileOpen}
         >
           <Icon name="menu" size={19} />
         </button>
@@ -72,7 +75,9 @@ export default function Topbar({ onOpenMenu }) {
             <select
               aria-label="View as demo user"
               value={user.email || ''}
-              onChange={(event) => login({ email: event.target.value, password: 'demo-password' })}
+              disabled={authStatus === 'authenticating'}
+              onChange={(event) => login({ email: event.target.value, password: 'demo-password' })
+                .catch(() => toast.notify('Demo account unavailable.', { tone: 'error' }))}
             >
               {demoAccounts.map((account) => (
                 <option key={account.email} value={account.email}>

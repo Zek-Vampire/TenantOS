@@ -7,7 +7,7 @@
  *  2. Start a local Vite preview server.
  *  3. Seed deterministic mock sessions in Chromium localStorage for each theme.
  *  4. Capture every key route and state at desktop (1440x1000) and mobile (390x844).
- *  5. Check responsive overflow at six common screen sizes.
+ *  5. Check responsive overflow at seven common screen sizes.
  *  6. Write docs/ui-screenshots/manifest.json and docs/ui-screenshots/index.html.
  *
  * No backend or MongoDB is needed. API requests are aborted so the existing
@@ -60,6 +60,7 @@ const RESPONSIVE_CHECKS = [
   { id: 'laptop-1366', width: 1366, height: 768 },
   { id: 'laptop-1280', width: 1280, height: 800 },
   { id: 'tablet-768', width: 768, height: 1024 },
+  { id: 'phone-390', width: 390, height: 844 },
   { id: 'phone-360', width: 360, height: 800 },
 ];
 const RESPONSIVE_PAGE_IDS = [
@@ -195,7 +196,7 @@ function pageForTenant(slug) {
         route: routeLabel('/billing'),
         path: '/billing',
         authenticated: true,
-        readyText: 'Your Stripe subscription, renewal date and metered API usage.',
+        readyText: 'Metered usage',
         readySelector: '.usage-card',
         description: 'Subscription summary, quota meters and daily API usage charts.',
       },
@@ -351,6 +352,24 @@ const LAUNCHER_PAGE = {
 const PAGES = [
   LAUNCHER_PAGE,
   ...ACHE_LIGHT,
+  {
+    id: 'billing-denied',
+    name: 'Billing access denied',
+    file: 'billing-denied.png',
+    host: 'acme.localhost',
+    tenant: 'acme',
+    route: 'acme.localhost/billing',
+    path: '/billing',
+    authenticated: false,
+    description: 'A demo Viewer signs in from a protected billing link.',
+    action: async page => {
+      await page.fill('#login-email', 'viewer@acme.tenantos.local');
+      await page.fill('#login-password', 'demo-password');
+      await page.click('button[type=submit]');
+    },
+    readyText: 'You do not have access to this page',
+    readySelector: '.state--denied',
+  },
   ...[LAUNCHER_PAGE, ...ACHE_LIGHT]
     .filter((pageConfig) => DARK_BASE_IDS.includes(pageConfig.id))
     .map((pageConfig) => darkVariant(pageConfig)),

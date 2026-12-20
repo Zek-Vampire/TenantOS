@@ -20,7 +20,17 @@ export default function useDialogFocus({ open, containerRef, initialFocusRef, on
     const container = containerRef.current;
     const previous = document.activeElement;
     const firstTarget = initialFocusRef?.current || container?.querySelector(FOCUSABLE);
-    firstTarget?.focus();
+    let frame = null;
+    const deadline = performance.now() + 500;
+    function focusWhenVisible() {
+      if (!firstTarget || document.activeElement !== previous) return;
+      if (getComputedStyle(firstTarget).visibility === 'hidden' && performance.now() < deadline) {
+        frame = requestAnimationFrame(focusWhenVisible);
+      } else {
+        firstTarget.focus();
+      }
+    }
+    focusWhenVisible();
 
     function onKeyDown(event) {
       if (event.key === 'Escape') {
@@ -31,7 +41,7 @@ export default function useDialogFocus({ open, containerRef, initialFocusRef, on
       if (event.key !== 'Tab' || !container) return;
 
       const items = Array.from(container.querySelectorAll(FOCUSABLE)).filter(
-        (element) => !element.disabled
+        (element) => !element.disabled && getComputedStyle(element).display !== 'none'
       );
       if (items.length === 0) return;
 
@@ -48,6 +58,7 @@ export default function useDialogFocus({ open, containerRef, initialFocusRef, on
 
     document.addEventListener('keydown', onKeyDown, true);
     return () => {
+      if (frame !== null) cancelAnimationFrame(frame);
       document.removeEventListener('keydown', onKeyDown, true);
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
     };

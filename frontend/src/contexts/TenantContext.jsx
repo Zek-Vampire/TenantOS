@@ -285,18 +285,20 @@ export function TenantProvider({ children, hostname, search }) {
     document.title = name ? `${name} · TenantOS` : 'TenantOS';
   }, [tenant, workspaceConfig, applyTenantPalette]);
 
-  /** Optimistic branding update: repaint CSS variables, then merge state. */
+  /** Apply confirmed branding to the current workspace. */
   const updateBranding = useCallback(
     (branding) => {
+      if (slug !== activeSlug.current) return;
       applyTenantPalette(branding);
       setWorkspaceConfig((prev) => ({
         ...prev,
         branding: { ...(prev.branding || {}), ...branding },
       }));
     },
-    [applyTenantPalette]
+    [applyTenantPalette, slug]
   );
 
+  const switching = activeSlug.current !== slug;
   const value = useMemo(
     () => ({
       slug,
@@ -307,18 +309,19 @@ export function TenantProvider({ children, hostname, search }) {
       isDevOverride: resolution.devOverride,
       isSubdomainTenant: resolution.host.type === 'tenant',
       usingMocks: USE_MOCKS,
-      source,
-      tenant,
-      branding: workspaceConfig.branding,
-      featureFlags: workspaceConfig.featureFlags,
-      plan: workspaceConfig.plan,
-      workspaceConfig,
-      status,
-      error,
+      source: switching ? null : source,
+      tenant: switching ? null : tenant,
+      branding: switching ? null : workspaceConfig.branding,
+      featureFlags: switching ? {} : workspaceConfig.featureFlags,
+      plan: switching ? null : workspaceConfig.plan,
+      workspaceConfig: switching ? DEFAULT_WORKSPACE_CONFIG : workspaceConfig,
+      status: switching ? 'loading' : status,
+      error: switching ? null : error,
       reloadTenant: loadTenant,
       updateBranding,
     }),
     [
+      switching,
       slug,
       resolution,
       workspaceHost,

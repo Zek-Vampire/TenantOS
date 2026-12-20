@@ -61,10 +61,20 @@ export default function UsageTrend({ usage }) {
             Last {days.length} days · {formatNumber(total)} requests
           </p>
         </div>
-        <span className="badge badge--brand">{quotaPct}% of quota</span>
+        <span className="badge badge--brand">{quotaPct === null ? 'Quota unavailable' : quotaPct + '% of quota'}</span>
       </div>
 
-      <div className="chart-wrap">
+      <div className="chart-wrap"
+        tabIndex={0}
+        role="group"
+        aria-label="Daily usage. Use left and right arrows to inspect dates."
+        onBlur={() => setHoverIndex(null)}
+        onKeyDown={event => {
+          if (!['ArrowRight', 'ArrowLeft'].includes(event.key)) return;
+          event.preventDefault();
+          const next = (hoverIndex ?? -1) + (event.key === 'ArrowRight' ? 1 : -1);
+          setHoverIndex(Math.max(0, Math.min(days.length - 1, next)));
+        }}>
         <svg
           ref={svgRef}
           className="chart"
@@ -123,6 +133,9 @@ export default function UsageTrend({ usage }) {
             />
           ))}
         </svg>
+        <span className="sr-only" aria-live="polite">
+          {activeDay && formatDate(activeDay.date) + ': ' + formatNumber(activeDay.requests) + ' requests'}
+        </span>
         {activeDay && activePoint ? (
           <div
             className="chart-tooltip"
