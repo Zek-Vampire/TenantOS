@@ -1,4 +1,3 @@
-
 'use strict';
 
 const mongoose = require('mongoose');
@@ -41,7 +40,9 @@ function createTenantConnectionManager({
 
   const connections = new Map();
   const pendingConnections = new Map();
+  const closePromises = new WeakMap();
 
+  let acceptingNewConnections = true;
   let isClosing = false;
   let closeAllPromise = null;
 
@@ -70,23 +71,30 @@ function createTenantConnectionManager({
     };
   }
 
-  function touchConnection(tenantId, cached) {
-    connections.delete(tenantId);
-    connections.set(tenantId, cached);
-  }
+  function closeConnection(connection) {
+    const existingClose = closePromises.get(connection);
 
-  function getLeastRecentlyUsedConnection() {
-    const oldestEntry = connections.entries().next();
-
-    if (oldestEntry.done) {
-      return null;
+    if (existingClose) {
+      return existingClose;
     }
 
-    const [tenantId, cached] = oldestEntry.value;
+    const closePromise = Promise.resolve()
+      .then(() => connection.close())
+      .finally(() => {
+        closePromises.delete(connection);
+      });
 
-    connections.delete(tenantId);
+    closePromises.set(connection, closePromise);
 
-    return cached;
+    return closePromise;
+  }
+
+  async function closeEntry(tenantId, cached) {
+    await closeConnection(cached.connection);
+
+    if (connections.get(tenantId) === cached) {
+      connections.delete(tenantId);
+    }
   }
 
   async function getTenantConnection(tenant) {
@@ -104,7 +112,6 @@ function createTenantConnectionManager({
       }
 
       if (cached.connection.readyState === 1) {
-        touchConnection(tenantId, cached);
         return cached.connection;
       }
 
@@ -121,29 +128,25 @@ function createTenantConnectionManager({
       return pending.promise;
     }
 
-    let connectionToEvict = null;
+    if (!acceptingNewConnections) {
+      throw new Error(
+        'Tenant connection manager is shutting down'
+      );
+    }
 
     const activeCount =
       connections.size + pendingConnections.size;
 
     if (activeCount >= maxCachedConnections) {
-      connectionToEvict = getLeastRecentlyUsedConnection();
-
-      if (!connectionToEvict) {
-        throw new Error(
-          'Tenant connection capacity reached; all connection slots are pending'
-        );
-      }
+      throw new Error('Tenant connection capacity reached');
     }
 
     const connectionPromise = Promise.resolve()
       .then(async () => {
-        if (connectionToEvict) {
-          await connectionToEvict.connection.close();
-        }
-
-        if (isClosing) {
-          throw new Error('Tenant connection manager is shutting down');
+        if (!acceptingNewConnections || isClosing) {
+          throw new Error(
+            'Tenant connection manager is shutting down'
+          );
         }
 
         const connection = await createConnection(uri, {
@@ -152,9 +155,12 @@ function createTenantConnectionManager({
           dbName,
         }).asPromise();
 
-        if (isClosing) {
-          await connection.close();
-          throw new Error('Tenant connection manager is shutting down');
+        if (!acceptingNewConnections || isClosing) {
+          await closeConnection(connection);
+
+          throw new Error(
+            'Tenant connection manager is shutting down'
+          );
         }
 
         connections.set(tenantId, {
@@ -193,9 +199,11 @@ function createTenantConnectionManager({
       return;
     }
 
-    connections.delete(tenantId);
+    await closeEntry(tenantId, cached);
+  }
 
-    await cached.connection.close();
+  function stopAcceptingNewConnections() {
+    acceptingNewConnections = false;
   }
 
   function closeAllTenantConnections() {
@@ -203,21 +211,22 @@ function createTenantConnectionManager({
       return closeAllPromise;
     }
 
+    acceptingNewConnections = false;
     isClosing = true;
 
-    closeAllPromise = (async () => {
+    const shutdownAttempt = (async () => {
       const pending = [...pendingConnections.values()];
 
       await Promise.all(
         pending.map(({ promise }) => promise.catch(() => {}))
       );
 
-      const cached = [...connections.values()];
-
-      connections.clear();
+      const cached = [...connections.entries()];
 
       const results = await Promise.allSettled(
-        cached.map(({ connection }) => connection.close())
+        cached.map(([tenantId, entry]) =>
+          closeEntry(tenantId, entry)
+        )
       );
 
       const failures = results
@@ -232,12 +241,18 @@ function createTenantConnectionManager({
       }
     })();
 
+    closeAllPromise = shutdownAttempt.catch((error) => {
+      closeAllPromise = null;
+      throw error;
+    });
+
     return closeAllPromise;
   }
 
   return {
     getTenantConnection,
     closeTenantConnection,
+    stopAcceptingNewConnections,
     closeAllTenantConnections,
   };
 }

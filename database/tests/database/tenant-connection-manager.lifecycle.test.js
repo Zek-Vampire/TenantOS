@@ -106,7 +106,39 @@ test('uses the configured MongoDB pool size', async () => {
   await manager.closeAllTenantConnections();
 });
 
-test('evicts the least recently used connection', async () => {
+test('allows cached connections but rejects new tenants after stopping acceptance', async () => {
+  const factory = createFactory();
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    createConnection: factory.createConnection,
+  });
+
+  const connectionA = await manager.getTenantConnection(
+    createTenant('tenant-a', 'db_a')
+  );
+
+  manager.stopAcceptingNewConnections();
+
+  const reusedConnection = await manager.getTenantConnection(
+    createTenant('tenant-a', 'db_a')
+  );
+
+  assert.strictEqual(reusedConnection, connectionA);
+
+  await assert.rejects(
+    manager.getTenantConnection(
+      createTenant('tenant-b', 'db_b')
+    ),
+    /shutting down/
+  );
+
+  assert.equal(factory.calls.length, 1);
+
+  await manager.closeAllTenantConnections();
+});
+
+test('rejects new connections at capacity without closing existing connections', async () => {
   const factory = createFactory();
 
   const manager = createTenantConnectionManager({
@@ -123,17 +155,18 @@ test('evicts the least recently used connection', async () => {
     createTenant('tenant-b', 'db_b')
   );
 
-  await manager.getTenantConnection(
-    createTenant('tenant-a', 'db_a')
-  );
-
-  await manager.getTenantConnection(
-    createTenant('tenant-c', 'db_c')
+  await assert.rejects(
+    manager.getTenantConnection(
+      createTenant('tenant-c', 'db_c')
+    ),
+    /capacity reached/
   );
 
   assert.equal(connectionA.readyState, 1);
-  assert.equal(connectionB.readyState, 0);
-  assert.equal(connectionB.closeCalls, 1);
+  assert.equal(connectionB.readyState, 1);
+  assert.equal(connectionA.closeCalls, 0);
+  assert.equal(connectionB.closeCalls, 0);
+  assert.equal(factory.calls.length, 2);
 
   await manager.closeAllTenantConnections();
 });
@@ -245,4 +278,45 @@ test('reuses the same shutdown promise for concurrent shutdown calls', async () 
   assert.equal(firstShutdown, secondShutdown);
 
   await Promise.all([firstShutdown, secondShutdown]);
+});
+
+test('retries failed tenant connection closes during a later shutdown', async () => {
+  const connection = {
+    readyState: 1,
+    closeCalls: 0,
+
+    async close() {
+      this.closeCalls += 1;
+
+      if (this.closeCalls === 1) {
+        throw new Error('Temporary close failure');
+      }
+
+      this.readyState = 0;
+    },
+  };
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    createConnection: () => ({
+      asPromise: () => Promise.resolve(connection),
+    }),
+  });
+
+  await manager.getTenantConnection(
+    createTenant('tenant-a', 'db_a')
+  );
+
+  await assert.rejects(
+    manager.closeAllTenantConnections(),
+    /failed to close/
+  );
+
+  assert.equal(connection.closeCalls, 1);
+  assert.equal(connection.readyState, 1);
+
+  await manager.closeAllTenantConnections();
+
+  assert.equal(connection.closeCalls, 2);
+  assert.equal(connection.readyState, 0);
 });

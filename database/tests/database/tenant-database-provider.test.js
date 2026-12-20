@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -29,6 +29,7 @@ function createDependencies() {
     getModels: [],
     closeTenant: [],
     closeAll: 0,
+    stopAcceptingNewConnections: 0,
   };
 
   const connectionManager = {
@@ -43,6 +44,10 @@ function createDependencies() {
 
     async closeAllTenantConnections() {
       calls.closeAll += 1;
+    },
+
+    stopAcceptingNewConnections() {
+      calls.stopAcceptingNewConnections += 1;
     },
   };
 
@@ -102,6 +107,22 @@ test('closes an individual tenant connection', async () => {
   assert.deepEqual(dependencies.calls.closeTenant, ['tenant-1']);
 });
 
+test('stops accepting new tenant connections', () => {
+  const dependencies = createDependencies();
+
+  const provider = createTenantDatabaseProvider({
+    connectionManager: dependencies.connectionManager,
+    modelRegistry: dependencies.modelRegistry,
+  });
+
+  provider.stopAcceptingNewConnections();
+
+  assert.equal(
+    dependencies.calls.stopAcceptingNewConnections,
+    1
+  );
+});
+
 test('closes all tenant connections', async () => {
   const dependencies = createDependencies();
 
@@ -131,6 +152,9 @@ test('rejects a missing model registry', () => {
     () => createTenantDatabaseProvider({
       connectionManager: {
         getTenantConnection() {},
+        closeTenantConnection() {},
+        closeAllTenantConnections() {},
+        stopAcceptingNewConnections() {},
       },
     }),
     /valid tenant model registry/
@@ -143,6 +167,9 @@ test('propagates connection manager errors', async () => {
       async getTenantConnection() {
         throw new Error('Database connection failed');
       },
+      closeTenantConnection() {},
+      closeAllTenantConnections() {},
+      stopAcceptingNewConnections() {},
     },
     modelRegistry: {
       getModels() {
