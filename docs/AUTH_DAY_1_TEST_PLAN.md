@@ -1,53 +1,57 @@
-# Authentication acceptance and verification
+# Week 2 authentication verification
 
-Run from backend on Node 26.13.1 after npm ci. The standard npm test command
-requires argon2 and jsonwebtoken. Missing crypto dependencies fail the suite.
-Use `node --test --test-isolation=none` for individual counts on Siddharth.
-In the combined checkout run each HTTP suite in a separate process so singleton
-runtime state and environment changes cannot leak between suites.
+Use the [freeze revision table](WEEK_2_IMPLEMENTATION_FREEZE.md). The working
+changes were included on top of Siddharth's recorded HEAD. Node 26.13.1 and
+npm 11.20.0. Rerun each package in its own directory. Combined means Godson's
+latest backend infrastructure plus Siddharth's service, startup, tests, integration
+and package files alongside Rojin's official database. The comparison assembly
+instead uses Godson's own database snapshot. Nitesh was tested separately.
 
-## Local verification
+## Commands and results
 
-- npm test passed nine test files. Individual run passed 231 cases with no
-  failures or skips, including the 209 original tenant, branding and runtime cases.
-- tests/auth.test.js uses real Argon2id and JWTs with ephemeral keys. It checks
-  malformed inputs, password boundaries, whitespace, JWT claims, signature, TTL,
-  email normalization, policy gates, generic failures, current role, account
-  and session checks, error privacy, expiry, logout and replay.
-- Controlled repositories simulate registration rollback, unique email collisions,
-  stale digests, competing refreshes and logout racing a conditional update.
-  tests/auth-storage.test.js exercises the public export contract, one provider,
-  master ID lookup, scoped model binding, missing methods and cleanup.
-- npm run check:config validates the active environment. Production additionally
-  requires auth settings and database configuration. See the [benchmark](AUTH_CRYPTO_BENCHMARK.md).
+All executed rows had zero skips. Counts overlap. Do not sum files, subtests or
+alternative assemblies. Commands below use test mode, CLIENT_URL=http://tenantos.local:5173
+and ROOT_DOMAIN=tenantos.local in the assembly unless otherwise specified.
+The live harness sets production mode with ephemeral keys and loopback listeners.
+Clean installs used npm ci from the offline cache with native scripts enabled.
 
-## Cross-branch verification
+| Directory | Command | Pass | Fail | Evidence |
+|---|---|---:|---:|---|
+| Siddharth backend before changes | node --test --test-isolation=none | 231 | 0 | Local baseline |
+| Siddharth backend | npm test | 9 files | 0 | Unit, crypto, controlled repositories |
+| Siddharth backend | node --test --test-isolation=none | 235 | 0 | Individual cases including runtime and storage |
+| Godson original backend and own database | NODE_ENV=development npm test | 365 | 0 | Includes mock auth routes |
+| Combined backend | npm test | 594 | 7 | Real HTTP tests, mostly doubles, no live database required |
+| Combined backend | NODE_ENV=development npm test | 595 | 6 | Same provider incompatibilities |
+| Comparison backend | NODE_ENV=development npm test | 601 | 0 | Different connection manager and provider |
+| Combined backend | node --test --test-isolation=none tests/auth.routes.test.js | 25 | 0 | Real listener, installed mock service |
+| Combined backend | node --test --test-isolation=none integration/auth-repositories.js | 2 | 0 | Real factories and Mongoose queries, simulated driver |
+| Combined backend | node --test --test-isolation=none integration/team-contracts.js | 5 | 0 | Real Express listener and startup with simulated MongoDB |
+| Combined database | npm test | 149 | 0 | Includes two live MongoDB tests |
+| Combined backend | node --test --test-isolation=none integration/auth-live.js | 7 | 0 | Parent and six subtests, real HTTP, services, repositories and live MongoDB |
+| Combined backend | node --test --test-isolation=none integration/assignment-contract.js | 0 | 1 | Real MongoDB accepted duplicate assignments |
+| Nitesh frontend | npm test | 108 | 96 | Node 26 localStorage conflicts with jsdom |
+| Nitesh frontend | NODE_OPTIONS=--no-experimental-webstorage npm test | 204 | 0 | jsdom, no live backend |
+| Nitesh frontend | npm run build | 1 build | 0 | Production bundle |
 
-The isolated assembly combined Godson 0046b16 and Rojin ac58f2e with the current
-Siddharth implementation. See [commands and prerequisites](MEMBER_2_HANDOFF.md).
-All final rows had zero failures and zero skips. Rows overlap.
+npm run check:config passed in both service and combined backends. Local
+node --check passed for source, integration, test and benchmark JavaScript.
+An initial combined run had an eighth failure because the missing-port fixture
+also lacked required auth keys. The test now supplies ephemeral keys to isolate
+the port and separately verifies missing auth fails. Production checks remain intact.
+See [unresolved failures](AUTH_INTEGRATION_GAPS.md).
 
-| Scope | Passed | Boundary |
-|---|---:|---|
-| Combined backend npm test | 526 | With proposed Godson compatibility patch |
-| Auth service file in assembly | 19 | Includes middleware with repository doubles |
-| Godson authentication and authorization middleware | 38 + 19 | Real Express middleware |
-| Centralized error contract | 31 | Two updated diagnostic assertions |
-| integration/team-contracts.js | 5 | Express lifecycle and Mongoose with simulated driver operations |
-| integration/auth-repositories.js | 2 | Real repository factories, registry and Mongoose, driver doubles |
-| Database npm test | 149 | 147 unit cases and two live MongoDB suites |
-| integration/auth-live.js | 6 | One parent and five live subtests on MongoDB 8.0.40 |
+## Live setup and exclusions
 
-Before applying the patch to the temporary assembly, 523 backend tests passed
-and three failed. Two expected private diagnostics in Error.message and one
-revealed that an explicitly null database package silently used the installed
-package. The patch fixes the fallback, aligns assertions and guards server.js.
+Use a fresh disposable MongoDB server bound to 127.0.0.1:27018. Never point
+this at an existing installation. Database package integration tests drop fixed
+test databases. The service suites create and remove random isolated databases.
+Set TENANTOS_TEST_MONGODB_URI=mongodb://127.0.0.1:27018 before live commands.
+The server was removed after testing.
 
-The live run used a disposable local server and random database names. The
-actual disabled registration callback left both collections empty. Independent
-existing-account fixtures exercised login, membership updates, cross-tenant
-denial, expiration, revocation, concurrent refresh, replay and refresh racing
-logout. The database suite also raced the repository operation directly.
-Controlled rollback tests do not establish live provisioning. The separate
-future registration acceptance command requires an approved implementation.
-HTTP endpoint cookies and CSRF still require controller tests.
+The live listener exercised Host-based resolution, failed registration without
+writes, invalid login, valid login, Bearer me, another tenant, a changed role and
+401 after service revocation. Concurrent rotation, replay and logout ran through
+the service against MongoDB. No HTTP refresh, HTTP logout, real provisioning,
+cookie/CSRF flow or browser-to-backend end-to-end test passed or was claimed.
+The future registration gates were not executed.

@@ -11,8 +11,12 @@ and [test coverage](AUTH_DAY_1_TEST_PLAN.md).
 Accept a plain object with own data fields. Reject arrays, custom prototypes,
 accessors and unknown keys. Derive tenantId exclusively from verified req.tenant.id.
 Public User is exactly `{ id, email, role }`. Construct it afresh, never spread records.
-Tokens below means `{ accessToken, tokenType: 'Bearer', expiresIn: 900, refreshToken }`
-with expiresIn in seconds derived from actual access TTL. Only the controller receives
+IDs and credentials are strings. IDs are nonempty, whitespace-free and at most
+256 units. Only getPrincipal accepts tokenContext, a verified object from this instance.
+Tokens below means `{ accessToken, tokenType: 'Bearer', expiresIn, refreshToken, refreshExpiresAt }`
+where refreshToken and refreshExpiresAt (absolute Unix milliseconds) are
+non-enumerable server-only fields. Use direct property access before serialization.
+expiresIn is the remaining whole-second access TTL, capped by session expiry. Only the controller receives
 the raw refresh token. Neither User nor principal contains credentials, session secrets,
 private claims, models or database metadata.
 
@@ -20,7 +24,7 @@ private claims, models or database metadata.
   Name is optional on input. When present it must be nonblank without control
   characters. Pass its trimmed value to registrationPolicy. Only the policy may
   approve registration and supply the final required name. Never link an existing
-  account on an email match. Require transactional creation of both records. Hash before create.
+  account on an email match. Require approved all-or-recoverable provisioning. Hash before create.
   Assign member server-side, never accept role. Map duplicate email to AUTH_USER_EXISTS.
   Public signup, invitation and administrator provisioning are **undecided**. Keep
   registration closed pending that decision and approval of duplicate disclosure.
@@ -70,7 +74,7 @@ over the token string, storing only the hex digest. Never log tokens or hashes.
 Enforce expiry during reads and writes even if physical cleanup lags.
 
 Sign and verify access JWTs with `jsonwebtoken` and a dedicated random secret of
-at least 32 bytes. Pin algorithms to `['HS256']`. Reject malformed tokens, invalid
+at least 32 bytes. Require typ JWT, reject unsupported critical headers and inputs over 8192 characters. Pin algorithms to `['HS256']`. Reject malformed tokens, invalid
 signatures and missing, mistyped or empty claims. No passwords, hashes, refresh
 tokens, role or permission grants in the payload.
 
@@ -138,25 +142,30 @@ These are service values before [HTTP mapping](AUTH_EXPRESS_INTEGRATION.md).
 | AUTH_USER_INACTIVE | 403 | Access denied | Verified inactive account |
 | AUTH_USER_EXISTS | 409 | Registration unavailable | Duplicate registration |
 | AUTH_SESSION_INVALID | 401 | Authentication required | Missing, expired, replayed or wrong owner |
+| AUTH_CAPACITY_EXCEEDED | 503 | Authentication unavailable | Four Argon2 jobs already active |
 | AUTH_REPOSITORY_FAILURE | 503 | Authentication unavailable | Storage outage |
 | AUTH_CONFIGURATION_ERROR | 500 | Authentication unavailable | Invalid auth settings |
 
 Use existing tenant errors before authentication. Fail closed on dependency errors.
 Agree a validation error mapping with Express before exposing registration.
 
-## Deferred RBAC design
+## Authorization decision
 
-The following Week 1 proposal remains separate from the five-field principal.
-It requires its own trusted grants projection before use. Current middleware uses role only.
+Current behavior is role-only. Authenticated calls reload the active tenant
+membership. The five-field principal contains one role. Godson’s requireRole
+checks exact membership in its server-defined allowed list. There is no implicit
+hierarchy or administrator bypass. Enforce every protected action server-side.
+The current login and me profiles expose no permissions. Nitesh’s demo permission
+names and UI visibility do not establish policy.
 
-```js
-const authorizationService = createAuthorizationService({ roleRepository, permissionRepository });
-const grants = await authorizationService.getEffectivePermissions({ tenantId, userId });
-const allowed = authorizationService.hasPermission({ principal, permission });
-authorizationService.assertPermission({ principal, permission });
-```
-
-- `getEffectivePermissions` accepts IDs derived from the trusted active tenant and authenticated user. Call `await roleRepository.findActiveRolesForUser({ tenantId, userId })` for active assignments only. Proposed projection is an array of records with tenantId, roleId and role name. Deduplicate validated role IDs. Return an empty array if none apply.
-- Call `await permissionRepository.findPermissionsForRoles({ tenantId, roleIds })` only for those role IDs. Proposed projection is an array of tenantId, roleId and permission name records. Reject inconsistent scopes, unrequested role IDs and malformed grants. Compute the sorted unique union of recognized dotted permission names server-side. Unknown names grant nothing. The server owns the permission catalog, including `users.read`, `users.invite` and `roles.read`.
-- The caller checks principal.tenantId against the verified request tenant before permission checks. The required permission comes from server policy. `hasPermission` returns a boolean using exact membership. Missing, inactive, malformed or untrusted principals and unknown permissions yield false. No wildcard or role-name bypass.
-- `assertPermission` returns normally on success and throws `AUTHORIZATION_FORBIDDEN` on denial. Never authorize from a role or permission sent in a header, query, body or frontend state.
+**Proposal only.** The team must decide whether fine-grained grants are needed,
+approve a versioned catalogue, decide who owns assignments, and define revocation
+and cache invalidation. If approved, introduce one injected server policy function
+`permissionsFor({ tenantId, userId, role })` returning recognized strings only.
+Resolve from the trusted current membership on each protected request. Unknown
+roles, missing mappings and lookup failures grant nothing. Never accept a client
+grant list. Keep the principal unchanged. Extend the public profile in both login
+and me with a permissions array only after the HTTP and UI contract is approved.
+Invalidate cached grants on role changes and re-fetch the profile on restoration.
+Tests must prove that revoked grants immediately deny API actions and that a
+modified browser state cannot authorize them.

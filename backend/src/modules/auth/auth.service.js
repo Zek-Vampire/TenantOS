@@ -25,6 +25,14 @@ function activeSession(row, expected = {}) {
   return row;
 }
 
+// Keep the raw refresh credential available to the HTTP owner but off JSON and spreads.
+function grant(access, refreshToken, session, user) {
+  return Object.freeze(Object.defineProperties({ ...access, ...(user && { user }) }, {
+    refreshToken: { value: refreshToken },
+    refreshExpiresAt: { value: session.expiresAt.getTime() },
+  }));
+}
+
 function createAuthService(deps = {}) {
   const repositories = createRepositories(deps);
   const { passwordService, tokenService, refreshService } = deps;
@@ -105,7 +113,7 @@ function createAuthService(deps = {}) {
       userId: user.id, refreshTokenHash, expiresAt: new Date(expiresAt),
     }), { userId: user.id, expiresAt });
     try {
-      return { ...tokenService.sign(session), refreshToken, user };
+      return grant(tokenService.sign(session), refreshToken, session, user);
     } catch (error) {
       await sessions.revoke({ sessionId: session.sessionId });
       throw error;
@@ -126,7 +134,7 @@ function createAuthService(deps = {}) {
       oldTokenHash, newTokenHash: next.refreshTokenHash,
     });
     activeSession(updated, session);
-    return { ...access, refreshToken: next.refreshToken };
+    return grant(access, next.refreshToken, updated, undefined);
   }
 
   async function logoutSession(value) {
@@ -161,6 +169,7 @@ function createAuthService(deps = {}) {
     const session = activeSession(await sessions.findById({ sessionId }), { sessionId, userId });
     if (tokenContext.exp * 1000 > session.expiresAt.getTime()) throw failure('SESSION_INVALID');
     const { role } = await current(tenantId, userId);
+    if (tokenContext.exp <= Date.now() / 1000) throw failure('TOKEN_INVALID');
     return { userId, sessionId, tenantId, role, tokenId };
   }
 

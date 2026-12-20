@@ -29,10 +29,13 @@ function createTokenService({ secret, issuer, audience, seconds }) {
   function verify(token) {
     try {
       if (typeof token !== 'string' || token.length > 8192) throw failure('TOKEN_INVALID');
-      const claims = jwt.verify(token, secret, { algorithms: ['HS256'], issuer, audience });
+      const { header, payload: claims } = jwt.verify(token, secret, {
+        algorithms: ['HS256'], issuer, audience, complete: true,
+      });
+      if (header.typ !== 'JWT' || Object.hasOwn(header, 'crit')) throw failure('TOKEN_INVALID');
       const { sub, tenantId, sid, jti, iat, exp, iss, aud } = claims;
       if (Object.keys(claims).length !== 8 || ![sub, tenantId, sid, jti].every(validId) ||
-          iss !== issuer || aud !== audience || !Number.isSafeInteger(iat) ||
+          iss !== issuer || aud !== audience || !Number.isSafeInteger(iat) || iat < 0 ||
           !Number.isSafeInteger(exp) || iat > now() || exp <= now() || exp <= iat ||
           exp - iat > seconds) throw failure('TOKEN_INVALID');
       return Object.freeze(claims);

@@ -95,6 +95,7 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
   }
   let provider;
   let closing;
+  let draining = false;
 
   async function connectDatabase() {
     try {
@@ -105,7 +106,7 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
   }
 
   function createContainer({ masterConnection }) {
-    if (closing || provider) throw new Error('Tenant container initialization is unavailable');
+    if (draining || closing || provider) throw new Error('Tenant container initialization is unavailable');
     try {
       const master = database.createMasterDatabaseProvider({ masterConnection });
       if (config.isProduction && !config.auth) {
@@ -145,6 +146,13 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
     connectDatabase,
     getDatabaseConnection: database.getMasterConnection,
     buildContainer: createContainer,
+    stopAcceptingTenantConnections() {
+      if (!draining) {
+        draining = true;
+        // Godson's provider supports draining. Rojin's current release only has closeAll.
+        provider?.stopAcceptingNewConnections?.();
+      }
+    },
     closeDatabase: () => (closing ??= closeConnections()),
   };
 }

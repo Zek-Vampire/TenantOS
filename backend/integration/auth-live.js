@@ -4,6 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomBytes } = require('node:crypto');
+const http = require('node:http');
 const { once } = require('node:events');
 const database = require('../../database/src');
 const { createPasswordService } = require('../src/modules/auth/password');
@@ -68,6 +69,55 @@ test('live hybrid authentication through canonical startup', async t => {
   const identity = database.createIdentityRepository({ Identity });
   const memberships = database.createMembershipRepository({ Membership, tenantId });
   const passwordHash = await createPasswordService().hash(credentials.password);
+  // Only an approved test harness may inject failure and drive recovery.
+  // It may not replace withRegistration or perform the service writes itself.
+  if (process.argv.includes('--recovery-contract')) {
+    const harness = require('../../database/tests/fixtures/registration-recovery');
+    await t.test('failed provisioning cannot sign in and compensation is idempotent', async () => {
+      const recovery = await harness.failMembershipOnce({ master, Membership, tenantId });
+      await assert.rejects(auth.registerUser(credentials), { code: 'AUTH_REPOSITORY_FAILURE' });
+      await recovery.assertIdentityWriteAttempted();
+      await assert.rejects(login());
+      assert.equal(await Session.countDocuments(), 0);
+      await recovery.reconcile();
+      await recovery.reconcile();
+      assert.equal(await Identity.countDocuments(), 0);
+      assert.equal(await Membership.countDocuments(), 0);
+      const { user } = await auth.registerUser(credentials);
+      assert.deepEqual((await login()).user, user);
+      await assert.rejects(auth.registerUser(credentials), { code: 'AUTH_USER_EXISTS' });
+      assert.equal(await Identity.countDocuments(), 1);
+      assert.equal(await Membership.countDocuments(), 1);
+    });
+    return;
+  }
+
+  function call(path, { body, token, host = 'acme' } = {}) {
+    return new Promise((resolve, reject) => {
+      const req = http.request({
+        hostname: '127.0.0.1', port: server.address().port, path: '/api/v1/auth/' + path,
+        method: body ? 'POST' : 'GET',
+        headers: { host: host + '.tenantos.example', 'x-tenant-id': tenants.globex.tenantId,
+          ...(token && { authorization: 'Bearer ' + token }),
+          ...(body && { 'content-type': 'application/json' }) },
+      }, response => {
+        let text = '';
+        response.setEncoding('utf8');
+        response.on('data', chunk => { text += chunk; });
+        response.on('end', () => {
+          try {
+            assert.ok(!text.includes(prefix) && !text.includes(passwordHash));
+            assert.doesNotMatch(text, /refreshToken|passwordHash|_internal|mongodb:\/\//i);
+            resolve({ status: response.statusCode, json: JSON.parse(text), cookies: response.headers['set-cookie'] });
+          } catch (error) { reject(error); }
+        });
+      });
+      req.on('error', reject);
+      req.end(body ? JSON.stringify(body) : undefined);
+    });
+  }
+  const body = { email: credentials.email, password: credentials.password };
+
   // A separate acceptance command for a future implementation. This never
   // replaces the database hook and must fail against the disabled package.
   if (process.argv.includes('--registration-contract')) {
@@ -94,6 +144,11 @@ test('live hybrid authentication through canonical startup', async t => {
 
   await t.test('registration gate leaves no identity or membership', async () => {
     await assert.rejects(auth.registerUser(credentials), { code: 'AUTH_CONFIGURATION_ERROR' });
+    const denied = await call('register', { body });
+    assert.equal(denied.status, 500);
+    assert.deepEqual(denied.json, { success: false, error: {
+      code: 'AUTH_CONFIGURATION_ERROR', message: 'Authentication unavailable',
+    } });
     assert.equal(await Identity.countDocuments(), 0);
     assert.equal(await Membership.countDocuments(), 0);
   });
@@ -111,6 +166,31 @@ test('live hybrid authentication through canonical startup', async t => {
     assert.equal(await Session.countDocuments(), 0);
   });
   await memberships.create({ ...owner, role: 'member' });
+  await t.test('real HTTP login and me reflect tenant, role changes and service revocation', async () => {
+    const wrong = await call('login', { body: { ...body, password: key() } });
+    const missing = await call('login', { body: { ...body, email: 'unknown@example.org' } });
+    assert.equal(wrong.status, 401);
+    assert.deepEqual(wrong.json, missing.json);
+    const result = await call('login', { body });
+    assert.equal(result.status, 200);
+    assert.equal(result.json.success, true);
+    const data = result.json.data;
+    assert.deepEqual(Object.keys(data).sort(), ['accessToken', 'expiresIn', 'tokenType', 'user']);
+    assert.equal(data.tokenType, 'Bearer');
+    const token = data.accessToken;
+    const claims = auth.verifyAccessToken({ token });
+    assert.equal(claims.tenantId, tenantId);
+    assert.equal(data.expiresIn, claims.exp - claims.iat);
+    assert.deepEqual(data.user, { id: userId, email: body.email, role: 'member' });
+    if (!result.cookies) t.diagnostic('Login has no refresh transport on this revision');
+    assert.deepEqual((await call('me', { token })).json, { success: true, data: data.user });
+    assert.equal((await call('me', { token, host: 'globex' })).status, 401);
+    await Membership.updateOne({ userId }, { role: 'editor' });
+    assert.equal((await call('me', { token })).json.data.role, 'editor');
+    await auth.logoutSession({ ...owner, sessionId: claims.sid });
+    assert.equal((await call('me', { token })).status, 401);
+    await Membership.updateOne({ userId }, { role: 'member' });
+  });
   const first = await login();
   const verify = () => auth.authenticateAccessToken({ tenantId, accessToken: first.accessToken });
   const principal = await verify();

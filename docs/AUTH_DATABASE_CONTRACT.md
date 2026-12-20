@@ -1,6 +1,6 @@
 # Hybrid authentication database contract
 
-Verified against [Rojin ac58f2e](https://github.com/Zek-Vampire/TenantOS/tree/ac58f2e54a9fb05c7453c8726c52ac86d063fc33/database/src)
+Verified against [Rojin 7b34a8c](https://github.com/Zek-Vampire/TenantOS/tree/7b34a8c33356aa264229e7d46926fc87dcf02c87/database/src)
 with real Mongoose queries and local MongoDB 8.0.40. The public exports fit
 [storage-adapter.js](../backend/src/modules/auth/storage-adapter.js) for existing
 accounts. No fallback to the tenant-local User model is used.
@@ -78,3 +78,33 @@ Across independent deployments obtain approval for recoverable provisioning
 with durable progress, idempotent retries, compensation, reconciliation and
 denial of partially provisioned accounts. A local standalone test does not
 demonstrate transaction support. See [acceptance commands](MEMBER_2_HANDOFF.md).
+
+## Assignment defect and acceptance gate
+
+Confirmed on live disposable MongoDB. Two different active tenants were saved
+with the same private database. The slug index prevents duplicate slugs only.
+Because scope is selected by database and repository projections stamp tenantId,
+an assignment collision undermines isolation even with valid bearer checks.
+This test established duplicate assignment, not disclosure of real tenant data.
+
+Reproduce from assembled backend with the dedicated test URI in
+[the report](AUTH_DAY_1_TEST_PLAN.md). Run
+`node --test --test-isolation=none integration/assignment-contract.js`.
+It creates a random master database, waits for indexes, races two active inserts
+with distinct slugs and a shared assignment, then removes only that database.
+Observed two successes. Require one success and one duplicate-key rejection.
+
+Rojin owns database/src/models/tenant.model.js, provisioning and connection
+management. Audit existing duplicates before adding a partial unique index for
+assigned canonical strings. Require an assignment for every active tenant, reject
+master/system names and case variants, and preserve unassigned provisioning rows.
+Test both inserts and updates. Current caching checks changed assignments for a
+cached or pending ID only. Require an explicit migration, drain old pools and
+revoke or version sessions before permitting reassignment, including after restart.
+Test cache eviction, reconnect and attempts to use old credentials on the new DB.
+
+Godson’s snapshot and Rojin’s differ in tenant-connection-manager.js and
+tenant-database-provider.js. Rojin uses LRU eviction and no stopAcceptingNewConnections.
+Godson requires draining and rejection at capacity. Agree semantics and run both
+owners’ lifecycle suites before choosing shared files. Rojin’s current interfaces
+work with injected hooks for normal operation.

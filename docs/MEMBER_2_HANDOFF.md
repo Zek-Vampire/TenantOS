@@ -1,70 +1,71 @@
-# Authentication assembly checklist
+# Member 2 completion report
 
-## Godson — Member 1
+Existing-account authentication passed real Express HTTP and live MongoDB checks.
+The service now caps password work, validates JWT header type, protects refresh
+credentials from serialization and exposes a tested transport handoff. Live
+registration remains deliberately closed. See [test counts](AUTH_DAY_1_TEST_PLAN.md),
+[owner gates](AUTH_INTEGRATION_GAPS.md) and [revision checklist](WEEK_2_IMPLEMENTATION_FREEZE.md).
 
-Use Siddharth's backend/package.json, package-lock.json, .nvmrc, .env.example
-and src/utils/service-error.js together with Godson 0046b16 and Rojin ac58f2e.
-Review [godson.patch](../backend/integration/patches/godson.patch). From the
-assembled repository root preview with
-`patch --dry-run -p1 < backend/integration/patches/godson.patch`.
-Apply the reviewed changes in your integration branch. The patch prevents direct
-server.js startup, distinguishes explicit null from an omitted database package
-and checks diagnostics on internalMessage while testing public-safe message.
-No changes to authenticate or requireRole are needed.
+## Godson — Express
 
-Use npm start or npm run dev. Both call start.js. The injected hooks call
-createServices(repositories, { storage, config: config.auth }) once. Middleware uses
+Use one backend package with Siddharth's Node 26.x engine, .nvmrc 26.13.1,
+CommonJS scripts and lockfile. The two locks resolve identical package versions.
+Preserve Express 5.3.0, its existing HTTP dependencies, Mongoose 9.13.4,
+argon2 0.45.3, jsonwebtoken 9.0.3 and Nodemon. The sibling database package owns
+its own Mongoose connections. Use its public exports. Do not install a second
+backend package. Production uses npm start and development npm run dev.
 
-```js
-const { authService } = appRuntime.getTenantContainer();
-const { userId, sessionId, tenantId, role, tokenId } =
-  await authService.authenticateAccessToken({ accessToken, tenantId: req.tenant.id });
-```
+Recommended composition is src/start.js → loadApplicationConfig (Godson dotenv
+first) → createServerLifecycle with injected createDatabaseHooks → one master
+provider, tenant manager and provider → createServices → frozen runtime container.
+This keeps tenantService, brandingService, tenantConfigService, resolveTenantDatabase
+and authService. The native server.js CLI has its own integrated default and is
+not required in parallel. Do not apply the retired patch. Use start.js in deployment
+and, if direct invocation must remain, delegate the CLI to start after exporting
+createServerLifecycle. Do not call both bootstrap paths. The default adapter
+requires provider.stopAcceptingNewConnections. The injected path forwards the
+hook when available and closes both pools after drain.
 
-Keep register and login bodies limited to email and password. A registration
-policy must supply an approved name unless a new request field is approved.
-Match the service's normalizeEmail helper in validators. Implement the
-[controller and error mappings](AUTH_EXPRESS_INTEGRATION.md), cookies and CSRF.
+Keep one src/utils/service-error.js. Both branches agree on safe message,
+private internalMessage and cause, brand and JSON. Keep the five-string principal.
+See [exact controller mapping](AUTH_EXPRESS_INTEGRATION.md). Routes exist for
+register, login and me. Wire the new helper only with approved cookie and CSRF
+callbacks. Include HTTP header, replay, revocation and foreign-host tests.
 
-In the assembled backend run npm ci, npm run check:config and npm test with test
-configuration. Run `node --test integration/team-contracts.js` separately.
-For isolated middleware checks run
-`NODE_ENV=test CLIENT_URL=http://tenantos.local:5173 node --test tests/auth.test.js tests/auth.middleware.test.js tests/authorization.middleware.test.js tests/error-contract.test.js`.
+## Rojin — persistence
 
-## Rojin — Member 4
+The service consumes your public exports without repository replacements.
+Resolve the live [assignment defect](AUTH_DATABASE_CONTRACT.md) and reconcile
+the two lifecycle files before freeze. Verify assignment constraints even on
+updates. Do not silently enable registration. Choose a shared-session transaction
+or a recoverable workflow and supply the corresponding test capability.
 
-The public providers, authModelDefinitions, master findById, identity,
-membership and session interfaces work. The [database contract](AUTH_DATABASE_CONTRACT.md)
-lists verified signatures and caveats. Address missing-field handling, enforce
-unique assignments, agree role syntax and define expiry cleanup. Keep
-withRegistration disabled until a recoverable strategy is approved.
+## Nitesh — browser
 
-Run npm ci in database and backend. From backend run
-`node --test integration/auth-repositories.js` for driver doubles. For live
-checks use only a disposable MongoDB server listening on 127.0.0.1:27018.
-The database package tests drop their dedicated databases. From the repository root run
+| Operation | Current contract and next change |
+|---|---|
+| Login | POST email/password. Require accessToken, Bearer tokenType, expiresIn seconds and user { id, email, role }. Store only access in memory by verified slug. |
+| Me | GET with Bearer returns flat data { id, email, role }. apiClient unwraps data. Wrap profile as { user: profile } before AuthContext. No name, tenant or permissions. |
+| Refresh | Pending. Keep credentials include, send approved CSRF header, single-flight per tenant and generation. No JavaScript refresh storage. |
+| Logout | Pending. Capture bearer before clearing the local session. Ignore stale completions and clear local state even on network failure. |
+| Errors | Retry eligible 401 at most once after renewal. Do not refresh on 403. Cancel old requests on switch. Require matching generation on every response. |
+| Authorization | Keep live granular checks closed. No admin privilege inferred from role text. Keep registry entries disabled until live browser acceptance. |
 
-```sh
-export TENANTOS_TEST_MONGODB_URI=mongodb://127.0.0.1:27018
-(cd database && node --test --test-isolation=none)
-(cd backend && node --test integration/auth-live.js)
-```
+## Siddharth — next verification
 
-## Siddharth — Member 2
+Run the [command matrix](AUTH_DAY_1_TEST_PLAN.md). After approval use the dedicated
+disposable database URI. Execute exactly the applicable future gate from backend.
 
-The canonical lifecycle, scoped repositories, real middleware and existing-user
-flow are verified. No redesign of the existing-user service is pending.
-After Rojin implements transaction-bound creation run from the assembled backend
-with the dedicated test URI set on a transaction-capable instance
+- Transaction: `node integration/auth-live.js --registration-contract`. Requires
+  rollback after both writes and one successful commit, login and duplicate denial.
+- Compensation proposal: `node integration/auth-live.js --recovery-contract`.
+  Requires Rojin’s tests/fixtures/registration-recovery module implementing
+  failMembershipOnce({ master, Membership, tenantId }) returning
+  assertIdentityWriteAttempted() and reconcile(). The gate expects a failed
+  membership after identity write, no login, two safe recovery passes, no orphan,
+  successful retry and duplicate denial. This assumes approved compensation by
+  removal. Adapt expected terminal state if the team chooses another strategy.
 
-```sh
-node integration/auth-live.js --registration-contract
-```
-
-This separate future gate expects both inserts to roll back on a forced callback
-failure and successful registration to commit once, support login and reject
-duplicates. It deliberately fails against disabled registration. If the team
-chooses compensation, replace the transaction-specific assertions with agreed
-recovery and partial-account checks. Then supply the approved registrationPolicy
-to start, update the disabled-state checks, and test the actual controller flow,
-cookie flags, CSRF, logout and account-linking rules. Rebenchmark on deployment.
+Neither future gate passed in this run. Supply the approved registrationPolicy
+only after the selected persistence gate passes. Keep the existing disabled-state
+test until then. Re-run browser and live suites after HTTP transport is delivered.

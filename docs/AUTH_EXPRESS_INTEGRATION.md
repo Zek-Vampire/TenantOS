@@ -1,71 +1,81 @@
-# Express authentication integration
+# Express and browser boundary
 
-Verified Godson 0046b16 against the composed service in an isolated assembly.
-The real registry and Bearer middleware accepted a live MongoDB-backed principal.
-Registration, login, refresh, logout and me HTTP endpoints remain controller work.
+Tested Godson 3bbc5a4 and Rojin 7b34a8c with the current service. See
+[the run report](AUTH_DAY_1_TEST_PLAN.md). Source takes precedence over older
+route checklists. Use verified req.tenant.id only. No role, grant list, database
+name or tenant selector belongs in a form or unverified header.
 
-## Runtime
+## Current HTTP contract
 
-Use backend/src/start.js for both production and development. The environment
-module loads dotenv before loadBackendConfig validates the secrets. Production
-requires both auth secrets. The lifecycle connects master, creates the provider
-and one frozen container, then marks readiness. The container exposes tenantService,
-brandingService, tenantConfigService, resolveTenantDatabase and authService.
-Use the [compatibility patch](../backend/integration/patches/godson.patch)
-to guard the older server CLI, fix null-package handling and align error tests.
+Paths below follow /api/v1/auth. Success envelopes are { success: true, data }.
+Errors use { success: false, error: { code, message } }. The user projection is
+exactly { id, email, role }. No name, tenant, password hash or permissions.
 
-Run hostname resolution, requireTenant and registryTenantResolution before
-authentication. Only frozen req.tenant.id establishes scope. Ignore browser role,
-query, body and header claims about tenant authority. Keep the existing call
+| Request | Current response | Required consumer behavior |
+|---|---|---|
+| POST login with { email, password } | 200 data { accessToken, tokenType: 'Bearer', expiresIn, user }. No refresh cookie. | Require a nonempty token and user. Keep access in tenant-scoped memory only. |
+| GET me with Bearer | 200 data { id, email, role } | apiClient unwraps data. Normalize to { user: profile } in the frontend service before AuthContext reads data.user. |
+| POST register with { email, password } | Route exists. Disabled provisioning gives 500 AUTH_CONFIGURATION_ERROR. Only mock tests demonstrate 201 data { user }. | Keep sign-up disabled. Never send name, tenantId or role under this HTTP schema. |
+| POST refresh and POST logout | No routes at this revision | Keep registry entries off. Proposed service mapping below. |
+
+Godson should match normalizeEmail for both validators. Registration currently
+accepts undotted domains and login checks length only. Do not trim passwords.
+A trusted registrationPolicy({ tenantId, email, name }) must approve eligibility
+and return { allowed: true, name } before writes. Name is optional only at the
+service boundary. Decide whether an invite supplies it or the HTTP schema changes.
+
+The middleware calls authenticateAccessToken({ accessToken, tenantId: req.tenant.id }).
+Its frozen req.auth contains only userId, sessionId, tenantId, current role and
+tokenId from jti. requireRole uses exact strings. Wrong login and unknown account
+share 401 AUTH_INVALID_CREDENTIALS. Bearer rejection becomes 401 UNAUTHORIZED.
+A suspended identity may give 403 AUTH_USER_INACTIVE at login. Keep 403 distinct
+from expired authentication. Suspended tenant resolution gives 403 TENANT_INACTIVE.
+See the [service codes](AUTH_RBAC_SERVICE_CONTRACT.md#service-failures).
+
+## Proposed HTTP handoff after transport approval
+
+In Godson’s controllers create a request-local helper. The two callbacks implement
+the approved HTTP policy. They are required and must complete before sending JSON.
+Use only the return value as data. Do not log the grant or callbacks.
 
 ```js
+const { createSessionHandoff } = require('../modules/auth/session-handoff');
 const { authService } = appRuntime.getTenantContainer();
-const principal = await authService.authenticateAccessToken({
-  accessToken, tenantId: req.tenant.id,
-});
-// Exactly { userId, sessionId, tenantId, role, tokenId }
+const session = createSessionHandoff(authService, writeRefresh, clearRefresh);
+const tenantId = req.tenant.id;
+// Separate handlers, each after its own validation and CSRF checks
+const loginData = await session.login({ tenantId, email, password });
+const refreshData = await session.refresh(tenantId, refreshCookie);
+const logoutData = await session.logout(tenantId, req.auth);
 ```
 
-All five fields are nonblank strings. Middleware rejects extra keys or a foreign
-tenant and freezes req.auth. The current active membership supplies a single
-role for requireRole. The signed jti supplies tokenId. Verify JWT signature,
-session ownership and expiry, global account and membership on each request.
+login and refresh call writeRefresh(rawToken, absoluteExpiryDate). Refresh invokes
+refreshSession({ tenantId, refreshToken }) and returns only accessToken, tokenType
+and expiresIn. Preserve the absolute deadline. Reject replay or expiry with a
+generic 401. Never retry the old credential. A lost race must not overwrite a
+winner’s cookie. Logout calls logoutSession({ tenantId, userId, sessionId }) with
+verified owner, then clearRefresh() and returns { loggedOut: true }. Decide
+expired-access logout and repeated logout before launch. No cookie-only logout
+is supported. Losing a successful rotation response requires reauthentication.
 
-## Controller mapping
+Recommend Secure, HttpOnly, host-only cookies without Domain, Path=/api/v1/auth,
+SameSite=Strict when deployment permits, and expiry no later than the session
+deadline. Clear with matching scope and Max-Age=0. A __Host- prefix instead
+requires Path=/ and no Domain. Require a separate API hostname per tenant.
+Sibling subdomains can be same-site. Check exact tenant-bound Origin and a
+session-bound CSRF header for cookie mutations, including logout. Protect login
+against login CSRF. For credentialed CORS allow only the approved frontend
+origin with credentials, never a wildcard. Require approval before SameSite=None.
+Nitesh’s apiClient already uses credentials include. Never expose the refresh
+credential to JavaScript.
 
-Use tenantId from req.tenant.id throughout. Authentication validators currently
-allow only email and password on register and login. Reject unknown fields.
-Use normalizeEmail from src/modules/auth/validation.js for both paths. Trim,
-lowercase, cap at 254, require one @ and a dotted domain without empty labels.
-Password is 8–128 UTF-16 units, well-formed and not all whitespace. Preserve it
-exactly. The service accepts optional name, but the HTTP body does not. An
-approved policy must provide the final name or the team must approve extending
-the validator. Never derive membership eligibility from email alone.
+## Frontend coordination
 
-| Method and path under /api/v1/auth | Service input | HTTP result |
-|---|---|---|
-| POST register | registerUser({ tenantId, email, password }) | Keep closed. On future approval return user only. |
-| POST login | login({ tenantId, email, password }) | Set refresh cookie. Return accessToken, tokenType, expiresIn and user. |
-| POST refresh | refreshSession({ tenantId, refreshToken }) from cookie, empty body | Replace cookie only on successful rotation. Return accessToken, tokenType and expiresIn. |
-| POST logout | logoutSession({ tenantId, userId, sessionId }) using req.auth | Clear cookie after revocation. Return loggedOut. |
-| GET me | getCurrentUser({ tenantId, userId }) using req.auth | Return id, email, role and only approved public tenant fields. |
-
-Never serialize a token bundle wholesale. Godson owns cookie scope, Secure,
-HttpOnly, SameSite, expiry, CSRF and clearing. Confirm how logout after access
-expiry and repeated logout should behave. The current service rejects revocation
-of an already revoked session.
-
-## Error boundary
-
-Use Siddharth's src/utils/service-error.js once. Both instanceof and the global
-brand matter. Use internalMessage for private diagnostics. Error.message and
-toJSON() stay safe. Keep { success: false, error: { code, message } }.
-
-- Return generic 401 UNAUTHORIZED with “Authentication required” for incorrect
-  credentials, absent membership, inactive login, bad JWT, revoked/missing session
-  or tenant mismatch. Bearer middleware already collapses these failures.
-- Preserve TENANT_INACTIVE 403 during tenant resolution and FORBIDDEN 403 for
-  role denial. Keep AUTH_USER_EXISTS 409 private until disclosure is approved.
-- Pass branded AUTH_CONFIGURATION_ERROR 500 and AUTH_REPOSITORY_FAILURE 503
-  through the central handler with “Authentication unavailable”. Never forward
-  causes, private assignments or credential material.
+All four auth registry entries remain disabled. After approval, preserve slug and
+session-generation checks, cancel stale requests and coalesce concurrent refreshes.
+On eligible 401 try one refresh and one retry. Terminal failure clears only the
+matching generation. A 403 denies the action without a refresh loop. Snapshot
+the bearer for the logout request before clearing state immediately. Current
+AuthContext clears the token first, so a later server call may lack authorization.
+Ignore late completions after logout or a tenant change. Deny unapproved live
+permissions. Test these transitions against real cookies before enabling live mode.

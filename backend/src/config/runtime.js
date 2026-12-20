@@ -106,9 +106,9 @@ function loadApplicationConfig() {
   return loadBackendConfig();
 }
 
+module.exports = { loadApplicationConfig, loadRuntimeConfig, loadBackendConfig, loadAuthConfig, validateAuthConfig, isDatabaseName };
+
 if (require.main === module) {
   if (process.argv.includes('--backend')) loadApplicationConfig();
   else loadRuntimeConfig();
 }
-
-module.exports = { loadApplicationConfig, loadRuntimeConfig, loadBackendConfig, loadAuthConfig, validateAuthConfig, isDatabaseName };

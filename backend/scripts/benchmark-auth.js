@@ -2,14 +2,14 @@
 
 const os = require('node:os');
 const { randomBytes } = require('node:crypto');
-const { createPasswordService, parameters } = require('../src/modules/auth/password');
+const { createPasswordService, parameters, maxConcurrent } = require('../src/modules/auth/password');
 
 async function run() {
   const count = Number(process.argv[2] ?? 20);
   const concurrency = Number(process.argv[3] ?? 2);
   if (!Number.isInteger(count) || count < 1 || count > 1000 ||
-      !Number.isInteger(concurrency) || concurrency < 1 || concurrency > 8) {
-    throw new Error('Expected 1–1000 samples and 1–8 concurrent hashes');
+      !Number.isInteger(concurrency) || concurrency < 1 || concurrency > maxConcurrent) {
+    throw new Error('Expected 1–1000 samples and 1–4 concurrent hashes');
   }
   const service = createPasswordService();
   const password = randomBytes(32).toString('base64url');

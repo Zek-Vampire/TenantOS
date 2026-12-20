@@ -1,33 +1,18 @@
-# Hybrid authentication integration status
+# Week 2 unresolved integration gates
 
-Source baseline: Siddharth fe6757a, Godson 0046b16, Rojin ac58f2e. Independent
-branches were assembled in a temporary directory for testing. The service checkout
-does not contain a database package or Express application.
+[Evidence and commands](AUTH_DAY_1_TEST_PLAN.md) · [Freeze status](WEEK_2_IMPLEMENTATION_FREEZE.md)
 
-## Verified
+| Owner and module | Observed issue and ownership boundary | Required resolution and acceptance |
+|---|---|---|
+| Rojin, database/src/models/tenant.model.js | Two live active inserts accepted the same database. A service read cannot guarantee write uniqueness. | Audit assignments, enforce canonical unique assignment at provisioning and DB index level. Run integration/assignment-contract.js, then test updates, reserved names, eviction and restart as in the [database report](AUTH_DATABASE_CONTRACT.md). |
+| Rojin and Godson, database/src/database/tenant-connection-manager.js and tenant-database-provider.js | Godson’s private copy rejects capacity overflow, tracks closing connections and supports stopAcceptingNewConnections. Official Rojin uses LRU eviction and lacks that hook. Six tests fail. | Agree drain and capacity behavior and move it into the official package. Pass backend/tests/tenant-connection-manager.test.js and the database lifecycle tests together. Include pending-open shutdown races and closing capacity. |
+| Godson, src/middleware/error.middleware.js | Test mode exposes unknown error text although tests/service-error.test.js requires masking outside development. Shared ServiceError already agrees. | Mask unknown 5xx messages in every non-development mode. Return no diagnostic stack there. Run the service-error suite in test and production modes with valid config. |
+| Godson and team, src/routes/auth.routes.js | Login discards the refresh credential. HTTP cookie, CSRF and logout policy belong to Express. | Approve [transport](AUTH_EXPRESS_INTEGRATION.md), use session-handoff.js and add refresh/logout. Verify a browser login sets a tenant-only cookie, cross-site writes fail, one rotation wins and old access fails after logout. |
+| Rojin and team, database/src/database/registration.js | withRegistration rejects before writing. Separate clients cannot share a transaction. Service cannot choose eligibility or account linking. | Approve provisioning, name and disclosure policy. Pass the selected registration gate with forced failure, clean recovery and duplicate handling. |
+| Rojin, session and membership repositories | Missing revokedAt is normalized to null before service validation. Revoked digests persist. Multiword roles can be stored but the service requires identifiers. | Reject malformed rows before projecting, define retention, agree role format. Test missing revocation, old digest denial, cleanup and rejected malformed roles. |
+| Nitesh, AuthContext.jsx and auth.service.js | The flat me profile conflicts with data.user. Logout clears its token before making the future call. Registry remains disabled. | Normalize me, require access token on live login, capture authorization before local reset. Test stale 401, 403, tenant switch, in-flight logout and failed refresh in browser. |
+| Team, server authorization policy | No approved live grant catalogue. UI permissions are demo-only. | Approve role-only scope or a catalogue and mapping. Prove role revocation denies the next protected request regardless of UI state. |
+| Godson and Siddharth, runtime | Default server.js integration expects the missing provider drain API and exposes fewer tenant services. | Use the tested start.js composition, then validate one provider, one listener, full container, production readiness and shutdown across both suites. |
 
-- Node 26.13.1, npm 11.20.0. The backend lockfile preserves Godson's existing
-  versions and adds argon2 0.45.3 and jsonwebtoken 9.0.3. No extra loader.
-- Production start.js calls Godson's lifecycle once with the database hooks.
-  One master provider, connection manager and tenant provider supply the frozen
-  container. Model definitions from the database package take precedence over
-  extra definitions with the same name. Registry lookup by ID works.
-- MongoDB 8.0.40 on an isolated local instance passed real password login,
-  global identity and tenant membership reads, current role changes, signed
-  token checks, tenant binding, concurrent refresh, replay rejection, logout,
-  session expiry and shutdown. Seed data used the real repository create methods.
-  The service called the real registration gate separately and wrote nothing.
-- The [test report](AUTH_DAY_1_TEST_PLAN.md) separates live runs from driver
-  doubles and shows results before and after the proposed Express patch.
-
-## Outstanding decisions and implementation
-
-| Owner | Remaining work |
-|---|---|
-| Godson | Review [compatibility patch](../backend/integration/patches/godson.patch), keep one entrypoint and error class, implement controllers, cookies and CSRF. Confirm the name source and registration disclosure. |
-| Rojin | Keep registration closed until provisioning is recoverable. Confirm database assignment uniqueness, role format, handling of malformed rows and revoked digest retention. |
-| Team | Decide eligibility, existing-account linking, logout after access expiry, repeated logout behavior and production hashing capacity. |
-| Siddharth | Run the transaction acceptance command after provisioning lands. Supply an approved policy and validate the HTTP flow once routes exist. |
-
-No JWT-level revocation list is assumed. Rotation invalidates the old refresh
-credential. Previously issued access tokens still require an active session.
+Implementation can proceed to supervised integration testing. Shared deployment
+is blocked by the confirmed isolation defect and unresolved cross-owner gates.

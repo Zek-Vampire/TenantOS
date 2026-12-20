@@ -435,3 +435,56 @@ test('shared errors keep private diagnostics and causes off the wire', () => {
     assert.doesNotMatch(error.message + JSON.stringify(error), /private detail/);
   }
 });
+
+test('signed JWT requires the access header profile and bounded string input', () => {
+  const jwt = require('jsonwebtoken');
+  const service = createTokenService(config.auth);
+  const { accessToken } = service.sign({ userId: 'u', sessionId: 's', tenantId, expiresAt: new Date(Date.now() + 60000) });
+  const claims = service.verify(accessToken);
+  for (const token of [null, {}, Buffer.from(accessToken), 'x'.repeat(8193),
+    ...[{ typ: 'refresh' }, { crit: ['unsupported'] }].map(header => jwt.sign(claims, config.auth.secret, { header }))]) {
+    assert.throws(() => service.verify(token), { code: 'AUTH_TOKEN_INVALID' });
+  }
+});
+
+test('password work has a shared limit and releases slots after completion', async () => {
+  const { maxConcurrent } = require('../src/modules/auth/password');
+  const service = createPasswordService();
+  const work = Array.from({ length: maxConcurrent }, () => service.hash(key()));
+  await assert.rejects(createPasswordService().verify(key(), null),
+    { code: 'AUTH_CAPACITY_EXCEEDED', statusCode: 503 });
+  await Promise.all(work);
+  assert.ok(await service.hash(key()));
+});
+
+test('session handoff preserves absolute expiry and never writes on rejected refresh or foreign logout', async () => {
+  const { createSessionHandoff } = require('../src/modules/auth/session-handoff');
+  const { auth } = fixture();
+  await auth.registerUser(credentials);
+  let cleared = 0;
+  const writes = [];
+  const adapter = createSessionHandoff(auth, (token, expiry) => writes.push({ token, expiry }), () => cleared++);
+  const login = await adapter.login(credentials);
+  assert.deepEqual(Object.keys(login).sort(), ['accessToken', 'expiresIn', 'tokenType', 'user']);
+  const next = await adapter.refresh(tenantId, writes[0].token);
+  assert.deepEqual(Object.keys(next).sort(), ['accessToken', 'expiresIn', 'tokenType']);
+  assert.deepEqual(writes[0].expiry, writes[1].expiry);
+  assert.notEqual(writes[0].token, writes[1].token);
+  await assert.rejects(adapter.refresh(tenantId, writes[0].token));
+  assert.equal(writes.length, 2);
+  const principal = await auth.authenticateAccessToken({ tenantId, accessToken: next.accessToken });
+  await assert.rejects(adapter.logout('other', principal));
+  assert.equal(cleared, 0);
+  await adapter.logout(tenantId, principal);
+  assert.equal(cleared, 1);
+  await assert.rejects(auth.authenticateAccessToken({ tenantId, accessToken: login.accessToken }));
+});
+
+test('server-only refresh values are not serialized or spread', async () => {
+  const { auth } = fixture();
+  await auth.registerUser(credentials);
+  const grant = await auth.login(credentials);
+  assert.ok(grant.refreshToken && grant.refreshExpiresAt > Date.now());
+  assert.ok(!JSON.stringify(grant).includes(grant.refreshToken));
+  assert.equal({ ...grant }.refreshToken, undefined);
+});

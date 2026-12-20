@@ -92,5 +92,12 @@ test('configuration CLI reads process.env silently and never echoes rejected val
 
 test('production startup rejects implicit development mode and incomplete configuration', () => {
   assert.match(run('start.js', { CLIENT_URL: production.CLIENT_URL }).stderr, /NODE_ENV/);
-  assert.match(run('start.js', { NODE_ENV: 'production', CLIENT_URL: production.CLIENT_URL }).stderr, /PORT is required/);
+  // The assembled dotenv module validates auth before runtime checks the port.
+  const key = () => require('node:crypto').randomBytes(32).toString('base64url');
+  const settings = { NODE_ENV: 'production', CLIENT_URL: production.CLIENT_URL,
+    AUTH_JWT_SECRET: key(), AUTH_REFRESH_TOKEN_PEPPER: key() };
+  assert.match(run('start.js', settings).stderr, /PORT is required/);
+  const missingAuth = run('start.js', production);
+  assert.equal(missingAuth.status, 1);
+  assert.match(missingAuth.stderr, /authentication configuration/i);
 });
