@@ -4,6 +4,7 @@ const path = require('path');
 const dotenv = require('dotenv');
 const { isValidHostname } = require('../utils/tenant-hostname');
 const { parseTrustProxy } = require('../utils/trust-proxy');
+const { loadAuthConfig } = require('./runtime');
 
 // Load .env from the backend root, independent of the current working directory.
 // Outside production the .env file wins over stray shell variables (for example a
@@ -230,6 +231,31 @@ if ((MONGO_URI === undefined) !== (MONGO_DB_NAME === undefined)) {
   errors.push('MONGO_URI and MONGO_DB_NAME must be set together.');
 }
 
+// Authentication settings follow Siddharth's runtime contract. Production
+// requires them. In development and test they are optional, but setting any
+// AUTH_* value requires the complete valid set. Values are never logged or
+// included in configuration errors.
+const AUTH_ENV_KEYS = [
+  'AUTH_JWT_SECRET',
+  'AUTH_REFRESH_TOKEN_PEPPER',
+  'AUTH_JWT_ISSUER',
+  'AUTH_JWT_AUDIENCE',
+  'AUTH_ACCESS_TOKEN_TTL',
+  'AUTH_REFRESH_TOKEN_TTL_DAYS',
+];
+const authRequested = AUTH_ENV_KEYS.some((name) => process.env[name] !== undefined);
+let AUTH_CONFIG;
+
+if (NODE_ENV === 'production' || authRequested) {
+  try {
+    AUTH_CONFIG = loadAuthConfig(process.env);
+  } catch {
+    errors.push(
+      'Authentication configuration is invalid. Check AUTH_JWT_SECRET, AUTH_REFRESH_TOKEN_PEPPER, AUTH_JWT_ISSUER, AUTH_JWT_AUDIENCE, AUTH_ACCESS_TOKEN_TTL and AUTH_REFRESH_TOKEN_TTL_DAYS.'
+    );
+  }
+}
+
 if (errors.length > 0) {
   throw new Error(
     [
@@ -240,7 +266,7 @@ if (errors.length > 0) {
   );
 }
 
-const config = Object.freeze({
+const configValues = {
   env: NODE_ENV,
   isDevelopment: NODE_ENV === 'development',
   isProduction: NODE_ENV === 'production',
@@ -262,6 +288,10 @@ const config = Object.freeze({
     tenant: RATE_LIMIT.tenant,
     sensitiveWrite: RATE_LIMIT.sensitiveWrite,
   }),
-});
+};
+
+// Keep the validated authentication object out of JSON snapshots and spreads.
+Object.defineProperty(configValues, 'auth', { value: AUTH_CONFIG });
+const config = Object.freeze(configValues);
 
 module.exports = config;

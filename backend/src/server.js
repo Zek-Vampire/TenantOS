@@ -8,6 +8,7 @@ const {
   getOfficialMasterConnection,
   closeOfficialMasterDatabase,
   createTenantRegistryContainer,
+  createRuntimeIntegrationLifecycle,
 } = require('./integration/tenant-registry.adapter');
 const { redact } = require('./utils/log-redaction');
 
@@ -40,13 +41,45 @@ function createServerLifecycle({
   expressApp = app,
   appConfig = config,
   runtime = appRuntime,
-  connectDatabase = connectOfficialMasterDatabase,
-  getDatabaseConnection = getOfficialMasterConnection,
-  closeDatabase = closeOfficialMasterDatabase,
-  buildContainer = createTenantRegistryContainer,
+  integration = null,
+  connectDatabase: injectedConnectDatabase,
+  getDatabaseConnection: injectedGetDatabaseConnection,
+  closeDatabase: injectedCloseDatabase,
+  closeTenantConnections: injectedCloseTenantConnections,
+  stopAcceptingTenantConnections: injectedStopAcceptingTenantConnections,
+  buildContainer: injectedBuildContainer,
   logger = console,
   shutdownTimeoutMs = SHUTDOWN_TIMEOUT_MS,
 } = {}) {
+  const hasInjectedHooks = [
+    injectedConnectDatabase,
+    injectedGetDatabaseConnection,
+    injectedCloseDatabase,
+    injectedCloseTenantConnections,
+    injectedStopAcceptingTenantConnections,
+    injectedBuildContainer,
+  ].some((hook) => hook !== undefined);
+  const runtimeIntegration =
+    integration || (hasInjectedHooks ? null : createRuntimeIntegrationLifecycle({ appConfig }));
+  const connectDatabase =
+    injectedConnectDatabase ||
+    (runtimeIntegration ? runtimeIntegration.connectDatabase : connectOfficialMasterDatabase);
+  const getDatabaseConnection =
+    injectedGetDatabaseConnection ||
+    (runtimeIntegration ? runtimeIntegration.getDatabaseConnection : getOfficialMasterConnection);
+  const closeDatabase =
+    injectedCloseDatabase ||
+    (runtimeIntegration ? runtimeIntegration.closeDatabase : closeOfficialMasterDatabase);
+  const closeTenantConnections =
+    injectedCloseTenantConnections ||
+    (runtimeIntegration ? runtimeIntegration.closeTenantConnections : null);
+  const stopAcceptingTenantConnections =
+    injectedStopAcceptingTenantConnections ||
+    (runtimeIntegration ? runtimeIntegration.stopAcceptingTenantConnections : null);
+  const buildContainer =
+    injectedBuildContainer ||
+    (runtimeIntegration ? runtimeIntegration.buildContainer : createTenantRegistryContainer);
+
   let server = null;
   let started = false;
   let initialization = null;
@@ -62,6 +95,16 @@ function createServerLifecycle({
       databaseCloseSettled = false;
       databaseClosePromise = (async () => {
         try {
+          if (closeTenantConnections) {
+            try {
+              await closeTenantConnections();
+            } catch (cleanupError) {
+              logger.error(
+                `[TenantOS] Tenant connection cleanup failed: ${safeErrorText(cleanupError)}`
+              );
+            }
+          }
+
           await closeDatabase();
         } finally {
           databaseCloseSettled = true;
@@ -206,8 +249,10 @@ function createServerLifecycle({
   }
 
   /**
-   * Stops the listener, waits for in-flight requests, then closes the master
-   * database connection. Safe to call more than once.
+   * Stops the listener, waits for in-flight requests, closes tenant database
+   * connections, then closes the master database connection. New tenant
+   * connections are blocked as soon as shutdown starts. Safe to call more than
+   * once.
    *
    * @param {{ signal?: string }} [options]
    * @returns {Promise<{ ok: boolean }>}
@@ -221,6 +266,18 @@ function createServerLifecycle({
       // 1. Not ready any more, so readiness checks fail during shutdown.
       runtime.markShuttingDown();
       logger.log(`[TenantOS] ${signal} received. Shutting down.`);
+
+      // 1a. Immediately stop new tenant database connections. Existing tenant
+      // connections stay open while in-flight requests drain.
+      if (stopAcceptingTenantConnections) {
+        try {
+          await stopAcceptingTenantConnections();
+        } catch (error) {
+          logger.error(
+            `[TenantOS] Tenant connection stop signal failed: ${safeErrorText(error)}`
+          );
+        }
+      }
 
       // 2. Stop accepting new connections and 3. let current requests finish.
       if (server) {

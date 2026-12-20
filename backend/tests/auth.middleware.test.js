@@ -376,7 +376,10 @@ test('auth middleware: untrusted service rejection is masked as generic 401', as
   const error = await run(request({ headers: { authorization: 'Bearer token-123' } }));
 
   assertGenericUnauthorized(error);
+  assert.equal(error.message, 'Authentication required');
   assert.equal(error.message.includes('User not found'), false);
+  assert.equal(Object.hasOwn(error, 'cause'), true);
+  assert.equal(error.cause, undefined);
 });
 
 test('auth middleware: client errors from the service are masked as generic 401', async () => {
@@ -411,9 +414,10 @@ test('auth middleware: trusted operational ServiceErrors are preserved, not repo
   const operationalErrors = [
     new ServiceError({
       code: 'TENANT_REPOSITORY_FAILURE',
-      message: 'Session lookup failed',
+      message: 'Session lookup failed for private_db',
       statusCode: 503,
       publicMessage: 'Unable to look up session',
+      cause: new Error('private repository cause'),
     }),
     new ServiceError({
       code: 'SERVICE_CONFIGURATION_ERROR',
@@ -435,6 +439,68 @@ test('auth middleware: trusted operational ServiceErrors are preserved, not repo
     assert.equal(error.statusCode, serviceError.statusCode);
     assert.equal(error.code, serviceError.code);
     assert.equal(error.getPublicMessage(), serviceError.getPublicMessage());
+    assert.equal(error.message, serviceError.getPublicMessage());
+    assert.equal(error.internalMessage, serviceError.internalMessage);
+    assert.equal(Object.hasOwn(error, 'internalMessage'), true);
+    assert.equal(Object.hasOwn(error, 'cause'), true);
+    assert.equal(Object.prototype.propertyIsEnumerable.call(error, 'internalMessage'), false);
+    assert.equal(Object.prototype.propertyIsEnumerable.call(error, 'cause'), false);
+  }
+});
+
+test('auth middleware: an operational 5xx reaches the error handler with its status and hides diagnostics', async () => {
+  const operational = new ServiceError({
+    code: 'AUTH_REPOSITORY_FAILURE',
+    message: 'session lookup failed for private_db',
+    statusCode: 503,
+    publicMessage: 'Authentication unavailable',
+    cause: new Error('private repository cause'),
+  });
+  installService(() => {
+    throw operational;
+  });
+
+  const error = await run(request({ headers: { authorization: 'Bearer token-123' } }));
+  let statusCode;
+  let body;
+  const originalError = console.error;
+  console.error = () => {};
+
+  try {
+    errorHandler(
+      error,
+      { method: 'GET', originalUrl: '/protected' },
+      {
+        status(code) {
+          statusCode = code;
+          return this;
+        },
+        json(payload) {
+          body = payload;
+          return this;
+        },
+      },
+      () => {}
+    );
+  } finally {
+    console.error = originalError;
+  }
+
+  assert.equal(statusCode, 503);
+  assert.equal(body.success, false);
+  assert.equal(body.error.code, 'AUTH_REPOSITORY_FAILURE');
+  assert.equal(body.error.message, 'Authentication unavailable');
+  assert.equal(Object.hasOwn(body.error, 'stack'), config.isDevelopment);
+
+  const raw = JSON.stringify(body);
+  for (const secret of [
+    'session lookup failed',
+    'private_db',
+    'private repository cause',
+    'internalMessage',
+    'cause',
+  ]) {
+    assert.equal(raw.includes(secret), false, `response leaked: ${secret}`);
   }
 });
 

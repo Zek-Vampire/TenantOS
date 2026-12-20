@@ -71,6 +71,17 @@ function buildIpApp(trustProxy) {
 
 const isLoopback = (ip) => /^(::ffff:)?127\.0\.0\.1$/.test(ip) || ip === '::1';
 
+const crypto = require('node:crypto');
+const makeSecret = (label) => crypto.createHash('sha256').update(label).digest('base64url');
+const AUTH_TEST_ENV = Object.freeze({
+  AUTH_JWT_SECRET: makeSecret('trust-proxy-jwt-secret'),
+  AUTH_REFRESH_TOKEN_PEPPER: makeSecret('trust-proxy-refresh-pepper'),
+  AUTH_JWT_ISSUER: 'tenantos',
+  AUTH_JWT_AUDIENCE: 'tenantos-api',
+  AUTH_ACCESS_TOKEN_TTL: '15m',
+  AUTH_REFRESH_TOKEN_TTL_DAYS: '7',
+});
+
 function runConfigProbe(extraEnv) {
   return spawnSync(process.execPath, ['-e', `require(${JSON.stringify(ENV_PATH)})`], {
     env: {
@@ -79,6 +90,7 @@ function runConfigProbe(extraEnv) {
       PORT: '5057',
       MONGO_URI: '',
       MONGO_DB_NAME: '',
+      ...AUTH_TEST_ENV,
       ...extraEnv,
     },
     encoding: 'utf8',
@@ -95,6 +107,7 @@ function runConfigValueProbe(trustProxy) {
       PORT: '5057',
       MONGO_URI: '',
       MONGO_DB_NAME: '',
+      ...AUTH_TEST_ENV,
       TRUST_PROXY: trustProxy,
     },
     encoding: 'utf8',

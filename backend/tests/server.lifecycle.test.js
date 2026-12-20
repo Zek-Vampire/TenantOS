@@ -511,6 +511,60 @@ test('repeated shutdown calls do not close resources twice', async () => {
   assert.equal(closeCalls, 1);
 });
 
+test('shutdown stops new tenant connections before HTTP drain and closes tenants after drain', async () => {
+  const calls = [];
+  let releaseDrain;
+  const drainGate = new Promise((resolve) => {
+    releaseDrain = resolve;
+  });
+  const fakeApp = {
+    listen() {
+      return {
+        on() {},
+        close(callback) {
+          calls.push('http.close.requested');
+          drainGate.then(() => {
+            calls.push('http.drained');
+            callback();
+          });
+        },
+      };
+    },
+  };
+  const lifecycle = createServerLifecycle({
+    expressApp: fakeApp,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    stopAcceptingTenantConnections: () => {
+      calls.push('stopNewTenants');
+    },
+    closeTenantConnections: async () => {
+      calls.push('closeTenants');
+    },
+    closeDatabase: async () => {
+      calls.push('closeMaster');
+    },
+    logger: silentLogger,
+  });
+
+  lifecycle.start({ port: 0, initializeDb: false });
+  const shutdown = lifecycle.shutdown();
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.deepEqual(calls, ['stopNewTenants', 'http.close.requested']);
+
+  releaseDrain();
+  await shutdown;
+
+  assert.deepEqual(calls, [
+    'stopNewTenants',
+    'http.close.requested',
+    'http.drained',
+    'closeTenants',
+    'closeMaster',
+  ]);
+});
+
 test('shutdown still closes the database when HTTP shutdown fails', async () => {
   let closeCalls = 0;
 

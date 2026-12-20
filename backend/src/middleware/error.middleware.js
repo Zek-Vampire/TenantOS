@@ -65,12 +65,13 @@ const trustedCode = (err) => {
   return typeof code === 'string' && code.trim() ? code : null;
 };
 
-// ServiceError keeps internal details in `cause` and exposes only its public
-// message. TenantHostnameError is always built with a fixed public sentence.
+// ServiceError keeps private diagnostics in `internalMessage` and `cause` and
+// exposes public text only through getPublicMessage(). TenantHostnameError is
+// always built with a fixed public sentence.
 //
-// A ServiceError never falls back to err.message here: that text can hold a
-// driver message or a connection string. A blank or invalid public message is
-// treated as "no public message" and the caller uses a fixed fallback.
+// A ServiceError's public response text comes only from getPublicMessage().
+// A blank or invalid public message is treated as "no public message" and the
+// caller uses a fixed fallback.
 const trustedMessage = (err) => {
   if (err instanceof ServiceError) {
     let message = null;
@@ -134,6 +135,21 @@ const resolveMessage = (err, statusCode) => {
   return SAFE_STATUS_MESSAGES[statusCode] || SAFE_MESSAGE;
 };
 
+// Logs keep the private diagnostic for a genuine ServiceError. The value is
+// always passed through redact() before it reaches the logger.
+const logMessage = (err) => {
+  if (isGenuineError(err, ServiceError, SERVICE_ERROR_BRAND)) {
+    const internalMessage = err.internalMessage;
+    if (typeof internalMessage === 'string' && internalMessage.trim()) {
+      return internalMessage;
+    }
+  }
+
+  return isObject(err) && typeof err.message === 'string' && err.message.trim()
+    ? err.message
+    : 'no message';
+};
+
 // Express 5 forwards errors from sync and async handlers here (4 arguments).
 // eslint-disable-next-line no-unused-vars
 const errorHandler = (err, req, res, next) => {
@@ -143,10 +159,7 @@ const errorHandler = (err, req, res, next) => {
   // The text is redacted first: a driver error can carry a connection string,
   // credentials or an absolute path, and logs outlive the request.
   if (statusCode >= 500) {
-    const rawMessage = isObject(err) && typeof err.message === 'string' && err.message.trim()
-      ? err.message
-      : 'no message';
-    console.error(`[error] ${req.method} ${redact(req.originalUrl)} -`, redact(rawMessage));
+    console.error(`[error] ${req.method} ${redact(req.originalUrl)} -`, redact(logMessage(err)));
   }
 
   const response = {

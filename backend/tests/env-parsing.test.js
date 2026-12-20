@@ -3,9 +3,19 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 
 const ENV_PATH = path.join(__dirname, '..', 'src', 'config', 'env.js');
+const makeSecret = (label) => crypto.createHash('sha256').update(label).digest('base64url');
+const AUTH_TEST_ENV = Object.freeze({
+  AUTH_JWT_SECRET: makeSecret('env-parsing-jwt-secret'),
+  AUTH_REFRESH_TOKEN_PEPPER: makeSecret('env-parsing-refresh-pepper'),
+  AUTH_JWT_ISSUER: 'tenantos',
+  AUTH_JWT_AUDIENCE: 'tenantos-api',
+  AUTH_ACCESS_TOKEN_TTL: '15m',
+  AUTH_REFRESH_TOKEN_TTL_DAYS: '7',
+});
 
 const BLANK_RATE_LIMIT_ENV = {
   TRUST_PROXY: '',
@@ -36,6 +46,7 @@ function runConfigProbe(extraEnv) {
       MONGO_URI: '',
       MONGO_DB_NAME: '',
       ...BLANK_RATE_LIMIT_ENV,
+      ...AUTH_TEST_ENV,
       ...extraEnv,
     },
     encoding: 'utf8',

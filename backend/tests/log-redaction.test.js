@@ -287,6 +287,36 @@ test('error middleware: a 5xx ServiceError log stays readable and the response i
   assert.equal(log, '[error] GET /api/v1/tenant - Tenant service is not ready');
 });
 
+test('error middleware: a 5xx ServiceError log keeps the private diagnostic redacted and returns only the public message', async () => {
+  const app = buildApp({
+    '/api/v1/tenant': () => {
+      throw new ServiceError({
+        code: 'AUTH_REPOSITORY_FAILURE',
+        message: `session lookup failed mongodb://admin:${SECRET_PASSWORD}@10.1.2.3:27017/private_db at ${WINDOWS_DIR}`,
+        statusCode: 503,
+        publicMessage: 'Authentication unavailable',
+        cause: new Error(`driver failed mongodb://admin:${SECRET_PASSWORD}@10.1.2.3:27017/private_db`),
+      });
+    },
+  });
+
+  const { response, log } = await withCapturedLog(app, '/api/v1/tenant');
+
+  assert.equal(response.status, 503);
+  assert.equal(response.body.error.code, 'AUTH_REPOSITORY_FAILURE');
+  assert.equal(response.body.error.message, 'Authentication unavailable');
+
+  assert.match(log, /^\[error\] GET \/api\/v1\/tenant - /);
+  assert.match(log, /session lookup failed \[redacted-mongodb-uri\] at \[redacted-path\]/);
+  assertNoSecrets(log);
+
+  const raw = JSON.stringify(response.body);
+  assert.equal(raw.includes(SECRET_PASSWORD), false);
+  assert.equal(raw.includes('mongodb://'), false);
+  assert.equal(raw.includes('session lookup failed'), false);
+  assert.equal(raw.includes('driver failed'), false);
+});
+
 test('error middleware: an error with no message is still logged and answered', async () => {
   const app = buildApp({
     '/api/v1/blank': () => {

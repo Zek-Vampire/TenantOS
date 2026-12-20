@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const express = require('express');
 
@@ -17,6 +18,16 @@ const SECRET_PASSWORD = 's3cret-p4ss';
 const SECRET_TOKEN = 'tok_live_abc123';
 const FAKE_URI = `mongodb://admin:${SECRET_PASSWORD}@10.1.2.3:27017/private_db`;
 const WINDOWS_PATH = 'C:\\Users\\GODSON\\private\\keys.pem';
+
+const makeSecret = (label) => crypto.createHash('sha256').update(label).digest('base64url');
+const AUTH_TEST_ENV = Object.freeze({
+  AUTH_JWT_SECRET: makeSecret('error-contract-jwt-secret'),
+  AUTH_REFRESH_TOKEN_PEPPER: makeSecret('error-contract-refresh-pepper'),
+  AUTH_JWT_ISSUER: 'tenantos',
+  AUTH_JWT_AUDIENCE: 'tenantos-api',
+  AUTH_ACCESS_TOKEN_TTL: '15m',
+  AUTH_REFRESH_TOKEN_TTL_DAYS: '7',
+});
 
 // --- helpers -------------------------------------------------------------
 
@@ -440,7 +451,8 @@ test('F5: ServiceError serialization never includes internal text, cause or stac
     success: false,
     error: { code: 'TENANT_NOT_FOUND', message: 'Tenant not found' },
   });
-  assert.equal(safe.message, 'lookup failed for a missing record');
+  assert.equal(safe.message, 'Tenant not found');
+  assert.equal(safe.internalMessage, 'lookup failed for a missing record');
 });
 
 test('F5: an internal message alone never becomes the public message', () => {
@@ -451,7 +463,8 @@ test('F5: an internal message alone never becomes the public message', () => {
   });
 
   assert.equal(error.getPublicMessage(), null);
-  assert.equal(error.message, 'internal only');
+  assert.equal(error.message, 'Internal server error');
+  assert.equal(error.internalMessage, 'internal only');
   assert.equal(error.toJSON().error.message, 'Internal server error');
 
   const blank = new ServiceError({
@@ -620,7 +633,14 @@ function runProbe(nodeEnv) {
   }
 
   const result = spawnSync(process.execPath, [PROBE], {
-    env: { ...process.env, NODE_ENV: nodeEnv, PORT: '5057', MONGO_URI: '', MONGO_DB_NAME: '' },
+    env: {
+      ...process.env,
+      NODE_ENV: nodeEnv,
+      PORT: '5057',
+      MONGO_URI: '',
+      MONGO_DB_NAME: '',
+      ...AUTH_TEST_ENV,
+    },
     encoding: 'utf8',
     timeout: 120000,
   });
