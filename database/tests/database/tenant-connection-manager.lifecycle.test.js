@@ -238,6 +238,41 @@ test('closes a connection created while shutdown is starting', async () => {
   assert.equal(connection.closeCalls, 1);
 });
 
+test('closes a tenant connection when tenant closure starts during connection creation', async () => {
+  const factory = createDeferredFactory();
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    createConnection: factory.createConnection,
+  });
+
+  const firstRequest = manager.getTenantConnection(
+    createTenant('tenant-a', 'db_a')
+  );
+
+  await factory.started;
+
+  const tenantClose = manager.closeTenantConnection('tenant-a');
+
+  const connection = createMockConnection();
+
+  factory.resolve(connection);
+
+  const createdConnection = await firstRequest;
+
+  await tenantClose;
+
+  assert.strictEqual(createdConnection, connection);
+  assert.equal(connection.readyState, 0);
+  assert.equal(connection.closeCalls, 1);
+
+  await manager.closeTenantConnection('tenant-a');
+
+  assert.equal(connection.closeCalls, 1);
+
+  await manager.closeAllTenantConnections();
+});
+
 test('rejects invalid connection capacity configuration', () => {
   assert.throws(
     () =>
