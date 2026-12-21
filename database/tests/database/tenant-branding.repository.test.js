@@ -195,3 +195,23 @@ test('findByTenantId preserves a missing tenant ID instead of converting it to a
   assert.equal(result.tenantId, undefined);
   assert.notEqual(result.tenantId, 'undefined');
 });
+
+test('findByTenantId rejects a record belonging to another tenant', async () => {
+  const TenantBranding = createTenantBrandingModelMock({
+    tenantId: 'tenant-other-001',
+    branding: {
+      displayName: 'Other Corporation',
+      primaryColor: '#4F46E5',
+      secondaryColor: '#0EA5E9',
+      logoUrl: '',
+      supportEmail: '',
+    },
+  });
+
+  const repository = createTenantBrandingRepository({ TenantBranding });
+
+  await assert.rejects(
+    repository.findByTenantId('tenant-acme-001'),
+    error => error.code === 'INVALID_TENANT_BRANDING_RECORD'
+  );
+});
