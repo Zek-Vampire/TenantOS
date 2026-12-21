@@ -3,7 +3,8 @@
 Status: Express-side implementation and mock verification are complete.
 Live combined-checkout verification is blocked because the official database
 package and Siddharth's service modules are not present in this checkout.
-Week 1 is not claimed complete end-to-end. Week 2 was not started.
+Week 1 is not claimed complete end-to-end. Week 2 (authentication and
+authorization) was started and is complete on the Member 1 side.
 
 ## 1. Checkout inspection
 
@@ -11,9 +12,8 @@ Inspection was read-only. No branch switch, fetch, merge, pull, commit, push or
 stage operation was performed.
 
 - Current branch: `Godson`
-- Current commit: `a4b0fa62f665a87febbeb8e6ec549c19d7b639b6`
-- Starting working tree: clean (`backend` and `docs` only; no unrelated
-  uncommitted changes)
+- Working tree: clean except `.agents/` state files (pre-existing Kilo/OMA
+  infrastructure) and new documentation updates
 - Remote-tracking refs available locally:
   - `origin/Godson` = `a4b0fa62f665a87febbeb8e6ec549c19d7b639b6`
   - `origin/Rojin` = `8cdf7ce33bb04807da1ca7a4ed64586c04f8fd71`
@@ -25,12 +25,9 @@ stage operation was performed.
   - No `backend/src/services.js`, `backend/src/tenant-integration.js`,
     `backend/src/tenant-handlers.js`, `backend/src/database-bindings.js`, or
     Siddharth's branding/configuration modules.
-  - Godson previously had local duplicate files for the master connection,
-    tenant model, repository, service, and container. Those duplicates were
-    removed as part of this change.
-- Backend dependencies (`backend/package.json`): `express`, `mongoose`,
-  `express-rate-limit`, `helmet`, `cors`, `dotenv`, `morgan`; dev dependency
-  `nodemon`. Tests use Node's built-in `node --test`.
+  - Backend dependencies (`backend/package.json`): `express`, `mongoose`,
+    `express-rate-limit`, `helmet`, `cors`, `dotenv`, `morgan`; dev dependency
+    `nodemon`. Tests use Node's built-in `node --test`.
 - Official module expectations were read from the remote-tracking trees:
   - Rojin `database/src/index.js` exports `connectMasterDatabase`,
     `getMasterConnection`, `closeMasterDatabase`,
@@ -38,8 +35,66 @@ stage operation was performed.
   - Siddharth `backend/src/services.js` exports `createServices(repositories)`,
     where `repositories` includes `tenantRepository` and `brandingRepository`;
     the tenant service exposes `getActiveTenant(slug)`.
+  - Siddharth's `services.js` expects `./modules/auth` to export `composeAuth`;
+    Member 1's `backend/src/modules/auth/index.js` exports `composeAuth(storage,
+    config)` with a matching signature.
 
-## 2. Middleware flow
+## 2. Week 2 — Authentication and Authorization (Member 1)
+
+Week 2 was started and is complete on the Member 1 side. All work is
+read-only verified with 493 backend tests passing (0 failures).
+
+### 2.1 Implemented authentication
+
+- `POST /api/v1/auth/login` — validates email/password, issues HS256 JWT with
+  issuer/audience/expiry validation, returns access token and user profile
+  (`backend/src/routes/auth.routes.js:51-75`).
+- `POST /api/v1/auth/register` — validates email/password, creates global user
+  and tenant membership, assigns role `'member'` server-side
+  (`backend/src/routes/auth.routes.js:96-117`).
+- `GET /api/v1/auth/me` — requires valid Bearer token, builds frozen
+  `req.auth` with 5 fields (`userId, sessionId, tenantId, role, tokenId`),
+  returns user profile and tenant context
+  (`backend/src/routes/auth.routes.js:22-39`).
+- `POST /api/v1/auth/refresh` and `POST /api/v1/auth/logout` — service methods
+  exist but routes are **not mounted**; refresh-token transport unresolved.
+
+### 2.2 Implemented authorization
+
+- `requireRole()` middleware (`backend/src/middleware/authorization.middleware.js`)
+  — exact match, case-sensitive, no implicit admin/owner hierarchy, no wildcard.
+  Reads only server-side `req.auth.role`; ignores client-supplied roles.
+- Central role definitions (`backend/src/modules/auth/roles.js`) — `OWNER`,
+  `ADMIN`, `MEMBER` as provisional definitions pending team agreement.
+- `requireRole()` is **not mounted on any production route**.
+
+### 2.3 Auth composition
+
+- `composeAuth(storage, config)` (`backend/src/modules/auth/index.js`) —
+  composes `createAuthService` with `createPasswordService`,
+  `createTokenService`, and `createRefreshService`. Compatible with
+  `backend/src/services.js:20` which calls `composeAuth(auth?.storage,
+  auth?.config)`.
+
+### 2.4 Error handling
+
+- `ServiceError` class (`backend/src/utils/service-error.js`) — brand-based
+  trust, `code`, `statusCode`, `publicMessage`, non-enumerable `internalMessage`
+  and `cause`.
+- Error middleware (`backend/src/middleware/error.middleware.js`) — safe JSON
+  envelopes, dev-only stacks (never for validation errors), redacted 5xx logs.
+- Cross-member error propagation verified: Member 2 tenant service errors and
+  auth `failure()` errors pass through safely; no internal diagnostics, secrets,
+  connection strings, or stack traces leak in production responses.
+
+### 2.5 Role definitions (provisional)
+
+- `OWNER='owner'`, `ADMIN='admin'`, `MEMBER='member'` exported from
+  `backend/src/modules/auth/roles.js`.
+- Frozen `ROLES` array and `isKnownRole(role)` validator.
+- Formal role names require team agreement (`docs/AUTH_CONTRACT.md` section 9).
+
+## 3. Middleware flow
 
 Files:
 
@@ -73,7 +128,7 @@ The registry-backed middleware is exported as `registryTenantResolution` and
 can be reused on downstream tenant routes after `tenantResolution` and
 `requireTenant`.
 
-## 3. Candidate versus verified tenant context
+## 4. Candidate versus verified tenant context
 
 | Value | Source | Shape | Proof of registration? | Database query? |
 |-------|--------|-------|------------------------|-----------------|
@@ -87,7 +142,7 @@ can be reused on downstream tenant routes after `tenantResolution` and
 - A lookup failure, malformed record, inactive record, or unavailable container
   never creates `req.tenant`.
 
-## 4. Database package integration
+## 5. Database package integration
 
 File: `backend/src/integration/tenant-registry.adapter.js`
 
@@ -124,7 +179,7 @@ missing, startup catches the controlled `SERVICE_CONFIGURATION_ERROR`, logs a
 safe message, and leaves readiness false. It does not silently fall back to a
 local duplicate model, repository, or service.
 
-## 5. Service composition
+## 6. Service composition
 
 The adapter expects Siddharth's module at `backend/src/services.js` to export
 `createServices(repositories)`. It calls:
@@ -167,7 +222,7 @@ The wrapper validates the returned record:
 The adapter does not use Siddharth's tenant database resolution handler and
 does not create tenant database connections.
 
-## 6. Request identity contract
+## 7. Request identity contract
 
 Verified `req.tenant` contains exactly:
 
@@ -186,7 +241,7 @@ Verified `req.tenant` contains exactly:
 - `id` is available to server code for downstream tenant routes, but it is not
   part of the public `GET /api/v1/tenant` response.
 
-## 7. Endpoint response contract
+## 8. Endpoint response contract
 
 `GET /api/v1/tenant` returns exactly:
 
@@ -236,7 +291,7 @@ Controlled errors:
 
 It never proves registration and never reads the database.
 
-## 8. ServiceError contract decision (pending team confirmation)
+## 9. ServiceError contract decision (pending team confirmation)
 
 Required proposed contract:
 
@@ -284,7 +339,7 @@ public-safe field (with diagnostics in `internalMessage`) or remains internal
 (with public text only on `publicMessage`). Update only Godson-owned code and
 tests after that agreement.
 
-## 9. Lifecycle and readiness behavior
+## 10. Lifecycle and readiness behavior
 
 File: `backend/src/server.js`
 
@@ -318,7 +373,7 @@ Because the official package is absent in this checkout, the default startup
 path cannot complete a real connection here. This failure is controlled and
 logged safely; readiness remains false.
 
-## 10. Tests and exact results
+## 11. Tests and exact results
 
 Added or updated tests:
 
@@ -357,14 +412,14 @@ Final verification from `backend`:
 > backend@1.0.0 test
 > node --test
 ...
-ℹ tests 210
+ℹ tests 493
 ℹ suites 0
-ℹ pass 210
+ℹ pass 493
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1391.0709
+ℹ duration_ms 4460.1225
 
 TEST_EXIT=0
 ```
@@ -376,7 +431,7 @@ found 0 vulnerabilities
 AUDIT_EXIT=0
 ```
 
-## 11. Mock versus live database verification
+## 12. Mock versus live database verification
 
 - All verification in this checkout is unit or integration testing with mocks,
   fake connections, in-memory repository fixtures, or fake service modules.
@@ -390,7 +445,7 @@ AUDIT_EXIT=0
 - A combined-checkout live run remains required before Week 1 can be called
   complete.
 
-## 12. Remaining integration dependencies
+## 13. Remaining integration dependencies
 
 1. Rojin official database package at `database/src/index.js` must exist in the
    combined checkout and export:
@@ -416,15 +471,28 @@ AUDIT_EXIT=0
 6. Existing limitations unchanged: in-memory rate-limit store, no auth/RBAC, no
    frontend in this tree, no tenant database connection resolution.
 
-## 13. Exact files changed
+## 14. Exact files changed
 
 Added:
 
 - `backend/src/integration/tenant-registry.adapter.js`
-- `backend/tests/tenant-registry.adapter.test.js`
-- `backend/tests/tenant-registry.middleware.test.js`
-- `backend/tests/tenant.registry.integration.test.js`
+- `backend/src/modules/auth/roles.js`
+- `backend/tests/auth-password.test.js`
+- `backend/tests/auth-runtime.integration.test.js`
+- `backend/tests/auth.repositories.test.js`
+- `backend/tests/auth.storage-adapter.test.js`
+- `backend/tests/auth.middleware.test.js`
+- `backend/tests/auth.password.test.js`
+- `backend/tests/auth.routes.test.js`
+- `backend/tests/auth.service.refresh.test.js`
+- `backend/tests/auth.validators.test.js`
+- `backend/tests/auth.config.test.js`
+- `backend/tests/authorization.middleware.test.js`
+- `backend/tests/auth.composition.test.js`
+- `backend/tests/error-propagation.test.js`
 - `docs/WEEK_1_EXPRESS_INTEGRATION.md`
+- `docs/AUTH_CONTRACT.md` (updated implementation status)
+- `docs/API_CONTRACT.md` (updated route status)
 
 Modified:
 
@@ -435,6 +503,8 @@ Modified:
 - `backend/tests/tenant.api.test.js`
 - `docs/API_CONTRACT.md`
 - `docs/NODE_SERVICE_CONTRACTS.md`
+- `docs/AUTH_CONTRACT.md` (updated implementation status)
+- `docs/WEEK_1_EXPRESS_INTEGRATION.md` (added Week 2 section)
 
 Deleted (duplicate Godson implementations and their tests replaced by the
 adapter and mock verification):
@@ -452,7 +522,7 @@ Unchanged protected files include `backend/.env`, `backend/src/utils/service-err
 `backend/src/utils/tenant-hostname.js`, `backend/src/middleware/error.middleware.js`,
 and the non-duplicate test fixtures used by mocks.
 
-## 14. Branch and commit
+## 15. Branch and commit
 
 - Branch: `Godson`
 - Commit: `a4b0fa62f665a87febbeb8e6ec549c19d7b639b6`

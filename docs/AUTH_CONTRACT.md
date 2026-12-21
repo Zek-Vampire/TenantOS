@@ -1,30 +1,34 @@
 # TenantOS Authentication Contract (Hybrid Identity Architecture)
 
-**Status: PARTIAL / NOT IMPLEMENTED.**
+**Status: PARTIAL / IMPLEMENTED.**
 
-Implemented today:
+The authentication middleware, JWT creation/verification, password hashing,
+credential verification, authentication services, session logic, and auth routes
+are implemented. The following items remain unimplemented or unresolved:
+
+- Refresh-token transport (`/api/v1/auth/refresh` and `/api/v1/auth/logout` routes not mounted).
+- Canonical role names and role assignment policy (section 9).
+- Permission model and role hierarchy (section 9).
+- JWT signing-key storage and rotation.
+- Global user uniqueness rule.
+
+Implemented:
 
 - Authentication request validators (`backend/src/validators/auth.validators.js`).
+- Authentication middleware that builds frozen `req.auth` (`backend/src/middleware/auth.middleware.js`).
+- JWT creation and verification (`backend/src/modules/auth/access.js`).
+- Password hashing and credential verification (`backend/src/modules/auth/password.js`).
+- Authentication business services (`backend/src/modules/auth/auth.service.js`).
+- Auth composition (`composeAuth(storage, config)` at `backend/src/modules/auth/index.js`).
 - Role authorization middleware `requireRole()` (`backend/src/middleware/authorization.middleware.js`).
+- Central role definitions (`backend/src/modules/auth/roles.js`; provisional — see section 9).
 - Tenant resolution and verified `req.tenant` (`backend/src/middleware/tenant-resolution.middleware.js`).
+- Auth routes: `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `GET /api/v1/auth/me` (`backend/src/routes/auth.routes.js`).
 
-Not implemented today:
-
-- Authentication middleware that builds `req.auth`.
-- JWT creation or verification.
-- Password hashing and credential verification.
-- Authentication services.
-- Session and revocation models or storage.
-- `/api/v1/auth/*` routes.
-
-No authentication routes are registered in the backend. No JWT library,
-password hashing library, session store, or user model has been added. Requests
-to any `/api/v1/auth/*` path currently return 404 `NOT_FOUND`.
-
-This document defines the approved architecture and the proposed contract for a
-future authentication milestone. It does not describe current endpoint
-behavior. Nothing here may be treated as an implemented API until the routes
-exist, have tests, and this header is updated.
+Authentication routes are registered in the backend. Requests to
+`/api/v1/auth/login`, `/api/v1/auth/register`, and `/api/v1/auth/me` are handled.
+Requests to `/api/v1/auth/refresh` and `/api/v1/auth/logout` return 404 `NOT_FOUND`
+because those routes are not mounted.
 
 ---
 
@@ -66,12 +70,9 @@ Consequences:
 
 ---
 
-## 3. Proposed authentication service interface
+## 3. Implemented authentication service interface
 
-**Status: PROPOSED — requires confirmation from Member 2.**
-
-Member 1's authentication middleware will call one authentication service
-method:
+Member 1's authentication middleware calls the authentication service method:
 
 ```js
 authService.authenticateAccessToken({
@@ -92,26 +93,32 @@ Expected result:
 }
 ```
 
-The service must independently enforce tenant-scoped session and membership
-lookup. It must verify the token, load the session and membership from the
-tenant database for `tenantId`, and check account status.
+The service independently enforces tenant-scoped session and membership
+lookup. It verifies the token, loads the session and membership from the
+tenant database for `tenantId`, and checks account status. Role is fetched
+fresh from the tenant membership record on every call; it is not embedded in
+the JWT and is not trusted from token claims.
 
 ### 3.1 Middleware requirements
 
-Member 1's middleware must:
+Member 1's middleware:
 
-- Require a verified `req.tenant`.
-- Pass `req.tenant.id` to the service as `tenantId`.
-- Validate the returned principal fields.
-- Require `result.tenantId === req.tenant.id`.
-- Create a new frozen `req.auth` containing exactly the five documented fields:
+- Requires a verified `req.tenant`.
+- Passes `req.tenant.id` to the service as `tenantId`.
+- Validates the returned principal fields.
+- Requires `result.tenantId === req.tenant.id`.
+- Creates a new frozen `req.auth` containing exactly the five documented fields:
   `userId`, `sessionId`, `tenantId`, `role`, `tokenId`.
-- Never trust client-provided tenant or role values.
-- Never decode or verify JWTs itself.
-- Never access MongoDB directly.
+- Never trusts client-provided tenant or role values.
+- Never decodes or verifies JWTs itself.
+- Never accesses MongoDB directly.
 
-The middleware must fail closed. If `req.tenant` is missing, if the service
+The middleware fails closed. If `req.tenant` is missing, if the service
 fails, or if any principal field is missing or invalid, the request is denied.
+
+Role definitions are exported from `backend/src/modules/auth/roles.js` as
+`OWNER`, `ADMIN`, and `MEMBER`. These are provisional application-level
+definitions pending team agreement (section 9).
 
 ---
 
@@ -134,6 +141,30 @@ Rules:
 - `FORBIDDEN` is already used by the implemented `requireRole()` middleware.
 - Do not invent exact messages for unapproved error codes. Other codes in this
   document are marked proposed and need team agreement.
+
+### 4.1 ServiceError contract
+
+All errors thrown by auth and tenant services are instances of `ServiceError`
+(`backend/src/utils/service-error.js`). Each error carries:
+
+| Field | Semantics | Serialized to client? |
+|-------|-----------|----------------------|
+| `code` | Machine-readable error code | Yes |
+| `statusCode` | HTTP status code | Yes |
+| `message` | Public-safe message for legacy 4xx codes (`INVALID_TENANT_SLUG`, `TENANT_NOT_FOUND`, `TENANT_INACTIVE`); internal diagnostic otherwise | Yes only when safe |
+| `publicMessage` | Explicit public-safe message | Yes |
+| `internalMessage` | Private diagnostic details | No |
+| `cause` | Original wrapped error | No |
+
+The centralized error handler (`backend/src/middleware/error.middleware.js`):
+
+- Sends `error.code` and a safe `error.message` in every response.
+- For trusted `ServiceError` instances, uses `getPublicMessage()` (which
+  returns `publicMessage` or a fixed fallback based on `statusCode`).
+- Never sends `error.stack`, `internalMessage`, `cause`, or any database
+  credentials/connection strings to clients in any environment.
+- Adds `error.stack` only in development, never for validation errors.
+- Redacts 5xx log lines (`backend/src/utils/log-redaction.js`).
 
 ---
 
@@ -184,7 +215,7 @@ Rules:
 
 ### 6.1 `POST /api/v1/auth/register`
 
-- Status: **PLANNED / NOT IMPLEMENTED**
+- Status: **IMPLEMENTED** (`backend/src/routes/auth.routes.js:96-117`).
 - Purpose: create a global user account and a tenant membership for the tenant
   identified by the request hostname. User identity is global in the master
   database. Membership is tenant-specific in the tenant database.
@@ -192,8 +223,9 @@ Rules:
 - Tenant resolution requirement: required. The tenant comes from the `Host`
   header. The server derives the tenant ID from the master database record for
   that slug. A body field, header, or query parameter cannot select the tenant.
-- Rate limiter: `rateLimiters.auth` (planned) plus the global limiter.
-- Request body (proposed):
+- Rate limiter: `rateLimiters.auth` plus the global limiter (mounted once at
+  router level in `backend/src/routes/auth.routes.js:13`).
+- Request body (implemented):
   ```json
   {
     "email": "person@example.com",
@@ -216,14 +248,15 @@ Rules:
   }
   ```
   No token is returned by register; the client uses login. The role assigned
-  at registration is chosen by server policy, never by the request body. The
-  example role `"member"` is illustrative only. Formal role names and role
+  at registration is chosen by server policy, never by the request body.
+  Registration currently assigns role `'member'` server-side
+  (`backend/src/modules/auth/auth.service.js:77`). Formal role names and role
   assignment policy require team agreement (section 9).
 - Expected error responses:
   - 400 `VALIDATION_ERROR`: missing, wrong type, too short/long, invalid
     email, or unknown field.
   - 400/403/404 tenant hostname and tenant errors listed in section 5.
-  - 409 `ACCOUNT_EXISTS` (proposed): duplicate global account or existing
+  - 409 `AUTH_USER_EXISTS` (proposed): duplicate global account or existing
     tenant membership. The message must stay generic and must not confirm
     other tenants' accounts. How registration handles an existing global
     account or an existing tenant membership requires team agreement
@@ -236,20 +269,19 @@ Rules:
 
 ### 6.2 `POST /api/v1/auth/login`
 
-- Status: **PLANNED / NOT IMPLEMENTED**
+- Status: **IMPLEMENTED** (`backend/src/routes/auth.routes.js:51-75`).
 - Purpose: verify email and password against the global user identity in the
-  master database for the tenant hostname, then issue an access token and a
-  refresh token.
+  master database for the tenant hostname, then issue an access token.
 - Authentication requirement: none (public endpoint).
 - Tenant resolution requirement: required. Credentials are verified against
   the global user identity in the master database. The user's membership and
   role are then checked in the tenant database identified by verified
   `req.tenant.id`. A global account without membership in the requested tenant
   must not authenticate there.
-- Rate limiter: `rateLimiters.auth` (planned) plus the global limiter. Failure
+- Rate limiter: `rateLimiters.auth` plus the global limiter. Failure
   responses and rate-limit responses must be identical for known and unknown
   emails so the endpoint cannot be used to find accounts.
-- Request body (proposed):
+- Request body (implemented):
   ```json
   {
     "email": "person@example.com",
@@ -265,7 +297,7 @@ Rules:
     "data": {
       "accessToken": "<jwt>",
       "tokenType": "Bearer",
-      "expiresIn": "<illustrative-seconds>",
+      "expiresIn": "<seconds>",
       "user": {
         "id": "user-id",
         "email": "person@example.com",
@@ -282,10 +314,14 @@ Rules:
   not approved, is an `HttpOnly`, `Secure`, `SameSite` cookie (illustrative
   name `tenantos_refresh`, path `/api/v1/auth`) instead of a JSON body field.
   Do not treat cookie transport or the cookie name as decided.
+  The refresh token is created internally by the service but is not exposed
+  in the response body and no cookie is set until the team confirms the
+  transport.
 - Expected error responses:
   - 400 `VALIDATION_ERROR`: invalid body.
-  - 401 `INVALID_CREDENTIALS` (proposed): wrong email or password. The same
-    code and message are used for both cases. No account existence detail.
+  - 401 `AUTH_TOKEN_INVALID` / `UNAUTHORIZED` (proposed): wrong email or
+    password. The same code and message are used for both cases. No account
+    existence detail.
   - 400/403/404 tenant hostname and tenant errors listed in section 5.
   - 429 `TOO_MANY_REQUESTS`.
   - 503 `TENANT_REPOSITORY_FAILURE` / `TENANT_CONTAINER_UNAVAILABLE`.
@@ -293,7 +329,7 @@ Rules:
 
 ### 6.3 `POST /api/v1/auth/refresh`
 
-- Status: **PLANNED / NOT IMPLEMENTED**
+- Status: **PLANNED / NOT IMPLEMENTED** (route not mounted).
 - Purpose: issue a new access token from a valid refresh session. Refresh-token
   rotation is a proposed strategy only and requires team agreement
   (section 9). Do not treat rotation as mandatory or approved.
@@ -331,9 +367,13 @@ Rules:
   - 503 `TENANT_REPOSITORY_FAILURE` / `TENANT_CONTAINER_UNAVAILABLE`.
   - 500 `INTERNAL_ERROR`.
 
+Note: the `refreshSession` service method exists in
+`backend/src/modules/auth/auth.service.js` but no HTTP route calls it. The
+route is not mounted and refresh-token transport remains unresolved.
+
 ### 6.4 `POST /api/v1/auth/logout`
 
-- Status: **PLANNED / NOT IMPLEMENTED**
+- Status: **PLANNED / NOT IMPLEMENTED** (route not mounted).
 - Purpose: end the current session. The exact logout flow and the credentials
   required for logout are unresolved and require team agreement (section 9).
   Do not assume that logout requires an access token, a refresh token, or
@@ -370,18 +410,20 @@ Rules:
   - 503 dependency errors.
   - 500 `INTERNAL_ERROR`.
 
+Note: the `logoutSession` service method exists in
+`backend/src/modules/auth/auth.service.js` but no HTTP route calls it. The
+route is not mounted and logout credential requirements remain unresolved.
+
 ### 6.5 `GET /api/v1/auth/me`
 
-- Status: **PLANNED / NOT IMPLEMENTED**
+- Status: **IMPLEMENTED** (`backend/src/routes/auth.routes.js:22-39`).
 - Purpose: return the authenticated user's profile and tenant context.
 - Authentication requirement: valid access token in
-  `Authorization: Bearer <accessToken>` (proposed).
+  `Authorization: Bearer <accessToken>`.
 - Tenant resolution requirement: required. The authenticated user must belong
   to the tenant derived from the `Host` header. A valid token for tenant A
   must not work on tenant B's hostname.
-- Rate limiter: `rateLimiters.read` or `rateLimiters.auth` (planned; whichever
-  the team confirms; default proposal is `rateLimiters.auth`) plus the global
-  limiter.
+- Rate limiter: `rateLimiters.auth` plus the global limiter.
 - Request body: none.
 - Success response: HTTP 200
   ```json
@@ -478,46 +520,49 @@ Trust rules:
 
 These items are unresolved. Do not treat any value in this document as final.
 
-- JWT claims and signing algorithm.
 - Signing-key storage and rotation.
-- Issuer, audience, and token expiry, including the access-token lifetime and
-  `expiresIn` value.
 - Refresh-token strategy and rotation.
 - Refresh cookie versus other transport.
-- Exact source of `tokenId`.
 - Global user uniqueness rule (for example email normalization and uniqueness).
 - Registration behavior for an existing global account or an existing tenant
   membership.
 - Formal role names and role assignment policy, including any role hierarchy.
 - User account disablement behavior.
 - Session expiry and revocation details.
-- Exact repository and service method names.
 - Authentication-related environment variable names.
 - Whether auth service availability changes readiness.
-- The proposed `authService.authenticateAccessToken` interface and its result
-  shape (requires Member 2 confirmation).
 - Proposed error codes `ACCOUNT_EXISTS`, `INVALID_CREDENTIALS`, and
   `ACCOUNT_DISABLED`, and their exact messages.
 - Logout credential requirement and logout flow (access token, refresh token,
   or both).
 - Logout idempotency behavior for already-revoked sessions.
 
----
+The following are resolved in the implementation but team agreement on their
+values may still be desired:
+
+- JWT claims and signing algorithm: HS256, claims `{ sub, tenantId, sid, jti, iss, aud, iat, exp }`.
+- Issuer and audience: configured via `AUTH_JWT_ISSUER` and `AUTH_JWT_AUDIENCE` (defaults `tenantos` and `tenantos-api`).
+- Access-token lifetime and `expiresIn` value: configured via `AUTH_ACCESS_TOKEN_TTL`.
+- Exact source of `tokenId`: `randomUUID()`.
 
 ## 10. Implementation checklist (partially complete)
 
 - [x] Implement authentication request validators (Member 1).
 - [x] Implement `requireRole()` authorization middleware (Member 1).
-- [ ] Agree on all open decisions in section 9.
-- [ ] Choose and approve password hashing library and JWT library.
-- [ ] Define global user schema and repository (Member 4).
-- [ ] Define tenant membership, role, session, and revocation schemas and
-      repositories (Member 4).
-- [ ] Implement auth services and JWT/password/session logic (Member 2).
-- [ ] Confirm the `authService.authenticateAccessToken` interface (Member 2).
-- [ ] Implement auth middleware that builds `req.auth` (Member 1).
-- [ ] Register `/api/v1/auth` routes with `rateLimiters.auth`.
-- [ ] Add tests for every endpoint, including tenant mismatch and generic
+- [x] Implement authentication middleware that builds `req.auth` (Member 1).
+- [x] Implement JWT creation and verification (Member 1).
+- [x] Implement password hashing and credential verification (Member 1).
+- [x] Implement authentication services (Member 1).
+- [x] Implement auth composition `composeAuth(storage, config)` (Member 1).
+- [x] Implement central role definitions (Member 1; provisional).
+- [x] Implement `/api/v1/auth/login` route (Member 1).
+- [x] Implement `/api/v1/auth/register` route (Member 1).
+- [x] Implement `/api/v1/auth/me` route (Member 1).
+- [ ] Mount `/api/v1/auth/refresh` route (transport unresolved — section 9).
+- [ ] Mount `/api/v1/auth/logout` route (transport unresolved — section 9).
+- [ ] Mount `requireRole()` on production routes (role names unresolved — section 9).
+- [x] Add tests for every endpoint, including tenant mismatch and generic
       error behavior.
-- [ ] Update `docs/API_CONTRACT.md` to move these endpoints out of the planned
-      section.
+- [ ] Agree on all open decisions in section 9.
+- [ ] Update `docs/API_CONTRACT.md` to move implemented endpoints out of the
+      planned section.

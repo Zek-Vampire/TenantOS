@@ -127,21 +127,15 @@ middleware is not mounted):
 | `UNAUTHORIZED` | 401 | Missing or invalid authentication, including authentication failures (expired, revoked, or cross-tenant credentials) and missing or invalid `req.auth` principals when authorization middleware runs; message `Authentication required` |
 | `FORBIDDEN` | 403 | Authenticated principal lacks the required role; message `Forbidden` |
 
-### 1.4 Authentication header convention (future)
+### 1.4 Authentication header convention
 
-Authentication is not implemented yet. No endpoint currently requires or reads
-an `Authorization` header. Authentication request validators and the
-`requireRole()` authorization middleware exist, but no authentication
-middleware, JWT verification, auth services, session models, or auth routes
-exist.
+Authentication is implemented. TenantOS uses the approved Hybrid Identity
+Architecture (`docs/AUTH_CONTRACT.md`): global user identity in the master
+database; tenant membership, roles, sessions, and revocation records in each
+tenant database. The verified `req.tenant.id` is the only source of tenant
+identity for request authentication.
 
-TenantOS uses the approved Hybrid Identity Architecture
-(`docs/AUTH_CONTRACT.md`): global user identity in the master database;
-tenant membership, roles, sessions, and revocation records in each tenant
-database. The verified `req.tenant.id` is the only source of tenant identity
-for request authentication.
-
-The agreed convention for the planned JWT authentication module is:
+Access tokens are sent in this header:
 
 ```http
 Authorization: Bearer <accessToken>
@@ -152,7 +146,30 @@ Authorization: Bearer <accessToken>
   `HttpOnly`, `Secure`, `SameSite` cookie is one proposed option, shown for
   illustration only; it is not approved.
 - Client-supplied tenant IDs and user roles are never trusted.
-- Planned endpoints are documented in section 4; they are not implemented.
+- Implemented auth endpoints are documented in section 2.5; planned endpoints
+  are in section 4.
+
+### 2.5 Auth routes
+
+The following auth routes are implemented under `/api/v1/auth`:
+
+| Route | Method | Authentication | Role gate | Notes |
+|-------|--------|---------------|-----------|-------|
+| `/api/v1/auth/login` | POST | None (public) | None | Tenant hostname required; `rateLimiters.auth` applies |
+| `/api/v1/auth/register` | POST | None (public) | None | Tenant hostname required; assigns role `'member'` server-side |
+| `/api/v1/auth/me` | GET | Yes (`authenticate`) | None | Returns authenticated user profile and tenant context |
+
+Routes `/api/v1/auth/refresh` and `/api/v1/auth/logout` are **not mounted**;
+requests to them return 404 `NOT_FOUND`.
+
+The `authenticate` middleware is mounted on `GET /api/v1/auth/me`. It builds
+frozen `req.auth` with fields `userId`, `sessionId`, `tenantId`, `role`,
+`tokenId`, and rejects cross-tenant principals (the JWT `tenantId` must match
+`req.tenant.id`).
+
+The authorization middleware `requireRole()` is implemented but **not mounted**
+on any route. No production route currently requires a specific role.
+
 
 ### 1.5 Tenant identification through hostname
 
@@ -588,29 +605,40 @@ currently return 404 `NOT_FOUND`.
 
 ### 4.1 Authentication
 
-Planned under `/api/v1/auth`:
+Implemented routes under `/api/v1/auth`:
 
-- `POST /api/v1/auth/register`
-- `POST /api/v1/auth/login`
-- `POST /api/v1/auth/refresh`
-- `POST /api/v1/auth/logout`
-- `GET /api/v1/auth/me`
+- `POST /api/v1/auth/login` — Implemented. Public endpoint; validates email/password; issues JWT access token.
+- `POST /api/v1/auth/register` — Implemented. Public endpoint; validates email/password; creates user and membership; assigns role `'member'` server-side.
+- `GET /api/v1/auth/me` — Implemented. Requires valid Bearer token; returns user profile and tenant context.
+
+Not yet mounted under `/api/v1/auth`:
+
+- `POST /api/v1/auth/refresh` — Not mounted. Refresh-token transport unresolved.
+- `POST /api/v1/auth/logout` — Not mounted. Logout credential requirements unresolved.
 
 Full proposed request/response contracts, auth rules, tenant rules, and rate
 limiter rules are in [`docs/AUTH_CONTRACT.md`](AUTH_CONTRACT.md). Authentication
 request validators are implemented. Authentication middleware, JWT
-verification, auth services, session models, and auth routes are not
-implemented. No JWT library or password hashing library has been added. The
-planned `rateLimiters.auth` limiter exists in code but is not mounted on any
-route.
+verification, auth services, and auth routes are implemented. The planned
+`rateLimiters.auth` limiter exists in code and is mounted on the `/api/v1/auth`
+router.
+
 
 ### 4.2 RBAC
 
 Role authorization middleware `requireRole()` is implemented in
 `backend/src/middleware/authorization.middleware.js`. It reads only
-`req.auth.role` and returns 401 `UNAUTHORIZED` or 403 `FORBIDDEN`. It is not
-mounted on any route yet. No role model, role claim, or permission model is
-implemented. Tenant-specific roles will be stored with tenant membership.
+`req.auth.role` and returns 401 `UNAUTHORIZED` or 403 `FORBIDDEN`. It is
+**not mounted on any route**. No production route currently requires a
+specific role.
+
+Central role definitions are implemented in
+`backend/src/modules/auth/roles.js` as `OWNER`, `ADMIN`, and `MEMBER`. These
+are provisional application-level definitions pending team agreement
+(`docs/AUTH_CONTRACT.md` section 9). No role model, role claim, or permission
+model is implemented. Tenant-specific roles will be stored with tenant
+membership.
+
 
 ### 4.3 Branding and public tenant configuration
 
@@ -632,8 +660,8 @@ Tenant records are currently read-only through `GET /api/v1/tenant`.
 
 | Layer | Owner | Responsibility |
 |-------|-------|----------------|
-| Express/API layer | Godson | App setup, routes, middleware, hostname parsing, CORS, rate limiting, trust proxy, request validation middleware, error handler, API contract. Implemented auth request validators and `requireRole()`. Planned authentication middleware, Bearer-token extraction, tenant-JWT/session binding, and `req.auth` principal |
-| Node.js service/business layer | Siddharth | Tenant service, slug and record validation, standardized `ServiceError`, public tenant metadata; expected at `backend/src/services.js` and `backend/src/modules/tenant/tenant.service.js`. Not present in this Godson checkout; adapter prepared. Planned branding and configuration services. Planned authentication services, JWT creation/verification, password hashing, session/refresh logic, and account/membership checks |
+| Express/API layer | Godson | App setup, routes, middleware, hostname parsing, CORS, rate limiting, trust proxy, request validation middleware, error handler, API contract. Implemented auth request validators, authentication middleware (`req.auth`), JWT creation/verification, password hashing, authentication services, auth routes (`/login`, `/register`, `/me`), `requireRole()` authorization middleware, central role definitions, `composeAuth(storage, config)`, and error handling. Planned refresh/logout routes and role mounting on routes. |
+| Node.js service/business layer | Siddharth | Tenant service, slug and record validation, standardized `ServiceError`, public tenant metadata; expected at `backend/src/services.js` and `backend/src/modules/tenant/tenant.service.js`. Not present in this Godson checkout; adapter prepared. Planned branding and configuration services. |
 | MongoDB/database layer | Rojin | Official package `database/src/index.js`: master MongoDB connection/lifecycle, Tenant model, tenant repository, `createMasterDatabaseProvider`. Not present in this Godson checkout; adapter prepared. Planned per-tenant database isolation and branding persistence. Planned global user schema/repository, tenant membership/role schema/repository, and tenant-specific session/revocation storage |
 | React frontend layer | Frontend owner | API client and pages; must call the API on the tenant hostname, parse the documented envelopes, handle loading/error states, and must not rely on planned endpoints until implemented |
 
@@ -660,7 +688,14 @@ fails hostname resolution.
 | Global and per-route rate limiting | Implemented (`tenant` mounted; `auth` and `sensitiveWrite` reserved) |
 | Trust proxy configuration | Implemented (`TRUST_PROXY`) |
 | Request validation helpers | Implemented (`backend/src/validators/validation.js`) |
-| Authentication request validators | Implemented (`backend/src/validators/auth.validators.js`); not wired to routes |
+| Authentication request validators | Implemented (`backend/src/validators/auth.validators.js`); wired to `/login` and `/register` routes |
+| Authentication middleware | Implemented (`backend/src/middleware/auth.middleware.js`); builds `req.auth` on `/api/v1/auth/me` |
+| JWT creation and verification | Implemented (`backend/src/modules/auth/access.js`); HS256, issuer/audience/expiry validation |
+| Password hashing and credential verification | Implemented (`backend/src/modules/auth/password.js`) |
+| Authentication services | Implemented (`backend/src/modules/auth/auth.service.js`) |
+| Auth composition `composeAuth(storage, config)` | Implemented (`backend/src/modules/auth/index.js`) |
+| Central role definitions | Implemented (`backend/src/modules/auth/roles.js`; provisional — see `docs/AUTH_CONTRACT.md` section 9) |
 | Role authorization middleware `requireRole()` | Implemented (`backend/src/middleware/authorization.middleware.js`); not mounted on routes |
-| Authentication middleware, JWT verification, auth services, session models, auth routes | Not implemented; see `docs/AUTH_CONTRACT.md` |
+| Authentication routes `/api/v1/auth/login`, `/api/v1/auth/register`, `/api/v1/auth/me` | Implemented |
+| Auth routes `/api/v1/auth/refresh`, `/api/v1/auth/logout` | Not mounted |
 | Branding, billing, tenant management | Planned only |
