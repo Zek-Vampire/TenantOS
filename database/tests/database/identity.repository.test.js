@@ -1,3 +1,4 @@
+
 'use strict';
 
 const test = require('node:test');
@@ -7,8 +8,8 @@ const {
   createIdentityRepository,
 } = require('../../src/repositories/identity.repository');
 
-function createIdentityModelMock() {
-  const records = new Map();
+function createIdentityModelMock(initialRecords = []) {
+  const records = new Map(initialRecords);
 
   const Identity = {
     async create(data) {
@@ -58,7 +59,7 @@ function createIdentityModelMock() {
       return {
         async lean() {
           const identity = [...records.values()].find(
-            record => record._id === id
+            record => String(record._id) === id
           );
 
           if (!identity) return null;
@@ -72,6 +73,17 @@ function createIdentityModelMock() {
   };
 
   return Identity;
+}
+
+function createStoredIdentity(overrides = {}) {
+  return {
+    _id: '1',
+    email: 'person@example.com',
+    name: 'Alex',
+    passwordHash: 'hashed-password',
+    status: 'active',
+    ...overrides,
+  };
 }
 
 test('creates an identity with a normalized email', async () => {
@@ -228,5 +240,85 @@ test('rejects a missing Identity model', () => {
       name: 'TypeError',
       message: 'A valid Identity model is required',
     }
+  );
+});
+
+test('rejects a malformed stored identity ID', async () => {
+  const Identity = createIdentityModelMock([
+    [
+      'person@example.com',
+      createStoredIdentity({ _id: '' }),
+    ],
+  ]);
+
+  const repository = createIdentityRepository({ Identity });
+
+  await assert.rejects(
+    repository.findByEmail({ email: 'person@example.com' }),
+    error => error.code === 'INVALID_IDENTITY_RECORD'
+  );
+});
+
+test('rejects a malformed stored identity email', async () => {
+  const Identity = createIdentityModelMock([
+    [
+      'person@example.com',
+      createStoredIdentity({ email: 'invalid-email' }),
+    ],
+  ]);
+
+  const repository = createIdentityRepository({ Identity });
+
+  await assert.rejects(
+    repository.findByEmail({ email: 'person@example.com' }),
+    error => error.code === 'INVALID_IDENTITY_RECORD'
+  );
+});
+
+test('rejects a malformed stored identity name', async () => {
+  const Identity = createIdentityModelMock([
+    [
+      'person@example.com',
+      createStoredIdentity({ name: '   ' }),
+    ],
+  ]);
+
+  const repository = createIdentityRepository({ Identity });
+
+  await assert.rejects(
+    repository.findByEmail({ email: 'person@example.com' }),
+    error => error.code === 'INVALID_IDENTITY_RECORD'
+  );
+});
+
+test('rejects an unsupported stored identity status', async () => {
+  const Identity = createIdentityModelMock([
+    [
+      'person@example.com',
+      createStoredIdentity({ status: 'deleted' }),
+    ],
+  ]);
+
+  const repository = createIdentityRepository({ Identity });
+
+  await assert.rejects(
+    repository.findById({ userId: '1' }),
+    error => error.code === 'INVALID_IDENTITY_RECORD'
+  );
+});
+
+test('rejects a missing stored password hash during email lookup', async () => {
+  const Identity = createIdentityModelMock([
+    [
+      'person@example.com',
+      createStoredIdentity({ passwordHash: '' }),
+    ],
+  ]);
+
+  const repository = createIdentityRepository({ Identity });
+
+  await assert.rejects(
+    repository.findByEmail({ email: 'person@example.com' }),
+    error => error.code === 'INVALID_IDENTITY_RECORD'
   );
 });

@@ -1,3 +1,4 @@
+
 'use strict';
 
 function createIdentityRepository({ Identity } = {}) {
@@ -26,23 +27,81 @@ function createIdentityRepository({ Identity } = {}) {
     return normalized;
   }
 
+  function validateIdentityId(id) {
+    if (id === null || id === undefined) {
+      throw new TypeError('A valid identity ID is required');
+    }
+
+    const normalizedId = String(id);
+
+    if (!/^\S{1,256}$/u.test(normalizedId)) {
+      throw new TypeError('A valid identity ID is required');
+    }
+
+    return normalizedId;
+  }
+
+  function validateName(name) {
+    if (
+      typeof name !== 'string' ||
+      !name.trim() ||
+      /[\x00-\x1f\x7f]/u.test(name)
+    ) {
+      throw new TypeError('A valid name is required');
+    }
+
+    return name.trim();
+  }
+
+  function validateStatus(status) {
+    if (!['active', 'suspended'].includes(status)) {
+      throw new TypeError('A valid identity status is required');
+    }
+
+    return status;
+  }
+
+  function validatePasswordHash(passwordHash) {
+    if (
+      typeof passwordHash !== 'string' ||
+      !passwordHash.trim()
+    ) {
+      throw new TypeError('A valid password hash is required');
+    }
+
+    return passwordHash;
+  }
+
   function toIdentityRecord(identity, includePasswordHash = false) {
     if (!identity) {
       return null;
     }
 
-    const record = {
-      id: String(identity._id),
-      email: identity.email,
-      name: identity.name,
-      status: identity.status,
-    };
+    try {
+      const record = {
+        id: validateIdentityId(identity._id),
+        email: normalizeEmail(identity.email),
+        name: validateName(identity.name),
+        status: validateStatus(identity.status),
+      };
 
-    if (includePasswordHash) {
-      record.passwordHash = identity.passwordHash;
+      if (includePasswordHash) {
+        record.passwordHash = validatePasswordHash(
+          identity.passwordHash
+        );
+      }
+
+      return record;
+    } catch (error) {
+      const malformedError = new Error(
+        'Malformed identity record'
+      );
+
+      malformedError.code = 'INVALID_IDENTITY_RECORD';
+      malformedError.cause = error;
+
+      throw malformedError;
     }
-
-    return record;
   }
 
   async function findByEmail({ email } = {}) {
@@ -72,27 +131,16 @@ function createIdentityRepository({ Identity } = {}) {
 
   async function create({ email, name, passwordHash } = {}) {
     const normalizedEmail = normalizeEmail(email);
-
-    if (
-      typeof name !== 'string' ||
-      !name.trim() ||
-      /[\x00-\x1f\x7f]/.test(name)
-    ) {
-      throw new TypeError('A valid name is required');
-    }
-
-    if (
-      typeof passwordHash !== 'string' ||
-      !passwordHash.trim()
-    ) {
-      throw new TypeError('A valid password hash is required');
-    }
+    const normalizedName = validateName(name);
+    const validatedPasswordHash = validatePasswordHash(
+      passwordHash
+    );
 
     try {
       const identity = await Identity.create({
         email: normalizedEmail,
-        name: name.trim(),
-        passwordHash,
+        name: normalizedName,
+        passwordHash: validatedPasswordHash,
         status: 'active',
       });
 
