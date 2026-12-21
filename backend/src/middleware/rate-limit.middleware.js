@@ -52,7 +52,7 @@ function createRateLimiter({ windowMs, limit } = {}) {
 //   Do not also mount it on individual routes of the same router.
 // - The global limiter in app.js always runs first. A route limiter is an
 //   additional, stricter ceiling, not a replacement for the global limiter.
-// - auth is reserved for /api/v1/auth (planned, not implemented yet).
+// - auth is reserved for /api/v1/auth.
 // - sensitiveWrite is reserved for future write endpoints (POST/PUT/PATCH/DELETE).
 const rateLimiters = Object.freeze({
   global: createRateLimiter({

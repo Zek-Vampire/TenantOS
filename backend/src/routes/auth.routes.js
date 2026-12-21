@@ -2,118 +2,270 @@
 
 const { Router } = require('express');
 const { authenticate } = require('../middleware/auth.middleware');
-const { validateLogin, validateRegister } = require('../validators/auth.validators');
+const {
+  validateLogin,
+  validateRegister,
+  validateRefresh,
+  validateLogout,
+} = require('../validators/auth.validators');
 const { rateLimiters } = require('../middleware/rate-limit.middleware');
 const { appRuntime } = require('../runtime/app-runtime');
-const { registryTenantResolution } = require('../middleware/tenant-resolution.middleware');
+const { tenantResolution, registryTenantResolution } = require('../middleware/tenant-resolution.middleware');
+const config = require('../config/env');
+const { isAllowedOrigin } = require('../utils/origin-policy');
+const { ServiceError } = require('../utils/service-error');
 
-const router = Router();
+// Refresh-token cookie lifetime matches the configured refresh-token TTL
+// (AUTH_REFRESH_TOKEN_TTL_DAYS). Defaults to 7 days when unset. This keeps
+// cookie expiry aligned with server-side session expiry so the cookie does
+// not outlive or expire before its corresponding session.
+// Computed inside createAuthRouter so it picks up the current
+// AUTH_REFRESH_TOKEN_TTL_DAYS value from config each time a router is created.
+function createAuthRouter(rateLimiter = rateLimiters.auth) {
+  const REFRESH_COOKIE_MAX_AGE = (config.auth?.days ?? 7) * 24 * 60 * 60 * 1000;
 
-// Mounted once for every route in this router. Do not add it again per route.
-router.use(rateLimiters.auth);
-router.use(registryTenantResolution);
+  const REFRESH_COOKIE_NAME = 'tenantos_refresh';
+  const REFRESH_COOKIE_PATH = '/api/v1/auth';
 
-// GET /api/v1/auth/me
-//
-// Returns the authenticated user's profile and tenant context.
-// Requires a valid Bearer access token in the Authorization header.
-// Cross-tenant access is rejected by the authentication middleware:
-// req.auth.tenantId is verified to match req.tenant.id before the handler runs.
-router.get('/me', authenticate, async (req, res) => {
-  const container = appRuntime.getTenantContainer();
-  const authService = container.authService;
-
-  const user = await authService.getCurrentUser({
-    tenantId: req.auth.tenantId,
-    userId: req.auth.userId,
+  const refreshCookieOptions = () => ({
+    httpOnly: true,
+    secure: config.isProduction,
+    sameSite: 'Lax',
+    path: REFRESH_COOKIE_PATH,
+    maxAge: REFRESH_COOKIE_MAX_AGE,
   });
 
-  res.status(200).json({
-    success: true,
-    data: {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-    },
-  });
-});
-
-// POST /api/v1/auth/login
-//
-// Public endpoint; no access-token authentication required. Tenant resolution
-// is required: the tenant slug comes only from the Host header via the mounted
-// tenant-resolution middleware. Rate limiting (rateLimiters.auth) applies once
-// at the router level. Request body is validated by validateLogin.
-//
-// Refresh-token transport is unresolved (docs/AUTH_CONTRACT.md section 9).
-// The login service returns a refresh token, but it is not exposed in the
-// response body and no cookie is set until the team confirms the transport.
-router.post('/login', validateLogin, async (req, res) => {
-  const container = appRuntime.getTenantContainer();
-  const authService = container.authService;
-
-  const { email, password } = req.validated.body;
-  const { accessToken, tokenType, expiresIn, user } = await authService.login({
-    email,
-    password,
-    tenantId: req.tenant.id,
+  const clearRefreshCookieOptions = () => ({
+    httpOnly: true,
+    secure: config.isProduction,
+    sameSite: 'Lax',
+    path: REFRESH_COOKIE_PATH,
+    expires: new Date(0),
   });
 
-  res.status(200).json({
-    success: true,
-    data: {
-      accessToken,
-      tokenType,
-      expiresIn,
-      user: {
+  // CSRF/origin validation for cookie-authenticated state-changing requests.
+  function validateOrigin(req, res, next) {
+    const origin = req.headers.origin;
+
+    if (!origin) {
+      return next(
+        new ServiceError({
+          code: 'FORBIDDEN',
+          message: 'Origin header required',
+          statusCode: 403,
+          publicMessage: 'Forbidden',
+        })
+      );
+    }
+
+    const allowed = isAllowedOrigin(origin, {
+      clientUrl: config.clientUrl,
+      reservedSubdomains: config.reservedSubdomains,
+    });
+
+    if (!allowed) {
+      return next(
+        new ServiceError({
+          code: 'FORBIDDEN',
+          message: 'Origin not allowed',
+          statusCode: 403,
+          publicMessage: 'Forbidden',
+        })
+      );
+    }
+
+    next();
+  }
+
+  function extractRefreshToken(req) {
+    const cookieHeader = req.headers.cookie;
+    if (!cookieHeader) {
+      return null;
+    }
+
+    const cookies = cookieHeader.split(';');
+    for (const cookie of cookies) {
+      const [name, ...valueParts] = cookie.trim().split('=');
+      if (name === REFRESH_COOKIE_NAME) {
+        return valueParts.join('=');
+      }
+    }
+
+    return null;
+  }
+
+  const setRefreshCookie = (res, token) => {
+    res.cookie(REFRESH_COOKIE_NAME, token, refreshCookieOptions());
+  };
+
+  const clearRefreshCookie = (res) => {
+    res.clearCookie(REFRESH_COOKIE_NAME, clearRefreshCookieOptions());
+  };
+
+  const authRouter = Router();
+  authRouter.use(rateLimiter);
+  authRouter.use(tenantResolution);
+  authRouter.use(registryTenantResolution);
+
+  authRouter.get('/me', authenticate, async (req, res) => {
+    const container = appRuntime.getTenantContainer();
+    const authService = container.authService;
+
+    const user = await authService.getCurrentUser({
+      tenantId: req.auth.tenantId,
+      userId: req.auth.userId,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: {
         id: user.id,
         email: user.email,
         role: user.role,
       },
-    },
-  });
-});
-
-module.exports = router;
-//
-// Public endpoint; no access-token authentication required. Tenant resolution
-// is required: the tenant slug comes only from the Host header via the mounted
-// tenant-resolution middleware. Rate limiting (rateLimiters.auth) applies once
-// at the router level. Request body is validated by validateRegister.
-//
-// Refresh-token transport is unresolved (docs/AUTH_CONTRACT.md section 9).
-// No token is returned by register; the client uses login.
-//
-// Role assignment behavior: registerUser assigns role 'member' server-side.
-// The role is never taken from the request body.
-// Registration policy (deps.registrationPolicy) decides whether registration
-// is allowed and what name to use; the route does not invent policy behavior.
-//
-// Duplicate-account behavior: registerUser throws USER_EXISTS (HTTP 409,
-// code AUTH_USER_EXISTS, publicMessage 'Registration unavailable') when the
-// database reports DUPLICATE. This code is proposed in AUTH_CONTRACT.md §9
-// and requires team agreement before being treated as final.
-router.post('/register', validateRegister, async (req, res) => {
-  const container = appRuntime.getTenantContainer();
-  const authService = container.authService;
-
-  const { email, password } = req.validated.body;
-  const { user } = await authService.registerUser({
-    email,
-    password,
-    tenantId: req.tenant.id,
+    });
   });
 
-  res.status(201).json({
-    success: true,
-    data: {
-      user: {
-        id: user.id,
-        email: user.email,
-        role: user.role,
+  authRouter.post('/login', validateLogin, async (req, res) => {
+    const container = appRuntime.getTenantContainer();
+    const authService = container.authService;
+
+    const { email, password } = req.validated.body;
+    const result = await authService.login({
+      email,
+      password,
+      tenantId: req.tenant.id,
+    });
+
+    setRefreshCookie(res, result.refreshToken);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        accessToken: result.accessToken,
+        tokenType: result.tokenType,
+        expiresIn: result.expiresIn,
+        user: {
+          id: result.user.id,
+          email: result.user.email,
+          role: result.user.role,
+        },
       },
-    },
+    });
   });
-});
 
-module.exports = router;
+  authRouter.post('/register', validateRegister, async (req, res) => {
+    const container = appRuntime.getTenantContainer();
+    const authService = container.authService;
+
+    const { email, password } = req.validated.body;
+    const { user } = await authService.registerUser({
+      email,
+      password,
+      tenantId: req.tenant.id,
+    });
+
+    res.status(201).json({
+      success: true,
+      data: {
+        user: {
+          id: user.id,
+          email: user.email,
+          role: user.role,
+        },
+      },
+    });
+  });
+
+  authRouter.post(
+    '/refresh',
+    validateRefresh,
+    validateOrigin,
+    async (req, res) => {
+      const container = appRuntime.getTenantContainer();
+      const authService = container.authService;
+
+      const refreshToken = extractRefreshToken(req);
+      if (!refreshToken) {
+        clearRefreshCookie(res);
+        throw new ServiceError({
+          code: 'UNAUTHORIZED',
+          message: 'Missing refresh token',
+          statusCode: 401,
+          publicMessage: 'Authentication required',
+        });
+      }
+
+      let parsedToken;
+      try {
+        parsedToken = refreshToken;
+        if (typeof refreshToken !== 'string' || refreshToken.length !== 43 ||
+            Buffer.from(refreshToken, 'base64url').toString('base64url') !== refreshToken) {
+          throw new ServiceError({
+            code: 'SESSION_INVALID',
+            message: 'Invalid refresh token format',
+            statusCode: 401,
+            publicMessage: 'Authentication required',
+          });
+        }
+      } catch (error) {
+        if (error instanceof ServiceError) {
+          throw error;
+        }
+        throw new ServiceError({
+          code: 'SESSION_INVALID',
+          message: 'Invalid refresh token',
+          statusCode: 401,
+          publicMessage: 'Authentication required',
+        });
+      }
+
+      const result = await authService.refreshSession({
+        tenantId: req.tenant.id,
+        refreshToken: parsedToken,
+      });
+
+      setRefreshCookie(res, result.refreshToken);
+
+      res.status(200).json({
+        success: true,
+        data: {
+          accessToken: result.accessToken,
+          tokenType: result.tokenType,
+          expiresIn: result.expiresIn,
+        },
+      });
+    }
+  );
+
+  authRouter.post(
+    '/logout',
+    validateLogout,
+    authenticate,
+    validateOrigin,
+    async (req, res) => {
+      const container = appRuntime.getTenantContainer();
+      const authService = container.authService;
+
+      await authService.logoutSession({
+        tenantId: req.auth.tenantId,
+        userId: req.auth.userId,
+        sessionId: req.auth.sessionId,
+      });
+
+      clearRefreshCookie(res);
+
+      res.status(200).json({
+        success: true,
+        data: {
+          loggedOut: true,
+        },
+      });
+    }
+  );
+
+  return authRouter;
+}
+
+module.exports = createAuthRouter();
+module.exports.createAuthRouter = createAuthRouter;

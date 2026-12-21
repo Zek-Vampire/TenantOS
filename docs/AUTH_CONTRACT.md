@@ -6,7 +6,6 @@ The authentication middleware, JWT creation/verification, password hashing,
 credential verification, authentication services, session logic, and auth routes
 are implemented. The following items remain unimplemented or unresolved:
 
-- Refresh-token transport (`/api/v1/auth/refresh` and `/api/v1/auth/logout` routes not mounted).
 - Canonical role names and role assignment policy (section 9).
 - Permission model and role hierarchy (section 9).
 - JWT signing-key storage and rotation.
@@ -23,12 +22,12 @@ Implemented:
 - Role authorization middleware `requireRole()` (`backend/src/middleware/authorization.middleware.js`).
 - Central role definitions (`backend/src/modules/auth/roles.js`; provisional — see section 9).
 - Tenant resolution and verified `req.tenant` (`backend/src/middleware/tenant-resolution.middleware.js`).
-- Auth routes: `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `GET /api/v1/auth/me` (`backend/src/routes/auth.routes.js`).
+- Auth routes: `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `GET /api/v1/auth/me`,
+  `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout` (`backend/src/routes/auth.routes.js`).
 
 Authentication routes are registered in the backend. Requests to
-`/api/v1/auth/login`, `/api/v1/auth/register`, and `/api/v1/auth/me` are handled.
-Requests to `/api/v1/auth/refresh` and `/api/v1/auth/logout` return 404 `NOT_FOUND`
-because those routes are not mounted.
+`/api/v1/auth/login`, `/api/v1/auth/register`, `/api/v1/auth/me`,
+`/api/v1/auth/refresh`, and `/api/v1/auth/logout` are handled.
 
 ---
 
@@ -309,14 +308,12 @@ The centralized error handler (`backend/src/middleware/error.middleware.js`):
   The actual access-token lifetime and `expiresIn` value require team
   agreement (section 9). The example role `"member"` is illustrative only.
   Formal role names and role assignment policy require team agreement
-  (section 9). Refresh-token transport is unresolved and requires team
-  agreement (section 9). One proposed option, shown for illustration only and
-  not approved, is an `HttpOnly`, `Secure`, `SameSite` cookie (illustrative
-  name `tenantos_refresh`, path `/api/v1/auth`) instead of a JSON body field.
-  Do not treat cookie transport or the cookie name as decided.
-  The refresh token is created internally by the service but is not exposed
-  in the response body and no cookie is set until the team confirms the
-  transport.
+  (section 9). Refresh-token transport is implemented as an `HttpOnly`
+  cookie (`tenantos_refresh`, path `/api/v1/auth`, `HttpOnly`,
+  `SameSite=Lax`, `Secure` in production). The refresh token is set as a
+  cookie and is **not** exposed in the JSON response body. This transport
+  decision is implemented as proposed in section 9 and pending team
+  confirmation.
 - Expected error responses:
   - 400 `VALIDATION_ERROR`: invalid body.
   - 401 `AUTH_TOKEN_INVALID` / `UNAUTHORIZED` (proposed): wrong email or
@@ -329,22 +326,22 @@ The centralized error handler (`backend/src/middleware/error.middleware.js`):
 
 ### 6.3 `POST /api/v1/auth/refresh`
 
-- Status: **PLANNED / NOT IMPLEMENTED** (route not mounted).
-- Purpose: issue a new access token from a valid refresh session. Refresh-token
-  rotation is a proposed strategy only and requires team agreement
-  (section 9). Do not treat rotation as mandatory or approved.
-- Authentication requirement: a valid refresh token. How the client sends the
-  refresh token is unresolved and requires team agreement (section 9). The
-  illustrative option is an `HttpOnly`, `Secure`, `SameSite` cookie; cookie
-  transport is not approved. No access token is required for this endpoint.
-  Whether the refresh token is revoked or rotated on use is unresolved
-  (section 9).
+- Status: **IMPLEMENTED** (`backend/src/routes/auth.routes.js:205-240`).
+- Purpose: issue a new access token from a valid refresh session. The refresh
+  token is rotated on each use (old token invalidated, new token issued).
+- Authentication requirement: a valid refresh token in the `tenantos_refresh`
+  HttpOnly cookie. No access token is required — this endpoint works when the
+  access token has expired.
 - Tenant resolution requirement: required. The refresh session is bound to a
   tenant ID. The tenant ID from the hostname must match the session tenant ID;
   otherwise return 401 `UNAUTHORIZED` with message `Authentication required`
   and no details.
-- Rate limiter: `rateLimiters.auth` (planned) plus the global limiter.
-- Request body: none (or `{}`). Unknown body fields rejected if a body is sent.
+- Rate limiter: `rateLimiters.auth` plus the global limiter.
+- Request: no body required. Refresh token is read from the `tenantos_refresh`
+  HttpOnly cookie.
+- Origin validation: the request `Origin` header must match the exact configured
+  `CLIENT_URL` origin. Missing, malformed, external, and sibling-subdomain Origins
+  are all rejected with HTTP 403 `FORBIDDEN`. Only the exact `CLIENT_URL` is trusted.
 - Success response: HTTP 200
   ```json
   {
@@ -352,41 +349,38 @@ The centralized error handler (`backend/src/middleware/error.middleware.js`):
     "data": {
       "accessToken": "<jwt>",
       "tokenType": "Bearer",
-      "expiresIn": "<illustrative-seconds>"
+      "expiresIn": "<seconds>"
     }
   }
   ```
-  The actual access-token lifetime and `expiresIn` value require team
-  agreement (section 9). If cookie transport and rotation are approved, a new
-  refresh cookie would replace the old one; both are proposed only.
+  **Set-Cookie:** `tenantos_refresh=<newToken>; HttpOnly; Secure; SameSite=Lax;
+  Path=/api/v1/auth` — the rotated refresh token replaces the previous cookie.
+  The refresh token is never returned in the JSON response body.
 - Expected error responses:
   - 401 `UNAUTHORIZED` with message `Authentication required`: missing,
-    expired, revoked, or tenant-mismatched refresh token.
+    expired, revoked, or tenant-mismatched refresh token. The cookie is cleared
+    on rejection.
+  - 403 `FORBIDDEN`: untrusted Origin header on cross-origin request.
   - 400/403/404 tenant hostname and tenant errors listed in section 5.
   - 429 `TOO_MANY_REQUESTS`.
   - 503 `TENANT_REPOSITORY_FAILURE` / `TENANT_CONTAINER_UNAVAILABLE`.
   - 500 `INTERNAL_ERROR`.
 
-Note: the `refreshSession` service method exists in
-`backend/src/modules/auth/auth.service.js` but no HTTP route calls it. The
-route is not mounted and refresh-token transport remains unresolved.
-
 ### 6.4 `POST /api/v1/auth/logout`
 
-- Status: **PLANNED / NOT IMPLEMENTED** (route not mounted).
-- Purpose: end the current session. The exact logout flow and the credentials
-  required for logout are unresolved and require team agreement (section 9).
-  Do not assume that logout requires an access token, a refresh token, or
-  both.
-- Authentication requirement: unresolved and requires team agreement
-  (section 9). The team must decide whether logout requires an access token in
-  `Authorization: Bearer <accessToken>`, a refresh token, or both. The
-  illustrative option of a refresh cookie is not approved.
+- Status: **IMPLEMENTED** (`backend/src/routes/auth.routes.js:247-271`).
+- Purpose: end the current session and revoke it so that both the access token
+  and refresh token become unusable.
+- Authentication requirement: valid access token in
+  `Authorization: Bearer <accessToken>`.
 - Tenant resolution requirement: required. The session used for logout must
   belong to the tenant identified by the `Host` header. A session for another
   tenant is rejected with 401 `UNAUTHORIZED` and message
   `Authentication required`.
-- Rate limiter: `rateLimiters.auth` (planned) plus the global limiter.
+- Rate limiter: `rateLimiters.auth` plus the global limiter.
+- Origin validation: the request `Origin` header must match the exact configured
+  `CLIENT_URL` origin. Missing, malformed, external, and sibling-subdomain Origins
+  are all rejected with HTTP 403 `FORBIDDEN`. Only the exact `CLIENT_URL` is trusted.
 - Request body: none.
 - Success response: HTTP 200
   ```json
@@ -397,22 +391,17 @@ route is not mounted and refresh-token transport remains unresolved.
     }
   }
   ```
-  If cookie transport is approved, the refresh cookie would be cleared with an
-  expired `Set-Cookie` header; this is proposed only. Idempotent logout is a
-  proposed behavior: an already-revoked session would return the same success
-  body when authentication succeeds. This behavior requires team agreement
-  (section 9). Do not treat it as final.
+  **Set-Cookie:** `tenantos_refresh=; HttpOnly; Secure; SameSite=Lax;
+  Path=/api/v1/auth; Expires=Thu, 01 Jan 1970 00:00:00 GMT` — the refresh
+  cookie is cleared.
 - Expected error responses:
   - 401 `UNAUTHORIZED` with message `Authentication required`: missing,
     invalid, expired, revoked, or cross-tenant credentials.
+  - 403 `FORBIDDEN`: untrusted Origin header on cross-origin request.
   - 400/403/404 tenant hostname and tenant errors listed in section 5.
   - 429 `TOO_MANY_REQUESTS`.
   - 503 dependency errors.
   - 500 `INTERNAL_ERROR`.
-
-Note: the `logoutSession` service method exists in
-`backend/src/modules/auth/auth.service.js` but no HTTP route calls it. The
-route is not mounted and logout credential requirements remain unresolved.
 
 ### 6.5 `GET /api/v1/auth/me`
 
@@ -522,7 +511,10 @@ These items are unresolved. Do not treat any value in this document as final.
 
 - Signing-key storage and rotation.
 - Refresh-token strategy and rotation.
-- Refresh cookie versus other transport.
+- Refresh cookie transport is implemented (`tenantos_refresh`, `HttpOnly`,
+  `SameSite=Lax`, `Secure` in production, path `/api/v1/auth`). Team confirmation
+  of this as the canonical transport choice is still pending; the implementation
+  exists but formal approval has not been granted.
 - Global user uniqueness rule (for example email normalization and uniqueness).
 - Registration behavior for an existing global account or an existing tenant
   membership.
@@ -533,9 +525,7 @@ These items are unresolved. Do not treat any value in this document as final.
 - Whether auth service availability changes readiness.
 - Proposed error codes `ACCOUNT_EXISTS`, `INVALID_CREDENTIALS`, and
   `ACCOUNT_DISABLED`, and their exact messages.
-- Logout credential requirement and logout flow (access token, refresh token,
-  or both).
-- Logout idempotency behavior for already-revoked sessions.
+- Logout idempotent behavior for already-revoked sessions.
 
 The following are resolved in the implementation but team agreement on their
 values may still be desired:
@@ -555,14 +545,12 @@ values may still be desired:
 - [x] Implement authentication services (Member 1).
 - [x] Implement auth composition `composeAuth(storage, config)` (Member 1).
 - [x] Implement central role definitions (Member 1; provisional).
-- [x] Implement `/api/v1/auth/login` route (Member 1).
+- [x] Implement `/api/v1/auth/login` route (Member 1) with refresh-token cookie.
 - [x] Implement `/api/v1/auth/register` route (Member 1).
 - [x] Implement `/api/v1/auth/me` route (Member 1).
-- [ ] Mount `/api/v1/auth/refresh` route (transport unresolved — section 9).
-- [ ] Mount `/api/v1/auth/logout` route (transport unresolved — section 9).
+- [x] Implement `/api/v1/auth/refresh` route (Member 1) with refresh-token cookie rotation.
+- [x] Implement `/api/v1/auth/logout` route (Member 1) with refresh-token cookie clearing.
 - [ ] Mount `requireRole()` on production routes (role names unresolved — section 9).
 - [x] Add tests for every endpoint, including tenant mismatch and generic
       error behavior.
 - [ ] Agree on all open decisions in section 9.
-- [ ] Update `docs/API_CONTRACT.md` to move implemented endpoints out of the
-      planned section.

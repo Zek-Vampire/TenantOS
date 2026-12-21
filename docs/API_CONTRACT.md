@@ -142,9 +142,10 @@ Authorization: Bearer <accessToken>
 ```
 
 - Access tokens are sent in this header only.
-- Refresh-token transport is unresolved and requires team agreement. An
-  `HttpOnly`, `Secure`, `SameSite` cookie is one proposed option, shown for
-  illustration only; it is not approved.
+- Refresh-token transport is implemented as an `HttpOnly`, `Secure`, `SameSite`
+  cookie (`tenantos_refresh`, path `/api/v1/auth`). Team confirmation of this as
+  the canonical transport choice is still pending; the implementation exists but
+  formal approval has not been granted.
 - Client-supplied tenant IDs and user roles are never trusted.
 - Implemented auth endpoints are documented in section 2.5; planned endpoints
   are in section 4.
@@ -155,20 +156,24 @@ The following auth routes are implemented under `/api/v1/auth`:
 
 | Route | Method | Authentication | Role gate | Notes |
 |-------|--------|---------------|-----------|-------|
-| `/api/v1/auth/login` | POST | None (public) | None | Tenant hostname required; `rateLimiters.auth` applies |
-| `/api/v1/auth/register` | POST | None (public) | None | Tenant hostname required; assigns role `'member'` server-side |
-| `/api/v1/auth/me` | GET | Yes (`authenticate`) | None | Returns authenticated user profile and tenant context |
+| `/api/v1/auth/login` | POST | None (public) | None | Tenant hostname required; `rateLimiters.auth` applies. Sets refresh-token HttpOnly cookie. |
+| `/api/v1/auth/register` | POST | None (public) | None | Tenant hostname required; `rateLimiters.auth` applies. |
+| `/api/v1/auth/me` | GET | Yes (`authenticate`) | None | Returns authenticated user profile and tenant context. |
+| `/api/v1/auth/refresh` | POST | No (refresh cookie) | None | Tenant hostname required; `rateLimiters.auth` applies. Origin validation (CSRF). Rotates refresh token; sets new HttpOnly cookie. |
+| `/api/v1/auth/logout` | POST | Yes (`authenticate`) | None | Tenant hostname required; `rateLimiters.auth` applies. Origin validation (CSRF). Revokes session; clears refresh cookie. |
 
-Routes `/api/v1/auth/refresh` and `/api/v1/auth/logout` are **not mounted**;
-requests to them return 404 `NOT_FOUND`.
-
-The `authenticate` middleware is mounted on `GET /api/v1/auth/me`. It builds
+The `authenticate` middleware is mounted on `GET /api/v1/auth/me` and `POST /api/v1/auth/logout`. It builds
 frozen `req.auth` with fields `userId`, `sessionId`, `tenantId`, `role`,
 `tokenId`, and rejects cross-tenant principals (the JWT `tenantId` must match
 `req.tenant.id`).
 
 The authorization middleware `requireRole()` is implemented but **not mounted**
 on any route. No production route currently requires a specific role.
+
+Refresh-token transport: `tenantos_refresh` HttpOnly cookie
+(`HttpOnly`, `SameSite=Lax`, `Secure` in production, path `/api/v1/auth`).
+Set on login, rotated on refresh, cleared on logout. The refresh token is never
+returned in JSON response bodies.
 
 
 ### 1.5 Tenant identification through hostname
@@ -297,7 +302,7 @@ Rate limiting is implemented in
 |---------|----------------|-------------|------------|
 | `global` | 15 minutes | 100 | Every `/api/v1` request in `backend/src/app.js` |
 | `tenant` | 15 minutes | 60 | `/api/v1/tenant` router (covers `/tenant` and `/tenant/context`) |
-| `auth` | 15 minutes | 20 | Reserved for planned `/api/v1/auth` router (not mounted) |
+| `auth` | 15 minutes | 20 | Mounted on `/api/v1/auth` router via `createAuthRouter()` |
 | `sensitiveWrite` | 15 minutes | 30 | Reserved for future sensitive write routes (not mounted) |
 
 Configurable environment variables (optional; positive integers):
@@ -607,21 +612,17 @@ currently return 404 `NOT_FOUND`.
 
 Implemented routes under `/api/v1/auth`:
 
-- `POST /api/v1/auth/login` — Implemented. Public endpoint; validates email/password; issues JWT access token.
+- `POST /api/v1/auth/login` — Implemented. Public endpoint; validates email/password; issues JWT access token and sets refresh-token HttpOnly cookie.
 - `POST /api/v1/auth/register` — Implemented. Public endpoint; validates email/password; creates user and membership; assigns role `'member'` server-side.
 - `GET /api/v1/auth/me` — Implemented. Requires valid Bearer token; returns user profile and tenant context.
-
-Not yet mounted under `/api/v1/auth`:
-
-- `POST /api/v1/auth/refresh` — Not mounted. Refresh-token transport unresolved.
-- `POST /api/v1/auth/logout` — Not mounted. Logout credential requirements unresolved.
+- `POST /api/v1/auth/refresh` — Implemented. Requires valid refresh-token HttpOnly cookie; rotates refresh token and issues new access token. Origin validation (CSRF).
+- `POST /api/v1/auth/logout` — Implemented. Requires valid Bearer access token; revokes session and clears refresh cookie. Origin validation (CSRF).
 
 Full proposed request/response contracts, auth rules, tenant rules, and rate
 limiter rules are in [`docs/AUTH_CONTRACT.md`](AUTH_CONTRACT.md). Authentication
 request validators are implemented. Authentication middleware, JWT
-verification, auth services, and auth routes are implemented. The planned
-`rateLimiters.auth` limiter exists in code and is mounted on the `/api/v1/auth`
-router.
+verification, auth services, and auth routes are implemented. The `rateLimiters.auth`
+limiter is mounted on the `/api/v1/auth` router.
 
 
 ### 4.2 RBAC
@@ -697,5 +698,5 @@ fails hostname resolution.
 | Central role definitions | Implemented (`backend/src/modules/auth/roles.js`; provisional — see `docs/AUTH_CONTRACT.md` section 9) |
 | Role authorization middleware `requireRole()` | Implemented (`backend/src/middleware/authorization.middleware.js`); not mounted on routes |
 | Authentication routes `/api/v1/auth/login`, `/api/v1/auth/register`, `/api/v1/auth/me` | Implemented |
-| Auth routes `/api/v1/auth/refresh`, `/api/v1/auth/logout` | Not mounted |
+| Auth routes `/api/v1/auth/refresh`, `/api/v1/auth/logout` | Implemented (refresh-token cookie transport) |
 | Branding, billing, tenant management | Planned only |
