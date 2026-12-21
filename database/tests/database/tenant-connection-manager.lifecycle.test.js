@@ -313,6 +313,58 @@ test('reuses the same shutdown promise for concurrent shutdown calls', async () 
   await Promise.all([firstShutdown, secondShutdown]);
 });
 
+test('does not close a connection twice when tenant closure overlaps global shutdown', async () => {
+  let resolveClose;
+  let signalCloseStarted;
+
+  const closeStarted = new Promise((resolve) => {
+    signalCloseStarted = resolve;
+  });
+
+  const connection = {
+    readyState: 1,
+    closeCalls: 0,
+
+    close() {
+      this.closeCalls += 1;
+      signalCloseStarted();
+
+      return new Promise((resolve) => {
+        resolveClose = () => {
+          this.readyState = 0;
+          resolve();
+        };
+      });
+    },
+  };
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    createConnection: () => ({
+      asPromise: () => Promise.resolve(connection),
+    }),
+  });
+
+  await manager.getTenantConnection(
+    createTenant('tenant-a', 'db_a')
+  );
+
+  const tenantClose = manager.closeTenantConnection('tenant-a');
+
+  await closeStarted;
+
+  const globalShutdown = manager.closeAllTenantConnections();
+
+  assert.equal(connection.closeCalls, 1);
+
+  resolveClose();
+
+  await Promise.all([tenantClose, globalShutdown]);
+
+  assert.equal(connection.closeCalls, 1);
+  assert.equal(connection.readyState, 0);
+});
+
 test('handles a failed pending connection when closing a tenant', async () => {
   let rejectConnection;
 
