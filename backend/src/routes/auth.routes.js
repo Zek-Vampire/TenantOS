@@ -60,7 +60,8 @@ function createAuthRouter(rateLimiter = rateLimiters.auth) {
 
     const allowed = isAllowedOrigin(origin, {
       clientUrl: config.clientUrl,
-      reservedSubdomains: config.reservedSubdomains,
+      rootDomain: config.rootDomain,
+      allowLocalDevelopmentHosts: config.isDevelopment,
     });
 
     if (!allowed) {
@@ -126,7 +127,7 @@ function createAuthRouter(rateLimiter = rateLimiters.auth) {
     });
   });
 
-  authRouter.post('/login', validateLogin, async (req, res) => {
+  authRouter.post('/login', validateLogin, validateOrigin, async (req, res) => {
     const container = appRuntime.getTenantContainer();
     const authService = container.authService;
 

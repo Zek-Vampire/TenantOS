@@ -121,11 +121,13 @@ function createAuthService(deps = {}) {
     const next = refreshService.generate();
     const access = tokenService.sign(session);
     // The store must compare the old digest, active state and deadline in ONE write.
+    // Slide the session expiry forward on every refresh so the database session
+    // never expires before its corresponding refresh cookie.
     const updated = await sessions.rotate({
-      sessionId: session.sessionId, expiresAt: new Date(session.expiresAt),
+      sessionId: session.sessionId, expiresAt: refreshService.deadline(),
       oldTokenHash, newTokenHash: next.refreshTokenHash,
     });
-    activeSession(updated, session);
+    activeSession(updated, { sessionId: session.sessionId, userId: session.userId });
     return { ...access, refreshToken: next.refreshToken };
   }
 

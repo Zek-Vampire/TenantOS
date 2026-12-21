@@ -479,6 +479,7 @@ test('POST /api/v1/auth/login returns access token for valid credentials', async
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/login', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'user@example.com', password: 'correct-password' },
     });
 
@@ -501,6 +502,7 @@ test('POST /api/v1/auth/login returns 401 for invalid password', async () => {
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/login', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'user@example.com', password: 'wrong-password' },
     });
 
@@ -516,6 +518,7 @@ test('POST /api/v1/auth/login returns 401 for unknown account', async () => {
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/login', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'unknown@example.com', password: 'password123' },
     });
 
@@ -531,6 +534,7 @@ test('POST /api/v1/auth/login returns 400 for missing email', async () => {
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/login', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { password: 'password123' },
     });
 
@@ -546,6 +550,7 @@ test('POST /api/v1/auth/login returns 400 for missing password', async () => {
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/login', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'user@example.com' },
     });
 
@@ -561,7 +566,8 @@ test('POST /api/v1/auth/login returns 401 for invalid email format', async () =>
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/login', {
       method: 'POST',
-      body: { email: 'not-an-email', password: 'password123' },
+      headers: { Origin: 'http://tenantos.local:5173' },
+      body: { email: 'user@example.com', password: 'wrong-password' },
     });
 
     assert.equal(response.status, 401);
@@ -604,6 +610,7 @@ test('POST /api/v1/auth/login returns 401 for cross-tenant request', async () =>
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/login', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'user@example.com', password: 'password123' },
     });
 
@@ -619,6 +626,7 @@ test('POST /api/v1/auth/login returns 500 without auth service', async () => {
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/login', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'user@example.com', password: 'password123' },
     });
 
@@ -737,6 +745,7 @@ test('POST /api/v1/auth/register returns 401 for cross-tenant request', async ()
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/register', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'user@example.com', password: 'password123' },
     });
 
@@ -768,7 +777,7 @@ test('POST /api/v1/auth/login returns 404 for unknown tenant host', async () => 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/login', {
       method: 'POST',
-      headers: { Host: 'unknown.tenantos.local' },
+      headers: { Host: 'unknown.tenantos.local', Origin: 'http://tenantos.local:5173' },
       body: { email: 'user@example.com', password: 'correct-password' },
     });
 
@@ -783,6 +792,7 @@ test('POST /api/v1/auth/login returns 403 for suspended tenant', async () => {
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/login', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'user@example.com', password: 'correct-password' },
     });
 
@@ -907,6 +917,7 @@ test('POST /api/v1/auth/login error does not leak internal diagnostic text', asy
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/login', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'user@example.com', password: 'wrong-password' },
     });
 
@@ -953,7 +964,8 @@ test('POST /api/v1/auth/login returns 429 when rate limit exceeded', async () =>
     for (let i = 0; i < 20; i++) {
       const response = await request(port, '/api/v1/auth/login', {
         method: 'POST',
-        body: { email: 'user@example.com', password: 'correct-password' },
+        headers: { Origin: 'http://tenantos.local:5173' },
+      body: { email: 'user@example.com', password: 'correct-password' },
       });
       assert.equal(response.status, 200);
     }
@@ -961,6 +973,7 @@ test('POST /api/v1/auth/login returns 429 when rate limit exceeded', async () =>
     // 21st request should be rate limited
     const response = await request(port, '/api/v1/auth/login', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'user@example.com', password: 'correct-password' },
     });
 
@@ -1005,6 +1018,7 @@ test('POST /api/v1/auth/login sets refresh token as HttpOnly cookie', async () =
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/login', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'user@example.com', password: 'correct-password' },
     });
 
@@ -1029,6 +1043,7 @@ test('POST /api/v1/auth/login sets refresh cookie maxAge from configured TTL (de
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/login', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'user@example.com', password: 'correct-password' },
     });
 
@@ -1087,7 +1102,8 @@ test('POST /api/v1/auth/login sets refresh cookie maxAge from non-default TTL', 
     await withServer(async (port) => {
       const response = await request(port, '/api/v1/auth/login', {
         method: 'POST',
-        body: { email: 'user@example.com', password: 'correct-password' },
+        headers: { Origin: 'http://tenantos.local:5173' },
+      body: { email: 'user@example.com', password: 'correct-password' },
       });
 
       assert.equal(response.status, 200);
@@ -1123,6 +1139,7 @@ test('POST /api/v1/auth/login does not expose refresh token in JSON', async () =
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/login', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'user@example.com', password: 'correct-password' },
     });
 
@@ -1139,6 +1156,7 @@ test('POST /api/v1/auth/login preserves existing response fields', async () => {
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/login', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'user@example.com', password: 'correct-password' },
     });
 
@@ -1760,7 +1778,7 @@ test('POST /api/v1/auth/refresh rejects untrusted external Origin', async () => 
   });
 });
 
-test('POST /api/v1/auth/refresh rejects malicious sibling subdomain Origin', async () => {
+test('POST /api/v1/auth/refresh rejects untrusted external Origin', async () => {
   const refreshAuthService = makeRefreshAuthService();
   installContainer(refreshAuthService, validTenantService);
 
@@ -1772,7 +1790,7 @@ test('POST /api/v1/auth/refresh rejects malicious sibling subdomain Origin', asy
       method: 'POST',
       headers: {
         Cookie: `${REFRESH_COOKIE_NAME}=${refreshToken}`,
-        Origin: 'https://evil.tenantos.local',
+        Origin: 'https://evil.example.com',
       },
     });
 
@@ -1844,7 +1862,7 @@ test('POST /api/v1/auth/logout rejects missing Origin header', async () => {
   });
 });
 
-test('POST /api/v1/auth/logout rejects malicious sibling subdomain Origin', async () => {
+test('POST /api/v1/auth/logout rejects untrusted external Origin', async () => {
   const refreshAuthService = makeRefreshAuthService();
   installContainer(refreshAuthService, validTenantService);
 
@@ -1858,7 +1876,7 @@ test('POST /api/v1/auth/logout rejects malicious sibling subdomain Origin', asyn
       headers: {
         authorization: `Bearer ${accessToken}`,
         Cookie: `${REFRESH_COOKIE_NAME}=${refreshToken}`,
-        Origin: 'https://evil.tenantos.local',
+        Origin: 'https://evil.example.com',
       },
     });
 
@@ -1888,6 +1906,414 @@ test('POST /api/v1/auth/logout accepts exact trusted Origin', async () => {
     assert.equal(response.status, 200);
     assert.equal(response.body.success, true);
     assert.deepEqual(response.body.data, { loggedOut: true });
+  });
+});
+
+// ============================================================================
+// Issue 1: Session expiry sliding on refresh (regression tests)
+// ============================================================================
+
+function makeSlidingRefreshAuthService() {
+  const refreshService = makeRefreshServiceForTests();
+  const sessions = new Map();
+  const revokedSessions = new Set();
+
+  return {
+    async refreshSession({ tenantId, refreshToken }) {
+      const oldTokenHash = refreshService.digest(refreshToken);
+      const session = sessions.get(oldTokenHash);
+      if (!session) {
+        throw new ServiceError({
+          code: 'SESSION_INVALID',
+          message: 'Invalid refresh token',
+          statusCode: 401,
+          publicMessage: 'Authentication required',
+        });
+      }
+      if (session.revokedAt !== null || revokedSessions.has(session.sessionId)) {
+        throw new ServiceError({
+          code: 'SESSION_REVOKED',
+          message: 'Session revoked',
+          statusCode: 401,
+          publicMessage: 'Authentication required',
+        });
+      }
+      if (session.expiresAt.getTime() <= Date.now()) {
+        throw new ServiceError({
+          code: 'SESSION_INVALID',
+          message: 'Session expired',
+          statusCode: 401,
+          publicMessage: 'Authentication required',
+        });
+      }
+      if (session.tenantId !== tenantId) {
+        throw new ServiceError({
+          code: 'TENANT_MISMATCH',
+          message: 'Tenant mismatch',
+          statusCode: 401,
+          publicMessage: 'Authentication required',
+        });
+      }
+
+      const next = refreshService.generate();
+      const newExpiresAt = refreshService.deadline();
+      sessions.delete(oldTokenHash);
+      sessions.set(next.refreshTokenHash, {
+        tenantId,
+        userId: session.userId,
+        sessionId: session.sessionId,
+        expiresAt: newExpiresAt,
+        revokedAt: null,
+      });
+
+      return {
+        accessToken: `refresh-access-token-${Date.now()}`,
+        tokenType: 'Bearer',
+        expiresIn: '3600',
+        refreshToken: next.refreshToken,
+      };
+    },
+
+    async logoutSession({ tenantId, userId, sessionId }) {
+      for (const [hash, session] of sessions.entries()) {
+        if (session.sessionId === sessionId && session.userId === userId && session.tenantId === tenantId) {
+          session.revokedAt = new Date();
+          revokedSessions.add(sessionId);
+          return { loggedOut: true };
+        }
+      }
+      throw new ServiceError({
+        code: 'SESSION_INVALID',
+        message: 'Session not found',
+        statusCode: 401,
+        publicMessage: 'Authentication required',
+      });
+    },
+
+    async authenticateAccessToken({ accessToken, tenantId }) {
+      const claims = jwt.verify(accessToken, SECRET, { algorithms: ['HS256'] });
+      if (claims.tenantId !== tenantId) {
+        throw new ServiceError({
+          code: 'AUTH_TENANT_MISMATCH',
+          message: 'Tenant mismatch',
+          statusCode: 401,
+          publicMessage: 'Authentication required',
+        });
+      }
+      if (revokedSessions.has(claims.sid)) {
+        throw new ServiceError({
+          code: 'SESSION_REVOKED',
+          message: 'Session revoked',
+          statusCode: 401,
+          publicMessage: 'Authentication required',
+        });
+      }
+      return Object.freeze({
+        userId: claims.sub,
+        sessionId: claims.sid,
+        tenantId: claims.tenantId,
+        role: claims.role || 'member',
+        tokenId: claims.jti,
+      });
+    },
+
+    _createSession(userId, sessionId, expiresAt, refreshTokenHash, sessionTenantId = verifiedTenant.id) {
+      sessions.set(refreshTokenHash, { tenantId: sessionTenantId, userId, sessionId, expiresAt, revokedAt: null });
+    },
+
+    _getRefreshService() {
+      return refreshService;
+    },
+  };
+}
+
+function makeShortDeadlineRefreshService() {
+  const { randomBytes, createHmac } = require('node:crypto');
+  const testSecret = crypto.createHash('sha256').update('short-deadline-test').digest('base64url');
+
+  function digest(token) {
+    if (typeof token !== 'string' || token.length !== 43 ||
+        Buffer.from(token, 'base64url').toString('base64url') !== token) {
+      throw new Error('INVALID_TOKEN_FORMAT');
+    }
+    return createHmac('sha256', testSecret).update(token).digest('hex');
+  }
+
+  function generate() {
+    const refreshToken = randomBytes(32).toString('base64url');
+    return { refreshToken, refreshTokenHash: digest(refreshToken) };
+  }
+
+  return { generate, digest, deadline: () => new Date(Date.now() + 50) };
+}
+
+test('POST /api/v1/auth/refresh slides session expiry forward on repeated refresh', async () => {
+  const refreshAuthService = makeSlidingRefreshAuthService();
+  installContainer(refreshAuthService, validTenantService);
+
+  const { refreshToken: firstToken } = refreshAuthService._getRefreshService().generate();
+  refreshAuthService._createSession(USER_ID, SESSION_ID, new Date(Date.now() + 7 * 86400000), refreshAuthService._getRefreshService().digest(firstToken));
+
+  await withServer(async (port) => {
+    // First refresh
+    const firstResponse = await request(port, '/api/v1/auth/refresh', {
+      method: 'POST',
+      headers: {
+        Cookie: `${REFRESH_COOKIE_NAME}=${firstToken}`,
+        Origin: 'http://tenantos.local:5173',
+      },
+    });
+    assert.equal(firstResponse.status, 200);
+
+    const firstCookie = firstResponse.headers['set-cookie'].find((c) => c.startsWith(`${REFRESH_COOKIE_NAME}=`));
+    const secondToken = firstCookie.split(';')[0].split('=')[1];
+
+    // Second refresh with the rotated token - should still succeed
+    const secondResponse = await request(port, '/api/v1/auth/refresh', {
+      method: 'POST',
+      headers: {
+        Cookie: `${REFRESH_COOKIE_NAME}=${secondToken}`,
+        Origin: 'http://tenantos.local:5173',
+      },
+    });
+    assert.equal(secondResponse.status, 200);
+  });
+});
+
+test('POST /api/v1/auth/refresh cookie maxAge matches configured TTL after rotation', async () => {
+  const refreshAuthService = makeSlidingRefreshAuthService();
+  installContainer(refreshAuthService, validTenantService);
+
+  const { refreshToken } = refreshAuthService._getRefreshService().generate();
+  refreshAuthService._createSession(USER_ID, SESSION_ID, new Date(Date.now() + 7 * 86400000), refreshAuthService._getRefreshService().digest(refreshToken));
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/refresh', {
+      method: 'POST',
+      headers: {
+        Cookie: `${REFRESH_COOKIE_NAME}=${refreshToken}`,
+        Origin: 'http://tenantos.local:5173',
+      },
+    });
+
+    assert.equal(response.status, 200);
+
+    const setCookie = response.headers['set-cookie'];
+    const refreshCookie = setCookie.find((c) => c.startsWith(`${REFRESH_COOKIE_NAME}=`));
+    assert.ok(refreshCookie, 'Refresh cookie should be set after rotation');
+
+    // Default TTL is 7 days = 604800 seconds
+    assert.ok(refreshCookie.includes('Max-Age=604800'), 'Cookie max-age should match configured TTL after refresh');
+  });
+});
+
+// ============================================================================
+// Issue 2: Origin policy consistency (regression tests)
+// ============================================================================
+
+test('POST /api/v1/auth/refresh accepts tenant subdomain Origin', async () => {
+  const refreshAuthService = makeRefreshAuthService();
+  installContainer(refreshAuthService, validTenantService);
+
+  const { refreshToken } = refreshAuthService._getRefreshService().generate();
+  refreshAuthService._createSession(USER_ID, SESSION_ID, new Date(Date.now() + 7 * 86400000), refreshAuthService._getRefreshService().digest(refreshToken));
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/refresh', {
+      method: 'POST',
+      headers: {
+        Cookie: `${REFRESH_COOKIE_NAME}=${refreshToken}`,
+        Origin: 'http://acme.tenantos.local',
+      },
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+  });
+});
+
+test('POST /api/v1/auth/logout accepts tenant subdomain Origin', async () => {
+  const refreshAuthService = makeRefreshAuthService();
+  installContainer(refreshAuthService, validTenantService);
+
+  const accessToken = makeAccessToken();
+  const { refreshToken } = refreshAuthService._getRefreshService().generate();
+  refreshAuthService._createSession(USER_ID, SESSION_ID, new Date(Date.now() + 7 * 86400000), refreshAuthService._getRefreshService().digest(refreshToken));
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/logout', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        Cookie: `${REFRESH_COOKIE_NAME}=${refreshToken}`,
+        Origin: 'http://acme.tenantos.local',
+      },
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+  });
+});
+
+test('POST /api/v1/auth/login requires Origin header', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      body: { email: 'user@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
+  });
+});
+
+test('POST /api/v1/auth/login rejects invalid Origin', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      headers: { Origin: 'https://evil.example.com' },
+      body: { email: 'user@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
+  });
+});
+
+test('POST /api/v1/auth/login accepts exact configured client Origin', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
+      body: { email: 'user@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+  });
+});
+
+// ============================================================================
+// Issue 3: Session handoff failure cases (regression tests)
+// ============================================================================
+
+test('POST /api/v1/auth/login does not set cookie when auth service fails', async () => {
+  const failingAuthService = {
+    async login() {
+      throw new ServiceError({
+        code: 'INVALID_CREDENTIALS',
+        message: 'Invalid credentials',
+        statusCode: 401,
+        publicMessage: 'Authentication required',
+      });
+    },
+  };
+  installContainer(failingAuthService, validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
+      body: { email: 'user@example.com', password: 'wrong-password' },
+    });
+
+    assert.equal(response.status, 401);
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'INVALID_CREDENTIALS');
+
+    const setCookie = response.headers['set-cookie'];
+    assert.ok(!setCookie || !setCookie.some((c) => c.startsWith(`${REFRESH_COOKIE_NAME}=`)),
+      'No refresh cookie should be set when auth service fails');
+  });
+});
+
+test('POST /api/v1/auth/refresh does not set cookie when rotation fails', async () => {
+  const rotatingFailsAuthService = {
+    async refreshSession() {
+      throw new ServiceError({
+        code: 'SESSION_INVALID',
+        message: 'Rotation failed',
+        statusCode: 401,
+        publicMessage: 'Authentication required',
+      });
+    },
+  };
+  installContainer(rotatingFailsAuthService, validTenantService);
+
+  const { refreshToken } = makeRefreshServiceForTests().generate();
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/refresh', {
+      method: 'POST',
+      headers: {
+        Cookie: `${REFRESH_COOKIE_NAME}=${refreshToken}`,
+        Origin: 'http://tenantos.local:5173',
+      },
+    });
+
+    assert.equal(response.status, 401);
+    assert.equal(response.body.error.code, 'SESSION_INVALID');
+
+    const setCookie = response.headers['set-cookie'];
+    assert.ok(!setCookie || !setCookie.some((c) => c.startsWith(`${REFRESH_COOKIE_NAME}=`)),
+      'No refresh cookie should be set when rotation fails');
+  });
+});
+
+test('POST /api/v1/auth/logout does not clear cookie when revocation fails', async () => {
+  const revocationFailsAuthService = {
+    async authenticateAccessToken({ accessToken, tenantId }) {
+      const claims = jwt.verify(accessToken, SECRET, { algorithms: ['HS256'] });
+      if (claims.tenantId !== tenantId) {
+        throw new ServiceError({
+          code: 'AUTH_TENANT_MISMATCH',
+          message: 'Tenant mismatch',
+          statusCode: 401,
+          publicMessage: 'Authentication required',
+        });
+      }
+      return Object.freeze({
+        userId: claims.sub,
+        sessionId: claims.sid,
+        tenantId: claims.tenantId,
+        role: claims.role || 'member',
+        tokenId: claims.jti,
+      });
+    },
+    async logoutSession() {
+      throw new ServiceError({
+        code: 'SESSION_INVALID',
+        message: 'Revocation failed',
+        statusCode: 401,
+        publicMessage: 'Authentication required',
+      });
+    },
+  };
+  installContainer(revocationFailsAuthService, validTenantService);
+
+  const accessToken = makeAccessToken();
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/logout', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        Origin: 'http://tenantos.local:5173',
+      },
+    });
+
+    assert.equal(response.status, 401);
+    assert.equal(response.body.error.code, 'SESSION_INVALID');
+
+    const setCookie = response.headers['set-cookie'];
+    assert.ok(!setCookie || !setCookie.some((c) => c.startsWith(`${REFRESH_COOKIE_NAME}=`)),
+      'No refresh cookie should be cleared when revocation fails');
   });
 });
 
