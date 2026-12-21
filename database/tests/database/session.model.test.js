@@ -1,10 +1,12 @@
-﻿'use strict';
+﻿
+'use strict';
 
 const mongoose = require('mongoose');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
+  SESSION_RETENTION_DAYS,
   sessionSchema,
   createSessionModel,
 } = require('../../src/models/session.model');
@@ -18,12 +20,13 @@ test('defines the required session fields', () => {
     'refreshTokenHash',
     'expiresAt',
     'revokedAt',
+    'retentionUntil',
   ]) {
     assert.ok(paths[field], `Expected ${field} schema path`);
   }
 });
 
-test('requires user ID, refresh hash and expiry', async () => {
+test('requires user ID, refresh hash, expiry and retention deadline', async () => {
   const document = new mongoose.Document({}, sessionSchema);
 
   await assert.rejects(
@@ -32,6 +35,7 @@ test('requires user ID, refresh hash and expiry', async () => {
       assert.ok(error.errors.userId);
       assert.ok(error.errors.refreshTokenHash);
       assert.ok(error.errors.expiresAt);
+      assert.ok(error.errors.retentionUntil);
       assert.equal(document.sessionId.length, 36);
       return true;
     }
@@ -43,12 +47,14 @@ test('generates a unique UUID session ID by default', () => {
     userId: 'user-1',
     refreshTokenHash: 'a'.repeat(64),
     expiresAt: new Date(Date.now() + 60000),
+    retentionUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
   }, sessionSchema);
 
   const second = new mongoose.Document({
     userId: 'user-2',
     refreshTokenHash: 'b'.repeat(64),
     expiresAt: new Date(Date.now() + 60000),
+    retentionUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
   }, sessionSchema);
 
   assert.match(
@@ -79,9 +85,17 @@ test('defaults revokedAt to null', () => {
     userId: 'user-1',
     refreshTokenHash: 'a'.repeat(64),
     expiresAt: new Date(Date.now() + 60000),
+    retentionUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
   }, sessionSchema);
 
   assert.equal(document.revokedAt, null);
+});
+
+test('requires a retention deadline', () => {
+  const path = sessionSchema.paths.retentionUntil;
+
+  assert.equal(path.options.required, true);
+  assert.equal(path.instance, 'Date');
 });
 
 test('defines an expiry lookup index', () => {
@@ -92,6 +106,27 @@ test('defines an expiry lookup index', () => {
       fields.expiresAt === 1
     )
   );
+});
+
+test('defines a TTL index for session retention', () => {
+  const indexes = sessionSchema.indexes();
+
+  const retentionIndex = indexes.find(([fields]) =>
+    fields.retentionUntil === 1
+  );
+
+  assert.ok(retentionIndex, 'Expected a retentionUntil index');
+
+  assert.deepEqual(retentionIndex[0], {
+    retentionUntil: 1,
+  });
+
+  assert.equal(retentionIndex[1].expireAfterSeconds, 0);
+  assert.equal(retentionIndex[1].name, 'session_retention_ttl');
+});
+
+test('defines the 30-day retention period', () => {
+  assert.equal(SESSION_RETENTION_DAYS, 30);
 });
 
 test('enables timestamps and strict schema mode', () => {

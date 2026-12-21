@@ -122,9 +122,58 @@ function createMembershipRepository({ Membership, tenantId } = {}) {
     }
   }
 
+  async function createForProvisioning({
+    tenantId: requestedTenantId,
+    userId,
+    role,
+  } = {}) {
+    validateTenantScope(requestedTenantId);
+    validateUserId(userId);
+
+    const normalizedRole = validateRole(role);
+
+    try {
+      return await create({
+        tenantId: requestedTenantId,
+        userId,
+        role: normalizedRole,
+      });
+    } catch (error) {
+      if (error?.code !== 'DUPLICATE') {
+        throw error;
+      }
+
+      const existing = await findByUserId({
+        tenantId: requestedTenantId,
+        userId,
+      });
+
+      if (!existing) {
+        throw error;
+      }
+
+      if (
+        existing.role !== normalizedRole ||
+        existing.status !== 'active'
+      ) {
+        const conflictError = new Error(
+          'Existing membership conflicts with the provisioning request'
+        );
+
+        conflictError.code = 'MEMBERSHIP_PROVISIONING_CONFLICT';
+        conflictError.cause = error;
+
+        throw conflictError;
+      }
+
+      return existing;
+    }
+  }
+
   return {
     findByUserId,
     create,
+    createForProvisioning,
   };
 }
 

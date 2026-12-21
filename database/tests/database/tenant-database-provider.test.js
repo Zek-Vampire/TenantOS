@@ -1,3 +1,4 @@
+﻿
 'use strict';
 
 const test = require('node:test');
@@ -7,6 +8,10 @@ const mongoose = require('mongoose');
 const {
   createTenantDatabaseProvider,
 } = require('../../src/database/tenant-database-provider');
+
+const {
+  SESSION_RETENTION_MS,
+} = require('../../src/models/session.model');
 
 const {
   createTenantConnectionManager,
@@ -26,6 +31,7 @@ function createDependencies() {
 
   const calls = {
     getConnection: [],
+    getProvisioningConnection: [],
     getModels: [],
     closeTenant: [],
     closeAll: 0,
@@ -35,6 +41,11 @@ function createDependencies() {
   const connectionManager = {
     async getTenantConnection(tenant) {
       calls.getConnection.push(tenant);
+      return connection;
+    },
+
+    async getTenantConnectionForProvisioning(tenant) {
+      calls.getProvisioningConnection.push(tenant);
       return connection;
     },
 
@@ -92,6 +103,399 @@ test('gets tenant models using the tenant connection manager', async () => {
     dependencies.calls.getModels[0],
     dependencies.connection
   );
+
+  assert.equal(
+    dependencies.calls.getProvisioningConnection.length,
+    0
+  );
+});
+
+test('gets provisioning tenant models using the dedicated provisioning connection', async () => {
+  const dependencies = createDependencies();
+
+  const provider = createTenantDatabaseProvider({
+    connectionManager: dependencies.connectionManager,
+    modelRegistry: dependencies.modelRegistry,
+  });
+
+  const tenant = {
+    id: 'tenant-provisioning',
+    slug: 'tenant-provisioning',
+    status: 'provisioning',
+    _internal: {
+      database: 'tenant_provisioning',
+    },
+  };
+
+  const result = await provider.getProvisioningTenantModels(tenant);
+
+  assert.strictEqual(result, dependencies.models);
+
+  assert.strictEqual(
+    dependencies.calls.getProvisioningConnection[0],
+    tenant
+  );
+
+  assert.equal(dependencies.calls.getConnection.length, 0);
+
+  assert.strictEqual(
+    dependencies.calls.getModels[0],
+    dependencies.connection
+  );
+});
+
+test('rejects provisioning model access when the connection manager does not support it', async () => {
+  const dependencies = createDependencies();
+
+  delete dependencies.connectionManager.getTenantConnectionForProvisioning;
+
+  const provider = createTenantDatabaseProvider({
+    connectionManager: dependencies.connectionManager,
+    modelRegistry: dependencies.modelRegistry,
+  });
+
+  await assert.rejects(
+    provider.getProvisioningTenantModels({
+      id: 'tenant-provisioning',
+      status: 'provisioning',
+    }),
+    /does not support provisioning connections/i
+  );
+
+  assert.equal(dependencies.calls.getConnection.length, 0);
+  assert.equal(dependencies.calls.getModels.length, 0);
+});
+
+test('migrates session retention before creating indexes', async () => {
+  const dependencies = createDependencies();
+  const events = [];
+
+  let receivedFilter;
+  let receivedPipeline;
+
+  const models = {
+    Session: {
+      async updateMany(filter, pipeline) {
+        events.push('migration');
+        receivedFilter = filter;
+        receivedPipeline = pipeline;
+      },
+
+      async createIndexes() {
+        events.push('indexes');
+      },
+    },
+  };
+
+  dependencies.modelRegistry.getModels = () => models;
+
+  const provider = createTenantDatabaseProvider({
+    connectionManager: dependencies.connectionManager,
+    modelRegistry: dependencies.modelRegistry,
+  });
+
+  const result = await provider.getTenantModels({
+    id: 'tenant-1',
+    status: 'active',
+  });
+
+  assert.strictEqual(result, models);
+  assert.deepEqual(events, ['migration', 'indexes']);
+
+  assert.deepEqual(receivedFilter, {
+    retentionUntil: {
+      $in: [null],
+    },
+    expiresAt: {
+      $type: 'date',
+    },
+  });
+
+  const dateAdd =
+    receivedPipeline[0].$set.retentionUntil.$dateAdd;
+
+  assert.equal(dateAdd.unit, 'millisecond');
+  assert.equal(dateAdd.amount, SESSION_RETENTION_MS);
+
+  assert.deepEqual(dateAdd.startDate.$cond[0], {
+    $eq: [
+      { $type: '$revokedAt' },
+      'date',
+    ],
+  });
+
+  assert.equal(dateAdd.startDate.$cond[1], '$revokedAt');
+  assert.equal(dateAdd.startDate.$cond[2], '$expiresAt');
+});
+
+test('does not run migration when the Session model has no updateMany method', async () => {
+  const dependencies = createDependencies();
+
+  let indexCalls = 0;
+
+  dependencies.modelRegistry.getModels = () => ({
+    Session: {
+      async createIndexes() {
+        indexCalls += 1;
+      },
+    },
+  });
+
+  const provider = createTenantDatabaseProvider({
+    connectionManager: dependencies.connectionManager,
+    modelRegistry: dependencies.modelRegistry,
+  });
+
+  await provider.getTenantModels({
+    id: 'tenant-1',
+    status: 'active',
+  });
+
+  assert.equal(indexCalls, 1);
+});
+
+test('does not create indexes after migration failure and retries migration', async () => {
+  const dependencies = createDependencies();
+
+  let migrationCalls = 0;
+  let indexCalls = 0;
+
+  dependencies.modelRegistry.getModels = () => ({
+    Session: {
+      async updateMany() {
+        migrationCalls += 1;
+
+        if (migrationCalls === 1) {
+          throw new Error('Session retention migration failed');
+        }
+      },
+
+      async createIndexes() {
+        indexCalls += 1;
+      },
+    },
+  });
+
+  const provider = createTenantDatabaseProvider({
+    connectionManager: dependencies.connectionManager,
+    modelRegistry: dependencies.modelRegistry,
+  });
+
+  const tenant = {
+    id: 'tenant-1',
+    status: 'active',
+  };
+
+  await assert.rejects(
+    provider.getTenantModels(tenant),
+    /Session retention migration failed/
+  );
+
+  assert.equal(migrationCalls, 1);
+  assert.equal(indexCalls, 0);
+
+  await provider.getTenantModels(tenant);
+
+  assert.equal(migrationCalls, 2);
+  assert.equal(indexCalls, 1);
+});
+
+test('creates indexes for models that support createIndexes', async () => {
+  const dependencies = createDependencies();
+
+  const indexCalls = {
+    User: 0,
+    Membership: 0,
+    Session: 0,
+  };
+
+  dependencies.modelRegistry.getModels = () => ({
+    User: {
+      async createIndexes() {
+        indexCalls.User += 1;
+      },
+    },
+
+    Membership: {
+      async createIndexes() {
+        indexCalls.Membership += 1;
+      },
+    },
+
+    Session: {
+      async createIndexes() {
+        indexCalls.Session += 1;
+      },
+    },
+  });
+
+  const provider = createTenantDatabaseProvider({
+    connectionManager: dependencies.connectionManager,
+    modelRegistry: dependencies.modelRegistry,
+  });
+
+  const result = await provider.getTenantModels({
+    id: 'tenant-1',
+    status: 'active',
+  });
+
+  assert.deepEqual(indexCalls, {
+    User: 1,
+    Membership: 1,
+    Session: 1,
+  });
+
+  assert.ok(result.User);
+  assert.ok(result.Membership);
+  assert.ok(result.Session);
+});
+
+test('skips models without createIndexes', async () => {
+  const dependencies = createDependencies();
+
+  let indexCalls = 0;
+
+  dependencies.modelRegistry.getModels = () => ({
+    User: {
+      modelName: 'User',
+    },
+
+    Session: {
+      async createIndexes() {
+        indexCalls += 1;
+      },
+    },
+  });
+
+  const provider = createTenantDatabaseProvider({
+    connectionManager: dependencies.connectionManager,
+    modelRegistry: dependencies.modelRegistry,
+  });
+
+  await provider.getTenantModels({
+    id: 'tenant-1',
+    status: 'active',
+  });
+
+  assert.equal(indexCalls, 1);
+});
+
+test('initializes indexes only once for the same tenant connection', async () => {
+  const dependencies = createDependencies();
+
+  let indexCalls = 0;
+
+  dependencies.modelRegistry.getModels = () => ({
+    Session: {
+      async createIndexes() {
+        indexCalls += 1;
+      },
+    },
+  });
+
+  const provider = createTenantDatabaseProvider({
+    connectionManager: dependencies.connectionManager,
+    modelRegistry: dependencies.modelRegistry,
+  });
+
+  const tenant = {
+    id: 'tenant-1',
+    status: 'active',
+  };
+
+  await provider.getTenantModels(tenant);
+  await provider.getTenantModels(tenant);
+
+  assert.equal(indexCalls, 1);
+  assert.equal(dependencies.calls.getConnection.length, 2);
+});
+
+test('shares concurrent index initialization for the same connection', async () => {
+  const dependencies = createDependencies();
+
+  let indexCalls = 0;
+  let resolveIndexes;
+
+  const indexInitialization = new Promise((resolve) => {
+    resolveIndexes = resolve;
+  });
+
+  const models = {
+    Session: {
+      async createIndexes() {
+        indexCalls += 1;
+        await indexInitialization;
+      },
+    },
+  };
+
+  dependencies.modelRegistry.getModels = () => models;
+
+  const provider = createTenantDatabaseProvider({
+    connectionManager: dependencies.connectionManager,
+    modelRegistry: dependencies.modelRegistry,
+  });
+
+  const tenant = {
+    id: 'tenant-1',
+    status: 'active',
+  };
+
+  const firstRequest = provider.getTenantModels(tenant);
+  const secondRequest = provider.getTenantModels(tenant);
+
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(indexCalls, 1);
+
+  resolveIndexes();
+
+  const [firstResult, secondResult] = await Promise.all([
+    firstRequest,
+    secondRequest,
+  ]);
+
+  assert.strictEqual(firstResult, models);
+  assert.strictEqual(secondResult, models);
+  assert.equal(indexCalls, 1);
+});
+
+test('retries index initialization after a failure', async () => {
+  const dependencies = createDependencies();
+
+  let indexCalls = 0;
+
+  dependencies.modelRegistry.getModels = () => ({
+    Session: {
+      async createIndexes() {
+        indexCalls += 1;
+
+        if (indexCalls === 1) {
+          throw new Error('Index creation failed');
+        }
+      },
+    },
+  });
+
+  const provider = createTenantDatabaseProvider({
+    connectionManager: dependencies.connectionManager,
+    modelRegistry: dependencies.modelRegistry,
+  });
+
+  const tenant = {
+    id: 'tenant-1',
+    status: 'active',
+  };
+
+  await assert.rejects(
+    provider.getTenantModels(tenant),
+    /Index creation failed/
+  );
+
+  const models = await provider.getTenantModels(tenant);
+
+  assert.ok(models.Session);
+  assert.equal(indexCalls, 2);
 });
 
 test('closes an individual tenant connection', async () => {

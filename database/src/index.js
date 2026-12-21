@@ -1,3 +1,4 @@
+
 'use strict';
 
 const {
@@ -39,6 +40,10 @@ const {
 } = require('./models/identity.model');
 
 const {
+  createProvisioningOperationModel,
+} = require('./models/provisioning-operation.model');
+
+const {
   membershipSchema,
   createMembershipModel,
 } = require('./models/membership.model');
@@ -71,6 +76,10 @@ const {
 const {
   createIdentityRepository,
 } = require('./repositories/identity.repository');
+
+const {
+  createProvisioningOperationRepository,
+} = require('./repositories/provisioning-operation.repository');
 
 const {
   createMembershipRepository,
@@ -106,6 +115,7 @@ module.exports = {
   createTenantBrandingModel,
   createUserModel,
   createIdentityModel,
+  createProvisioningOperationModel,
   createMembershipModel,
   createSessionModel,
 
@@ -117,6 +127,7 @@ module.exports = {
   createTenantBrandingRepository,
   createUserRepository,
   createIdentityRepository,
+  createProvisioningOperationRepository,
   createMembershipRepository,
   createSessionRepository,
 };

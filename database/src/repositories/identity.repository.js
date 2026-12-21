@@ -72,6 +72,19 @@ function createIdentityRepository({ Identity } = {}) {
     return passwordHash;
   }
 
+  function validateRegistrationOperationId(operationId) {
+    if (
+      typeof operationId !== 'string' ||
+      !/^\S{1,256}$/u.test(operationId)
+    ) {
+      throw new TypeError(
+        'A valid registration operation ID is required'
+      );
+    }
+
+    return operationId;
+  }
+
   function toIdentityRecord(identity, includePasswordHash = false) {
     if (!identity) {
       return null;
@@ -93,15 +106,35 @@ function createIdentityRepository({ Identity } = {}) {
 
       return record;
     } catch (error) {
-      const malformedError = new Error(
-        'Malformed identity record'
-      );
-
+      const malformedError = new Error('Malformed identity record');
       malformedError.code = 'INVALID_IDENTITY_RECORD';
       malformedError.cause = error;
-
       throw malformedError;
     }
+  }
+
+  async function findIdentityByOperationId(operationId) {
+    const identity = await Identity.findOne({
+      registrationOperationId: operationId,
+    }).lean();
+
+    return toIdentityRecord(identity);
+  }
+
+  function createDuplicateError(cause) {
+    const error = new Error('Identity already exists');
+    error.code = 'DUPLICATE';
+    error.cause = cause;
+    return error;
+  }
+
+  function createOperationConflictError(cause) {
+    const error = new Error(
+      'Registration operation ID is already associated with another identity'
+    );
+    error.code = 'REGISTRATION_OPERATION_CONFLICT';
+    error.cause = cause;
+    return error;
   }
 
   async function findByEmail({ email } = {}) {
@@ -129,12 +162,20 @@ function createIdentityRepository({ Identity } = {}) {
     return toIdentityRecord(identity);
   }
 
+  async function findByRegistrationOperationId({
+    operationId,
+  } = {}) {
+    const validatedOperationId =
+      validateRegistrationOperationId(operationId);
+
+    return findIdentityByOperationId(validatedOperationId);
+  }
+
   async function create({ email, name, passwordHash } = {}) {
     const normalizedEmail = normalizeEmail(email);
     const normalizedName = validateName(name);
-    const validatedPasswordHash = validatePasswordHash(
-      passwordHash
-    );
+    const validatedPasswordHash =
+      validatePasswordHash(passwordHash);
 
     try {
       const identity = await Identity.create({
@@ -147,20 +188,65 @@ function createIdentityRepository({ Identity } = {}) {
       return toIdentityRecord(identity);
     } catch (error) {
       if (error?.code === 11000) {
-        const duplicateError = new Error('Identity already exists');
-        duplicateError.code = 'DUPLICATE';
-        duplicateError.cause = error;
-        throw duplicateError;
+        throw createDuplicateError(error);
       }
 
       throw error;
     }
   }
 
+  async function createForRegistration({
+    operationId,
+    email,
+    name,
+    passwordHash,
+  } = {}) {
+    const validatedOperationId =
+      validateRegistrationOperationId(operationId);
+    const normalizedEmail = normalizeEmail(email);
+    const normalizedName = validateName(name);
+    const validatedPasswordHash =
+      validatePasswordHash(passwordHash);
+
+    try {
+      const identity = await Identity.create({
+        email: normalizedEmail,
+        name: normalizedName,
+        passwordHash: validatedPasswordHash,
+        status: 'active',
+        registrationOperationId: validatedOperationId,
+      });
+
+      return toIdentityRecord(identity);
+    } catch (error) {
+      if (error?.code !== 11000) {
+        throw error;
+      }
+
+      const existingIdentity =
+        await findIdentityByOperationId(validatedOperationId);
+
+      if (existingIdentity) {
+        if (
+          existingIdentity.email !== normalizedEmail ||
+          existingIdentity.name !== normalizedName
+        ) {
+          throw createOperationConflictError(error);
+        }
+
+        return existingIdentity;
+      }
+
+      throw createDuplicateError(error);
+    }
+  }
+
   return {
     findById,
     findByEmail,
+    findByRegistrationOperationId,
     create,
+    createForRegistration,
   };
 }
 

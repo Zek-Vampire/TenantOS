@@ -1,3 +1,4 @@
+
 'use strict';
 
 const mongoose = require('mongoose');
@@ -34,6 +35,13 @@ const identitySchema = new mongoose.Schema(
       enum: ['active', 'suspended'],
       default: 'active',
     },
+
+    registrationOperationId: {
+      type: String,
+      immutable: true,
+      trim: true,
+      minlength: 1,
+    },
   },
   {
     timestamps: true,
@@ -43,6 +51,16 @@ const identitySchema = new mongoose.Schema(
 );
 
 identitySchema.index({ email: 1 }, { unique: true });
+
+identitySchema.index(
+  { registrationOperationId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      registrationOperationId: { $type: 'string' },
+    },
+  }
+);
 
 function createIdentityModel(masterConnection) {
   if (!masterConnection || typeof masterConnection.model !== 'function') {

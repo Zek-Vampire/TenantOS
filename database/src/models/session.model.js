@@ -1,7 +1,12 @@
-﻿'use strict';
+﻿
+'use strict';
 
 const mongoose = require('mongoose');
 const { randomUUID } = require('node:crypto');
+
+const SESSION_RETENTION_DAYS = 30;
+const SESSION_RETENTION_MS =
+  SESSION_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
 const sessionSchema = new mongoose.Schema(
   {
@@ -37,6 +42,11 @@ const sessionSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+
+    retentionUntil: {
+      type: Date,
+      required: true,
+    },
   },
   {
     timestamps: true,
@@ -46,6 +56,14 @@ const sessionSchema = new mongoose.Schema(
 );
 
 sessionSchema.index({ expiresAt: 1 });
+
+sessionSchema.index(
+  { retentionUntil: 1 },
+  {
+    expireAfterSeconds: 0,
+    name: 'session_retention_ttl',
+  }
+);
 
 function createSessionModel(tenantConnection) {
   if (
@@ -62,6 +80,8 @@ function createSessionModel(tenantConnection) {
 }
 
 module.exports = {
+  SESSION_RETENTION_DAYS,
+  SESSION_RETENTION_MS,
   sessionSchema,
   createSessionModel,
 };

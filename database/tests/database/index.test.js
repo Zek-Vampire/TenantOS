@@ -1,3 +1,4 @@
+
 'use strict';
 
 const test = require('node:test');
@@ -18,6 +19,7 @@ const expectedFunctions = [
   'createTenantBrandingModel',
   'createUserModel',
   'createIdentityModel',
+  'createProvisioningOperationModel',
   'createMembershipModel',
   'createSessionModel',
   'createTenantModelRegistry',
@@ -26,6 +28,7 @@ const expectedFunctions = [
   'createTenantBrandingRepository',
   'createUserRepository',
   'createIdentityRepository',
+  'createProvisioningOperationRepository',
   'createMembershipRepository',
   'createSessionRepository',
 ];

@@ -80,6 +80,43 @@ test('reuses an existing connection for the same tenant', async () => {
   await manager.closeAllTenantConnections();
 });
 
+test('disables automatic index creation for tenant connections', async () => {
+  const factory = createMockConnectionFactory();
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    createConnection: factory.createConnection,
+  });
+
+  await manager.getTenantConnection(
+    createTenant('tenant-a', 'db_a')
+  );
+
+  assert.equal(factory.calls[0].options.autoIndex, false);
+
+  await manager.closeAllTenantConnections();
+});
+
+test('does not allow connection options to enable automatic index creation', async () => {
+  const factory = createMockConnectionFactory();
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    connectionOptions: {
+      autoIndex: true,
+    },
+    createConnection: factory.createConnection,
+  });
+
+  await manager.getTenantConnection(
+    createTenant('tenant-a', 'db_a')
+  );
+
+  assert.equal(factory.calls[0].options.autoIndex, false);
+
+  await manager.closeAllTenantConnections();
+});
+
 test('rejects a database-name change for a cached tenant connection', async () => {
   const factory = createMockConnectionFactory();
 
@@ -164,6 +201,52 @@ test('rejects inactive tenants', async () => {
     manager.getTenantConnection(
       createTenant('tenant-a', 'db_a', 'suspended')
     ),
+    /Only active tenants/
+  );
+
+  assert.equal(factory.calls.length, 0);
+});
+
+test('allows provisioning connections only for provisioning tenants', async () => {
+  const factory = createMockConnectionFactory();
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    createConnection: factory.createConnection,
+  });
+
+  const tenant = createTenant(
+    'tenant-provisioning',
+    'db_provisioning',
+    'provisioning'
+  );
+
+  const connection =
+    await manager.getTenantConnectionForProvisioning(tenant);
+
+  assert.equal(connection.readyState, 1);
+  assert.equal(factory.calls.length, 1);
+  assert.equal(factory.calls[0].options.dbName, 'db_provisioning');
+
+  await manager.closeAllTenantConnections();
+});
+
+test('does not allow normal application connections for provisioning tenants', async () => {
+  const factory = createMockConnectionFactory();
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    createConnection: factory.createConnection,
+  });
+
+  const tenant = createTenant(
+    'tenant-provisioning',
+    'db_provisioning',
+    'provisioning'
+  );
+
+  await assert.rejects(
+    manager.getTenantConnection(tenant),
     /Only active tenants/
   );
 

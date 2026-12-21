@@ -404,7 +404,7 @@ test('handles a failed pending connection when closing a tenant', async () => {
   );
 });
 
-test('retries failed tenant connection closes during a later shutdown', async () => {
+test('retries failed tenant connection closes and tracks failures until successful cleanup', async () => {
   const connection = {
     readyState: 1,
     closeCalls: 0,
@@ -431,6 +431,11 @@ test('retries failed tenant connection closes during a later shutdown', async ()
     createTenant('tenant-a', 'db_a')
   );
 
+  assert.deepEqual(
+    manager.getFailedTenantConnectionClosures(),
+    []
+  );
+
   await assert.rejects(
     manager.closeAllTenantConnections(),
     /failed to close/
@@ -439,8 +444,35 @@ test('retries failed tenant connection closes during a later shutdown', async ()
   assert.equal(connection.closeCalls, 1);
   assert.equal(connection.readyState, 1);
 
+  const failures = manager.getFailedTenantConnectionClosures();
+
+  assert.equal(failures.length, 1);
+  assert.deepEqual(failures[0], {
+    tenantId: 'tenant-a',
+    dbName: 'db_a',
+    error: {
+      name: 'Error',
+      message: 'Temporary close failure',
+    },
+  });
+
+  // Changing the returned snapshot must not alter internal tracking.
+  failures[0].tenantId = 'changed-tenant';
+
+  assert.equal(
+    manager.getFailedTenantConnectionClosures()[0].tenantId,
+    'tenant-a'
+  );
+
+  // A later explicit shutdown retries the failed connection.
   await manager.closeAllTenantConnections();
 
   assert.equal(connection.closeCalls, 2);
   assert.equal(connection.readyState, 0);
+
+  // Successful cleanup clears the failure record.
+  assert.deepEqual(
+    manager.getFailedTenantConnectionClosures(),
+    []
+  );
 });

@@ -29,6 +29,14 @@ const tenantSchema = new mongoose.Schema(
       default: 'provisioning',
     },
 
+    provisioningOperationId: {
+      type: String,
+      immutable: true,
+      trim: true,
+      minlength: 1,
+      maxlength: 256,
+    },
+
     _internal: {
       database: {
         type: String,
@@ -46,6 +54,16 @@ const tenantSchema = new mongoose.Schema(
 );
 
 tenantSchema.index({ slug: 1 }, { unique: true });
+
+tenantSchema.index(
+  { provisioningOperationId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      provisioningOperationId: { $type: 'string' },
+    },
+  }
+);
 
 // Prevent multiple tenants from being assigned to the same database.
 // Tenants without a database assignment are excluded from this index.

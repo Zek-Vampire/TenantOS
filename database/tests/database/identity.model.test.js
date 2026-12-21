@@ -1,3 +1,4 @@
+
 'use strict';
 
 const test = require('node:test');
@@ -16,6 +17,7 @@ test('defines the expected Identity fields', () => {
   assert.ok(paths.name);
   assert.ok(paths.passwordHash);
   assert.ok(paths.status);
+  assert.ok(paths.registrationOperationId);
 
   assert.equal(paths.email.options.required, true);
   assert.equal(paths.email.options.lowercase, true);
@@ -27,6 +29,10 @@ test('defines the expected Identity fields', () => {
 
   assert.deepEqual(paths.status.enumValues, ['active', 'suspended']);
   assert.equal(paths.status.defaultValue, 'active');
+
+  assert.equal(paths.registrationOperationId.options.immutable, true);
+  assert.equal(paths.registrationOperationId.options.required, undefined);
+  assert.equal(paths.registrationOperationId.options.trim, true);
 });
 
 test('defines a unique index on normalized email', () => {
@@ -36,6 +42,22 @@ test('defines a unique index on normalized email', () => {
 
   assert.ok(emailIndex);
   assert.equal(emailIndex[1].unique, true);
+});
+
+test('defines a unique partial index on registration operation ID', () => {
+  const operationIndex = identitySchema.indexes().find(
+    ([fields]) => fields.registrationOperationId === 1
+  );
+
+  assert.ok(operationIndex);
+  assert.equal(operationIndex[1].unique, true);
+
+  assert.deepEqual(
+    operationIndex[1].partialFilterExpression,
+    {
+      registrationOperationId: { $type: 'string' },
+    }
+  );
 });
 
 test('uses timestamps and strict schema validation', () => {

@@ -41,12 +41,13 @@ function createTenantConnectionManager({
   const connections = new Map();
   const pendingConnections = new Map();
   const closePromises = new WeakMap();
+  const failedClosures = new Map();
 
   let acceptingNewConnections = true;
   let isClosing = false;
   let closeAllPromise = null;
 
-  function validateTenant(tenant) {
+  function validateTenant(tenant, expectedStatus) {
     if (!tenant || typeof tenant !== 'object') {
       throw new TypeError('A verified tenant record is required');
     }
@@ -55,8 +56,16 @@ function createTenantConnectionManager({
       throw new Error('A valid tenant ID is required');
     }
 
-    if (tenant.status !== 'active') {
-      throw new Error('Only active tenants can access their database');
+    if (tenant.status !== expectedStatus) {
+      if (expectedStatus === 'active') {
+        throw new Error(
+          'Only active tenants can access their database'
+        );
+      }
+
+      throw new Error(
+        'Only provisioning tenants can use the provisioning database connection'
+      );
     }
 
     const dbName = tenant._internal?.database;
@@ -89,20 +98,58 @@ function createTenantConnectionManager({
     return closePromise;
   }
 
-  async function closeEntry(tenantId, cached) {
-    await closeConnection(cached.connection);
+  function createClosureErrorDetails(error) {
+    const details = {
+      name:
+        typeof error?.name === 'string'
+          ? error.name
+          : 'Error',
+      message:
+        typeof error?.message === 'string'
+          ? error.message
+          : String(error),
+    };
 
-    if (connections.get(tenantId) === cached) {
-      connections.delete(tenantId);
+    if (
+      error &&
+      (typeof error.code === 'string' ||
+        typeof error.code === 'number')
+    ) {
+      details.code = error.code;
+    }
+
+    return details;
+  }
+
+  async function closeEntry(tenantId, cached) {
+    try {
+      await closeConnection(cached.connection);
+
+      failedClosures.delete(tenantId);
+
+      if (connections.get(tenantId) === cached) {
+        connections.delete(tenantId);
+      }
+    } catch (error) {
+      failedClosures.set(tenantId, {
+        tenantId,
+        dbName: cached.dbName,
+        error: createClosureErrorDetails(error),
+      });
+
+      throw error;
     }
   }
 
-  async function getTenantConnection(tenant) {
+  async function getConnectionForStatus(tenant, expectedStatus) {
     if (isClosing) {
       throw new Error('Tenant connection manager is shutting down');
     }
 
-    const { tenantId, dbName } = validateTenant(tenant);
+    const { tenantId, dbName } = validateTenant(
+      tenant,
+      expectedStatus
+    );
 
     const cached = connections.get(tenantId);
 
@@ -153,6 +200,7 @@ function createTenantConnectionManager({
           ...connectionOptions,
           maxPoolSize,
           dbName,
+          autoIndex: false,
         }).asPromise();
 
         if (!acceptingNewConnections || isClosing) {
@@ -172,7 +220,8 @@ function createTenantConnectionManager({
       })
       .finally(() => {
         if (
-          pendingConnections.get(tenantId)?.promise === connectionPromise
+          pendingConnections.get(tenantId)?.promise ===
+          connectionPromise
         ) {
           pendingConnections.delete(tenantId);
         }
@@ -184,6 +233,14 @@ function createTenantConnectionManager({
     });
 
     return connectionPromise;
+  }
+
+  function getTenantConnection(tenant) {
+    return getConnectionForStatus(tenant, 'active');
+  }
+
+  function getTenantConnectionForProvisioning(tenant) {
+    return getConnectionForStatus(tenant, 'provisioning');
   }
 
   async function closeTenantConnection(tenantId) {
@@ -204,6 +261,14 @@ function createTenantConnectionManager({
 
   function stopAcceptingNewConnections() {
     acceptingNewConnections = false;
+  }
+
+  function getFailedTenantConnectionClosures() {
+    return [...failedClosures.values()].map((failure) => ({
+      tenantId: failure.tenantId,
+      dbName: failure.dbName,
+      error: { ...failure.error },
+    }));
   }
 
   function closeAllTenantConnections() {
@@ -251,9 +316,11 @@ function createTenantConnectionManager({
 
   return {
     getTenantConnection,
+    getTenantConnectionForProvisioning,
     closeTenantConnection,
     stopAcceptingNewConnections,
     closeAllTenantConnections,
+    getFailedTenantConnectionClosures,
   };
 }
 

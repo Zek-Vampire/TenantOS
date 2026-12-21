@@ -1,6 +1,10 @@
 ﻿
 'use strict';
 
+const {
+  SESSION_RETENTION_MS,
+} = require('../models/session.model');
+
 function createSessionRepository({ Session, tenantId } = {}) {
   if (
     !Session ||
@@ -110,12 +114,17 @@ function createSessionRepository({ Session, tenantId } = {}) {
     validateTokenHash(refreshTokenHash);
     validateExpiry(expiresAt);
 
+    const retentionUntil = new Date(
+      expiresAt.getTime() + SESSION_RETENTION_MS
+    );
+
     try {
       const session = await Session.create({
         userId,
         refreshTokenHash,
         expiresAt,
         revokedAt: null,
+        retentionUntil,
       });
 
       return toSessionRecord(session);
@@ -218,6 +227,9 @@ function createSessionRepository({ Session, tenantId } = {}) {
     validateSessionId(sessionId);
 
     const now = new Date();
+    const retentionUntil = new Date(
+      now.getTime() + SESSION_RETENTION_MS
+    );
 
     const session = await Session.findOneAndUpdate(
       {
@@ -230,6 +242,7 @@ function createSessionRepository({ Session, tenantId } = {}) {
       {
         $set: {
           revokedAt: now,
+          retentionUntil,
         },
       },
       {

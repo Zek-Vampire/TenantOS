@@ -1,7 +1,12 @@
-﻿'use strict';
+﻿
+'use strict';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+
+const {
+  SESSION_RETENTION_MS,
+} = require('../../src/models/session.model');
 
 const {
   createSessionRepository,
@@ -27,6 +32,9 @@ function createFakeSessionModel() {
     refreshTokenHash: OLD_HASH,
     expiresAt: EXPIRES_AT,
     revokedAt: null,
+    retentionUntil: new Date(
+      EXPIRES_AT.getTime() + SESSION_RETENTION_MS
+    ),
   };
 
   const Session = {
@@ -94,6 +102,9 @@ test('creates a tenant-scoped session', async () => {
       refreshTokenHash: OLD_HASH,
       expiresAt: EXPIRES_AT,
       revokedAt: null,
+      retentionUntil: new Date(
+        EXPIRES_AT.getTime() + SESSION_RETENTION_MS
+      ),
     },
   ]);
 
@@ -104,6 +115,11 @@ test('creates a tenant-scoped session', async () => {
     expiresAt: EXPIRES_AT,
     revokedAt: null,
   });
+
+  assert.equal(
+    Object.hasOwn(result, 'retentionUntil'),
+    false
+  );
 });
 
 test('maps duplicate session errors to DUPLICATE', async () => {
@@ -348,11 +364,23 @@ test('revoke marks an active session as revoked', async () => {
   });
 
   assert.ok(call.update.$set.revokedAt instanceof Date);
+  assert.ok(call.update.$set.retentionUntil instanceof Date);
+
+  assert.equal(
+    call.update.$set.retentionUntil.getTime() -
+      call.update.$set.revokedAt.getTime(),
+    SESSION_RETENTION_MS
+  );
 
   assert.equal(result.sessionId, SESSION_ID);
   assert.equal(result.userId, USER_ID);
   assert.equal(result.tenantId, TENANT_ID);
   assert.ok(result.revokedAt instanceof Date);
+
+  assert.equal(
+    Object.hasOwn(result, 'retentionUntil'),
+    false
+  );
 });
 
 test('revoke returns null when the session is expired or already revoked', async () => {
