@@ -1,11 +1,10 @@
 {
   "sessions": {
-    "ses_d6d2ff205ffehVJJ0tSNkfne4A": {
+    "ses_d69003e6cffevBFk5ySxoJs0qQ": {
       "injected": [
-        "C:\\Users\\GODSON\\.oma\\.agents\\skills\\oma-qa\\SKILL.md",
         "C:\\Users\\GODSON\\.oma\\.agents\\skills\\oma-debug\\SKILL.md"
       ],
-      "timestamp": 1797782728236
+      "timestamp": 1797829674458
     }
   }
 }
