@@ -1,9 +1,11 @@
+
 'use strict';
 
 const mongoose = require('mongoose');
 
 let masterConnection = null;
 let connectionPromise = null;
+let closePromise = null;
 
 async function connectMasterDatabase({ uri, dbName }) {
   if (typeof uri !== 'string' || !uri.trim()) {
@@ -53,14 +55,26 @@ function getMasterConnection() {
 }
 
 async function closeMasterDatabase() {
-  if (connectionPromise) {
-    await connectionPromise.catch(() => {});
+  if (closePromise) {
+    return closePromise;
   }
 
-  if (masterConnection) {
-    const connection = masterConnection;
-    masterConnection = null;
-    await connection.close();
+  closePromise = (async () => {
+    if (connectionPromise) {
+      await connectionPromise.catch(() => {});
+    }
+
+    if (masterConnection) {
+      const connection = masterConnection;
+      masterConnection = null;
+      await connection.close();
+    }
+  })();
+
+  try {
+    await closePromise;
+  } finally {
+    closePromise = null;
   }
 }
 
