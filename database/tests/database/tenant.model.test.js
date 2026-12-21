@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -27,6 +27,32 @@ test('defines the expected Tenant fields', () => {
   );
 
   assert.equal(paths['_internal.database'].options.select, false);
+  assert.equal(paths['_internal.database'].options.trim, true);
+});
+
+test('trims whitespace from assigned tenant database names', () => {
+  const Tenant = mongoose.model(
+    'TenantDatabaseNormalizationTest',
+    tenantSchema
+  );
+
+  try {
+    const tenant = new Tenant({
+      slug: 'normalization-test',
+      name: 'Normalization Test',
+      status: 'active',
+      _internal: {
+        database: ' tenantos_alpha ',
+      },
+    });
+
+    assert.equal(
+      tenant._internal.database,
+      'tenantos_alpha'
+    );
+  } finally {
+    mongoose.deleteModel('TenantDatabaseNormalizationTest');
+  }
 });
 
 test('defines unique indexes on slug and assigned tenant database', () => {

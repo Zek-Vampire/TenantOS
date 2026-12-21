@@ -33,6 +33,7 @@ const tenantSchema = new mongoose.Schema(
       database: {
         type: String,
         required: false,
+        trim: true,
         select: false,
       },
     },

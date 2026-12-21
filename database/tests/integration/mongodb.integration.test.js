@@ -105,6 +105,20 @@ test(
         (error) => error.code === 11000
       );
 
+      // Reject a padded database name that normalizes to tenant A's database.
+      await assert.rejects(
+        () =>
+          masterProvider.Tenant.create({
+            slug: 'integration-padded-duplicate',
+            name: 'Integration Padded Duplicate',
+            status: 'active',
+            _internal: {
+              database: ` ${tenantA._internal.database} `,
+            },
+          }),
+        (error) => error.code === 11000
+      );
+
       // Reject updating tenant B to use tenant A's database.
       await assert.rejects(
         () =>
@@ -113,6 +127,20 @@ test(
             {
               $set: {
                 '_internal.database': tenantA._internal.database,
+              },
+            }
+          ),
+        (error) => error.code === 11000
+      );
+
+      // Reject a padded database name when updating tenant B.
+      await assert.rejects(
+        () =>
+          masterProvider.Tenant.updateOne(
+            { slug: tenantB.slug },
+            {
+              $set: {
+                '_internal.database': ` ${tenantA._internal.database} `,
               },
             }
           ),
