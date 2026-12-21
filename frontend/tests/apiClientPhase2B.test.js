@@ -34,6 +34,7 @@ function jsonResponse(payload, status = 200) {
 
 function liveAuthClient(extra = {}) {
   return createApiClient({
+    liveAuth: true, baseUrlTemplate: 'https://{tenant}.tenantos.local/api/v1',
     useMocks: false,
     isLiveEndpoint: (method, path) =>
       path.startsWith('/auth/') &&
@@ -95,7 +96,7 @@ describe('apiClient Phase 2B requests', () => {
     const [url, options] = fetchMock.mock.calls[0];
     expect(url).toBe('http://acme.tenantos.local:5000/api/v1/health');
     expect(options.method).toBe('GET');
-    expect(options.credentials).toBe('include');
+    expect(options.credentials).toBe('omit');
     expect(options.headers.Accept).toBe('application/json');
     expect(options.headers.Authorization).toBe('Bearer token-live-1');
     expect(options.headers['X-Tenant-Slug']).toBeUndefined();
@@ -122,7 +123,7 @@ describe('apiClient Phase 2B requests', () => {
 
     expect(result).toEqual({ token: 'issued', user: { id: 'u1' } });
     const [url, options] = fetchMock.mock.calls[0];
-    expect(url).toBe('http://acme.tenantos.local:5000/api/v1/auth/login');
+    expect(url).toBe('https://acme.tenantos.local/api/v1/auth/login');
     expect(options.method).toBe('POST');
     expect(options.headers['Content-Type']).toBe('application/json');
     expect(JSON.parse(options.body)).toEqual({ email: 'ada@acme.local', password: 'secret' });
@@ -435,7 +436,7 @@ describe('apiClient Phase 2B requests', () => {
     unregister();
   });
 
-  it('blocks every pending live auth route before network with a safe pending state', async () => {
+  it('blocks unconfigured and pending live auth routes before network with a safe pending state', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     const calls = [
@@ -478,7 +479,7 @@ describe('endpoint capability registry', () => {
     expect(getOperationStatus('GET', '/tenant')).toBe('live');
     expect(getOperationStatus('GET', '/users')).toBe('demo');
     expect(getOperationStatus('POST', '/users/invitations')).toBe('demo');
-    expect(getOperationStatus('GET', '/auth/me')).toBe('pending');
+    expect(getOperationStatus('GET', '/auth/me')).toBe('live');
     expect(getOperationStatus('GET', '/unknown/route')).toBe('pending');
     expect(isLiveEndpoint('GET', '/health')).toBe(true);
     expect(isLiveEndpoint('POST', '/health')).toBe(false);

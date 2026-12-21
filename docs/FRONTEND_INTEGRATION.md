@@ -1,11 +1,9 @@
-# TenantOS Frontend Integration through Phase 3A
+# TenantOS frontend integration through Phase 8B
 
 Date: 2026-12-19
 Owner: Nitesh (Member 3, React/Vite frontend)
 Branch: `Nitesh`
-The current authentication behavior is documented in [Phase 3A](#14-phase-3a-authentication-and-session-isolation).
-Sections 1–13 retain earlier audit findings and historical check results.
-Proposed payloads in those sections are unconfirmed.
+See [Phase 8B](#17-phase-8b) for current authentication capabilities. Section 16 retains the configuration commands and historical 8A results. Earlier sections preserve historical check results. The 21 December handoff supersedes earlier authentication proposals.
 
 ## 1. Scope and evidence
 
@@ -759,10 +757,10 @@ endpoint below was verified against a running backend in this phase.
 | health | GET | `/api/v1/health` | Yes (snapshot) | No | No (confirmed public) | LIVE registry, no UI caller | Confirm whether UI should call liveness | Godson |
 | health | GET | `/api/v1/health/ready` | Yes (snapshot) | No | No (confirmed public) | LIVE registry, no UI caller | Confirm whether UI should call readiness | Godson |
 | tenant | GET | `/api/v1/tenant` | Yes (snapshot) | Yes (mock tenant fixtures) | No (confirmed public) | LIVE verified by Phase 2A strict validator; demo uses `mockOnly` | None for identity; Host configuration for local live | Godson (route), Nitesh (client) |
-| auth | POST | `/api/v1/auth/login` | No — planned, not mounted in snapshot | Yes | No (planned public login) | DEMO; client route marked pending until confirmed | Confirm route, token field name and user/permissions response shape | Godson, Siddharth |
-| auth | GET | `/api/v1/auth/me` | No — planned, not mounted in snapshot | No | Yes (planned) | PENDING; live restore path exists, demo resolves a tenant account locally | Confirm route and user/permissions response shape | Godson, Siddharth |
-| auth | POST | `/api/v1/auth/logout` | No — planned, not mounted in snapshot | Yes | Yes (planned) | DEMO; client route marked pending until confirmed | Confirm revocation and route contract | Godson, Siddharth |
-| auth | POST | `/api/v1/auth/refresh` | No — undecided | No | Not confirmed | Not defined in `endpoints.js` and never called | Agree transport (cookie or body), CSRF and rotation | Godson, Siddharth |
+| auth | POST | `/api/v1/auth/login` | Implemented per 21 December handoff | Yes | No | Opt-in adapter and HTTP fixtures passed | Integrated runtime verification pending | Godson, Siddharth |
+| auth | GET | `/api/v1/auth/me` | Implemented per 21 December handoff | No | Bearer | Opt-in flat profile adapter and HTTP fixtures passed | Integrated runtime verification pending | Godson, Siddharth |
+| auth | POST | `/api/v1/auth/logout` | Implemented per 8B handoff | Yes | Bearer | Opt-in, empty body, confirmed logout | Shared runtime pending | Godson, Siddharth |
+| auth | POST | `/api/v1/auth/refresh` | Implemented per 8B handoff | Yes | HttpOnly cookie | Opt-in, empty JSON object, rotation | Shared runtime pending | Godson, Siddharth |
 | branding | PATCH | `/api/v1/tenant/branding` | No — no confirmed route | Yes | Not confirmed | DEMO only; route marked pending until confirmed | Confirm live route, read contract and validation rules | Godson |
 | branding | GET | `/api/v1/tenant/feature-flags` | No — no confirmed route | Yes | Not confirmed | DEMO only; route marked pending until confirmed | Confirm live list route and item shape | Godson |
 | branding | PATCH | `/api/v1/tenant/feature-flags/:key` | No — no confirmed route | Yes | Not confirmed | DEMO only; route marked pending until confirmed | Confirm live toggle route and persistence | Godson |
@@ -961,3 +959,76 @@ The review also checked hostname resolution, origin validation, in-memory token 
 ### Phase 7 verification
 
 204 tests in 18 files passed. Playwright checked the five local URLs, missing workspace, return paths, session restoration, role restrictions, membership search and invitation, custom role creation, chart navigation, theme switching, settings persistence, mobile navigation and Back after logout. The offline gallery now contains 47 captures across 24 views. Run `node scripts/check-gallery.mjs` to compare paths and exercise its controls. After the normal build, `node scripts/check-live-boundary.mjs` checks the production bundle with local interception. It requires the standard tenantos.local base domain. See the [final report](FRONTEND_FINAL_REPORT.md) for detailed evidence and limitations.
+
+## 16. Phase 8A
+
+Historical snapshot. Section 17 supersedes the route availability, credential and session behavior below.
+
+### Evidence and scope
+
+The supplied 21 December handoff reports mounted routes in Godson 88c5420bc8e55f0958086197f1edbfd68edadc56, public response contracts in Siddharth cea09b69355cdfca25e1535e21a94b1de907c82a and prior database regression and temporary integration evidence in Rojin 1d7091518886279ed89c534ad84a5c4922c2d716. These references were supplied by the team. This session did not fetch branches or test a shared runtime.
+
+| Operation | Backend route reported | Frontend adapter | HTTP fixture | Shared runtime |
+| --- | --- | --- | --- | --- |
+| POST /api/v1/auth/login | Yes | Yes, opt-in | Passed | Unverified |
+| GET /api/v1/auth/me | Yes | Yes, opt-in | Passed | Unverified |
+| POST /api/v1/auth/register | Yes | Disabled pending provisioning policy | Blocking tested | Unverified |
+| POST /api/v1/auth/logout | No | Local cleanup only | Blocking tested | Unavailable |
+| POST /api/v1/auth/refresh | No | Disabled | Blocking tested | Unavailable |
+
+### Requests and responses
+
+A verified active hostname workspace is required. Login sends only email and the unchanged password, with no Authorization header. Auth requests omit cookies, reject redirects and bypass HTTP caching. Both operations require HTTP 200, a success value of true and an object in data. The login adapter accepts a non-empty accessToken, tokenType Bearer, positive integer expiresIn in seconds and a public user with string id, email and role. It drops extra fields including permissions and session identifiers.
+
+GET /auth/me sends the matching in-memory Bearer credential. Its data is the flat public user. The service normalizes that object to `{ user: { id, email, role } }` using the existing raw client mode. Other API response handling stays unchanged. The app verifies an eligible in-memory session on restoration. The live account overview offers **Verify profile** for an explicit recheck. Login does not immediately repeat the profile request.
+
+Live access does not imply any granular grants. The account overview displays verified identity and role without fetching unsupported dashboard data. Members, roles, settings, billing and registration remain gated. Explicit demo mode keeps the synthetic accounts and offline dashboard.
+
+### Session and error policy
+
+The existing per-tenant memory store records a deadline from the supplied seconds. Token reads immediately reject expired credentials. A generation-bound timer checks the deadline and rechecks on focus, pageshow and visibility changes. Workspace changes, logout and unmount clean up listeners and timers. A full reload loses live credentials. The server can reject a token before local expiry. No JWT claims are decoded.
+
+A login 401 cannot sign out another session. A matching session 401 clears that generation and displays expiry feedback. Ordinary 403 retains the active session. An inactive account receives safe feedback, while inactive or missing tenants use workspace error screens. Rate limits honor numeric and HTTP-date Retry-After values when exposed to the browser. Network errors, malformed responses and configuration failures use controlled messages. No automatic replay or refresh occurs.
+
+Local logout cannot revoke an already issued server token. A future approved logout adapter must capture the outgoing bearer and generation before local cleanup, avoid persisting it and prevent late results from changing a subsequent session. Refresh, cookie and CSRF policy remain undecided.
+
+### Explicit local configuration
+
+Use a fresh PowerShell session with a trusted local API already available at the specified target. Run from frontend. No private environment file edits are required.
+
+~~~powershell
+$env:VITE_USE_MOCKS = 'false'
+$env:VITE_ENABLE_DEMO_TOOLS = 'false'
+$env:VITE_ENABLE_LIVE_AUTH = 'true'
+$env:VITE_APP_BASE_DOMAIN = 'tenantos.local'
+$env:VITE_API_BASE_URL = '/api/v1'
+$env:VITE_DEV_API_TARGET = 'http://127.0.0.1:5000'
+npm run dev
+~~~
+
+Open http://acme.localhost:3000/ or http://globex.localhost:3000/. The Vite development proxy forwards /api to that trusted target and derives acme.tenantos.local or globex.tenantos.local for Host. The browser sends no tenant header and does not set Host. Query overrides remain demo-only for sign-in. Vite preview is not the development proxy.
+
+For deployment use HTTPS on the verified workspace with a same-origin /api/v1 reverse proxy preserving tenant Host, or explicitly configure an HTTPS API template whose host is exactly {tenant}.<configured base domain> and path is /api/v1. An explicit port is supported. Cross-origin deployments need approved CORS for the frontend origin, JSON and Authorization, and exposure of Retry-After. The opt-in flag defaults off. A guessed default address cannot enable login. Use a separate clean shell for normal production builds.
+
+### Verification record
+
+141 focused tests and 255 total tests across 19 files passed. The regular build passed after capture. From frontend run `node scripts/check-auth-contract.mjs` to build an opted-in bundle entirely in memory and intercept every request in Chromium. Run `node scripts/check-live-boundary.mjs` against the default production build to confirm auth is off. A separate temporary loopback fixture verified both proxy Host values on port 3197. No actual credentials or integrated backend were used.
+
+## 17. Phase 8B
+
+The supplied Express handoff confirms login, me, refresh and logout. The reported revisions are Godson `ce2a0a1b88fca2288932c51a479a66d59494611e`, Siddharth `8555cfdcff13dfd4bb1335183101c0a87cd9f913` and Rojin `c15d232961dab8ce20c70a2d7acd11d0ad890c47`. The frontend implements all four adapters behind the opt-in settings in section 16. Registration and pending business operations remain disabled. The revisions were supplied as evidence and were not fetched or run together.
+
+### Session lifecycle
+
+- On a verified active workspace, an eligible cold start sends one POST to `/api/v1/auth/refresh` with `{}` and no bearer. StrictMode cleanup cancels obsolete work before transmission. Root, invalid or suspended workspaces, demo, query overrides, unapproved origins and explicit sign-out skip this step.
+- Login sets and refresh rotates the browser-managed host-only `tenantos_refresh` cookie. The server controls lifetime, HttpOnly, Path=/api/v1/auth, SameSite=Lax and Secure in production. Only login, refresh and logout enable browser credentials. Application code neither reads nor constructs the cookie.
+- HTTP 200, success true, a valid accessToken, tokenType Bearer and positive integer expiresIn seconds are required before rotation in memory. Restore then verifies the flat public id, email and role via bearer GET `/api/v1/auth/me` before showing protected content. No session yields anonymous state. A rejected fresh profile cannot initiate another refresh.
+- Timer, focus and eligible profile callers share a pending rotation within a tenant and session generation. A revision distinguishes delayed responses within that generation. Expired access or a profile 401 allows one renewal and at most one GET replay. No replay for mutations, login, refresh or logout. Ordinary profile 403 retains the session. Failed rotation ends local access with status-specific feedback. There is no automatic retry after network ambiguity because the server may already have rotated.
+- Sign-out captures the current bearer for an empty-body POST to `/api/v1/auth/logout`, cancels refresh and immediately removes local access. Only a successful HTTP 200 envelope with loggedOut true confirms server revocation and cookie clearing per contract. An expired or missing bearer permits only local logout. Failure preserves that local state. A per-tenant, non-secret sessionStorage flag suppresses reload restoration in this tab until successful login. If storage is inaccessible, cold restoration fails closed. No cookie-only logout is assumed.
+- Coordination is per client in one document. Other tabs can race on rotation or retain access after local sign-out. Session generations protect React and memory from late responses. They cannot undo a Set-Cookie already processed by the browser. Validate server rotation concurrency, revocation and cross-tab behavior before rollout.
+
+### Deployment and evidence
+
+Retain the section 16 proxy settings. The proxy must route the verified tenant correctly and preserve the browser Origin. Approve exact frontend origins for login, refresh and logout, including the development port. Cross-origin use needs credentialed CORS with explicit origins and successful preflight, compatible same-site routing and HTTPS in production. Confirm cookie scope, proxy trust, CSRF policy and any additional controls with backend owners. No client-supplied Host, Origin or invented CSRF header is used.
+
+From frontend, `node scripts/check-auth-contract.mjs` passed using intercepted synthetic HTTP. `node scripts/check-cookie-session.mjs` passed with real HTTP responses via Vite on acme.localhost and globex.localhost. Chromium exercised rotation across reloads, coordinated expiry, profile retry, local logout suppression and server cookie clearance. The loopback server is a test double. Production Secure cookies, deployment CORS, Origin allowlists, persisted revocation and shared Express/database behavior remain unverified.

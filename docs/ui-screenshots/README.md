@@ -69,6 +69,7 @@ The watcher waits for file changes to settle, then runs the same capture.
 | Acme roles & permissions | `acme.localhost/roles` | `roles.png`, `roles-dark.png` |
 | Role editor | `acme.localhost/roles` | `role-editor.png` |
 | Permissions | `acme.localhost/roles` | `permissions.png` |
+| Required sign-in fields | `acme.localhost/login` | `login-validation.png` |
 | Viewer access denied | `acme.localhost/billing` | `billing-denied.png` |
 | Acme billing & usage | `acme.localhost/billing` | `billing.png`, `billing-dark.png` |
 | Acme branding & features | `acme.localhost/settings` | `branding.png`, `branding-dark.png` |

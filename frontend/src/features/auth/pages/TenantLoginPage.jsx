@@ -1,6 +1,7 @@
 import { safeLogo } from '../../../utils/branding.js';
 import { returnPath } from '../../../utils/returnPath.js';
-import { useState } from 'react';
+import { authMessage } from '../services/authContract.js';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import BrandMark from '../../../components/BrandMark.jsx';
 import Icon from '../../../components/Icon.jsx';
@@ -12,7 +13,7 @@ import { AUTH_UNAVAILABLE_MESSAGE } from '../services/auth.service.js';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function TenantLoginPage() {
-  const { login, isAuthenticated, isLoading, expired, unavailable, authStatus } = useAuthContext();
+  const { login, isAuthenticated, isLoading, authNotice, expired, unavailable, authStatus } = useAuthContext();
   const { tenant, branding, slug, baseDomain, workspaceHost, source, tenantSearch, usingMocks, isDevOverride } =
     useTenant();
 
@@ -23,6 +24,19 @@ export default function TenantLoginPage() {
   const [error, setError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  const busy = useRef(false);
+  const [retryAt, setRetryAt] = useState(null);
+  useEffect(() => {
+    if (!retryAt) return undefined;
+    let timer;
+    function check() {
+      const delay = retryAt - Date.now();
+      if (delay <= 0) setRetryAt(null);
+      else timer = setTimeout(check, Math.min(delay, 2147483647));
+    }
+    check();
+    return () => clearTimeout(timer);
+  }, [retryAt]);
 
   const from = returnPath(location.state?.from, tenantSearch);
   if (isLoading || authStatus === 'signing_out') return <p role="status">{isLoading ? 'Checking your session...' : 'Signing out...'}</p>;
@@ -35,7 +49,7 @@ export default function TenantLoginPage() {
 
   async function onSubmit(event) {
     event.preventDefault();
-    if (submitting || unavailable) return;
+    if (busy.current || unavailable || retryAt) return;
     setError(null);
     setFieldErrors({});
 
@@ -50,14 +64,16 @@ export default function TenantLoginPage() {
       return;
     }
 
+    busy.current = true;
     setSubmitting(true);
     try {
       await login({ email: cleanEmail, password });
-
     } catch (err) {
-      setError(err.status === 401 ? 'Check your email and password.' : 'Unable to sign in. Please try again.');
-      setFieldErrors(err.fieldErrors || {});
+      setError(authMessage(err));
+      if (err.retryAt) setRetryAt(err.retryAt);
+      if (usingMocks) setFieldErrors(err.fieldErrors || {});
     } finally {
+      busy.current = false;
       setSubmitting(false);
     }
   }
@@ -144,11 +160,12 @@ export default function TenantLoginPage() {
               Mock data: workspace details are local, not backend-verified.
             </p>
           ) : null}
+          {authNotice && !error && <p role="alert">{authNotice}</p>}
           {expired && <p role="alert">Your session expired. Sign in again.</p>}
           {unavailable ? (
             <p className="notice auth-card__notice" role="status">
               <Icon name="info" size={15} />
-              {AUTH_UNAVAILABLE_MESSAGE} Live sign-in is pending backend route approval.
+              {AUTH_UNAVAILABLE_MESSAGE} Open a configured workspace address to sign in.
             </p>
           ) : null}
           {isDevOverride ? (
@@ -231,7 +248,7 @@ export default function TenantLoginPage() {
             <button
               type="submit"
               className="btn btn--primary btn--block btn--lg"
-              disabled={submitting || unavailable}
+              disabled={submitting || unavailable || Boolean(retryAt)}
             >
               {submitting ? (
                 <>

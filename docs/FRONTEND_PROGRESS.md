@@ -49,3 +49,17 @@ Each verified gate below includes focused tests, full tests, production build, C
 7 mock preview VERIFIED. 46 focused, 204 total tests in 18 files. Production build passed. All five URLs, invalid workspace, controls and history passed. Offline gallery passed 47 images / 24 views, seven responsive widths, filters and enlargement. Added check-live-boundary.mjs for intercepted production fixture.
 
 7 VERIFIED. Final local gate passed, including production compilation after capture (90 modules, 1.70 s) and intercepted production tenant check. No lint script. Updated FRONTEND_DEMO_SCRIPT.md and FRONTEND_INTEGRATION.md and created FRONTEND_FINAL_REPORT.md with the complete file inventory, evidence and limitations. No unresolved local test failures. All phases addressed. Live integration PARTIALLY BLOCKED by the contracts listed in report sections 22-25. Next step after approval is isolated backend integration testing. No Git writes.
+
+Phase 8A IN PROGRESS. Clean starting tree on Nitesh at 92d5b94. Reviewed the 21 December handoff and prior integration, progress and report. Scope is opt-in login and current-user lookup only. Baseline 204 tests, 47 images.
+
+8A adapters and session lifecycle implemented. Live mode requires explicit VITE_ENABLE_LIVE_AUTH and trusted API configuration. Next verify expiry, errors, isolation and browser flows.
+
+8A focused contract tests and intercepted Chromium flows passed, including duplicate form submission, Retry-After, profile verification, denial, expiry, local logout and inactive workspaces. Tightened public error filtering and query-override restrictions. Running final checks.
+
+8A VERIFIED locally. 141 focused tests, 255 total in 19 files. 49 PNGs / 25 views, 7 responsive sizes, offline controls, demo workflows, opted-in intercepted Chromium, default-off production and real Vite proxy to temporary loopback fixtures passed. Shared backend remains unverified. See integration section 16 and final report. No private configuration or Git writes.
+
+Phase 8B IN PROGRESS on Nitesh. Preserving the uncommitted 8A baseline of 255 tests, 49 images and 25 views. Reviewed the supplied refresh and logout handoff, prior integration sections, auth client, token store, contexts, guards and fixtures.
+
+Phase 8B added coordinated refresh, validated reload restoration, immediate local sign-out and server confirmation. The first two updated Vitest suites passed 103 cases. Chromium exercised actual cookie rotation and both logout outcomes against loopback HTTP. Final regression checks follow.
+
+Phase 8B VERIFIED locally on Nitesh at 92d5b94. Five focused suites passed 141 tests. All 279 tests in 19 files passed. Production builds, 49 screenshots across 25 views, seven responsive checks, both demo tenants, offline gallery, intercepted Chromium, loopback HTTP cookie checks, default-off boundary and git diff --check passed. Regular production output restored. Shared Express and database runtime verification remains open. See integration section 17 and final report section 32.

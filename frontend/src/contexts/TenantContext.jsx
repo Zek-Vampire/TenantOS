@@ -298,6 +298,17 @@ export function TenantProvider({ children, hostname, search }) {
     [applyTenantPalette, slug]
   );
 
+  const blockWorkspace = useCallback(({ code, status }) => {
+    if (activeSlug.current !== slug) return;
+    requestSeq.current += 1;
+    abortRef.current?.abort();
+    setTenant(null);
+    setWorkspaceConfig(DEFAULT_WORKSPACE_CONFIG);
+    setSource(null);
+    setError(mapTenantError({ code, status }));
+    setStatus('error');
+  }, [slug]);
+
   const switching = activeSlug.current !== slug;
   const value = useMemo(
     () => ({
@@ -317,10 +328,12 @@ export function TenantProvider({ children, hostname, search }) {
       workspaceConfig: switching ? DEFAULT_WORKSPACE_CONFIG : workspaceConfig,
       status: switching ? 'loading' : status,
       error: switching ? null : error,
+      blockWorkspace,
       reloadTenant: loadTenant,
       updateBranding,
     }),
     [
+      blockWorkspace,
       switching,
       slug,
       resolution,

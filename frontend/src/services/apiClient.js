@@ -21,8 +21,10 @@
  */
 import { ApiError, cancelledError, normalizeError } from './apiError.js';
 import { MOCK_MISS, runMock } from './mock/mockHandlers.js';
-import { tokenStore } from './tokenStore.js';
+import { refreshResponse } from '../features/auth/services/authContract.js';
+import { tokenStore, restoreSuppressed } from './tokenStore.js';
 import {
+  endpoints,
   isAuthLoginPath,
   isAuthPath,
   isLiveEndpoint as defaultIsLiveEndpoint,
@@ -309,7 +311,7 @@ function notifyUnauthorized({ tenantSlug, sessionGeneration = null, error }) {
   const detail = {
     tenantSlug: slug,
     code: error?.code || 'UNAUTHORIZED',
-    status: error?.status || 401,
+    status: error?.status ?? 401,
     sessionGeneration,
   };
   if (authFailureHandler) {
@@ -369,6 +371,68 @@ export function createApiClient(options = {}) {
   const sources = options.sources ?? defaultSources;
   const tokens = options.tokenStore ?? tokenStore;
   const fetchImpl = options.fetchImpl ?? ((...args) => fetch(...args));
+  const authOptIn = options.liveAuth ?? (import.meta.env.VITE_ENABLE_LIVE_AUTH === 'true' && !USE_MOCKS);
+  const explicitBase = options.baseUrlTemplate ?? import.meta.env.VITE_API_BASE_URL;
+
+  function canUseLiveAuth(slug) {
+    if (authOptIn !== true || useMocks || !explicitBase?.trim() || !slug) return false;
+    try {
+      const base = buildApiBaseUrl(slug, baseUrlTemplate);
+      if (base === '/api/v1') {
+        const { hostname, protocol } = window.location;
+        return (hostname === slug + '.' + BASE_DOMAIN && protocol === 'https:') ||
+          (hostname === slug + '.localhost' && import.meta.env.DEV);
+      }
+      const url = new URL(base);
+      return url.protocol === 'https:' && url.hostname === slug + '.' + BASE_DOMAIN &&
+        url.pathname === '/api/v1';
+    } catch {
+      return false;
+    }
+  }
+
+  // Only the verified provider may start a cookie-only cold restore.
+  // Other callers must already belong to a refreshable session.
+  const flights = new Map();
+
+  function cancelRefresh(slug) {
+    const flight = flights.get(slug);
+    flights.delete(slug);
+    flight?.controller.abort();
+  }
+
+  function refreshSession(slug, restoring = false) {
+    if (!canUseLiveAuth(slug) || restoreSuppressed(slug) ||
+        (!restoring && tokens.deadline(slug) === null)) {
+      return Promise.reject(new ApiError({ status: 401, code: 'UNAUTHORIZED' }));
+    }
+    const generation = tokens.getGeneration(slug);
+    const existing = flights.get(slug);
+    if (existing?.generation === generation) return existing.promise;
+    cancelRefresh(slug);
+    const controller = new AbortController();
+    const flight = { generation, controller };
+    flights.set(slug, flight);
+    flight.promise = request('POST', endpoints.auth.refresh, {
+      body: {}, raw: true, tenantSlug: slug, signal: controller.signal,
+    }).then(response => {
+      const replacement = refreshResponse(response);
+      if (controller.signal.aborted || !tokens.rotate(slug, generation, replacement)) {
+        throw cancelledError('live');
+      }
+      return replacement;
+    }).catch(error => {
+      if (!restoring && !controller.signal.aborted && tokens.getGeneration(slug) === generation) {
+        notifyUnauthorized({ tenantSlug: slug, sessionGeneration: generation, error });
+        if (tokens.getGeneration(slug) === generation) tokens.clear(slug);
+      }
+      throw error;
+    }).finally(() => {
+      if (flights.get(slug) === flight) flights.delete(slug);
+    });
+    return flight.promise;
+  }
+
   const mockTimeout = options.timeoutMs ?? (useMocks ? 3_000 : 12_000);
 
   async function tryMock(payload) {
@@ -383,7 +447,7 @@ export function createApiClient(options = {}) {
   async function request(
     method,
     path,
-    { body, query, tenantSlug, raw = false, mockOnly = false, signal, timeoutMs } = {}
+    { body, query, tenantSlug, raw = false, mockOnly = false, signal, timeoutMs, allowRefresh = true } = {}
   ) {
     if (signal?.aborted) throw cancelledError(useMocks ? 'mock' : 'live');
     const hasSlug = tenantSlug !== undefined && tenantSlug !== null;
@@ -437,7 +501,12 @@ export function createApiClient(options = {}) {
 
     // Pending authentication routes are never called speculatively in live
     // mode. They return a safe pending state before any network request.
-    if (!useMocks && isAuthPath(cleanPath) && !liveRoute) {
+    const authRequest = isAuthPath(cleanPath);
+    const loginRequest = isAuthLoginPath(cleanPath);
+    const authPath = cleanPath.split('?')[0].replace(/\/$/, '');
+    const refreshRequest = authPath === endpoints.auth.refresh;
+    const logoutRequest = authPath === endpoints.auth.logout;
+    if (authRequest && (!liveRoute || !defaultIsLiveEndpoint(method, cleanPath) || !canUseLiveAuth(slug))) {
       throw new ApiError({
         status: 501,
         code: 'AUTH_UNAVAILABLE',
@@ -456,6 +525,25 @@ export function createApiClient(options = {}) {
 
     const baseUrl = buildApiBaseUrl(slug, baseUrlTemplate);
     const url = `${baseUrl}${withQuery(cleanPath, query)}`;
+    const token = tokens.get(slug);
+    const profile = method === 'GET' && authPath === endpoints.auth.me;
+    const renewable = profile && allowRefresh && tokens.deadline?.(slug) != null &&
+      liveEndpointMatcher('POST', endpoints.auth.refresh);
+    const revision = tokens.revision?.(slug);
+    const generation = tokens.getGeneration?.(slug);
+
+    async function renewAndRetry() {
+      if (generation !== tokens.getGeneration(slug)) throw cancelledError('live');
+      // Another caller may have completed the rotation while this GET was in flight.
+      if (tokens.revision(slug) === revision) await refreshSession(slug);
+      if (signal?.aborted || generation !== tokens.getGeneration(slug)) throw cancelledError('live');
+      return request(method, cleanPath, { tenantSlug: slug, raw, query, signal, timeoutMs, allowRefresh: false });
+    }
+
+    if (renewable && !token) return renewAndRetry();
+    if (authRequest && !loginRequest && !refreshRequest && !token) {
+      throw new ApiError({ status: 401, code: 'UNAUTHORIZED', source: 'live', retryable: false });
+    }
     const controller = new AbortController();
     let timedOut = false;
     let callerAborted = false;
@@ -478,9 +566,7 @@ export function createApiClient(options = {}) {
       signal.addEventListener('abort', onCallerAbort, { once: true });
     }
 
-    const token = tokens.get(slug);
-    const requestGeneration =
-      typeof tokens.getGeneration === 'function' ? tokens.getGeneration(slug) : null;
+    const requestGeneration = generation ?? null;
     let response;
     let parsed;
     try {
@@ -489,10 +575,13 @@ export function createApiClient(options = {}) {
         headers: {
           Accept: 'application/json',
           ...(cleanBody !== undefined ? { 'Content-Type': 'application/json' } : {}),
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(token && !loginRequest && !refreshRequest ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: cleanBody !== undefined ? JSON.stringify(cleanBody) : undefined,
-        credentials: 'include',
+        body: refreshRequest ? '{}' : logoutRequest ? undefined : loginRequest
+          ? JSON.stringify({ email: body?.email, password: body?.password })
+          : cleanBody !== undefined ? JSON.stringify(cleanBody) : undefined,
+        credentials: loginRequest || refreshRequest || logoutRequest ? 'include' : 'omit',
+        ...(authRequest ? { redirect: 'error', cache: 'no-store' } : {}),
         signal: controller.signal,
       });
       parsed = await readBody(response);
@@ -520,8 +609,22 @@ export function createApiClient(options = {}) {
       tokens.get(slug) !== token ||
       (requestGeneration !== null && tokens.getGeneration(slug) !== requestGeneration);
 
+    // Auth errors can carry private diagnostics. Keep only a public code and HTTP status.
+    function responseError(payload) {
+      if (!authRequest) return normalizeError(payload, response.status, { source: 'live' });
+      const code = payload?.error?.code;
+      const publicCode = ['AUTH_INVALID_CREDENTIALS', 'INVALID_CREDENTIALS', 'UNAUTHORIZED',
+        'AUTH_USER_INACTIVE', 'TENANT_INACTIVE', 'TENANT_NOT_FOUND', 'FORBIDDEN',
+        'AUTH_CONFIGURATION_ERROR', 'RATE_LIMITED'].includes(code) ? code : undefined;
+      return normalizeError({ error: { code: publicCode } }, response.status, { source: 'live' });
+    }
+
     if (response.ok) {
-      if (token && sessionChanged()) throw cancelledError('live');
+      if (refreshRequest && generation !== tokens.getGeneration(slug)) throw cancelledError('live');
+      if (!logoutRequest && !refreshRequest && (token || authRequest) && sessionChanged()) {
+        if (renewable && generation === tokens.getGeneration(slug)) return renewAndRetry();
+        throw cancelledError('live');
+      }
       if (parsed.malformed) {
         throw new ApiError({
           status: response.status,
@@ -533,15 +636,19 @@ export function createApiClient(options = {}) {
       const payload = parsed.value;
       // HTTP 200 with an explicit failure envelope is still a failure.
       if (payload && typeof payload === 'object' && !Array.isArray(payload) && payload.success === false) {
-        throw normalizeError(payload, response.status, { source: 'live' });
+        throw responseError(payload);
       }
-      sources.record(sourceSlug, method, cleanPath, 'live');
+      if (!logoutRequest) sources.record(sourceSlug, method, cleanPath, 'live');
       return raw ? { status: response.status, payload } : unwrapResponse(payload);
     }
 
-    const error = normalizeError(parsed.malformed ? null : parsed.value, response.status, {
-      source: 'live',
-    });
+    const error = responseError(parsed.malformed ? null : parsed.value);
+
+    if (response.status === 429) {
+      const header = response.headers?.get?.('Retry-After')?.trim();
+      const retryAt = /^\d+$/.test(header) ? Date.now() + Number(header) * 1000 : Date.parse(header);
+      if (Number.isSafeInteger(retryAt) && retryAt > Date.now()) error.retryAt = retryAt;
+    }
 
     // Only a generic missing-route response may use a pending mock, and only
     // for eligible non-sensitive GET operations in explicit demo mode.
@@ -570,7 +677,10 @@ export function createApiClient(options = {}) {
 
     // 401 session handling. A failed login stays a login failure. 403 never
     // signs out. A stale response from an older session/tenant is ignored.
-    if (response.status === 401 && !isAuthLoginPath(cleanPath) && !sessionChanged()) {
+    if (response.status === 401 && renewable && generation === tokens.getGeneration(slug)) {
+      return renewAndRetry();
+    }
+    if (response.status === 401 && !loginRequest && !refreshRequest && !logoutRequest && !sessionChanged()) {
       // The provider must see the request generation before cleanup advances it.
       try {
         notifyUnauthorized({
@@ -588,6 +698,9 @@ export function createApiClient(options = {}) {
 
   return {
     request,
+    canUseLiveAuth,
+    refreshSession,
+    cancelRefresh,
     get: (path, requestOptions) => request('GET', path, requestOptions),
     post: (path, body, requestOptions) => request('POST', path, { ...requestOptions, body }),
     put: (path, body, requestOptions) => request('PUT', path, { ...requestOptions, body }),

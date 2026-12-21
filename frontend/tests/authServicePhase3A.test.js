@@ -17,14 +17,14 @@ describe('Phase 3A auth service boundaries', () => {
     vi.restoreAllMocks();
   });
 
-  it('supports demo login and logout while keeping all live auth disabled', () => {
-    expect(getOperationStatus('POST', '/auth/login')).toBe('demo');
-    expect(getOperationStatus('GET', '/auth/me')).toBe('pending');
-    expect(getOperationStatus('POST', '/auth/logout')).toBe('demo');
-    expect(getOperationStatus('POST', '/auth/refresh')).toBe('pending');
+  it('distinguishes implemented operations from default-disabled live transport', () => {
+    expect(getOperationStatus('POST', '/auth/login')).toBe('live');
+    expect(getOperationStatus('GET', '/auth/me')).toBe('live');
+    expect(getOperationStatus('POST', '/auth/logout')).toBe('live');
+    expect(getOperationStatus('POST', '/auth/refresh')).toBe('live');
     for (const operation of ['login', 'me', 'logout', 'refresh']) {
-      expect(isAuthOperationLive(operation)).toBe(false);
-      expect(defaultAuthService.isOperationLive(operation)).toBe(false);
+      expect(isAuthOperationLive(operation)).toBe(true);
+      expect(defaultAuthService.isOperationLive(operation, 'acme')).toBe(false);
     }
   });
 

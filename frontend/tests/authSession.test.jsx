@@ -3,6 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+  refresh: vi.fn(),
   login: vi.fn(),
   me: vi.fn(),
   logout: vi.fn(),
@@ -12,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../src/features/auth/services/auth.service.js', () => ({
   authService: {
+    refresh: mocks.refresh,
     login: mocks.login,
     me: mocks.me,
     logout: mocks.logout,
@@ -33,6 +35,7 @@ vi.mock('../src/contexts/TenantContext.jsx', () => ({
 import { AuthProvider, hasPermission, useAuthContext } from '../src/contexts/AuthContext.jsx';
 import { apiSources, createApiClient } from '../src/services/apiClient.js';
 import {
+  suppressRestore,
   clearSession,
   demoAccountStore,
   tokenStore,
@@ -122,6 +125,9 @@ describe('AuthContext Phase 3A session lifecycle', () => {
     tokenStore.clearAll();
     apiSources.clear();
     vi.clearAllMocks();
+    suppressRestore('acme', false);
+    suppressRestore('globex', false);
+    mocks.refresh.mockRejectedValue({ status: 401 });
     tenantState.slug = 'acme';
     tenantState.status = 'ready';
     mocks.isOperationLive.mockReturnValue(false);
@@ -135,6 +141,87 @@ describe('AuthContext Phase 3A session lifecycle', () => {
     sessionStorage.clear();
     tokenStore.clearAll();
     apiSources.clear();
+  });
+
+  function enableRestore() {
+    mocks.isOperationLive.mockReturnValue(true);
+    mocks.refresh.mockImplementationOnce(async slug => {
+      tokenStore.rotate(slug, tokenStore.getGeneration(slug), {accessToken:'fresh', expiresIn:60});
+    });
+  }
+
+  it('restores once in StrictMode and waits for profile verification', async () => {
+    enableRestore();
+    const profile = deferred();
+    mocks.me.mockReturnValueOnce(profile.promise);
+    renderAuth({strict:true});
+    await waitFor(() => expect(mocks.me).toHaveBeenCalledTimes(1));
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    expect(auth.isLoading).toBe(true);
+    expect(auth.user).toBeFalsy();
+    await act(async () => profile.resolve({user:MINIMAL_USER}));
+    expect(auth.isAuthenticated).toBe(true);
+  });
+
+  it.each(['loading','suspended','invalid'])('skips cookie restoration while tenant is %s', async status => {
+    tenantState.status = status;
+    mocks.isOperationLive.mockReturnValue(true);
+    renderAuth();
+    await act(async () => {});
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it('drops a replacement when the profile service fails', async () => {
+    enableRestore();
+    mocks.me.mockRejectedValueOnce({status:503});
+    renderAuth();
+    await waitFor(() => expect(auth.isLoading).toBe(false));
+    expect(auth.isAuthenticated).toBe(false);
+    expect(tokenStore.get('acme')).toBeFalsy();
+  });
+
+  it('ignores old workspace restoration after a switch', async () => {
+    const old = deferred();
+    mocks.isOperationLive.mockReturnValue(true);
+    mocks.refresh.mockReturnValueOnce(old.promise);
+    const view = renderAuth();
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledTimes(1));
+    tenantState.slug = 'globex';
+    view.rerender(<AuthProvider useMocks={false}><Probe /></AuthProvider>);
+    await act(async () => old.resolve());
+    expect(mocks.me).not.toHaveBeenCalled();
+    expect(auth.isAuthenticated).toBe(false);
+  });
+
+  it.each(['success','failure','new login'])('removes access immediately during logout with %s', async scenario => {
+    enableRestore();
+    mocks.me.mockResolvedValueOnce({user:MINIMAL_USER});
+    const view = renderAuth();
+    await waitFor(() => expect(auth.isAuthenticated).toBe(true));
+    const server = deferred();
+    mocks.logout.mockReturnValueOnce(server.promise);
+    act(() => { auth.logout(); auth.logout(); });
+    expect(mocks.logout).toHaveBeenCalledTimes(1);
+    expect(auth.isAuthenticated).toBe(false);
+    expect(tokenStore.get('acme')).toBeFalsy();
+    if (scenario === 'new login') {
+      mocks.login.mockResolvedValueOnce({user:MINIMAL_USER,accessToken:'new',expiresIn:60});
+      await act(async () => { await auth.login({email:MINIMAL_USER.email}); });
+    }
+    await act(async () => {
+      if (scenario === 'failure') server.reject({status:503});
+      else server.resolve({loggedOut:true});
+    });
+    if (scenario === 'new login') {
+      expect(tokenStore.get('acme')).toBe('new');
+      expect(auth.isAuthenticated).toBe(true);
+      return;
+    }
+    expect(auth.authNotice).toContain(scenario === 'failure' ? 'locally' : 'on the server');
+    view.unmount();
+    renderAuth();
+    await act(async () => {});
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 
   it('starts anonymous in live mode without an eligible session', async () => {
@@ -151,10 +238,11 @@ describe('AuthContext Phase 3A session lifecycle', () => {
     mocks.me.mockResolvedValue({ user: MINIMAL_USER });
     renderAuth({ strict: true });
     await waitFor(() => expect(auth.isAuthenticated).toBe(true));
+    expect(mocks.me).toHaveBeenCalledTimes(1);
     const generation = tokenStore.getGeneration('acme');
     const client = createApiClient({
       useMocks: false,
-      isLiveEndpoint: () => true,
+      liveAuth: true, baseUrlTemplate: 'https://{tenant}.tenantos.local/api/v1',
       fetchImpl: async () => new Response('{}', { status: 401 }),
     });
     await act(async () => {
@@ -173,7 +261,7 @@ describe('AuthContext Phase 3A session lifecycle', () => {
     tokenStore.set('acme', 'same');
     const client = createApiClient({
       useMocks: false,
-      isLiveEndpoint: () => true,
+      liveAuth: true, baseUrlTemplate: 'https://{tenant}.tenantos.local/api/v1',
       fetchImpl: () => pending.promise,
     });
     const request = client.get('/auth/me', { tenantSlug: 'acme' });
@@ -182,6 +270,44 @@ describe('AuthContext Phase 3A session lifecycle', () => {
     await expect(request).rejects.toMatchObject(status === 200 ? { code: 'CANCELLED' } : { status });
     expect(tokenStore.getGeneration('acme')).toBe(generation);
     expect(tokenStore.get('acme')).toBe('same');
+  });
+
+  it.each(['timeout', 'visibilitychange', 'focus', 'pageshow'])('expires the current generation on %s', async event => {
+    vi.useFakeTimers();
+    try {
+      renderAuth();
+      mocks.login.mockResolvedValueOnce({user:MINIMAL_USER, accessToken:'first', expiresIn:2});
+      await act(async () => { await auth.login({email:MINIMAL_USER.email}); });
+      mocks.login.mockResolvedValueOnce({user:MINIMAL_USER, accessToken:'next', expiresIn:7});
+      await act(async () => { await auth.login({email:MINIMAL_USER.email}); });
+      act(() => vi.advanceTimersByTime(2000));
+      expect(tokenStore.get('acme')).toBe('next');
+      expect(auth.isAuthenticated).toBe(true);
+      if (event === 'timeout') {
+        act(() => vi.advanceTimersByTime(5000));
+      } else {
+        vi.setSystemTime(Date.now() + 6000);
+        expect(tokenStore.get('acme')).toBeNull();
+        act(() => { (event === 'visibilitychange' ? document : window).dispatchEvent(new Event(event)); });
+      }
+      expect(auth.expired).toBe(true);
+      expect(auth.user).toBeNull();
+      expect(tokenStore.deadline('acme')).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('cancels expiry on local logout without a server request', async () => {
+    vi.useFakeTimers();
+    try {
+      renderAuth();
+      mocks.login.mockResolvedValueOnce({user:MINIMAL_USER, accessToken:'short', expiresIn:3});
+      await act(async () => { await auth.login({email:MINIMAL_USER.email}); });
+      await act(async () => { await auth.logout(); });
+      act(() => vi.advanceTimersByTime(4000));
+      expect(auth.expired).toBe(false);
+      expect(tokenStore.deadline('acme')).toBeNull();
+      expect(mocks.logout).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
   });
 
   it('keeps the newest login when a previous attempt resolves last', async () => {
@@ -253,7 +379,7 @@ describe('AuthContext Phase 3A session lifecycle', () => {
     expect(localStorage.getItem('tenantos.theme')).toBe('dark');
   });
 
-  it('restores a future approved live session through GET /auth/me with a minimal public user', async () => {
+  it('restores an eligible live session through GET /auth/me with a minimal public user', async () => {
     tokenStore.set('acme', 'jwt-live-approved');
     mocks.isOperationLive.mockImplementation((operation) => operation === 'me');
     mocks.me.mockResolvedValue({ user: MINIMAL_USER });

@@ -1,10 +1,10 @@
 # TenantOS — Frontend Demo Script (Trainer Review)
 
 Use only synthetic accounts and passwords. This walkthrough exercises the
-local demo. HTTP authentication, permissions, membership, settings, analytics
-and billing have no approved live integration. The supplied backend snapshot
-confirms health, readiness, tenant identity and tenant context reads. Only
-the tenant identity route is used as workspace proof in live mode.
+local demo. The 21 December handoff confirms login and current-user routes.
+Their live adapters require explicit configuration. The integrated runtime
+has not been verified. Permissions, membership, settings, analytics and
+billing remain demo features. Only GET /tenant establishes workspace identity.
 
 ## 1. Before you start
 
@@ -136,3 +136,15 @@ daily totals. All prices, usage and payment details are synthetic.
 | Every page shows "Mocked endpoint" | explicit demo mode enabled | expected; check the badge tooltip |
 | Login says the address is not a workspace | no `?tenant=` and no subdomain | open a subdomain or add `?tenant=acme` |
 | Live mode 400 `TENANT_NOT_RESOLVED` | mock mode off on a bare host | use a tenant host |
+
+## 9. Phase 8B authentication walkthrough
+
+Keep the regular demo offline. In frontend run `node scripts/check-auth-contract.mjs` for intercepted login, denial, rate limiting, expiry and workspace errors. Then run `node scripts/check-cookie-session.mjs` with local port 3197 available. This launches Vite and Chromium against a temporary HTTP server with synthetic accounts. Neither check requires shared credentials.
+
+1. Follow the [opt-in setup](FRONTEND_INTEGRATION.md#16-phase-8a) only in an approved environment. Use distinct tenant hostnames. The query override is for demos.
+2. Sign in to Acme and choose **Verify profile**. The account page shows the public role without granting additional permissions.
+3. Reload. The workspace waits for tenant verification, cookie rotation and profile confirmation. Open Globex separately and verify that Acme access does not transfer.
+4. Sign out and reload. Explain the difference between confirmed server sign-out and local-only feedback. A failed request may leave a server session active in another tab. Do not display network credentials.
+5. For the automated demonstration, the HTTP fixture also overlaps expiry with profile verification, simulates a failed logout and checks successful cookie clearance in a fresh tab.
+
+These are frontend fixture results. Shared backend compatibility is pending. Registration stays disabled.

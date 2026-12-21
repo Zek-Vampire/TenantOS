@@ -3,7 +3,7 @@
  *
  * - Live access tokens are held in memory only, keyed by verified tenant slug.
  *   They are never written to localStorage, sessionStorage, IndexedDB or cookies.
- * - Refresh tokens are not stored or implemented in this phase.
+ * - Only the browser handles the HttpOnly refresh cookie.
  * - Demo continuity uses a separate, demo-only reference (the demo account
  *   email) under `tenantos.demo.account.<slug>`. It is resolved against the
  *   current tenant's synthetic mock database and can never authorize a live
@@ -24,6 +24,26 @@ export const DEMO_ACCOUNT_PREFIX = 'tenantos.demo.account.';
 
 const memoryTokens = new Map();
 const generations = new Map();
+const rotationListeners = new Set();
+const signedOut = new Set();
+
+// A non-secret per-tab preference prevents a lingering cookie undoing logout.
+export function suppressRestore(slug, blocked = true) {
+  if (!slug) return;
+  if (blocked) signedOut.add(slug);
+  else signedOut.delete(slug);
+  try {
+    const key = 'tenantos.signedOut.' + slug;
+    if (blocked) sessionStorage.setItem(key, '1');
+    else sessionStorage.removeItem(key);
+  } catch { /* memory fallback for this document */ }
+}
+
+export function restoreSuppressed(slug) {
+  if (signedOut.has(slug)) return true;
+  try { return sessionStorage.getItem('tenantos.signedOut.' + slug) === '1'; }
+  catch { return true; }
+}
 
 function bumpGeneration(slug) {
   const next = (generations.get(slug) || 0) + 1;
@@ -35,14 +55,40 @@ export const tokenStore = {
   /** Current in-memory access token for a tenant, or null. */
   get(slug) {
     if (!slug) return null;
-    return memoryTokens.get(slug) || null;
+    const entry = memoryTokens.get(slug);
+    return entry && !this.isExpired(slug) ? entry.token : null;
+  },
+  deadline(slug) {
+    return memoryTokens.get(slug)?.expiresAt ?? null;
+  },
+  isExpired(slug) {
+    const deadline = this.deadline(slug);
+    return deadline !== null && deadline <= Date.now();
   },
   /** Sets an in-memory access token and returns the new session generation. */
-  set(slug, token) {
+  set(slug, token, expiresIn) {
     if (!slug) return 0;
-    if (typeof token === 'string' && token.trim()) memoryTokens.set(slug, token);
-    else memoryTokens.delete(slug);
+    const expiresAt = expiresIn === undefined ? null : Date.now() + expiresIn * 1000;
+    if (typeof token === 'string' && token.trim() && (expiresAt === null ||
+        (Number.isSafeInteger(expiresIn) && expiresIn > 0 && Number.isSafeInteger(expiresAt)))) {
+      memoryTokens.set(slug, { token, expiresAt });
+    } else memoryTokens.delete(slug);
     return bumpGeneration(slug);
+  },
+  // A rotation replaces a credential inside the same login generation.
+  rotate(slug, generation, { accessToken, expiresIn }) {
+    if (!slug || this.getGeneration(slug) !== generation) return false;
+    const revision = this.revision(slug) + 1;
+    memoryTokens.set(slug, { token: accessToken, expiresAt: Date.now() + expiresIn * 1000, revision });
+    rotationListeners.forEach(listener => listener(slug));
+    return true;
+  },
+  revision(slug) {
+    return memoryTokens.get(slug)?.revision ?? 0;
+  },
+  onRotation(listener) {
+    rotationListeners.add(listener);
+    return () => rotationListeners.delete(listener);
   },
   /** Clears the tenant token and invalidates the current session generation. */
   clear(slug) {

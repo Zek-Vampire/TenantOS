@@ -1,3 +1,4 @@
+import { loginResponse, profileResponse, logoutResponse } from './authContract.js';
 import { api, USE_MOCKS } from '../../../services/apiClient.js';
 import { ApiError } from '../../../services/apiError.js';
 import { endpoints, isLiveEndpoint } from '../../../services/endpoints.js';
@@ -15,7 +16,7 @@ const AUTH_OPERATIONS = Object.freeze({
 /** True only when the backend contract for this operation is confirmed live. */
 export function isAuthOperationLive(operation) {
   const definition = AUTH_OPERATIONS[operation];
-  if (!definition) return false;
+  if (!Object.hasOwn(AUTH_OPERATIONS, operation)) return false;
   return isLiveEndpoint(definition.method, definition.path);
 }
 
@@ -45,10 +46,7 @@ function tenantRequiredError() {
  *  - Restores a demo session from the current tenant's synthetic mock database.
  *
  * Live mode (`useMocks: false`):
- *  - Login, me and logout require a confirmed live route. Until then they throw
- *    a safe AUTH_UNAVAILABLE state before any network request.
- *  - Refresh is not implemented. Token transport, cookie and CSRF details stay
- *    pending backend agreement.
+ *  - Opt-in only. Browser cookies rotate independently of access tokens.
  *
  * The service is independent of React. AuthContext owns session state and
  * in-memory token storage; the service owns networking and capability checks.
@@ -58,12 +56,16 @@ export function createAuthService({
   useMocks = USE_MOCKS,
   resolveDemoAccount = resolveDemoUser,
 } = {}) {
-  function ensureLive(operation) {
-    if (!isAuthOperationLive(operation)) throw authUnavailableError();
+  function available(operation, slug) {
+    return !useMocks && isAuthOperationLive(operation) && Boolean(client.canUseLiveAuth?.(slug));
+  }
+
+  function ensureLive(operation, slug) {
+    if (!available(operation, slug)) throw authUnavailableError();
   }
 
   return {
-    isOperationLive: isAuthOperationLive,
+    isOperationLive: available,
     isDemoMode: Boolean(useMocks),
 
     async login({ email, password, tenantSlug, signal } = {}) {
@@ -78,9 +80,9 @@ export function createAuthService({
         );
         return { user: data?.user || null };
       }
-      ensureLive('login');
-      // Live adapter returns the approved contract once routes are confirmed.
-      return client.post(endpoints.auth.login, { email, password }, { tenantSlug, signal });
+      ensureLive('login', tenantSlug);
+      return loginResponse(await client.post(endpoints.auth.login, { email, password },
+        { tenantSlug, signal, raw: true }));
     },
 
     async me(tenantSlug, options = {}) {
@@ -89,8 +91,18 @@ export function createAuthService({
         // There is no confirmed mock GET /auth/me handler; demo uses restoreDemoSession.
         throw authUnavailableError();
       }
-      ensureLive('me');
-      return client.get(endpoints.auth.me, { tenantSlug, signal: options?.signal });
+      ensureLive('me', tenantSlug);
+      return profileResponse(await client.get(endpoints.auth.me,
+        { tenantSlug, signal: options?.signal, raw: true, allowRefresh: !options.restoring }));
+    },
+
+    async refresh(tenantSlug, { restoring = false } = {}) {
+      ensureLive('refresh', tenantSlug);
+      return client.refreshSession(tenantSlug, restoring);
+    },
+
+    cancelRefresh(tenantSlug) {
+      if (!useMocks) client.cancelRefresh?.(tenantSlug);
     },
 
     async logout(tenantSlug, options = {}) {
@@ -102,11 +114,9 @@ export function createAuthService({
           { tenantSlug, mockOnly: true, signal: options?.signal }
         );
       }
-      ensureLive('logout');
-      return client.post(endpoints.auth.logout, undefined, {
-        tenantSlug,
-        signal: options?.signal,
-      });
+      ensureLive('logout', tenantSlug);
+      return logoutResponse(await client.post(endpoints.auth.logout, undefined,
+        { tenantSlug, raw: true, signal: options.signal }));
     },
 
     restoreDemoSession(tenantSlug, accountReference) {

@@ -7,8 +7,7 @@
  *     GET /health/ready      - readiness (defined, no UI caller yet)
  * - GET /tenant/context is a legacy hostname echo route. The frontend never
  *   calls it and it is not proof that a tenant exists.
- * - Auth routes are planned (origin/Siddharth + Godson). They are demo-only
- *   until the HTTP contracts and route registration are confirmed.
+ * - Login, me, refresh and logout use opt-in transport. Registration stays disabled.
  * - All other routes have no confirmed live contract. They are demo-only mocks.
  *
  * Availability is tracked per HTTP method + path. A GET route being live does
@@ -110,7 +109,7 @@ export const OPERATIONS = Object.freeze([
     method: 'POST',
     path: endpoints.auth.login,
     match: /^\/auth\/login\/?$/,
-    live: false,
+    live: true,
     mock: true,
     authRequired: false,
     sensitive: true,
@@ -122,7 +121,7 @@ export const OPERATIONS = Object.freeze([
     method: 'GET',
     path: endpoints.auth.me,
     match: /^\/auth\/me\/?$/,
-    live: false,
+    live: true,
     mock: false,
     authRequired: true,
     sensitive: true,
@@ -134,7 +133,7 @@ export const OPERATIONS = Object.freeze([
     method: 'POST',
     path: endpoints.auth.logout,
     match: /^\/auth\/logout\/?$/,
-    live: false,
+    live: true,
     mock: true,
     authRequired: true,
     sensitive: true,
@@ -146,9 +145,9 @@ export const OPERATIONS = Object.freeze([
     method: 'POST',
     path: endpoints.auth.refresh,
     match: /^\/auth\/refresh\/?$/,
-    live: false,
+    live: true,
     mock: false,
-    authRequired: null,
+    authRequired: false,
     sensitive: true,
     owner: 'Godson, Siddharth',
   },

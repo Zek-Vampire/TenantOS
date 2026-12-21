@@ -1,6 +1,7 @@
 import { safeLogo } from '../../../utils/branding.js';
 import { cleanSubscription, cleanUsage, optionalPanel } from '../../billing/metrics.js';
-import { useCallback } from 'react';
+import { authMessage } from '../../auth/services/authContract.js';
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../../components/Icon.jsx';
 import StateFeedback from '../../../components/StateFeedback.jsx';
@@ -22,6 +23,48 @@ const ACTIVITY_ICONS = {
 };
 
 export default function DashboardPage() {
+  const { usingMocks } = useTenant();
+  return usingMocks ? <DemoDashboard /> : <AccountOverview />;
+}
+
+function AccountOverview() {
+  const { tenant } = useTenant();
+  const { user, verifyProfile } = useAuthContext();
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [retryAt, setRetryAt] = useState(0);
+
+  async function verify() {
+    if (busy || Date.now() < retryAt) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      if (await verifyProfile()) setNotice('Profile verified.');
+    } catch (error) {
+      setNotice(authMessage(error));
+      setRetryAt(error.retryAt || 0);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="page">
+      <h2 className="page__title">Welcome back, {displayName(user)}</h2>
+      <section className="card">
+        <h3 className="card__title">{tenant.name}</h3>
+        <p>{user.email} · {user.role}</p>
+        <p className="muted">Workspace permissions and analytics are awaiting integration.</p>
+        <button className="btn" onClick={verify} disabled={busy}>
+          {busy ? 'Verifying...' : 'Verify profile'}
+        </button>
+        <p role="status">{notice}</p>
+      </section>
+    </div>
+  );
+}
+
+function DemoDashboard() {
   const { slug, tenant, branding, plan, baseDomain, workspaceHost, tenantSearch, usingMocks } =
     useTenant();
   const { user } = useAuthContext();

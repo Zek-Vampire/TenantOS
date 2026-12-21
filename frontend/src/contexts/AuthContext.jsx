@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { hasPermission } from '../utils/authorization.js';
+import { authMessage } from '../features/auth/services/authContract.js';
 import { authService } from '../features/auth/services/auth.service.js';
 import { apiSources, setAuthFailureHandler, USE_MOCKS } from '../services/apiClient.js';
 import { ApiError } from '../services/apiError.js';
@@ -7,6 +8,8 @@ import {
   clearSession,
   demoAccountStore,
   migrateLegacyAuthStorage,
+  restoreSuppressed,
+  suppressRestore,
   tokenStore,
 } from '../services/tokenStore.js';
 import { useTenantContext } from './TenantContext.jsx';
@@ -42,13 +45,14 @@ function anonymousSession(slug) {
 }
 
 export function AuthProvider({ children, useMocks = USE_MOCKS }) {
-  const { slug, baseDomain, status: tenantStatus, error: tenantError } = useTenantContext();
+  const { slug, baseDomain, status: tenantStatus, error: tenantError, isDevOverride, blockWorkspace } = useTenantContext();
   const mockMode = Boolean(useMocks);
   const [activity, setActivity] = useState(null);
   const [session, setSession] = useState({ slug: null, user: null, status: 'loading' });
   const authSeq = useRef(0);
   const authAbort = useRef(null);
   const slugRef = useRef(slug);
+  const logoutFlight = useRef(null);
   const handledUnauthorized = useRef(null);
   slugRef.current = slug;
 
@@ -57,6 +61,19 @@ export function AuthProvider({ children, useMocks = USE_MOCKS }) {
   useEffect(() => {
     migrateLegacyAuthStorage({ clearDemoAccounts: !mockMode });
   }, [mockMode]);
+
+  const handleAccountError = useCallback((error, workspace) => {
+    const blocked = (error.status === 403 && error.code === 'TENANT_INACTIVE') ||
+      (error.status === 404 && error.code === 'TENANT_NOT_FOUND');
+    if (blocked || (error.status === 403 && error.code === 'AUTH_USER_INACTIVE')) {
+      clearSession(workspace);
+      apiSources.clearTenant(workspace);
+      setSession({ ...anonymousSession(workspace), message: authMessage(error) });
+      if (blocked) blockWorkspace?.(error);
+      return true;
+    }
+    return false;
+  }, [blockWorkspace]);
 
   // Tenant verification always comes first. Restore only eligible sessions.
   useEffect(() => {
@@ -82,15 +99,18 @@ export function AuthProvider({ children, useMocks = USE_MOCKS }) {
         setSession(anonymousSession(slug));
       }
     } else {
-      // Live mode has no approved persistent session mechanism. A reload stays
-      // anonymous unless a confirmed /auth/me contract and an in-memory token
-      // are both present (future approved adapter / isolated test double).
       const token = tokenStore.get(slug);
-      const canRestore = Boolean(token) && Boolean(authService.isOperationLive?.('me'));
+      const cold = !token;
+      const canRestore = !isDevOverride && authService.isOperationLive?.('me', slug) &&
+        (!cold || (authService.isOperationLive?.('refresh', slug) && !restoreSuppressed(slug)));
       if (!canRestore) {
         // Do not keep a session credential that cannot be verified.
-        if (token) tokenStore.clear(slug);
-        setSession(anonymousSession(slug));
+        const expired = tokenStore.isExpired(slug);
+        if (token || expired) {
+          clearSession(slug);
+          apiSources.clearTenant(slug);
+        }
+        setSession({ ...anonymousSession(slug), expired });
       } else {
         const controller = new AbortController();
         const generation = tokenStore.getGeneration(slug);
@@ -98,12 +118,18 @@ export function AuthProvider({ children, useMocks = USE_MOCKS }) {
           active && authSeq.current === seq && tokenStore.getGeneration(slug) === generation;
         authAbort.current = controller;
         setSession({ slug, user: null, status: 'loading' });
-        authService
-          .me(slug, { signal: controller.signal })
+        Promise.resolve()
+          .then(async () => {
+            if (!isCurrent()) return null;
+            if (cold) await authService.refresh(slug, { restoring: true });
+            if (!isCurrent()) return null;
+            // Do not rotate again if the just-issued credential fails verification.
+            return authService.me(slug, { signal: controller.signal, ...(cold && { restoring: true }) });
+          })
           .then((data) => {
             if (!isCurrent()) return;
             const nextUser = data?.user || null;
-            if (!validUser(nextUser)) {
+            if (!validUser(nextUser) || !tokenStore.get(slug)) {
               clearSession(slug);
               setSession(anonymousSession(slug));
               return;
@@ -112,59 +138,102 @@ export function AuthProvider({ children, useMocks = USE_MOCKS }) {
           })
           .catch((error) => {
             if (!isCurrent()) return;
-            if (isUnauthorizedError(error)) clearSession(slug);
-            setSession(anonymousSession(slug));
+            if (handleAccountError(error, slug)) return;
+            const expired = isUnauthorizedError(error) || tokenStore.isExpired(slug);
+            if (cold || expired || error.code === 'INVALID_AUTH_RESPONSE') {
+              clearSession(slug);
+              apiSources.clearTenant(slug);
+            }
+            setSession({ ...anonymousSession(slug), expired: expired && !cold,
+              message: expired ? null : authMessage(error) });
           });
       }
     }
 
     return () => {
       active = false;
+      if (!mockMode) authService.cancelRefresh?.(slug);
       authSeq.current += 1;
       authAbort.current?.abort();
       authAbort.current = null;
     };
-  }, [slug, tenantStatus, mockMode]);
+  }, [slug, tenantStatus, mockMode, handleAccountError, isDevOverride]);
 
   // One centralized auth failure handler. The API client calls it for session
   // 401 failures. Obsolete tenants or session generations are ignored.
+  const invalidate = useCallback((detail) => {
+    const currentSlug = slugRef.current;
+    if (!currentSlug) return;
+    const affected = detail?.tenantSlug;
+    if (affected !== currentSlug) return;
+
+    const detailGeneration = detail?.sessionGeneration;
+    const currentGeneration = tokenStore.getGeneration(currentSlug);
+    if (
+      detailGeneration !== undefined &&
+      detailGeneration !== null &&
+      detailGeneration !== currentGeneration
+    ) {
+      return;
+    }
+
+    const key = `${currentSlug}:${currentGeneration}`;
+    if (handledUnauthorized.current === key) return;
+    handledUnauthorized.current = key;
+
+    authSeq.current += 1;
+    authAbort.current?.abort();
+    authAbort.current = null;
+    setActivity(null);
+    if (handleAccountError(detail, currentSlug)) return;
+    clearSession(currentSlug);
+    apiSources.clearTenant(currentSlug);
+    const expired = detail.status === undefined || detail.status === 401;
+    setSession({ ...anonymousSession(currentSlug), expired, message: expired ? null : authMessage(detail) });
+  }, [handleAccountError]);
+
+  useEffect(() => setAuthFailureHandler(invalidate), [invalidate]);
+
   useEffect(() => {
-    const unregister = setAuthFailureHandler((detail) => {
-      const currentSlug = slugRef.current;
-      if (!currentSlug) return;
-      const affected = detail?.tenantSlug;
-      if (affected !== currentSlug) return;
-
-      const detailGeneration = detail?.sessionGeneration;
-      const currentGeneration = tokenStore.getGeneration(currentSlug);
-      if (
-        detailGeneration !== undefined &&
-        detailGeneration !== null &&
-        detailGeneration !== currentGeneration
-      ) {
-        return;
+    if (mockMode || tenantStatus !== 'ready' || !slug) return undefined;
+    if (session.status !== 'authenticated' || tokenStore.deadline(slug) === null) return undefined;
+    const generation = tokenStore.getGeneration(slug);
+    let timer;
+    function check() {
+      clearTimeout(timer);
+      if (generation !== tokenStore.getGeneration(slug)) return;
+      const remaining = tokenStore.deadline(slug) - Date.now();
+      if (remaining > 0) {
+        timer = setTimeout(check, Math.min(remaining, 2147483647));
+      } else if (authService.isOperationLive?.('refresh', slug)) {
+        // The client shares rotation with concurrent profile calls and reports failure once.
+        authService.refresh(slug).catch(error => {
+          if (!isCancellation(error)) invalidate({ tenantSlug: slug, sessionGeneration: generation,
+            status: error.status, code: error.code });
+        });
+      } else {
+        invalidate({ tenantSlug: slug, sessionGeneration: generation });
       }
-
-      const key = `${currentSlug}:${currentGeneration}`;
-      if (handledUnauthorized.current === key) return;
-      handledUnauthorized.current = key;
-
-      authSeq.current += 1;
-      authAbort.current?.abort();
-      authAbort.current = null;
-      clearSession(currentSlug);
-      apiSources.clearTenant(currentSlug);
-      setActivity(null);
-      setSession({ ...anonymousSession(currentSlug), expired: true });
-    });
-    return () => unregister();
-  }, []);
+    }
+    const unsubscribe = tokenStore.onRotation(changed => { if (changed === slug) check(); });
+    check();
+    window.addEventListener('focus', check);
+    window.addEventListener('pageshow', check);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+      window.removeEventListener('focus', check);
+      window.removeEventListener('pageshow', check);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [slug, mockMode, tenantStatus, session, invalidate]);
 
   const login = useCallback(
     async ({ email, password }) => {
       const attemptedSlug = slug;
       if (attemptedSlug !== slugRef.current) return null;
-      if (!attemptedSlug || tenantStatus !== 'ready') {
+      if (!attemptedSlug || tenantStatus !== 'ready' || (!mockMode && isDevOverride)) {
         throw new ApiError({
           status: 400,
           code: 'TENANT_NOT_RESOLVED',
@@ -172,6 +241,7 @@ export function AuthProvider({ children, useMocks = USE_MOCKS }) {
         });
       }
 
+      if (!mockMode) authService.cancelRefresh?.(attemptedSlug);
       const seq = (authSeq.current += 1);
       const generation = tokenStore.getGeneration(attemptedSlug);
       const isStale = () =>
@@ -194,6 +264,7 @@ export function AuthProvider({ children, useMocks = USE_MOCKS }) {
         if (isCancellation(error) || isStale()) {
           return null;
         }
+        if (!mockMode && error.code !== 'AUTH_USER_INACTIVE') handleAccountError(error, attemptedSlug);
         throw error;
       } finally {
         if (authAbort.current === controller) {
@@ -225,45 +296,52 @@ export function AuthProvider({ children, useMocks = USE_MOCKS }) {
         demoAccountStore.set(attemptedSlug, reference);
         tokenStore.beginSession(attemptedSlug);
       } else {
-        // Future approved live adapter boundary. The contract and token
-        // transport stay pending; the live path is inactive until routes are
-        // confirmed and marked live in the endpoint registry.
-        const accessToken = typeof data?.accessToken === 'string' ? data.accessToken : '';
-        if (accessToken) tokenStore.set(attemptedSlug, accessToken);
-        else tokenStore.beginSession(attemptedSlug);
+        suppressRestore(attemptedSlug, false);
+        tokenStore.set(attemptedSlug, data.accessToken, data.expiresIn);
         demoAccountStore.clear(attemptedSlug);
       }
 
       setSession({ slug: attemptedSlug, user: nextUser, status: 'authenticated' });
       return nextUser;
     },
-    [mockMode, tenantStatus, slug]
+    [mockMode, tenantStatus, slug, handleAccountError, isDevOverride]
   );
 
-  const logout = useCallback(async () => {
-    const attemptedSlug = slug;
-    if (attemptedSlug !== slugRef.current) return;
-    authSeq.current += 1;
+  const logout = useCallback(() => {
+    if (!slug || slug !== slugRef.current) return;
+    if (logoutFlight.current?.slug === slug && logoutFlight.current.generation === tokenStore.getGeneration(slug)) return logoutFlight.current.promise;
+    const seq = ++authSeq.current;
     authAbort.current?.abort();
     authAbort.current = null;
-
-    // Local cleanup is immediate and final, independent of the server result.
-    if (attemptedSlug) {
-      clearSession(attemptedSlug);
-      apiSources.clearTenant(attemptedSlug);
+    if (!mockMode) {
+      suppressRestore(slug);
+      authService.cancelRefresh?.(slug);
     }
-    setSession(anonymousSession(attemptedSlug));
 
+    // The client captures the bearer synchronously before its first await.
+    const eligible = mockMode || (tokenStore.get(slug) && authService.isOperationLive?.('logout', slug));
+    const pending = eligible ? authService.logout(slug) : null;
+    const generation = clearSession(slug);
+    apiSources.clearTenant(slug);
+    setSession(anonymousSession(slug));
     setActivity('signing_out');
-    const seq = authSeq.current;
-    const canCallServer = mockMode || Boolean(authService.isOperationLive?.('logout'));
-    try {
-      if (attemptedSlug && canCallServer) await authService.logout(attemptedSlug);
-    } catch {
-      /* local cleanup is complete; server revocation is not claimed */
-    } finally {
-      if (seq === authSeq.current) setActivity(null);
-    }
+
+    const flight = { slug, generation };
+    flight.promise = Promise.resolve(pending).catch(() => null).then(result => {
+      if (seq !== authSeq.current || slug !== slugRef.current ||
+          generation !== tokenStore.getGeneration(slug)) return;
+      if (!mockMode) {
+        const message = result?.loggedOut === true
+          ? 'Signed out on the server.'
+          : 'Signed out locally. Server sign-out could not be confirmed.';
+        setSession({ ...anonymousSession(slug), message });
+      }
+      setActivity(null);
+    }).finally(() => {
+      if (logoutFlight.current === flight) logoutFlight.current = null;
+    });
+    logoutFlight.current = flight;
+    return flight.promise;
   }, [mockMode, slug]);
 
   // Never expose a user from a previous tenant during a workspace switch.
@@ -276,22 +354,49 @@ export function AuthProvider({ children, useMocks = USE_MOCKS }) {
       : 'anonymous';
   const isAuthenticated = status === 'authenticated' && Boolean(user);
 
+  const verifyProfile = useCallback(async () => {
+    if (!isAuthenticated || mockMode || slug !== slugRef.current || (!tokenStore.get(slug) && !tokenStore.isExpired(slug))) return;
+    const generation = tokenStore.getGeneration(slug);
+    const seq = ++authSeq.current;
+    const current = () => seq === authSeq.current && slug === slugRef.current &&
+      generation === tokenStore.getGeneration(slug) && Boolean(tokenStore.get(slug));
+    authAbort.current?.abort();
+    const controller = new AbortController();
+    authAbort.current = controller;
+    try {
+      const result = await authService.me(slug, { signal: controller.signal });
+      if (!current()) return;
+      if (user.id !== result.user.id) {
+        invalidate({ tenantSlug: slug, sessionGeneration: generation });
+        return;
+      }
+      setSession({ slug, user: result.user, status: 'authenticated' });
+      return true;
+    } catch (error) {
+      if (!current() || handleAccountError(error, slug)) return;
+      throw error;
+    } finally {
+      if (authAbort.current === controller) authAbort.current = null;
+    }
+  }, [slug, user, isAuthenticated, mockMode, invalidate, handleAccountError]);
+
   const can = useCallback((permission) => hasPermission(user, permission, mockMode), [user, mockMode]);
   const accounts = useMemo(
     () => demoAccounts(slug, baseDomain, mockMode),
     [slug, baseDomain, mockMode]
   );
 
-  const unavailable = !mockMode && !authService.isOperationLive?.('login');
+  const unavailable = !mockMode && (isDevOverride || !authService.isOperationLive?.('login', slug));
   const authStatus = tenantError?.code === 'TENANT_INACTIVE' ? 'inactive'
     : tenantStatus === 'loading' ? 'waiting_for_tenant'
     : activity || (status === 'loading' ? 'restoring'
       : !isAuthenticated && unavailable ? 'unavailable' : status);
+  const authNotice = sameTenant ? session.message : null;
   const expired = sameTenant && Boolean(session.expired);
   const value = useMemo(
     () => ({
       user,
-      authStatus, expired, unavailable, permissionsPending: !mockMode,
+      verifyProfile, authNotice, authStatus, expired, unavailable, permissionsPending: !mockMode,
       isAuthenticated,
       isLoading: status === 'loading',
       demoAccounts: accounts,
@@ -299,7 +404,7 @@ export function AuthProvider({ children, useMocks = USE_MOCKS }) {
       logout,
       can,
     }),
-    [user, mockMode, authStatus, expired, unavailable, isAuthenticated, status, accounts, login, logout, can]
+    [user, verifyProfile, authNotice, mockMode, authStatus, expired, unavailable, isAuthenticated, status, accounts, login, logout, can]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
