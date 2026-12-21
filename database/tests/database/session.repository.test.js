@@ -1,5 +1,4 @@
-﻿
-'use strict';
+﻿'use strict';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -300,6 +299,32 @@ test('rotate returns null when no session matches', async () => {
   assert.equal(result, null);
 });
 
+test('rotate returns null when the session is expired', async () => {
+  const { Session, calls } = createFakeSessionModel();
+
+  Session.findOneAndUpdate = (filter) => {
+    calls.findOneAndUpdate.push({ filter });
+
+    return {
+      lean: async () => null,
+    };
+  };
+
+  const repository = createRepository(Session);
+
+  const result = await repository.rotate({
+    tenantId: TENANT_ID,
+    sessionId: SESSION_ID,
+    expiresAt: new Date(Date.now() - 60 * 1000),
+    oldTokenHash: OLD_HASH,
+    newTokenHash: NEW_HASH,
+  });
+
+  assert.equal(result, null);
+  assert.equal(calls.findOneAndUpdate.length, 1);
+  assert.ok(calls.findOneAndUpdate[0].filter.$and[1].expiresAt.$gt instanceof Date);
+});
+
 test('revoke marks an active session as revoked', async () => {
   const { Session, calls } = createFakeSessionModel();
   const repository = createRepository(Session);
@@ -328,6 +353,33 @@ test('revoke marks an active session as revoked', async () => {
   assert.equal(result.userId, USER_ID);
   assert.equal(result.tenantId, TENANT_ID);
   assert.ok(result.revokedAt instanceof Date);
+});
+
+test('revoke returns null when the session is expired or already revoked', async () => {
+  const { Session, calls } = createFakeSessionModel();
+
+  Session.findOneAndUpdate = (filter) => {
+    calls.findOneAndUpdate.push({ filter });
+
+    return {
+      lean: async () => null,
+    };
+  };
+
+  const repository = createRepository(Session);
+
+  const result = await repository.revoke({
+    tenantId: TENANT_ID,
+    sessionId: SESSION_ID,
+  });
+
+  assert.equal(result, null);
+  assert.equal(calls.findOneAndUpdate.length, 1);
+
+  const filter = calls.findOneAndUpdate[0].filter;
+
+  assert.equal(filter.revokedAt, null);
+  assert.ok(filter.expiresAt.$gt instanceof Date);
 });
 
 test('rejects mismatched tenant scope without database calls', async () => {
