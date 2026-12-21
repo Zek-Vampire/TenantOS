@@ -1,4 +1,5 @@
-﻿'use strict';
+﻿
+'use strict';
 
 function createSessionRepository({ Session, tenantId } = {}) {
   if (
@@ -67,13 +68,35 @@ function createSessionRepository({ Session, tenantId } = {}) {
       return null;
     }
 
-    return {
-      tenantId,
-      userId: String(session.userId),
-      sessionId: session.sessionId,
-      expiresAt: session.expiresAt,
-      revokedAt: session.revokedAt ?? null,
-    };
+    try {
+      validateSessionId(session.sessionId);
+      validateUserId(session.userId);
+      validateTokenHash(session.refreshTokenHash);
+      validateExpiry(session.expiresAt);
+
+      if (
+        session.revokedAt !== null &&
+        (
+          !(session.revokedAt instanceof Date) ||
+          Number.isNaN(session.revokedAt.getTime())
+        )
+      ) {
+        throw new TypeError('Invalid revocation date');
+      }
+
+      return {
+        tenantId,
+        userId: session.userId,
+        sessionId: session.sessionId,
+        expiresAt: session.expiresAt,
+        revokedAt: session.revokedAt,
+      };
+    } catch (cause) {
+      const error = new Error('Malformed session record');
+      error.code = 'INVALID_SESSION_RECORD';
+      error.cause = cause;
+      throw error;
+    }
   }
 
   async function create({
@@ -115,7 +138,9 @@ function createSessionRepository({ Session, tenantId } = {}) {
     validateTenantScope(requestedTenantId);
     validateSessionId(sessionId);
 
-    const session = await Session.findOne({ sessionId }).lean();
+    const session = await Session.findOne({
+      sessionId,
+    }).lean();
 
     return toSessionRecord(session);
   }
@@ -137,18 +162,20 @@ function createSessionRepository({ Session, tenantId } = {}) {
   async function rotate({
     tenantId: requestedTenantId,
     sessionId,
-    expiresAt,
     oldTokenHash,
     newTokenHash,
+    expiresAt,
   } = {}) {
     validateTenantScope(requestedTenantId);
     validateSessionId(sessionId);
-    validateExpiry(expiresAt);
     validateTokenHash(oldTokenHash);
     validateTokenHash(newTokenHash);
+    validateExpiry(expiresAt);
 
     if (oldTokenHash === newTokenHash) {
-      throw new TypeError('New refresh token hash must be different');
+      throw new TypeError(
+        'Old and new refresh token hashes must be different'
+      );
     }
 
     const now = new Date();
@@ -159,8 +186,14 @@ function createSessionRepository({ Session, tenantId } = {}) {
         refreshTokenHash: oldTokenHash,
         revokedAt: null,
         $and: [
-          { expiresAt },
-          { expiresAt: { $gt: now } },
+          {
+            expiresAt,
+          },
+          {
+            expiresAt: {
+              $gt: now,
+            },
+          },
         ],
       },
       {
@@ -190,7 +223,9 @@ function createSessionRepository({ Session, tenantId } = {}) {
       {
         sessionId,
         revokedAt: null,
-        expiresAt: { $gt: now },
+        expiresAt: {
+          $gt: now,
+        },
       },
       {
         $set: {
