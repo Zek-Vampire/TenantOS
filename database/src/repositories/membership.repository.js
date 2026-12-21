@@ -1,3 +1,4 @@
+
 'use strict';
 
 function createMembershipRepository({ Membership, tenantId } = {}) {
@@ -47,17 +48,36 @@ function createMembershipRepository({ Membership, tenantId } = {}) {
     return role.trim();
   }
 
+  function validateStatus(status) {
+    if (!['active', 'suspended'].includes(status)) {
+      throw new TypeError('A valid membership status is required');
+    }
+  }
+
   function toMembershipRecord(membership) {
     if (!membership) {
       return null;
     }
 
-    return {
-      tenantId,
-      userId: String(membership.userId),
-      role: membership.role,
-      status: membership.status,
-    };
+    try {
+      validateUserId(membership.userId);
+
+      const role = validateRole(membership.role);
+
+      validateStatus(membership.status);
+
+      return {
+        tenantId,
+        userId: membership.userId,
+        role,
+        status: membership.status,
+      };
+    } catch (cause) {
+      const error = new Error('Malformed membership record');
+      error.code = 'INVALID_MEMBERSHIP_RECORD';
+      error.cause = cause;
+      throw error;
+    }
   }
 
   async function findByUserId({

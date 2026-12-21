@@ -1,3 +1,4 @@
+
 'use strict';
 
 const test = require('node:test');
@@ -85,6 +86,66 @@ test('findByUserId returns null when membership does not exist', async () => {
   assert.equal(result, null);
 });
 
+test('findByUserId rejects a malformed stored user ID', async () => {
+  const { Membership, membership } = createFakeMembershipModel();
+  membership.userId = '';
+
+  const repository = createMembershipRepository({
+    Membership,
+    tenantId: 'tenant-a',
+  });
+
+  await assert.rejects(
+    repository.findByUserId({
+      tenantId: 'tenant-a',
+      userId: 'identity-123',
+    }),
+    (error) =>
+      error.code === 'INVALID_MEMBERSHIP_RECORD' &&
+      error.cause instanceof TypeError
+  );
+});
+
+test('findByUserId rejects a malformed stored role', async () => {
+  const { Membership, membership } = createFakeMembershipModel();
+  membership.role = '   ';
+
+  const repository = createMembershipRepository({
+    Membership,
+    tenantId: 'tenant-a',
+  });
+
+  await assert.rejects(
+    repository.findByUserId({
+      tenantId: 'tenant-a',
+      userId: 'identity-123',
+    }),
+    (error) =>
+      error.code === 'INVALID_MEMBERSHIP_RECORD' &&
+      error.cause instanceof TypeError
+  );
+});
+
+test('findByUserId rejects an unsupported stored status', async () => {
+  const { Membership, membership } = createFakeMembershipModel();
+  membership.status = 'pending';
+
+  const repository = createMembershipRepository({
+    Membership,
+    tenantId: 'tenant-a',
+  });
+
+  await assert.rejects(
+    repository.findByUserId({
+      tenantId: 'tenant-a',
+      userId: 'identity-123',
+    }),
+    (error) =>
+      error.code === 'INVALID_MEMBERSHIP_RECORD' &&
+      error.cause instanceof TypeError
+  );
+});
+
 test('create stores an active membership', async () => {
   const { Membership, calls } = createFakeMembershipModel();
 
@@ -130,6 +191,31 @@ test('create trims the membership role', async () => {
   });
 
   assert.equal(calls.create[0].role, 'member');
+});
+
+test('create rejects a malformed returned membership record', async () => {
+  const { Membership } = createFakeMembershipModel();
+
+  Membership.create = async (data) => ({
+    ...data,
+    status: 'pending',
+  });
+
+  const repository = createMembershipRepository({
+    Membership,
+    tenantId: 'tenant-a',
+  });
+
+  await assert.rejects(
+    repository.create({
+      tenantId: 'tenant-a',
+      userId: 'identity-123',
+      role: 'member',
+    }),
+    (error) =>
+      error.code === 'INVALID_MEMBERSHIP_RECORD' &&
+      error.cause instanceof TypeError
+  );
 });
 
 test('maps duplicate membership errors to DUPLICATE', async () => {
