@@ -215,6 +215,7 @@ test('connection failure reaches the lifecycle without private diagnostics', asy
 
 test('shutdown closes both pools once and prevents delayed initialization', async () => {
   const { hooks, calls } = setup();
+  await Promise.all([hooks.closeTenantConnections(), hooks.closeTenantConnections()]);
   await Promise.all([hooks.closeDatabase(), hooks.closeDatabase()]);
   assert.deepEqual(calls, ['close tenants', 'close master']);
   assert.throws(() => hooks.buildContainer({ masterConnection: {} }));
@@ -222,7 +223,8 @@ test('shutdown closes both pools once and prevents delayed initialization', asyn
 
 test('master cleanup runs even if tenant shutdown fails', async () => {
   const { hooks, calls } = setup({ close() { throw new Error('private-detail'); } });
-  await assert.rejects(hooks.closeDatabase(), { message: 'Database cleanup failed' });
+  await assert.rejects(hooks.closeTenantConnections(), { message: 'Tenant database cleanup failed' });
+  await hooks.closeDatabase();
   assert.deepEqual(calls, ['close master']);
 });
 
@@ -300,4 +302,58 @@ test('malformed registry IDs produce record errors instead of repository outages
   await assert.rejects(container.tenantService.getPublicTenantContext('acme'), expected);
   await assert.rejects(container.tenantConfigService.getPublicTenantConfig('acme'), expected);
   assert.deepEqual(calls, ['acme', 'acme']);
+});
+
+test('draining blocks new model resolution and container recreation', async () => {
+  const { hooks, container, calls } = setup();
+  hooks.stopAcceptingTenantConnections();
+  hooks.stopAcceptingTenantConnections();
+  await assert.rejects(container.resolveTenantDatabase('acme'), { code: 'TENANT_DATABASE_UNAVAILABLE' });
+  assert.deepEqual(calls, ['acme']);
+  await assert.rejects(hooks.connectDatabase(), /shutting down/);
+  assert.throws(() => hooks.buildContainer({}), /unavailable/);
+  await hooks.closeTenantConnections();
+  assert.deepEqual(calls, ['acme', 'close tenants']);
+  await hooks.closeDatabase();
+  assert.equal(calls.at(-1), 'close master');
+});
+
+test('shutdown before container creation waits for a single pending master open', async () => {
+  const pending = Promise.withResolvers();
+  const calls = [];
+  const hooks = createDatabaseHooks({
+    connectMasterDatabase() { calls.push('open'); return pending.promise; },
+    closeMasterDatabase() { calls.push('close'); throw Error('driver secret'); },
+  }, tenantOnly);
+  const opening = hooks.connectDatabase();
+  assert.equal(hooks.connectDatabase(), opening);
+  await Promise.resolve();
+  await hooks.closeTenantConnections();
+  const closing = hooks.closeDatabase();
+  assert.equal(closing, hooks.closeDatabase());
+  await Promise.resolve();
+  assert.deepEqual(calls, ['open']);
+  pending.resolve();
+  await opening;
+  await assert.rejects(closing, { message: 'Master database cleanup failed' });
+  assert.deepEqual(calls, ['open', 'close']);
+  assert.throws(() => hooks.buildContainer({}), /unavailable/);
+});
+
+test('failed provider factory drains its manager exactly once before master close', async () => {
+  const calls = [];
+  const hooks = createDatabaseHooks({
+    createMasterDatabaseProvider: () => ({}),
+    createTenantModelRegistry: () => ({}),
+    createTenantConnectionManager: () => ({
+      stopAcceptingNewConnections: () => calls.push('stop'),
+      closeAllTenantConnections: () => calls.push('tenants'),
+    }),
+    createTenantDatabaseProvider() { throw Error('driver secret'); },
+    closeMasterDatabase: () => calls.push('master'),
+  }, tenantOnly);
+  assert.throws(() => hooks.buildContainer({}), /initialization failed/);
+  hooks.stopAcceptingTenantConnections();
+  await Promise.all([hooks.closeTenantConnections(), hooks.closeDatabase()]);
+  assert.deepEqual(calls, ['stop', 'tenants', 'master']);
 });

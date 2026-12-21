@@ -53,12 +53,12 @@ function createAuthStorage({ database, master, provider, masterName, registratio
     registrationPolicy,
     async membershipRepositoryProvider(scope) {
       const { tenantId, Membership } = await models(scope);
-      return bind(database.createMembershipRepository({ Membership, tenantId }),
+      return bind(await database.createMembershipRepository({ Membership, tenantId }),
         membershipMethods, tenantId);
     },
     async sessionRepositoryProvider(scope) {
       const { tenantId, Session } = await models(scope);
-      return bind(database.createSessionRepository({ Session, tenantId }),
+      return bind(await database.createSessionRepository({ Session, tenantId }),
         sessionMethods, tenantId);
     },
     async withRegistration(scope, write) {

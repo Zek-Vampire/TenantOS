@@ -99,6 +99,7 @@ test('default hybrid adapter composes one container and supports the complete se
   assert.doesNotMatch(JSON.stringify({ principal, user }), /private_acme|passwordHash|_internal/);
   await auth.logoutSession({ tenantId, userId: user.id, sessionId: principal.sessionId });
   await assert.rejects(auth.authenticateAccessToken({ tenantId, accessToken: login.accessToken }));
+  await Promise.all([hooks.closeTenantConnections(), hooks.closeTenantConnections()]);
   await Promise.all([hooks.closeDatabase(), hooks.closeDatabase()]);
   assert.deepEqual(calls.slice(-2), ['close tenants', 'close master']);
 });
@@ -135,4 +136,15 @@ test('rejects missing tenant models, incomplete scoped repositories and foreign 
   await assert.rejects(adapter.sessionRepositoryProvider(scope), { internalMessage: 'Missing method rotate' });
   delete data.models.Membership;
   await assert.rejects(adapter.membershipRepositoryProvider(scope), { code: 'AUTH_CONFIGURATION_ERROR' });
+});
+
+test('scoped repositories reject explicitly conflicting tenant IDs before dispatch', async () => {
+  const { createRepositories } = require('../src/modules/auth/repositories');
+  const options = fixture();
+  const storage = createAuthStorage(options);
+  const repositories = createRepositories(storage);
+  const members = await repositories.memberships(tenantId);
+  const sessions = await repositories.sessions(tenantId);
+  await assert.rejects(members.findByUserId({ tenantId: 'other', userId: 'u' }), { code: 'AUTH_TENANT_MISMATCH' });
+  await assert.rejects(sessions.findById({ tenantId: 'other', sessionId: 's' }), { code: 'AUTH_TENANT_MISMATCH' });
 });

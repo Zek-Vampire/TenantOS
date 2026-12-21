@@ -101,3 +101,10 @@ test('production startup rejects implicit development mode and incomplete config
   assert.equal(missingAuth.status, 1);
   assert.match(missingAuth.stderr, /authentication configuration/i);
 });
+
+test('production startup checks Mongo configuration before loading database bindings', () => {
+  const key = () => require('node:crypto').randomBytes(32).toString('base64url');
+  const env = { ...production, AUTH_JWT_SECRET: key(), AUTH_REFRESH_TOKEN_PEPPER: key() };
+  assert.match(run('start.js', env).stderr, /MONGO_URI/);
+  assert.match(run('start.js', { ...env, MONGO_URI: 'mongodb://registry.example' }).stderr, /MONGO_DB_NAME/);
+});

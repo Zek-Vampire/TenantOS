@@ -4,6 +4,7 @@ const { ServiceError } = require('../../utils/service-error');
 
 function failure(reason, cause, diagnostic = reason) {
   const [statusCode, publicMessage] = {
+    DELIVERY_FAILED: [503, 'Sign in again'],
     CAPACITY_EXCEEDED: [503, 'Authentication unavailable'],
     CONFIGURATION_ERROR: [500, 'Authentication unavailable'],
     REPOSITORY_FAILURE: [503, 'Authentication unavailable'],

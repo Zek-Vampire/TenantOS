@@ -27,10 +27,10 @@ hash plus process overhead, limit simultaneous work and monitor queue latency.
 Peak RSS includes the entire benchmark process. These numbers are local observations,
 not a production latency target.
 
-## Closure run
+## Current closure run
 
-Node 26.13.1, npm 11.20.0, 20 samples under concurrent test load. Median 224.5 ms,
-p95 494 ms, two-job batch 220 ms, process peak RSS 183212 KiB. Re-run on the
+Node 26.13.1, npm 11.20.0, 20 samples on the [Siddharth checkout](WEEK_2_IMPLEMENTATION_FREEZE.md) under local test load. Median 226 ms,
+p95 378 ms, two-job batch 352 ms, process peak RSS 182964 KiB. Re-run on the
 deployment host before sizing capacity. Do not infer a regression from unequal load.
 
 The password module now bounds hash, verify and dummy jobs together to four

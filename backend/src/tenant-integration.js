@@ -94,19 +94,26 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
     definitions = [...authModels, ...modelDefinitions.filter(item => !names.has(item.name))];
   }
   let provider;
-  let closing;
+  let connecting;
+  let tenantClose;
+  let masterClose;
+  let manager;
   let draining = false;
 
-  async function connectDatabase() {
-    try {
-      await database.connectMasterDatabase({ uri: config.mongoUri, dbName: config.mongoDbName });
-    } catch {
-      throw new Error('Master database connection failed');
-    }
+  function connectDatabase() {
+    if (draining) return Promise.reject(new Error('Database shutting down'));
+    return connecting ??= Promise.resolve().then(async () => {
+      if (draining) throw new Error('Database shutting down');
+      try {
+        await database.connectMasterDatabase({ uri: config.mongoUri, dbName: config.mongoDbName });
+      } catch {
+        throw new Error('Master database connection failed');
+      }
+    });
   }
 
   function createContainer({ masterConnection }) {
-    if (draining || closing || provider) throw new Error('Tenant container initialization is unavailable');
+    if (draining || manager || provider) throw new Error('Tenant container initialization is unavailable');
     try {
       const master = database.createMasterDatabaseProvider({ masterConnection });
       if (config.isProduction && !config.auth) {
@@ -114,8 +121,15 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
           publicMessage: 'Authentication unavailable' });
       }
       const modelRegistry = database.createTenantModelRegistry({ modelDefinitions: definitions });
-      const connectionManager = database.createTenantConnectionManager({ uri: config.mongoUri });
-      provider = database.createTenantDatabaseProvider({ connectionManager, modelRegistry });
+      manager = database.createTenantConnectionManager({ uri: config.mongoUri });
+      const raw = database.createTenantDatabaseProvider({ connectionManager: manager, modelRegistry });
+      provider = {
+        ...raw,
+        async getTenantModels(record) {
+          if (draining) throw new Error('Tenant connections draining');
+          return raw.getTenantModels(record);
+        },
+      };
       const auth = config.auth || createAuthStorage ? {
         config: config.auth,
         storage: (createAuthStorage ?? bindAuth)({
@@ -132,28 +146,44 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
     }
   }
 
-  async function closeConnections() {
-    const results = await Promise.allSettled([
-      Promise.resolve().then(() => provider?.closeAll()),
-      Promise.resolve().then(() => database.closeMasterDatabase()),
-    ]);
-    if (results.some((result) => result.status === 'rejected')) {
-      throw new Error('Database cleanup failed');
-    }
+  function stopAcceptingTenantConnections() {
+    if (draining) return;
+    draining = true;
+    (provider ?? manager)?.stopAcceptingNewConnections?.();
+  }
+
+  function closeTenantConnections() {
+    stopAcceptingTenantConnections();
+    return tenantClose ??= Promise.resolve().then(async () => {
+      try {
+        if (provider) await provider.closeAll();
+        else await manager?.closeAllTenantConnections?.();
+      } catch {
+        throw new Error('Tenant database cleanup failed');
+      }
+    });
+  }
+
+  function closeDatabase() {
+    draining = true;
+    return masterClose ??= Promise.resolve().then(async () => {
+      // The lifecycle reports tenant failures separately. Never strand a late master.
+      await Promise.allSettled([tenantClose, connecting]);
+      try {
+        await database.closeMasterDatabase();
+      } catch {
+        throw new Error('Master database cleanup failed');
+      }
+    });
   }
 
   return {
     connectDatabase,
     getDatabaseConnection: database.getMasterConnection,
     buildContainer: createContainer,
-    stopAcceptingTenantConnections() {
-      if (!draining) {
-        draining = true;
-        // Godson's provider supports draining. Rojin's current release only has closeAll.
-        provider?.stopAcceptingNewConnections?.();
-      }
-    },
-    closeDatabase: () => (closing ??= closeConnections()),
+    stopAcceptingTenantConnections,
+    closeTenantConnections,
+    closeDatabase,
   };
 }
 

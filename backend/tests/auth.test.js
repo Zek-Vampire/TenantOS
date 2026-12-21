@@ -181,6 +181,7 @@ describe('real crypto with hybrid repository doubles', () => {
     storage.identityRepository.findById = () => { throw new Error('driver detail'); };
     await assert.rejects(check(), error => error.statusCode === 503 && !JSON.stringify(error).includes('driver'));
     assert.ok(container.tenantService && container.brandingService && container.tenantConfigService);
+    await hooks.closeTenantConnections();
     await hooks.closeDatabase();
     assert.deepEqual(state.closed.sort(), ['master', 'tenant']);
   });
@@ -487,4 +488,66 @@ test('server-only refresh values are not serialized or spread', async () => {
   assert.ok(grant.refreshToken && grant.refreshExpiresAt > Date.now());
   assert.ok(!JSON.stringify(grant).includes(grant.refreshToken));
   assert.equal({ ...grant }.refreshToken, undefined);
+});
+
+test('handoff rejects malformed grants before delivery and sanitizes login writer errors', async () => {
+  const { createSessionHandoff } = require('../src/modules/auth/session-handoff');
+  let writes = 0;
+  const writer = token => { writes++; throw Error(token); };
+  for (const grant of [null, {}, { refreshToken: 'private', refreshExpiresAt: Date.now() + 60000 }]) {
+    const adapter = createSessionHandoff({ login: () => grant }, writer, () => {});
+    await assert.rejects(adapter.login(credentials), { code: 'AUTH_SESSION_INVALID' });
+  }
+  assert.equal(writes, 0);
+  const { auth } = fixture();
+  await auth.registerUser(credentials);
+  await assert.rejects(createSessionHandoff(auth, writer, () => {}).login(credentials),
+    error => error.code === 'AUTH_DELIVERY_FAILED' && !error.cause);
+  assert.equal(writes, 1);
+});
+
+test('concurrent rotation delivers once, failed delivery consumes the old token, failed clear preserves logout', async () => {
+  const { createSessionHandoff } = require('../src/modules/auth/session-handoff');
+  const { auth } = fixture();
+  await auth.registerUser(credentials);
+  let writes = 0;
+  let clears = 0;
+  let original;
+  const adapter = createSessionHandoff(auth, async token => {
+    if (++writes === 1) original = token;
+    else throw Error(token);
+  }, () => { clears++; throw Error('cookie details'); });
+  const login = await adapter.login(credentials);
+  assert.deepEqual(Object.keys(login.user).sort(), ['email', 'id', 'role']);
+  assert.ok(!JSON.stringify(login).includes(original));
+  const principal = await auth.authenticateAccessToken({ tenantId, accessToken: login.accessToken });
+  const results = await Promise.allSettled([adapter.refresh(tenantId, original), adapter.refresh(tenantId, original)]);
+  assert.ok(results.every(r => r.status === 'rejected'));
+  assert.equal(results.filter(r => r.reason.code === 'AUTH_DELIVERY_FAILED' && !r.reason.cause).length, 1);
+  await assert.rejects(adapter.refresh(tenantId, original));
+  assert.equal(writes, 2);
+  assert.deepEqual(await adapter.logout(tenantId, principal), { loggedOut: true, cookieCleared: false });
+  await assert.rejects(adapter.logout(tenantId, principal));
+  assert.equal(clears, 1);
+  await assert.rejects(auth.authenticateAccessToken({ tenantId, accessToken: login.accessToken }));
+});
+
+test('registration rejects invalid inputs before policy and normalizes the server-assigned member', async () => {
+  const seen = [];
+  const { auth, state } = fixture({ configure(storage) {
+    storage.registrationPolicy = ({ email }) => {
+      seen.push(email);
+      return { allowed: true, name: 'Member', role: 'owner' };
+    };
+  } });
+  for (const patch of [{ email: 'bad' }, { password: 'short' }, { password: 'x'.repeat(129) },
+    { permissions: ['*'] }, { role: 'owner' }]) {
+    await assert.rejects(auth.registerUser({ ...credentials, ...patch }), invalid);
+  }
+  assert.deepEqual(seen, []);
+  assert.ok(!state.account);
+  const { user } = await auth.registerUser({ ...credentials, email: '  MEMBER@EXAMPLE.ORG  ' });
+  assert.deepEqual(seen, ['member@example.org']);
+  assert.equal(user.role, 'member');
+  assert.equal(user.email, seen[0]);
 });

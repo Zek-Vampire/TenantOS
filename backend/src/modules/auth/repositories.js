@@ -61,6 +61,7 @@ function createRepositories(deps) {
     const repository = await readStorage(() => provider({ tenantId }));
     requireMethods(repository, methods);
     return Object.fromEntries(methods.map(method => [method, async args => {
+      if (Object.hasOwn(args, 'tenantId') && args.tenantId !== tenantId) throw failure('TENANT_MISMATCH');
       const record = await readStorage(() => repository[method]({ ...args, tenantId }));
       return scopedRecord(record, tenantId, methods === membershipMethods);
     }]));

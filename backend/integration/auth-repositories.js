@@ -24,11 +24,14 @@ function setup(t) {
   const state = { tenant };
   const provider = database.createTenantDatabaseProvider({
     modelRegistry: registry,
-    connectionManager: { async getTenantConnection(record) {
-      assert.equal(record.id, tenantId);
-      assert.equal(record._internal.database, 'private_acme');
-      return connection;
-    } },
+    connectionManager: {
+      closeTenantConnection() {}, closeAllTenantConnections() {}, stopAcceptingNewConnections() {},
+      async getTenantConnection(record) {
+        assert.equal(record.id, tenantId);
+        assert.equal(record._internal.database, 'private_acme');
+        return connection;
+      },
+    },
   });
   const options = { database, master, provider, masterName: 'registry',
     registrationPolicy: () => ({ allowed: true, name: 'Approved' }) };

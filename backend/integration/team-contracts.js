@@ -276,3 +276,72 @@ test('Express, services, Mongoose queries and provider with simulated connection
   assert.equal(appRuntime.getReadiness().ready, false);
   assert.deepEqual(closed.sort(), opened.sort());
 });
+
+test('shutdown during master startup closes the late connection once without publishing readiness', async () => {
+  const { createServerLifecycle } = require('../src/server');
+  const runtime = require('../src/runtime/app-runtime').createAppRuntime();
+  const pending = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  const calls = [];
+  const config = loadBackendConfig();
+  const lifecycle = createServerLifecycle({
+    runtime, appConfig: config,
+    ...createDatabaseHooks({
+      ...database,
+      connectMasterDatabase() { started.resolve(); return pending.promise; },
+      closeMasterDatabase() { calls.push('close'); },
+      createTenantConnectionManager() { calls.push('manager'); },
+    }, config),
+  });
+  const initialization = lifecycle.initializeDatabase();
+  await started.promise;
+  const shutdown = lifecycle.shutdown();
+  assert.equal(runtime.getReadiness().ready, false);
+  pending.resolve();
+  assert.deepEqual(await initialization, { ready: false, reason: 'shutting-down' });
+  await shutdown;
+  assert.deepEqual(calls, ['close']);
+  assert.equal(runtime.getReadiness().ready, false);
+});
+
+test('application config reads the Express environment module before validating runtime fields', t => {
+  const envPath = require.resolve('../src/config/env');
+  const cached = require.cache[envPath];
+  const previous = process.env.PORT;
+  t.after(() => {
+    process.env.PORT = previous;
+    if (cached) require.cache[envPath] = cached;
+    else delete require.cache[envPath];
+  });
+  process.env.PORT = 'invalid';
+  require.cache[envPath] = { loaded: true, get exports() { process.env.PORT = '5012'; return {}; } };
+  assert.equal(require('../src/config/runtime').loadApplicationConfig().port, 5012);
+});
+
+test('real lifecycle reports tenant close failure and still closes master after failed composition', async () => {
+  const runtime = require('../src/runtime/app-runtime').createAppRuntime();
+  const config = loadBackendConfig();
+  const calls = [];
+  const errors = [];
+  const hooks = createDatabaseHooks({
+    ...database,
+    connectMasterDatabase() {},
+    getMasterConnection: () => mongoose.createConnection(),
+    createTenantConnectionManager: () => ({
+      stopAcceptingNewConnections() { calls.push('stop'); },
+      getTenantConnection() { assert.fail(); },
+      closeTenantConnection() {},
+      async closeAllTenantConnections() { calls.push('tenant'); throw Error('private detail'); },
+    }),
+    closeMasterDatabase() { calls.push('master'); },
+  }, config, [], () => { throw Error('failed composition'); });
+  const lifecycle = require('../src/server').createServerLifecycle({
+    ...hooks, runtime, appConfig: config, logger: { log() {}, error(message) { errors.push(message); } },
+  });
+  assert.deepEqual(await lifecycle.initializeDatabase(), { ready: false, reason: 'connection-failed' });
+  assert.equal(runtime.getReadiness().ready, false);
+  await lifecycle.shutdown();
+  assert.deepEqual(calls, ['stop', 'tenant', 'master']);
+  assert.match(errors.join(' '), /Tenant connection cleanup failed/);
+  assert.doesNotMatch(errors.join(' '), /private detail/);
+});

@@ -1,57 +1,43 @@
-# Week 2 authentication verification
+# Week 2 verification ledger
 
-Use the [freeze revision table](WEEK_2_IMPLEMENTATION_FREEZE.md). The working
-changes were included on top of Siddharth's recorded HEAD. Node 26.13.1 and
-npm 11.20.0. Rerun each package in its own directory. Combined means Godson's
-latest backend infrastructure plus Siddharth's service, startup, tests, integration
-and package files alongside Rojin's official database. The comparison assembly
-instead uses Godson's own database snapshot. Nitesh was tested separately.
+Revision keys refer to [full SHA values](WEEK_2_IMPLEMENTATION_FREEZE.md).
+S includes working changes. A means G backend with S src, tests, integration,
+package files and dependencies overlaid, alongside R database, outside the repo.
+Node 26.13.1. Counts overlap. Each row gives total, passed, failed and skipped.
+Mixed means a subset exercises the indicated component. HTTP means a listener.
+The repository column refers to R factories.
 
-## Commands and results
+| Directory / revision | Command | Total | Pass | Fail | Skip | Live Mongo | HTTP | Repositories |
+|---|---|---:|---:|---:|---:|---|---|---|
+| backend S | npm test | 9 files | 9 | 0 | 0 | no | no | doubles |
+| backend S | node --test --test-isolation=none | 243 | 243 | 0 | 0 | no | no | doubles |
+| backend A | node integration/auth-repositories.js | 2 | 2 | 0 | 0 | no | no | real, simulated driver |
+| backend A | node integration/team-contracts.js | 8 | 8 | 0 | 0 | no | mixed | real, simulated driver |
+| backend A, test | node --test --test-isolation=none tests/auth.routes.test.js | 26 | 26 | 0 | 0 | no | yes, mock auth | doubles |
+| database R | npm test | 166 | 166 | 0 | 0 | 2 cases | no | mixed |
+| backend A | node integration/assignment-contract.js | 1 | 1 | 0 | 0 | yes | no | real Tenant model |
+| backend A | node integration/auth-live.js | 7 | 7 | 0 | 0 | yes | yes | real |
+| backend A | NODE_ENV=development npm test | 737 | 736 | 1 | 0 | no | mixed | mixed |
+| backend A | NODE_ENV=test npm test | 737 | 732 | 5 | 0 | no | mixed | mixed |
 
-All executed rows had zero skips. Counts overlap. Do not sum files, subtests or
-alternative assemblies. Commands below use test mode, CLIENT_URL=http://tenantos.local:5173
-and ROOT_DOMAIN=tenantos.local in the assembly unless otherwise specified.
-The live harness sets production mode with ephemeral keys and loopback listeners.
-Clean installs used npm ci from the offline cache with native scripts enabled.
+Set CLIENT_URL=http://tenantos.local:5173 and ROOT_DOMAIN=tenantos.local for
+the assembled package suites and route tests. Keep normal process isolation for
+the combined tests. Single-process diagnostics shared app state between suites.
+Early sandbox runs lacked listener permission and configuration. The table
+uses final configured runs. See [failures](AUTH_INTEGRATION_GAPS.md).
 
-| Directory | Command | Pass | Fail | Evidence |
-|---|---|---:|---:|---|
-| Siddharth backend before changes | node --test --test-isolation=none | 231 | 0 | Local baseline |
-| Siddharth backend | npm test | 9 files | 0 | Unit, crypto, controlled repositories |
-| Siddharth backend | node --test --test-isolation=none | 235 | 0 | Individual cases including runtime and storage |
-| Godson original backend and own database | NODE_ENV=development npm test | 365 | 0 | Includes mock auth routes |
-| Combined backend | npm test | 594 | 7 | Real HTTP tests, mostly doubles, no live database required |
-| Combined backend | NODE_ENV=development npm test | 595 | 6 | Same provider incompatibilities |
-| Comparison backend | NODE_ENV=development npm test | 601 | 0 | Different connection manager and provider |
-| Combined backend | node --test --test-isolation=none tests/auth.routes.test.js | 25 | 0 | Real listener, installed mock service |
-| Combined backend | node --test --test-isolation=none integration/auth-repositories.js | 2 | 0 | Real factories and Mongoose queries, simulated driver |
-| Combined backend | node --test --test-isolation=none integration/team-contracts.js | 5 | 0 | Real Express listener and startup with simulated MongoDB |
-| Combined database | npm test | 149 | 0 | Includes two live MongoDB tests |
-| Combined backend | node --test --test-isolation=none integration/auth-live.js | 7 | 0 | Parent and six subtests, real HTTP, services, repositories and live MongoDB |
-| Combined backend | node --test --test-isolation=none integration/assignment-contract.js | 0 | 1 | Real MongoDB accepted duplicate assignments |
-| Nitesh frontend | npm test | 108 | 96 | Node 26 localStorage conflicts with jsdom |
-| Nitesh frontend | NODE_OPTIONS=--no-experimental-webstorage npm test | 204 | 0 | jsdom, no live backend |
-| Nitesh frontend | npm run build | 1 build | 0 | Production bundle |
+Use TENANTOS_TEST_MONGODB_URI=mongodb://127.0.0.1:27018 only for the three live
+rows, with a newly created disposable mongo:8.0 container bound to loopback.
+Stop it after testing. Never reuse an application database. The live auth count
+includes the parent and six subtests. The harness starts production Express
+on a temporary port with generated keys and checks readiness and shutdown.
+Real HTTP covers login, me and refused registration. Rotation and logout are
+service calls. No frontend or browser run in this audit.
 
-npm run check:config passed in both service and combined backends. Local
-node --check passed for source, integration, test and benchmark JavaScript.
-An initial combined run had an eighth failure because the missing-port fixture
-also lacked required auth keys. The test now supplies ephemeral keys to isolate
-the port and separately verifies missing auth fails. Production checks remain intact.
-See [unresolved failures](AUTH_INTEGRATION_GAPS.md).
+Backend S passed npm ci --prefer-offline, npm run check:config,
+npm run bench:auth -- 20 2 and node --check for all 36 JS files under src,
+integration and tests. The file list came from Serena because shell find was
+blocked. Database R used npm ci --prefer-offline --no-audit. These are command
+checks with no test counts. See [measurements](AUTH_CRYPTO_BENCHMARK.md).
 
-## Live setup and exclusions
-
-Use a fresh disposable MongoDB server bound to 127.0.0.1:27018. Never point
-this at an existing installation. Database package integration tests drop fixed
-test databases. The service suites create and remove random isolated databases.
-Set TENANTOS_TEST_MONGODB_URI=mongodb://127.0.0.1:27018 before live commands.
-The server was removed after testing.
-
-The live listener exercised Host-based resolution, failed registration without
-writes, invalid login, valid login, Bearer me, another tenant, a changed role and
-401 after service revocation. Concurrent rotation, replay and logout ran through
-the service against MongoDB. No HTTP refresh, HTTP logout, real provisioning,
-cookie/CSRF flow or browser-to-backend end-to-end test passed or was claimed.
-The future registration gates were not executed.
+Future provisioning commands are gated in the [handoff](MEMBER_2_HANDOFF.md).

@@ -1,6 +1,6 @@
 # Express and browser boundary
 
-Tested Godson 3bbc5a4 and Rojin 7b34a8c with the current service. See
+Tested Godson 51b88d1 and Rojin 1d70915 with the current service. See
 [the run report](AUTH_DAY_1_TEST_PLAN.md). Source takes precedence over older
 route checklists. Use verified req.tenant.id only. No role, grant list, database
 name or tenant selector belongs in a form or unverified header.
@@ -69,7 +69,21 @@ origin with credentials, never a wildcard. Require approval before SameSite=None
 Nitesh’s apiClient already uses credentials include. Never expose the refresh
 credential to JavaScript.
 
-## Frontend coordination
+## Delivery failures
+
+Validate the grant before writing. A writer exception after login or rotation
+produces AUTH_DELIVERY_FAILED (503) without the exception or credential. Require a
+fresh sign-in. Discard any staged Set-Cookie header before sending the error.
+A committed session can remain valid until expiry. Never decode an unverified
+token or restore a consumed digest. If cleanup becomes mandatory, agree a private
+grant-bound revocation callback with the service owner and test it against
+concurrent rotation before changing the API.
+
+Repeated logout of a revoked session rejects before clearing. If revocation
+succeeds and clearing fails, the helper returns loggedOut true and cookieCleared
+false. Retry cookie cleanup independently. A stale cookie cannot refresh.
+
+## Frontend coordination (previous review, no new browser run)
 
 All four auth registry entries remain disabled. After approval, preserve slug and
 session-generation checks, cancel stale requests and coalesce concurrent refreshes.

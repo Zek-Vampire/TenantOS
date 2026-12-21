@@ -149,7 +149,16 @@ These are service values before [HTTP mapping](AUTH_EXPRESS_INTEGRATION.md).
 Use existing tenant errors before authentication. Fail closed on dependency errors.
 Agree a validation error mapping with Express before exposing registration.
 
+The transport helper also reports AUTH_DELIVERY_FAILED (503) after an unsuccessful
+cookie write. See [recovery behavior](AUTH_EXPRESS_INTEGRATION.md#delivery-failures).
+
 ## Authorization decision
+
+Godson 51b88d1 defines provisional OWNER, ADMIN and MEMBER constants with lowercase
+values owner, admin and member. These are not an approved grant catalogue.
+Roles are validated structurally. A well-formed custom role grants nothing
+unless a server route explicitly allows it. JWT role claims are rejected.
+Decide whether Week 2 stays role-only before enabling permission-dependent UI.
 
 Current behavior is role-only. Authenticated calls reload the active tenant
 membership. The five-field principal contains one role. Godson’s requireRole
