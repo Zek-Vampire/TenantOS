@@ -145,9 +145,24 @@ test('unavailable container returns controlled 503 and attaches no tenant', asyn
   assert.equal(Object.hasOwn(req, 'tenant'), false);
 });
 
+test('null service record (tenant not found) returns 404 TENANT_NOT_FOUND', async () => {
+  appRuntime.reset();
+  installService({
+    async getActiveTenant() {
+      return null;
+    },
+  });
+
+  const req = candidateRequest();
+  const error = await run(req);
+
+  assert.equal(error.code, 'TENANT_NOT_FOUND');
+  assert.equal(error.statusCode, 404);
+  assert.equal(Object.hasOwn(req, 'tenant'), false);
+});
+
 test('malformed service records never become a verified tenant', async () => {
   const invalidRecords = [
-    null,
     {},
     { ...record, id: '' },
     { ...record, slug: 'other' },

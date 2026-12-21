@@ -738,3 +738,240 @@ test('POST /api/v1/auth/register returns 500 without auth service', async () => 
     assert.equal(response.body.success, false);
   });
 });
+
+// --- Missing coverage: tenant isolation ---
+
+test('POST /api/v1/auth/login returns 404 for unknown tenant host', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      headers: { Host: 'unknown.tenantos.local' },
+      body: { email: 'user@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 404);
+    assert.equal(response.body.error.code, 'TENANT_NOT_FOUND');
+  });
+});
+
+test('POST /api/v1/auth/login returns 403 for suspended tenant', async () => {
+  installContainer(validAuthService(), suspendedTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      body: { email: 'user@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'TENANT_INACTIVE');
+    assert.equal(response.body.error.message, 'Tenant is not active');
+  });
+});
+
+test('POST /api/v1/auth/register returns 404 for unknown tenant host', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/register', {
+      method: 'POST',
+      headers: { Host: 'unknown.tenantos.local' },
+      body: { email: 'newuser@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 404);
+    assert.equal(response.body.error.code, 'TENANT_NOT_FOUND');
+  });
+});
+
+test('POST /api/v1/auth/register returns 403 for suspended tenant', async () => {
+  installContainer(validAuthService(), suspendedTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/register', {
+      method: 'POST',
+      body: { email: 'newuser@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'TENANT_INACTIVE');
+    assert.equal(response.body.error.message, 'Tenant is not active');
+  });
+});
+
+// --- Missing coverage: client-supplied identity/role manipulation ---
+
+test('POST /api/v1/auth/register rejects client-supplied role field', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/register', {
+      method: 'POST',
+      body: { email: 'newuser@example.com', password: 'correct-password', role: 'admin' },
+    });
+
+    assert.equal(response.status, 400);
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'VALIDATION_ERROR');
+  });
+});
+
+test('GET /api/v1/auth/me ignores client-supplied userId in X-User-Id header', async () => {
+  installContainer(validAuthService(), validTenantService);
+  const accessToken = makeAccessToken();
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/me', {
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        'X-User-Id': 'user-other-999',
+      },
+    });
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body.data, {
+      id: USER_ID,
+      email: 'user@example.com',
+      role: 'member',
+    });
+  });
+});
+
+test('GET /api/v1/auth/me ignores client-supplied tenantId in query', async () => {
+  installContainer(validAuthService(), validTenantService);
+  const accessToken = makeAccessToken();
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/me?tenantId=tenant-other-999', {
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body.data, {
+      id: USER_ID,
+      email: 'user@example.com',
+      role: 'member',
+    });
+  });
+});
+
+test('GET /api/v1/auth/me ignores client-supplied role in custom header', async () => {
+  installContainer(validAuthService(), validTenantService);
+  const accessToken = makeAccessToken();
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/me', {
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        'X-Role': 'admin',
+      },
+    });
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body.data, {
+      id: USER_ID,
+      email: 'user@example.com',
+      role: 'member',
+    });
+  });
+});
+
+// --- Missing coverage: no sensitive information leaked ---
+
+test('POST /api/v1/auth/login error does not leak internal diagnostic text', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      body: { email: 'user@example.com', password: 'wrong-password' },
+    });
+
+    assert.equal(response.status, 401);
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'INVALID_CREDENTIALS');
+    assert.equal(response.body.error.message, 'Authentication required');
+    assert.equal(Object.hasOwn(response.body.error, 'cause'), false);
+    const errKeys = Object.keys(response.body.error);
+    assert.ok(errKeys.includes('code'), 'error should have code');
+    assert.ok(errKeys.includes('message'), 'error should have message');
+    assert.notStrictEqual(response.body.error.message, 'Invalid credentials');
+  });
+});
+
+test('POST /api/v1/auth/register error does not leak internal diagnostic text', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/register', {
+      method: 'POST',
+      body: { email: 'existing@example.com', password: 'password123' },
+    });
+
+    assert.equal(response.status, 409);
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'AUTH_USER_EXISTS');
+    assert.equal(response.body.error.message, 'Registration unavailable');
+    assert.equal(Object.hasOwn(response.body.error, 'cause'), false);
+    const errKeys = Object.keys(response.body.error);
+    assert.ok(errKeys.includes('code'), 'error should have code');
+    assert.ok(errKeys.includes('message'), 'error should have message');
+    assert.notStrictEqual(response.body.error.message, 'Registration unavailable for existing@example.com');
+  });
+});
+
+// --- Missing coverage: rate limiting response contract ---
+
+test('POST /api/v1/auth/login returns 429 when rate limit exceeded', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    // Consume all 20 allowed requests
+    for (let i = 0; i < 20; i++) {
+      const response = await request(port, '/api/v1/auth/login', {
+        method: 'POST',
+        body: { email: 'user@example.com', password: 'correct-password' },
+      });
+      assert.equal(response.status, 200);
+    }
+
+    // 21st request should be rate limited
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      body: { email: 'user@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 429);
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'TOO_MANY_REQUESTS');
+    assert.equal(response.body.error.message, 'Too many requests, please try again later');
+  });
+});
+
+test('POST /api/v1/auth/register returns 429 when rate limit exceeded', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    // Consume all 20 allowed requests
+    for (let i = 0; i < 20; i++) {
+      const response = await request(port, '/api/v1/auth/register', {
+        method: 'POST',
+        body: { email: 'newuser@example.com', password: 'correct-password' },
+      });
+      assert.equal(response.status, 201);
+    }
+
+    // 21st request should be rate limited
+    const response = await request(port, '/api/v1/auth/register', {
+      method: 'POST',
+      body: { email: 'newuser@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 429);
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'TOO_MANY_REQUESTS');
+    assert.equal(response.body.error.message, 'Too many requests, please try again later');
+  });
+});

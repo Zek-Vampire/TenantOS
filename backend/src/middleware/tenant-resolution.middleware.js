@@ -60,7 +60,17 @@ const invalidRecordError = (message) =>
  * Private fields such as `_internal.database` are never copied.
  */
 const buildVerifiedIdentity = (record, requestedSlug) => {
-  if (record === null || record === undefined || typeof record !== 'object' || Array.isArray(record)) {
+  // A null/undefined record means the tenant is not registered: 404, not 500.
+  if (record === null || record === undefined) {
+    throw new ServiceError({
+      code: 'TENANT_NOT_FOUND',
+      message: 'Tenant not found',
+      statusCode: 404,
+      publicMessage: 'Tenant not found',
+    });
+  }
+
+  if (typeof record !== 'object' || Array.isArray(record)) {
     throw invalidRecordError('Tenant record is malformed');
   }
 
