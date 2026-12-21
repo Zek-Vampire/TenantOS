@@ -80,6 +80,31 @@ test('reuses an existing connection for the same tenant', async () => {
   await manager.closeAllTenantConnections();
 });
 
+test('rejects a database-name change for a cached tenant connection', async () => {
+  const factory = createMockConnectionFactory();
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    createConnection: factory.createConnection,
+  });
+
+  const connection = await manager.getTenantConnection(
+    createTenant('tenant-a', 'db_a')
+  );
+
+  await assert.rejects(
+    manager.getTenantConnection(
+      createTenant('tenant-a', 'db_b')
+    ),
+    /Tenant database configuration mismatch/
+  );
+
+  assert.equal(factory.calls.length, 1);
+  assert.equal(connection.readyState, 1);
+
+  await manager.closeAllTenantConnections();
+});
+
 test('creates isolated connections for different tenants', async () => {
   const factory = createMockConnectionFactory();
 
