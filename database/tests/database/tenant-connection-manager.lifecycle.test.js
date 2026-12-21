@@ -211,10 +211,8 @@ test('closes a connection created while shutdown is starting', async () => {
     createTenant('tenant-a', 'db_a')
   );
 
-  // Wait until the connection factory has actually started.
   await factory.started;
 
-  // Attach the rejection handler before resolving the connection.
   const firstRequestRejection = assert.rejects(
     firstRequest,
     /shutting down/
@@ -278,6 +276,45 @@ test('reuses the same shutdown promise for concurrent shutdown calls', async () 
   assert.equal(firstShutdown, secondShutdown);
 
   await Promise.all([firstShutdown, secondShutdown]);
+});
+
+test('handles a failed pending connection when closing a tenant', async () => {
+  let rejectConnection;
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    createConnection: () => ({
+      asPromise: () =>
+        new Promise((resolve, reject) => {
+          rejectConnection = reject;
+        }),
+    }),
+  });
+
+  const firstRequest = manager.getTenantConnection(
+    createTenant('tenant-a', 'db_a')
+  );
+
+  const firstRequestRejection = assert.rejects(
+    firstRequest,
+    /Temporary connection failure/
+  );
+
+  while (!rejectConnection) {
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+
+  rejectConnection(new Error('Temporary connection failure'));
+
+  await firstRequestRejection;
+
+  await assert.doesNotReject(
+    manager.closeTenantConnection('tenant-a')
+  );
+
+  await assert.doesNotReject(
+    manager.closeTenantConnection('tenant-a')
+  );
 });
 
 test('retries failed tenant connection closes during a later shutdown', async () => {
