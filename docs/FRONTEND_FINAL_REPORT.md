@@ -2,6 +2,8 @@
 
 ## 1. Executive summary
 
+[Phase 8C](FRONTEND_INTEGRATION_PHASE_8C.md) verified real local login, profile, renewal, logout and persisted revocation for Acme and Globex. Each used a separately approved browser origin. Week 2 acceptance remains blocked by sibling Origin behavior and failing backend contracts. Frontend 279/279 and database 194/194 passed. Earlier pending-runtime statements are historical.
+
 Phase 8B adds browser-managed refresh, verified reload restoration and server logout. See [Phase 8B](#32-phase-8b) for current results and limits.
 
 Phase 8A added explicit live login and current-user adapters. 255 tests passed in 19 files. The production build, intercepted Chromium workflows, loopback proxy and offline gallery passed. The shared Express, auth and MongoDB runtime remains unverified. Sections 2–30 record the earlier phases unless updated below. See [Phase 8A](#31-phase-8a) for the prior baseline.

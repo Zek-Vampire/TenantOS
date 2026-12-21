@@ -1,9 +1,9 @@
-# TenantOS frontend integration through Phase 8B
+# TenantOS frontend integration through Phase 8C
 
 Date: 2026-12-19
 Owner: Nitesh (Member 3, React/Vite frontend)
 Branch: `Nitesh`
-See [Phase 8B](#17-phase-8b) for current authentication capabilities. Section 16 retains the configuration commands and historical 8A results. Earlier sections preserve historical check results. The 21 December handoff supersedes earlier authentication proposals.
+See [Phase 8C](FRONTEND_INTEGRATION_PHASE_8C.md) for real local browser-to-MongoDB evidence, deployment constraints and the reusable runner. Earlier runtime-pending statements describe historical checks. See [Phase 8B](#17-phase-8b) for current authentication capabilities. Section 16 retains the configuration commands and historical 8A results. Earlier sections preserve historical check results. The 21 December handoff supersedes earlier authentication proposals.
 
 ## 1. Scope and evidence
 
@@ -757,10 +757,10 @@ endpoint below was verified against a running backend in this phase.
 | health | GET | `/api/v1/health` | Yes (snapshot) | No | No (confirmed public) | LIVE registry, no UI caller | Confirm whether UI should call liveness | Godson |
 | health | GET | `/api/v1/health/ready` | Yes (snapshot) | No | No (confirmed public) | LIVE registry, no UI caller | Confirm whether UI should call readiness | Godson |
 | tenant | GET | `/api/v1/tenant` | Yes (snapshot) | Yes (mock tenant fixtures) | No (confirmed public) | LIVE verified by Phase 2A strict validator; demo uses `mockOnly` | None for identity; Host configuration for local live | Godson (route), Nitesh (client) |
-| auth | POST | `/api/v1/auth/login` | Implemented per 21 December handoff | Yes | No | Opt-in adapter and HTTP fixtures passed | Integrated runtime verification pending | Godson, Siddharth |
-| auth | GET | `/api/v1/auth/me` | Implemented per 21 December handoff | No | Bearer | Opt-in flat profile adapter and HTTP fixtures passed | Integrated runtime verification pending | Godson, Siddharth |
-| auth | POST | `/api/v1/auth/logout` | Implemented per 8B handoff | Yes | Bearer | Opt-in, empty body, confirmed logout | Shared runtime pending | Godson, Siddharth |
-| auth | POST | `/api/v1/auth/refresh` | Implemented per 8B handoff | Yes | HttpOnly cookie | Opt-in, empty JSON object, rotation | Shared runtime pending | Godson, Siddharth |
+| auth | POST | `/api/v1/auth/login` | Implemented per 21 December handoff | Yes | No | Opt-in adapter and HTTP fixtures passed | Local 8C passed per configured origin. Deployment pending | Godson, Siddharth |
+| auth | GET | `/api/v1/auth/me` | Implemented per 21 December handoff | No | Bearer | Opt-in flat profile adapter and HTTP fixtures passed | Local 8C passed per configured origin. Deployment pending | Godson, Siddharth |
+| auth | POST | `/api/v1/auth/logout` | Implemented per 8B handoff | Yes | Bearer | Opt-in, empty body, confirmed logout | Local 8C passed per configured origin. Deployment pending | Godson, Siddharth |
+| auth | POST | `/api/v1/auth/refresh` | Implemented per 8B handoff | Yes | HttpOnly cookie | Opt-in, empty JSON object, rotation | Local 8C passed per configured origin. Deployment pending | Godson, Siddharth |
 | branding | PATCH | `/api/v1/tenant/branding` | No — no confirmed route | Yes | Not confirmed | DEMO only; route marked pending until confirmed | Confirm live route, read contract and validation rules | Godson |
 | branding | GET | `/api/v1/tenant/feature-flags` | No — no confirmed route | Yes | Not confirmed | DEMO only; route marked pending until confirmed | Confirm live list route and item shape | Godson |
 | branding | PATCH | `/api/v1/tenant/feature-flags/:key` | No — no confirmed route | Yes | Not confirmed | DEMO only; route marked pending until confirmed | Confirm live toggle route and persistence | Godson |
