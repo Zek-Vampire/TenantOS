@@ -46,6 +46,18 @@ const tenantSchema = new mongoose.Schema(
 
 tenantSchema.index({ slug: 1 }, { unique: true });
 
+// Prevent multiple tenants from being assigned to the same database.
+// Tenants without a database assignment are excluded from this index.
+tenantSchema.index(
+  { '_internal.database': 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      '_internal.database': { $type: 'string' },
+    },
+  }
+);
+
 function createTenantModel(masterConnection) {
   if (!masterConnection || typeof masterConnection.model !== 'function') {
     throw new TypeError('A valid master database connection is required');
@@ -58,5 +70,6 @@ function createTenantModel(masterConnection) {
 }
 
 module.exports = {
+  tenantSchema,
   createTenantModel,
 };

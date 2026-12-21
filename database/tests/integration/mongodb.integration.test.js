@@ -82,11 +82,55 @@ test(
         masterConnection,
       });
 
+      // Build indexes before testing database assignment uniqueness.
+      await masterProvider.Tenant.init();
+
       // Insert real tenant records.
       await masterProvider.Tenant.create([
         tenantA,
         tenantB,
       ]);
+
+      // Reject inserting a second tenant assigned to tenant A's database.
+      await assert.rejects(
+        () =>
+          masterProvider.Tenant.create({
+            slug: 'integration-duplicate',
+            name: 'Integration Duplicate',
+            status: 'active',
+            _internal: {
+              database: tenantA._internal.database,
+            },
+          }),
+        (error) => error.code === 11000
+      );
+
+      // Reject updating tenant B to use tenant A's database.
+      await assert.rejects(
+        () =>
+          masterProvider.Tenant.updateOne(
+            { slug: tenantB.slug },
+            {
+              $set: {
+                '_internal.database': tenantA._internal.database,
+              },
+            }
+          ),
+        (error) => error.code === 11000
+      );
+
+      // Verify tenant B's original assignment remains unchanged.
+      const unchangedTenantB =
+        await masterProvider.Tenant.findOne({
+          slug: tenantB.slug,
+        })
+          .select('+_internal.database')
+          .lean();
+
+      assert.equal(
+        unchangedTenantB._internal.database,
+        tenantB._internal.database
+      );
 
       // Retrieve tenants through the real repository.
       const storedTenantA =
