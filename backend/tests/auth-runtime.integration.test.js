@@ -14,6 +14,8 @@ const {
 const { createServerLifecycle } = require('../src/server');
 const { authenticate } = require('../src/middleware/auth.middleware');
 const { ServiceError } = require('../src/utils/service-error');
+const { createAuthService } = require('../src/modules/auth/auth.service');
+const { createTokenService } = require('../src/modules/auth/access');
 
 const makeSecret = (label) => crypto.createHash('sha256').update(label).digest('base64url');
 
@@ -646,4 +648,111 @@ test('existing authentication middleware works with the composed authService and
   } finally {
     appRuntime.reset();
   }
+});
+
+function makeAuthDeps(tokenService) {
+  return {
+    identityRepository: {
+      findById: async () => ({ id: USER_ID, email: 'user@example.com', status: 'active' }),
+      findByEmail: async () => ({ id: USER_ID, email: 'user@example.com', status: 'active', passwordHash: 'any' }),
+      create: async () => ({ id: USER_ID, email: 'user@example.com', status: 'active' }),
+    },
+    membershipRepositoryProvider: async () => ({
+      findByUserId: async () => ({ userId: USER_ID, status: 'active', role: 'member' }),
+      create: async () => ({ userId: USER_ID, status: 'active', role: 'member' }),
+    }),
+    sessionRepositoryProvider: async () => ({
+      create: async () => ({ sessionId: SESSION_ID, userId: USER_ID, expiresAt: new Date(Date.now() + 120000), revokedAt: null }),
+      findById: async () => ({ sessionId: SESSION_ID, userId: USER_ID, expiresAt: new Date(Date.now() + 120000), revokedAt: null }),
+      findByRefreshTokenHash: async () => ({ sessionId: SESSION_ID, userId: USER_ID, expiresAt: new Date(Date.now() + 120000), revokedAt: null }),
+      rotate: async () => ({ sessionId: SESSION_ID, userId: USER_ID, expiresAt: new Date(Date.now() + 120000), revokedAt: null }),
+      revoke: async () => ({ sessionId: SESSION_ID, userId: USER_ID, expiresAt: new Date(Date.now() + 120000), revokedAt: new Date() }),
+    }),
+    passwordService: { hash: async () => 'hash', verify: async () => true },
+    tokenService,
+    refreshService: {
+      generate: () => ({ refreshToken: 'x', refreshTokenHash: 'y' }),
+      digest: async () => 'z',
+      deadline: () => new Date(Date.now() + 86400000),
+    },
+  };
+}
+
+function makeTokenTestService() {
+  return createTokenService({
+    secret: makeSecret('jwt-audit-secret'),
+    issuer: AUTH_CONFIG.issuer,
+    audience: AUTH_CONFIG.audience,
+    seconds: AUTH_CONFIG.seconds,
+  });
+}
+
+test('authenticateAccessToken rejects expired JWT through real token service', async () => {
+  const tokenService = makeTokenTestService();
+  const authService = createAuthService(makeAuthDeps(tokenService));
+  const now = Math.floor(Date.now() / 1000);
+  const expiredToken = jwt.sign(
+    {
+      sub: USER_ID, tenantId: TENANT_ID, sid: SESSION_ID, jti: TOKEN_ID,
+      iss: AUTH_CONFIG.issuer, aud: AUTH_CONFIG.audience, iat: now - 120, exp: now - 60,
+    },
+    makeSecret('jwt-audit-secret'), { algorithm: 'HS256' }
+  );
+
+  await assert.rejects(
+    () => authService.authenticateAccessToken({ accessToken: expiredToken, tenantId: TENANT_ID }),
+    (error) => {
+      assert.ok(error instanceof ServiceError);
+      assert.equal(error.code, 'AUTH_TOKEN_INVALID');
+      assert.equal(error.statusCode, 401);
+      assert.equal(error.getPublicMessage(), 'Authentication required');
+      return true;
+    }
+  );
+});
+
+test('authenticateAccessToken rejects JWT with wrong issuer through real token service', async () => {
+  const tokenService = makeTokenTestService();
+  const authService = createAuthService(makeAuthDeps(tokenService));
+  const now = Math.floor(Date.now() / 1000);
+  const wrongIssuerToken = jwt.sign(
+    {
+      sub: USER_ID, tenantId: TENANT_ID, sid: SESSION_ID, jti: TOKEN_ID,
+      iss: 'wrong-issuer', aud: AUTH_CONFIG.audience, iat: now, exp: now + 60,
+    },
+    makeSecret('jwt-audit-secret'), { algorithm: 'HS256' }
+  );
+
+  await assert.rejects(
+    () => authService.authenticateAccessToken({ accessToken: wrongIssuerToken, tenantId: TENANT_ID }),
+    (error) => {
+      assert.ok(error instanceof ServiceError);
+      assert.equal(error.code, 'AUTH_TOKEN_INVALID');
+      assert.equal(error.statusCode, 401);
+      return true;
+    }
+  );
+});
+
+test('authenticateAccessToken rejects JWT with wrong audience through real token service', async () => {
+  const tokenService = makeTokenTestService();
+  const authService = createAuthService(makeAuthDeps(tokenService));
+  const now = Math.floor(Date.now() / 1000);
+  const wrongAudienceToken = jwt.sign(
+    {
+      sub: USER_ID, tenantId: TENANT_ID, sid: SESSION_ID, jti: TOKEN_ID,
+      iss: AUTH_CONFIG.issuer, aud: 'wrong-audience', iat: now, exp: now + 60,
+    },
+    makeSecret('jwt-audit-secret'), { algorithm: 'HS256' }
+  );
+
+  await assert.rejects(
+    () => authService.authenticateAccessToken({ accessToken: wrongAudienceToken, tenantId: TENANT_ID }),
+    (error) => {
+      assert.ok(error instanceof ServiceError);
+      assert.equal(error.code, 'AUTH_TOKEN_INVALID');
+      assert.equal(error.statusCode, 401);
+      return true;
+    }
+  );
 });

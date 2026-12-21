@@ -2,6 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const jwt = require('jsonwebtoken');
 const http = require('node:http');
 const { once } = require('node:events');
 const express = require('express');
@@ -17,6 +19,8 @@ const errorHandler = require('../src/middleware/error.middleware');
 const config = require('../src/config/env');
 const { appRuntime } = require('../src/runtime/app-runtime');
 const { ServiceError } = require('../src/utils/service-error');
+const { createAuthService } = require('../src/modules/auth/auth.service');
+const { createTokenService } = require('../src/modules/auth/access');
 
 const verifiedTenant = Object.freeze({
   id: 'tenant-acme-001',
@@ -1031,4 +1035,57 @@ test('auth chain: an unauthorized role is rejected and client role values cannot
       assert.equal(response.raw.includes('member-token'), false);
     },
   });
+});
+
+test('auth middleware: expired JWT through real token service rejects and does not attach req.auth', async () => {
+  const secret = crypto.createHash('sha256').update('middleware-expired-jwt-secret').digest('base64url');
+  const tokenService = createTokenService({
+    secret,
+    issuer: 'tenantos',
+    audience: 'tenantos-api',
+    seconds: 900,
+  });
+
+  const authService = createAuthService({
+    identityRepository: {
+      findById: async () => ({ id: 'user-1', email: 'user@example.com', status: 'active' }),
+      findByEmail: async () => ({ id: 'user-1', email: 'user@example.com', status: 'active', passwordHash: 'any' }),
+      create: async () => ({ id: 'user-1', email: 'user@example.com', status: 'active' }),
+    },
+    membershipRepositoryProvider: async () => ({
+      findByUserId: async () => ({ userId: 'user-1', status: 'active', role: 'member' }),
+      create: async () => ({ userId: 'user-1', status: 'active', role: 'member' }),
+    }),
+    sessionRepositoryProvider: async () => ({
+      create: async () => ({ sessionId: 'session-1', userId: 'user-1', expiresAt: new Date(Date.now() + 120000), revokedAt: null }),
+      findById: async () => ({ sessionId: 'session-1', userId: 'user-1', expiresAt: new Date(Date.now() + 120000), revokedAt: null }),
+      findByRefreshTokenHash: async () => ({ sessionId: 'session-1', userId: 'user-1', expiresAt: new Date(Date.now() + 120000), revokedAt: null }),
+      rotate: async () => ({ sessionId: 'session-1', userId: 'user-1', expiresAt: new Date(Date.now() + 120000), revokedAt: null }),
+      revoke: async () => ({ sessionId: 'session-1', userId: 'user-1', expiresAt: new Date(Date.now() + 120000), revokedAt: new Date() }),
+    }),
+    passwordService: { hash: async () => 'hash', verify: async () => true },
+    tokenService,
+    refreshService: {
+      generate: () => ({ refreshToken: 'x', refreshTokenHash: 'y' }),
+      digest: async () => 'z',
+      deadline: () => new Date(Date.now() + 86400000),
+    },
+  });
+
+  appRuntime.setTenantContainer({ tenantService: tenantServiceStub, authService });
+
+  const now = Math.floor(Date.now() / 1000);
+  const expiredToken = jwt.sign(
+    {
+      sub: 'user-1', tenantId: 'tenant-acme-001', sid: 'session-1', jti: 'token-1',
+      iss: 'tenantos', aud: 'tenantos-api', iat: now - 120, exp: now - 60,
+    },
+    secret, { algorithm: 'HS256' }
+  );
+
+  const req = request({ headers: { authorization: `Bearer ${expiredToken}` } });
+  const error = await run(req);
+
+  assertGenericUnauthorized(error);
+  assert.equal(Object.hasOwn(req, 'auth'), false);
 });

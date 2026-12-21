@@ -1,20 +1,12 @@
 {
   "sessions": {
-    "ses_d6d2ff205ffehVJJ0tSNkfne4A": {
-      "suggested": [
-        "oma-qa",
-        "oma-debug"
-      ],
-      "loaded": [],
-      "timestamp": 1797787941431,
-      "routeSid": "2026-12-20_8bo-o-dByVEVfdYF"
-    },
     "ses_d69003e6cffevBFk5ySxoJs0qQ": {
       "suggested": [
-        "oma-debug"
+        "oma-debug",
+        "oma-qa"
       ],
       "loaded": [],
-      "timestamp": 1797829674460,
+      "timestamp": 1797832734496,
       "routeSid": "2026-12-21_NLSmha_dgo_j_KbX"
     }
   }

@@ -287,6 +287,18 @@ const validTenantService = {
   },
 };
 
+const suspendedTenantService = {
+  async getActiveTenant(slug) {
+    if (slug !== 'acme') return null;
+    return Object.freeze({
+      id: 'tenant-acme-001',
+      slug: 'acme',
+      name: 'Acme Technologies',
+      status: 'suspended',
+    });
+  },
+};
+
 test('GET /api/v1/auth/me returns user profile for valid token', async () => {
   installContainer(validAuthService(), validTenantService);
   const accessToken = makeAccessToken();
@@ -423,6 +435,20 @@ test('GET /api/v1/auth/me for inactive user returns 403', async () => {
     assert.equal(response.status, 403);
     assert.equal(response.body.error.code, 'AUTH_USER_INACTIVE');
     assert.equal(response.body.error.message, 'Access denied');
+  });
+});
+
+test('GET /api/v1/auth/me for suspended tenant returns 403', async () => {
+  installContainer(validAuthService(), suspendedTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/me', {
+      headers: { authorization: `Bearer ${makeAccessToken()}` },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'TENANT_INACTIVE');
+    assert.equal(response.body.error.message, 'Tenant is not active');
   });
 });
 
