@@ -3,9 +3,10 @@
     "ses_d69003e6cffevBFk5ySxoJs0qQ": {
       "injected": [
         "C:\\Users\\GODSON\\.oma\\.agents\\skills\\oma-debug\\SKILL.md",
-        "C:\\Users\\GODSON\\.oma\\.agents\\skills\\oma-qa\\SKILL.md"
+        "C:\\Users\\GODSON\\.oma\\.agents\\skills\\oma-qa\\SKILL.md",
+        "C:\\Users\\GODSON\\.oma\\.agents\\skills\\oma-frontend\\SKILL.md"
       ],
-      "timestamp": 1797832734495
+      "timestamp": 1797834174835
     }
   }
 }
