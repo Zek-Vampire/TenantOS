@@ -36,7 +36,7 @@ private claims, models or database metadata.
 - `refreshSession({ tenantId, refreshToken })` → Tokens. Compute the digest, find
   the scoped session, check active state, expiry, ownership and current user access.
   Prepare new tokens with the same sid and fresh jti. Release them only after atomic
-  rotation succeeds. Keep the original seven-day deadline. Reject a lost race or replay
+  rotation succeeds. Keep the original configured deadline. Reject a lost race or replay
   without issuing credentials. Old access tokens still require a live session.
 - `logoutSession({ tenantId, userId, sessionId })` → `{ loggedOut: true }`. Match
   the authenticated owner and tenant before revocation. Atomically revoke and remove
@@ -154,7 +154,7 @@ cookie write. See [recovery behavior](AUTH_EXPRESS_INTEGRATION.md#delivery-failu
 
 ## Authorization decision
 
-Godson 51b88d1 defines provisional OWNER, ADMIN and MEMBER constants with lowercase
+Godson 2a4d2eb defines provisional OWNER, ADMIN and MEMBER constants with lowercase
 values owner, admin and member. These are not an approved grant catalogue.
 Roles are validated structurally. A well-formed custom role grants nothing
 unless a server route explicitly allows it. JWT role claims are rejected.
@@ -178,3 +178,38 @@ and me with a permissions array only after the HTTP and UI contract is approved.
 Invalidate cached grants on role changes and re-fetch the profile on restoration.
 Tests must prove that revoked grants immediately deny API actions and that a
 modified browser state cannot authorize them.
+
+## Proposed policy for approval only
+
+Use the current tenant membership as the server authority. These permission
+names come from Nitesh's demo UI. The matrix grants nothing in running code.
+
+| Active role | Own profile/session | users.read | roles.read | branding.update | billing.read |
+|---|---|---|---|---|---|
+| member | own | deny | deny | deny | deny |
+| admin | own | allow | allow | deny | deny |
+| owner | own | allow | allow | allow | allow |
+
+Require resource tenant equality and owner equality for personal operations.
+No general admin bypass. Deny unknown grants, unmapped roles and all unlisted
+administrative actions. Keep role edits, ownership transfer, billing writes
+and suspension controls disabled until the team approves who can perform them,
+last-owner protection, audit and reauthentication. Never allow self-promotion.
+Suspension blocks new authenticated checks immediately. Current reactivation
+can restore still-valid sessions. Decide whether suspension must permanently
+revoke them. Require fresh login after reinstatement if so.
+
+## Consistency and failure boundaries
+
+Each valid login may create a separate session. Password hash(password) returns
+an Argon2id string and verify(password, hash) returns a boolean. Both share the
+four-job limit, perform no repository writes and reject overload with 503.
+JWT sign(session) and verify(token) operate locally. Signing failure triggers
+best-effort revocation. No JWT alone proves continuing membership.
+Identity and tenant reads are separate snapshots. Scope conflicts fail before
+dispatch. Outages fail closed with AUTH_REPOSITORY_FAILURE. Refresh commits
+one conditional update. Logout requires an active matching owner and is not
+idempotent on an already revoked session. A concurrent logout invalidates the
+winner's subsequent requests. User and principal reads can observe a later role
+than login. Recheck authorization at sensitive writes. Registration consistency
+and repository method shapes are in the [storage contract](AUTH_DATABASE_CONTRACT.md).

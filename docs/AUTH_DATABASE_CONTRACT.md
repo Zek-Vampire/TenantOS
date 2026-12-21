@@ -1,6 +1,6 @@
 # Hybrid authentication database contract
 
-Verified against [Rojin 1d70915](https://github.com/Zek-Vampire/TenantOS/tree/1d7091518886279ed89c534ad84a5c4922c2d716/database/src)
+Verified against [Rojin d97cb7d](https://github.com/Zek-Vampire/TenantOS/tree/d97cb7da7d277bec23f973a840ad1d77b15fd300/database/src)
 with real Mongoose queries and local MongoDB 8.0. The public exports fit
 [storage-adapter.js](../backend/src/modules/auth/storage-adapter.js) for existing
 accounts. No fallback to the tenant-local User model is used.
@@ -80,20 +80,46 @@ demonstrate transaction support. See [acceptance commands](MEMBER_2_HANDOFF.md).
 
 On fresh MongoDB, two competing inserts for the same database yielded one winner,
 one code 11000 failure and one active row. See [commands](AUTH_DAY_1_TEST_PLAN.md).
-The old duplicate-assignment failure is historical. The schema compares raw
-strings while the connection manager trims. Service resolution rejects whitespace.
+The current schema trims strings before the partial unique index. A padded
+alias also failed with 11000. The manager checks cached assignment mismatches.
+Inventory legacy raw writes and whitespace collisions before migration. Block
+direct writes, reserved names and remaps without explicit draining, ownership
+review and session invalidation. Verify update and reactivation paths separately.
 
-External acceptance specification for Rojin, outside the default suite
+## Proposed registration workflow, pending approval
 
-1. On a fresh registry wait for Tenant.init(). Insert tenant_acme for one active slug.
-2. Try leading and trailing whitespace variants under other slugs, via create and update.
-   Reject before persistence. If canonicalization is approved, enforce the same
-   normalized unique key and expect duplicate-key rejection instead.
-3. Check exactly one effective assignment, including across inactive/reactivated
-   tenants. Reject blank, reserved and master names. Verify no alternate pool opens.
-4. Inventory existing trimmed collisions and missing assignments before index
-   deployment. Resolve ownership explicitly, verify index creation and test a
-   controlled remap with drained pools and outstanding sessions invalidated.
+Scope signup to an already provisioned active tenant. Never create a database
+on an unauthenticated request. Require an invitation or equivalent approved
+policy, derive the name and tenant server-side, normalize email, validate
+password and rate-limit before hashing. Use unique normalized email and unique
+membership user ID as the final concurrency checks. No automatic account linking.
+Only the server assigns member. No initial session. On success return 201
+with data.user, then require login. Review the proposed 409 AUTH_USER_EXISTS
+for account enumeration before public exposure.
 
-The manager provides stopAcceptingNewConnections, capacity rejection and pending
-connection cleanup. Failed close retries differ across branches. See [gates](AUTH_INTEGRATION_GAPS.md).
+Prefer a shared client transaction with session-bound creates and a rechecked
+assignment. Current independent clients cannot support that transaction.
+If separate clients must remain, approve a durable workflow before changing
+withRegistration or the synchronous HTTP contract.
+
+1. Reserve a unique tenant and idempotency key with a request fingerprint,
+   tenant assignment version and intended identity ID. Reject conflicting
+   reuse. Never store plaintext passwords. Pending records cannot authenticate.
+2. Atomically claim pending → identity-created → membership-created with
+   conditional state updates. Create inactive records tagged with operation
+   ID. Reconcile ambiguous acknowledgements by operation ID before retrying.
+3. Recheck invite, active tenant and assignment. Activate membership first
+   and the new identity last. Confirm both before marking complete. Replay
+   completed results only to the authorized initiator. No credentials on retry.
+4. On failure mark compensating, block access, remove only owned pending writes
+   in reverse order and record compensated. Quarantine ambiguous ownership,
+   changed assignments or uncertain activation for audited reconciliation.
+   A worker resumes stale operations with leases and bounded backoff.
+
+Rojin supplies constraints, session-bound repositories or durable state,
+ownership checks and reconciliation fixtures. Siddharth binds the approved
+policy and provisioning result. Godson owns validation, abuse limits and
+response semantics. Nitesh keeps signup disabled until acceptance.
+Test concurrent duplicates, lost responses, every interrupted transition,
+assignment changes, unauthorized roles, no orphan sign-in and repeat recovery.
+See [activation commands](MEMBER_2_HANDOFF.md).

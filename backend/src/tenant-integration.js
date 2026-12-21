@@ -159,6 +159,9 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
         if (provider) await provider.closeAll();
         else await manager?.closeAllTenantConnections?.();
       } catch {
+        // Rojin retains failed handles and removes successful ones. Only a
+        // subsequent explicit tenant close may retry the remaining handles.
+        tenantClose = undefined;
         throw new Error('Tenant database cleanup failed');
       }
     });
@@ -166,6 +169,8 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
 
   function closeDatabase() {
     draining = true;
+    // The master package drops its handle before awaiting close. A second
+    // call could falsely report success. Keep the original outcome terminal.
     return masterClose ??= Promise.resolve().then(async () => {
       // The lifecycle reports tenant failures separately. Never strand a late master.
       await Promise.allSettled([tenantClose, connecting]);

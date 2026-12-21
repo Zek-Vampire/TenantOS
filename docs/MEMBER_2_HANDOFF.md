@@ -12,7 +12,9 @@ Select one deployment entry point. Never run both startup paths together.
 
 Mark shutdown, stop new tenant acquisition, drain HTTP, await closeTenantConnections
 and then call closeDatabase even on tenant failure. Only the last hook closes
-master. See [controller projections and failure recovery](AUTH_EXPRESS_INTEGRATION.md).
+master. Concurrent tenant closes share an attempt. A failed tenant attempt can
+be retried explicitly against remaining handles. Master failure is terminal.
+See [controller projections and failure recovery](AUTH_EXPRESS_INTEGRATION.md).
 Retain the five-field principal and exact role checks.
 
 ## Rojin
@@ -35,5 +37,5 @@ Neither future gate ran. Normal disabled registration left both collections empt
 ## Nitesh
 
 Consume login data.user and the flat me data projection. Use current role only.
-Keep registration and refresh-dependent flows disabled until approved. Follow
+Keep signup disabled. Refresh and logout now work over HTTP, pending browser approval. Follow
 the [browser checks](AUTH_EXPRESS_INTEGRATION.md) before enabling real sessions.

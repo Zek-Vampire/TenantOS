@@ -551,3 +551,19 @@ test('registration rejects invalid inputs before policy and normalizes the serve
   assert.equal(user.role, 'member');
   assert.equal(user.email, seen[0]);
 });
+
+test('refresh storage failure never delivers credentials and a pre-write failure preserves the session', async () => {
+  const { createSessionHandoff } = require('../src/modules/auth/session-handoff');
+  const { auth, sessions } = fixture();
+  await auth.registerUser(credentials);
+  const grant = await auth.login(credentials);
+  let writes = 0;
+  const adapter = createSessionHandoff(auth, () => writes++, () => {});
+  const rotate = sessions.rotate;
+  sessions.rotate = () => { throw Error('database offline'); };
+  await assert.rejects(adapter.refresh(tenantId, grant.refreshToken), { code: 'AUTH_REPOSITORY_FAILURE' });
+  assert.equal(writes, 0);
+  sessions.rotate = rotate;
+  await adapter.refresh(tenantId, grant.refreshToken);
+  assert.equal(writes, 1);
+});

@@ -345,3 +345,38 @@ test('real lifecycle reports tenant close failure and still closes master after 
   assert.match(errors.join(' '), /Tenant connection cleanup failed/);
   assert.doesNotMatch(errors.join(' '), /private detail/);
 });
+
+test('official manager retries only the failed tenant handle through shared cleanup hooks', async () => {
+  const attempts = [];
+  const manager = database.createTenantConnectionManager({
+    uri: 'mongodb://registry.example',
+    createConnection(uri, { dbName }) {
+      return { asPromise: async () => ({
+        readyState: 1,
+        async close() {
+          attempts.push(dbName);
+          if (dbName === 'db_b' && attempts.filter(name => name === dbName).length === 1) {
+            throw Error('transient driver failure');
+          }
+        },
+      }) };
+    },
+  });
+  const config = loadBackendConfig();
+  const hooks = createDatabaseHooks({
+    ...database,
+    createTenantConnectionManager: () => manager,
+    closeMasterDatabase: () => attempts.push('master'),
+  }, config);
+  hooks.buildContainer({ masterConnection: mongoose.createConnection() });
+  for (const id of ['a', 'b']) {
+    await manager.getTenantConnection({ id: id.repeat(24), status: 'active', _internal: { database: 'db_' + id } });
+  }
+  hooks.stopAcceptingTenantConnections();
+  const failed = hooks.closeTenantConnections();
+  assert.equal(failed, hooks.closeTenantConnections());
+  await assert.rejects(failed, { message: 'Tenant database cleanup failed' });
+  await Promise.all([hooks.closeTenantConnections(), hooks.closeTenantConnections()]);
+  await hooks.closeDatabase();
+  assert.deepEqual(attempts, ['db_a', 'db_b', 'db_b', 'master']);
+});

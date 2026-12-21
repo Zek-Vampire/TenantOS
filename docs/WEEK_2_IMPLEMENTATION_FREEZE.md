@@ -1,31 +1,30 @@
-# Week 2 implementation freeze
+# Week 2 integration status
 
-**Ready for controlled existing-account integration. Hold the team freeze.**
-[Completion report](MEMBER_2_FINAL_COMPLETION_REPORT.md) · [Commands](AUTH_DAY_1_TEST_PLAN.md) · [Owner gates](AUTH_INTEGRATION_GAPS.md)
+**Existing-account HTTP integration verified. Hold production sign-off.**
+[Completion report](MEMBER_2_FINAL_COMPLETION_REPORT.md) · [Tests and traces](AUTH_DAY_1_TEST_PLAN.md) · [Dependencies](AUTH_INTEGRATION_GAPS.md)
 
-| Revision key | Verified remote head |
+| Key | Verified remote head |
 |---|---|
-| S · Siddharth | cea09b69355cdfca25e1535e21a94b1de907c82a plus local Member 2 changes |
-| G · Godson | 51b88d1fd7024da6f165d1dfa5e1fc58c2cc8a3c |
-| R · Rojin | 1d7091518886279ed89c534ad84a5c4922c2d716 |
-| Nitesh · reference only | 92d5b94a8dfe957e1859a5ac54c259af4fdde394 |
-| main · reference only | 65ccd6f3245dfcf25d7549b407cea82b73698b34 |
+| S · Siddharth | 9cc5c51047edfd246c61ff8ce466cf5da0ea5e9c plus working changes |
+| G · Godson | 2a4d2eb57cf5c573695205e1fd2c878a4a86a0ce |
+| R · Rojin | d97cb7da7d277bec23f973a840ad1d77b15fd300 |
+| N · Nitesh | 92d5b94a8dfe957e1859a5ac54c259af4fdde394 |
 
-## Verified scope
+All four heads match the supplied baselines. The local Godson tracking ref
+lagged, so integration used the pinned remote archive. No branch merge.
+Use S service implementations and startup hooks, G Express infrastructure
+and role constants, R official database package and N frontend. Do not load
+two versions of shared modules, start two listeners or create duplicate pools.
 
-- S startup injects separate stop, tenant close and master close hooks into G.
-  One master, manager, provider and auth service serve the combined app.
-- R supports draining, capacity limits, failed-open cleanup and malformed session
-  rejection. The exact duplicate assignment regression passed on disposable MongoDB.
-- Login, Bearer me and disabled registration ran over HTTP. Current membership
-  changes, one-winner rotation, replay, expiry and revocation ran with real storage.
-- Session delivery is tested at the callback boundary. Browser cookie transport,
-  HTTP refresh/logout and approved provisioning remain external.
+## Release checklist
 
-## Release criteria
-
-Resolve failed-close retry semantics, test-mode error handling, canonical database
-migration, startup ownership, RBAC and registration policy. Pass both package
-suites with the agreed environments. Exercise the approved browser transport and
-provisioning strategy before enabling those features. Older figures and earlier
-duplicate-write findings are historical.
+- Verified live login, current user, cookie rotation, replay and logout with
+  real Express and MongoDB. Assignment uniqueness includes trimmed aliases.
+- Verified explicit tenant retry after partial failure and terminal master
+  failure handling. Express still caches lifecycle shutdown.
+- Local 245/245. Combined development 780/781 and test 776/781.
+  Database 168/168, live authentication 10/10 and frontend jsdom 204/204.
+- Resolve failed-close expectations, test-only 500 diagnostics, expiry alignment,
+  tenant-bound Origin policy, delivery handling and browser integration.
+- Approve startup ownership, provisioning and role mapping before activation.
+  Registration stays closed. No live browser sign-off.

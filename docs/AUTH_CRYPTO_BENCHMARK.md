@@ -27,9 +27,9 @@ hash plus process overhead, limit simultaneous work and monitor queue latency.
 Peak RSS includes the entire benchmark process. These numbers are local observations,
 not a production latency target.
 
-## Current closure run
+## Historical closure run
 
-Node 26.13.1, npm 11.20.0, 20 samples on the [Siddharth checkout](WEEK_2_IMPLEMENTATION_FREEZE.md) under local test load. Median 226 ms,
+Node 26.13.1, npm 11.20.0, 20 samples on the prior Siddharth checkout under local test load. Median 226 ms,
 p95 378 ms, two-job batch 352 ms, process peak RSS 182964 KiB. Re-run on the
 deployment host before sizing capacity. Do not infer a regression from unequal load.
 

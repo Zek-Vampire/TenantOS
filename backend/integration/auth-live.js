@@ -17,7 +17,7 @@ const prefix = 'auth_it_' + randomBytes(10).toString('hex');
 Object.assign(process.env, {
   NODE_ENV: 'production', PORT: '5000', CLIENT_URL: 'https://tenantos.example',
   ROOT_DOMAIN: 'tenantos.example', RESERVED_SUBDOMAINS: 'www,api,admin,app',
-  MONGO_URI: uri, MONGO_DB_NAME: prefix, AUTH_JWT_SECRET: key(), AUTH_REFRESH_TOKEN_PEPPER: key(),
+  RATE_LIMIT_AUTH_MAX: '50', MONGO_URI: uri, MONGO_DB_NAME: prefix, AUTH_JWT_SECRET: key(), AUTH_REFRESH_TOKEN_PEPPER: key(),
 });
 const app = require('../src/app');
 const { appRuntime } = require('../src/runtime/app-runtime');
@@ -92,12 +92,13 @@ test('live hybrid authentication through canonical startup', async t => {
     return;
   }
 
-  function call(path, { body, token, host = 'acme' } = {}) {
+  function call(path, { body, token, cookie, origin, host = 'acme' } = {}) {
     return new Promise((resolve, reject) => {
       const req = http.request({
         hostname: '127.0.0.1', port: server.address().port, path: '/api/v1/auth/' + path,
         method: body ? 'POST' : 'GET',
         headers: { host: host + '.tenantos.example', 'x-tenant-id': tenants.globex.tenantId,
+          ...(cookie && { cookie }), ...(origin && { origin }),
           ...(token && { authorization: 'Bearer ' + token }),
           ...(body && { 'content-type': 'application/json' }) },
       }, response => {
@@ -182,7 +183,8 @@ test('live hybrid authentication through canonical startup', async t => {
     assert.equal(claims.tenantId, tenantId);
     assert.equal(data.expiresIn, claims.exp - claims.iat);
     assert.deepEqual(data.user, { id: userId, email: body.email, role: 'member' });
-    if (!result.cookies) t.diagnostic('Login has no refresh transport on this revision');
+    const cookie = readCookie(result);
+    assert.ok(!JSON.stringify(data).includes(cookie.split('=')[1]));
     assert.deepEqual((await call('me', { token })).json, { success: true, data: data.user });
     assert.equal((await call('me', { token, host: 'globex' })).status, 401);
     await Membership.updateOne({ userId }, { role: 'editor' });
@@ -191,6 +193,84 @@ test('live hybrid authentication through canonical startup', async t => {
     assert.equal((await call('me', { token })).status, 401);
     await Membership.updateOne({ userId }, { role: 'member' });
   });
+  function readCookie(result, clearing = false) {
+    const values = result.cookies ?? [];
+    assert.equal(values.length, 1);
+    const [pair, ...flags] = values[0].split('; ');
+    for (const flag of ['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/api/v1/auth']) {
+      assert.ok(flags.includes(flag), 'Unexpected cookie scope');
+    }
+    assert.ok(!flags.some(flag => flag.startsWith('Domain=')));
+    if (clearing) {
+      assert.ok(pair === 'tenantos_refresh=' && flags.includes('Expires=Thu, 01 Jan 1970 00:00:00 GMT'));
+    } else {
+      assert.ok(/^tenantos_refresh=[A-Za-z0-9_-]{43}$/.test(pair));
+      assert.ok(!JSON.stringify(result.json).includes(pair.split('=')[1]));
+    }
+    return pair;
+  }
+
+  await t.test('HTTP rotation requires Origin, rejects replay and logout revokes both credentials', async () => {
+    const origin = process.env.CLIENT_URL;
+    const initial = await call('login', { body });
+    const cookie = readCookie(initial);
+    const refresh = options => call('refresh', { body: {}, origin, cookie, ...options });
+    for (const invalid of [undefined, 'https://untrusted.example']) {
+      assert.equal((await refresh({ origin: invalid })).status, 403);
+    }
+    assert.equal((await refresh({ cookie: 'tenantos_refresh=invalid' })).status, 401);
+    assert.equal((await refresh({ host: 'globex' })).status, 401);
+    const race = await Promise.all([refresh(), refresh()]);
+    assert.deepEqual(race.map(r => r.status).sort(), [200, 401]);
+    const winner = race.find(r => r.status === 200);
+    assert.equal(race.find(r => r.status === 401).cookies, undefined);
+    const replacement = readCookie(winner);
+    assert.ok(cookie !== replacement);
+    assert.deepEqual(Object.keys(winner.json.data).sort(), ['accessToken', 'expiresIn', 'tokenType']);
+    assert.equal((await refresh()).status, 401);
+    const token = winner.json.data.accessToken;
+    assert.equal((await call('me', { token })).status, 200);
+    assert.equal((await call('logout', { body: {}, token })).status, 403);
+    const out = await call('logout', { body: {}, token, cookie: replacement, origin });
+    assert.equal(out.status, 200);
+    assert.deepEqual(out.json.data, { loggedOut: true });
+    readCookie(out, true);
+    assert.equal((await call('me', { token })).status, 401);
+    assert.equal((await refresh({ cookie: replacement })).status, 401);
+  });
+
+  await t.test('HTTP refresh refuses an expired persisted session', async () => {
+    const result = await call('login', { body });
+    const { sid } = auth.verifyAccessToken({ token: result.json.data.accessToken });
+    await Session.updateOne({ sessionId: sid }, { expiresAt: new Date(0) });
+    const expired = await call('refresh', { body: {}, cookie: readCookie(result), origin: process.env.CLIENT_URL });
+    assert.equal(expired.status, 401);
+  });
+  await t.test('real HTTP cookie failures cannot undo rotation or revocation', async t => {
+    const origin = process.env.CLIENT_URL;
+    const initial = await call('login', { body });
+    const cookie = readCookie(initial);
+    const token = initial.json.data.accessToken;
+    const refresh = () => call('refresh', { origin, body: {}, cookie });
+    const writer = t.mock.method(app.response, 'cookie', () => { throw Error('simulated delivery failure'); });
+    try {
+      const failed = await refresh();
+      assert.equal(failed.status, 500);
+      assert.equal(failed.cookies, undefined);
+    } finally {
+      writer.mock.restore();
+    }
+    assert.equal((await refresh()).status, 401);
+    const clear = t.mock.method(app.response, 'clearCookie', () => { throw Error('simulated clear failure'); });
+    try {
+      const result = await call('logout', { origin, body: {}, token });
+      assert.equal(result.status, 500);
+    } finally {
+      clear.mock.restore();
+    }
+    assert.equal((await call('me', { token })).status, 401);
+  });
+
   const first = await login();
   const verify = () => auth.authenticateAccessToken({ tenantId, accessToken: first.accessToken });
   const principal = await verify();

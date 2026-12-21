@@ -19,6 +19,9 @@ test('two active tenants cannot provision the same private database', async () =
       Tenant.create({ slug, name: slug, status: 'active', _internal: { database: dbName + '_tenant' } })));
     assert.equal(results.filter(r => r.status === 'fulfilled').length, 1, 'Expected one assignment winner');
     assert.equal(results.find(r => r.status === 'rejected').reason.code, 11000);
+    await assert.rejects(Tenant.create({
+      slug: 'alias', name: 'Alias', status: 'active', _internal: { database: ' ' + dbName + '_tenant ' },
+    }), { code: 11000 });
     assert.equal(await Tenant.countDocuments({ status: 'active', '_internal.database': dbName + '_tenant' }), 1);
   } finally {
     try {

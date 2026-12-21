@@ -336,6 +336,7 @@ test('shutdown before container creation waits for a single pending master open'
   pending.resolve();
   await opening;
   await assert.rejects(closing, { message: 'Master database cleanup failed' });
+  assert.equal(hooks.closeDatabase(), closing);
   assert.deepEqual(calls, ['open', 'close']);
   assert.throws(() => hooks.buildContainer({}), /unavailable/);
 });
@@ -356,4 +357,20 @@ test('failed provider factory drains its manager exactly once before master clos
   hooks.stopAcceptingTenantConnections();
   await Promise.all([hooks.closeTenantConnections(), hooks.closeDatabase()]);
   assert.deepEqual(calls, ['stop', 'tenants', 'master']);
+});
+
+test('tenant cleanup shares attempts, retries only after rejection and caches success', async () => {
+  let attempts = 0;
+  const { hooks } = setup({ close() {
+    if (++attempts === 1) throw new AggregateError([Error('driver')]);
+  } });
+  const first = hooks.closeTenantConnections();
+  assert.equal(hooks.closeTenantConnections(), first);
+  await assert.rejects(first, { message: 'Tenant database cleanup failed' });
+  const retry = hooks.closeTenantConnections();
+  assert.equal(hooks.closeTenantConnections(), retry);
+  await retry;
+  assert.equal(hooks.closeTenantConnections(), retry);
+  assert.equal(attempts, 2);
+  await hooks.closeDatabase();
 });

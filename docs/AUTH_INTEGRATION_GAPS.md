@@ -1,15 +1,15 @@
-# Week 2 external acceptance gates
+# Dependencies and next actions
 
-[Run ledger](AUTH_DAY_1_TEST_PLAN.md) · [Revisions](WEEK_2_IMPLEMENTATION_FREEZE.md)
+[Verified revisions](WEEK_2_IMPLEMENTATION_FREEZE.md) · [Failures](AUTH_DAY_1_TEST_PLAN.md)
 
-| Owner and file | Decision outside the service boundary | Acceptance |
+| Owner | Receives from Siddharth | Required action and acceptance |
 |---|---|---|
-| Godson and Rojin, backend/tests/tenant-connection-manager.test.js and database/src/database/tenant-connection-manager.js | Godson expects the identical rejected promise after failed shutdown. Rojin clears it to permit retry. The test triggers another rejected close. Member 2 caches its own cleanup only. | Agree retry semantics and run both suites. Prove successful closes never repeat and failed handles follow the agreed rule without unhandled rejection. |
-| Godson, backend/src/middleware/error.middleware.js and tests/service-error.test.js | Test mode returns raw unknown 500 text. Production masks it. Express owns error rendering. | Mask outside development and verify no driver text or stack in test and production. |
-| Godson, backend/tests/error-propagation.test.js | Three development checks assume development mode even under NODE_ENV=test. | Isolate their environment and pass both modes without exposing stacks in test. |
-| Godson, backend/package.json and src/server.js | His default adapter exposes a narrower container. Deployment script selection belongs to Express. | Choose one launch path, preserve full runtime services and pass the startup and live suites from that script. |
-| Rojin, database/src/models/tenant.model.js and provisioning | Raw uniqueness passed. Trimming aliases and existing data migration need write-side controls. | Run [canonical assignment tests](AUTH_DATABASE_CONTRACT.md#assignment-and-migration-gate), including updates and remaps. Agree legacy session audit, retention and role format. |
-| Godson and team, backend/src/routes/auth.routes.js | Cookie, CSRF, expiry and logout transport need approval. | Follow [handoff](AUTH_EXPRESS_INTEGRATION.md), test real browser rotation, cross-origin rejection, writer loss, revocation and stale cookie cleanup. |
-| Rojin and team, database/src/database/registration.js | Separate clients and disabled withRegistration require a provisioning decision. Approve eligibility, name, linking and duplicate disclosure. | Pass the chosen [registration gate](MEMBER_2_HANDOFF.md) with failure injection and no usable orphan. |
-| Team and Godson, modules/auth/roles.js and authorization.middleware.js | Provisional roles cannot establish policy. | Approve role-only or a versioned mapping. Test live role removal, foreign membership and forged client grants. |
-| Nitesh, AuthContext.jsx and auth.service.js | Browser state and transport belong to the frontend. | Normalize flat me, snapshot Bearer before logout, coalesce one eligible 401 retry, preserve 403 and reject stale completions after tenant changes. Verify against live HTTP. |
+| Godson | Injected lifecycle, validated grants, helper and five-field principal | Choose one startup script. Wire the helper or match its failure behavior in auth.routes.js, cap cookies at the original deadline, align CORS and mutation Origin checks. Pass browser login, refresh, logout, replay and delivery loss. |
+| Godson | Branded safe service errors | In error.middleware.js mask unknown 500 text outside development. In error-propagation.test.js explicitly select development when asserting stacks. Pass both modes, keeping production diagnostics private. |
+| Godson and Rojin | Explicit partial-close retry and integration regression | Reconcile tenant-connection-manager.test.js with R's retryable failed handles. Test shared in-flight promise, successful handle removal, awaited retry and no unhandled rejection. Decide whether server.js runs a bounded retry before closing master. |
+| Rojin | Trusted scope adapter, assignment and provisioning acceptance tests | Keep canonical assignment checks, audit legacy aliases, decide master handle retention after close errors. Supply approved atomic or recoverable registration primitives and failure fixture. |
+| Nitesh | [HTTP examples](AUTH_EXPRESS_INTEGRATION.md) and callback recovery contract | Add live refresh, normalize me, preserve logout Bearer, gate activation on origin agreement and exercise real browser restoration, logout, stale responses and tenant switch. |
+| Team | [Role proposal](AUTH_RBAC_SERVICE_CONTRACT.md) and [provisioning proposal](AUTH_DATABASE_CONTRACT.md) | Approve eligibility, account linking, duplicate disclosure, role changes and sensitive operations before enabling. Approve cookie topology and CSRF controls. |
+
+Siddharth retains service tests and should rerun the complete ledger after each
+owner change. Do not patch teammate packages in the assembly to obtain a pass.
