@@ -68,6 +68,42 @@ test('findBySlug returns a tenant with normalized id and private database', asyn
   });
 });
 
+test('findBySlug rejects an invalid tenant slug', async () => {
+  const Tenant = {
+    findOne() {
+      throw new Error('Query should not execute');
+    },
+  };
+
+  const repository = createTenantRepository({ Tenant });
+
+  await assert.rejects(
+    repository.findBySlug('Invalid_Slug'),
+    {
+      name: 'TypeError',
+      message: 'A valid tenant slug is required',
+    }
+  );
+});
+
+test('findBySlug rejects an empty tenant slug', async () => {
+  const Tenant = {
+    findOne() {
+      throw new Error('Query should not execute');
+    },
+  };
+
+  const repository = createTenantRepository({ Tenant });
+
+  await assert.rejects(
+    repository.findBySlug(''),
+    {
+      name: 'TypeError',
+      message: 'A valid tenant slug is required',
+    }
+  );
+});
+
 test('findBySlug returns null when tenant does not exist', async () => {
   const Tenant = createTenantModelMock(null);
   const repository = createTenantRepository({ Tenant });

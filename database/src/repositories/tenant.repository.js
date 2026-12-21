@@ -1,5 +1,8 @@
 'use strict';
 
+const TENANT_SLUG_PATTERN =
+  /^[a-z0-9]$|^[a-z0-9][a-z0-9-]{0,61}[a-z0-9]$/;
+
 function createTenantRepository({ Tenant }) {
   if (
     !Tenant ||
@@ -9,6 +12,13 @@ function createTenantRepository({ Tenant }) {
   }
 
   async function findBySlug(slug) {
+    if (
+      typeof slug !== 'string' ||
+      !TENANT_SLUG_PATTERN.test(slug)
+    ) {
+      throw new TypeError('A valid tenant slug is required');
+    }
+
     const tenant = await Tenant.findOne({ slug })
       .select('+_internal.database')
       .lean();
