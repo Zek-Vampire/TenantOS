@@ -103,7 +103,6 @@ function WorkspaceSettings() {
         type: 'ok',
         message: 'Branding saved at ' + savedAt + (usingMocks ? ' in this browser (demo).' : '.'),
       });
-      toast.notify(`Branding saved for ${branding.displayName}.`);
       reloadTenant({ quiet: true });
     } catch (err) {
       setFieldErrors(err.fieldErrors || {});
@@ -259,6 +258,7 @@ function WorkspaceSettings() {
               {canEdit ? (
                 <div className="brand-form__footer">
                   <span className="muted brand-form__footer-note">
+                    {draft && !saving && <strong>Unsaved changes</strong>}
                     {usingMocks ? 'Demo changes stay in this browser.' : 'Changes apply to this workspace.'}
                   </span>
                   <button type="button" className="btn" disabled={!draft || saving} onClick={resetDraft}>Reset draft</button>

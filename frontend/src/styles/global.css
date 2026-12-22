@@ -341,8 +341,11 @@ textarea[aria-invalid='true'] {
   text-decoration: none;
 }
 
-.btn:active {
-  transform: translateY(0.5px);
+@media (prefers-reduced-motion: no-preference) {
+  .btn:not(:disabled):active {
+    transform: translateY(1px);
+    transition-duration: 100ms;
+  }
 }
 
 .btn:disabled {
@@ -2100,7 +2103,7 @@ textarea[aria-invalid='true'] {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lg);
-  animation: modal-in 160ms ease;
+  animation: modal-in 200ms ease-out;
 }
 
 .modal:focus {
@@ -3469,11 +3472,12 @@ textarea[aria-invalid='true'] {
     transform var(--transition-fast);
 }
 
-.launcher__item:hover {
-  border-color: var(--tenant-tint-strong);
-  box-shadow: var(--shadow-sm);
-  text-decoration: none;
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .launcher__item:hover {
+    border-color: var(--launcher-accent);
+    box-shadow: var(--shadow-sm);
+    text-decoration: none;
+  }
 }
 
 .launcher__item--acme {
@@ -4048,8 +4052,114 @@ textarea[aria-invalid='true'] {
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
+    animation: none !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
   }
+}
+
+/* Workspace wayfinding and reading surfaces */
+.skip-content {
+  position: fixed;
+  inset: 8px auto auto 8px;
+  z-index: 1100;
+  padding: 12px 20px;
+  background: var(--color-text);
+  color: var(--color-surface);
+  border-radius: var(--radius-md);
+}
+.skip-content:not(:focus) { transform: translateY(-150%); }
+.app-content:focus-visible { outline-offset: -4px; }
+.app-shell :focus-visible, .toast__close:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+.app-shell .app-content:focus-visible { outline-offset: -4px; }
+.app-sidebar__link { min-height: 40px; font-size: 14px; }
+.app-sidebar__link.is-active {
+  color: var(--color-text);
+  font-weight: 700;
+  background: var(--tenant-tint-strong);
+}
+.app-sidebar__link.is-active::before { height: 24px; }
+.app-content :is(h2, h3, strong, dd), .toast__message { overflow-wrap: anywhere; }
+.app-content :is(td, dd, .badge, .chart-axis) { font-variant-numeric: tabular-nums; }
+.card { border-radius: var(--radius-xl); }
+.card__title { font-size: 16px; letter-spacing: -.015em; }
+.card__subtitle { font-size: 13px; line-height: 1.5; }
+.toast__close { min-width: 32px; min-height: 32px; }
+@media (pointer: coarse) {
+  .app-sidebar__link, .btn, .toast__close { min-height: 44px; }
+  .toast__close { min-width: 44px; }
+}
+
+/* A single comparison strip keeps the period totals separate from the daily series. */
+.grid--stats {
+  gap: 1px;
+  overflow: hidden;
+  background: var(--color-border);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+}
+.grid--stats .stat { border: none; border-radius: 0; box-shadow: none; }
+.stat__label { font-size: 13px; font-weight: 600; color: var(--color-text-secondary); }
+.stat__icon { color: var(--color-text-secondary); border: 0; border-radius: var(--radius-md); }
+.stat__value { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat:has(.stat__meter) {
+  background: color-mix(in srgb, var(--tenant-primary) 5%, var(--color-surface));
+}
+@media (min-width: 1100px) {
+  .grid--stats .stat { padding: 20px 24px; }
+  .stat__value { font-size: 32px; }
+  .stat__hint { font-size: 13px; }
+}
+.chart__dot { transition: fill var(--transition-fast), stroke var(--transition-fast); }
+.chart-tooltip { width: 132px; text-align: center; white-space: normal; overflow-wrap: anywhere; }
+.chart__label { font-size: 12px; }
+.chart-axis { gap: 8px; flex-wrap: wrap; font-size: 12px; }
+.usage-data { margin-top: 16px; border-top: 1px solid var(--color-border); }
+.usage-data summary {
+  min-height: 44px;
+  padding: 12px 4px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.usage-data summary::marker { color: var(--tenant-primary); }
+.usage-data table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.usage-data caption { text-align: left; padding: 8px; color: var(--color-muted); }
+.usage-data :is(th,td) { padding: 8px; text-align: left; border-bottom: 1px solid var(--color-border); }
+.usage-data th[scope=row] { font-weight: 400; }
+.usage-data tr > :last-child { text-align: right; }
+.usage-data thead, .table thead { background: var(--color-bg-subtle); }
+.usage-data tbody tr:hover { background: var(--color-surface-hover); }
+.table-toolbar { gap: 12px; padding: 16px 20px; }
+.table-toolbar__meta { font-size: 13px; font-weight: 600; }
+.search-field input[type=search]::-webkit-search-cancel-button { display: none; }
+.search-field input, .select-field select { min-height: 40px; }
+.launcher__item { border-top: 3px solid var(--launcher-accent); padding: 20px 16px; }
+.launcher__item .launcher__mark { background: var(--launcher-accent); color: white; }
+.launcher__name, .auth-card__title { font-size: 17px; }
+.launcher__host, .auth-card__host, .brand-preview__banner-title { overflow-wrap: anywhere; }
+.auth-card__host { color: var(--color-text-secondary); }
+.brand-form__footer-note strong { display: block; color: var(--color-text); }
+@media (max-width: 600px) {
+  .chart-axis__peak { display: block; order: 1; width: 100%; text-align: center; }
+  .table-toolbar { padding: 12px; gap: 8px; }
+  .table-toolbar__meta { white-space: normal; }
+  .stat__icon { display: none; }
+  .stat__label { min-height: 2.8em; }
+  .search-field input, .select-field select { min-height: 44px; }
+}
+
+.page__header > div, .app-topbar__titles { min-width: 0; }
+.page__subtitle, .auth-card__title, .launcher__name { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .chart__label { font-size: 17px; }
+}
+
+/* The desktop shell can also have a narrow header at high text zoom. */
+.app-topbar { container-type: inline-size; }
+@container (max-width: 510px) {
+  .user-menu__meta, .user-menu__chevron, .demo-switch__label { display: none; }
 }

@@ -11,7 +11,10 @@ const PAD_Y = 18;
 export default function UsageTrend({ usage }) {
   const [hoverIndex, setHoverIndex] = useState(null);
   const svgRef = useRef(null);
-  const days = (usage.daily || []).filter((day) => typeof day.requests === 'number');
+  const records = (Array.isArray(usage.daily) ? usage.daily : []).filter(day =>
+    day?.date && formatDate(day.date) !== '—');
+  const measured = day => Number.isSafeInteger(day.requests) && day.requests >= 0;
+  const days = records.filter(measured);
   if (!days.length) {
     return (
       <div className="card__head">
@@ -58,7 +61,7 @@ export default function UsageTrend({ usage }) {
         <div>
           <h3 className="card__title">API requests</h3>
           <p className="card__subtitle">
-            Last {days.length} days · {formatNumber(total)} requests
+            {days.length} recorded days · {formatNumber(total)} requests
           </p>
         </div>
         <span className="badge badge--brand">{quotaPct === null ? 'Quota unavailable' : quotaPct + '% of quota'}</span>
@@ -80,9 +83,15 @@ export default function UsageTrend({ usage }) {
           className="chart"
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           role="img"
-          aria-label={`Daily API requests for the last ${days.length} days. Peak ${formatNumber(peak.requests)} requests on ${formatDate(peak.date)}.`}
+          aria-label={`Daily API requests for ${days.length} recorded days. Peak ${formatNumber(peak.requests)} requests on ${formatDate(peak.date)}.`}
+          onPointerDown={event => {
+            if (event.pointerType === 'touch') event.currentTarget.parentElement.focus({ preventScroll: true });
+            handlePointerMove(event);
+          }}
           onPointerMove={handlePointerMove}
-          onPointerLeave={() => setHoverIndex(null)}
+          onPointerLeave={event => {
+            if (event.pointerType !== 'touch') setHoverIndex(null);
+          }}
         >
           <title>Daily API requests</title>
           {[0, 0.5, 1].map((fraction) => {
@@ -139,9 +148,9 @@ export default function UsageTrend({ usage }) {
         {activeDay && activePoint ? (
           <div
             className="chart-tooltip"
-            role="status"
+            aria-hidden="true"
             style={{
-              left: `${(activePoint[0] / WIDTH) * 100}%`,
+              left: `clamp(68px, ${(activePoint[0] / WIDTH) * 100}%, 100% - 68px)`,
               top: `${(activePoint[1] / HEIGHT) * 100}%`,
             }}
           >
@@ -162,6 +171,21 @@ export default function UsageTrend({ usage }) {
         </span>
         <span>{formatDate(days[days.length - 1].date)}</span>
       </div>
+      <details className="usage-data">
+        <summary>View usage data</summary>
+        <table>
+          <caption>Daily API requests</caption>
+          <thead><tr><th scope="col">Date</th><th scope="col">Requests</th></tr></thead>
+          <tbody>
+            {records.map(day => (
+              <tr key={day.date}>
+                <th scope="row">{formatDate(day.date)}</th>
+                <td>{measured(day) ? formatNumber(day.requests) : 'Unavailable'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </>
   );
 }

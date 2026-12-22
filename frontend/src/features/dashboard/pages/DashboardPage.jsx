@@ -125,10 +125,10 @@ function DemoDashboard() {
               </span>
             ) : null}
           </div>
-          <h2 className="page__title">Welcome back</h2>
+          <h2 className="page__title">{branding?.displayName || tenant?.name || 'Your workspace'}</h2>
           <p className="page__subtitle">
             {user ? `${displayName(user)} · ` : ''}
-            {tenant?.name || 'Your workspace'} ·{' '}
+            {workspaceHost || slug} ·{' '}
             {tenant?.status === 'active' ? 'Active' : tenant?.status || 'Loading'}
           </p>
         </div>
@@ -166,7 +166,7 @@ function DemoDashboard() {
               <div className="stack">
                 {data.usage ? (
                   <section className="card">
-                    <UsageTrend usage={data.usage} />
+                    <UsageTrend key={slug} usage={data.usage} />
                   </section>
                 ) : null}
 

@@ -90,7 +90,7 @@ export default function RoleEditor({
       ) : null}
 
       {error ? (
-        <div className="alert" role="alert">
+        <div className="alert" id="role-editor-error" role="alert">
           <Icon name="alertCircle" size={16} />
           <span>{error}</span>
         </div>
@@ -103,6 +103,7 @@ export default function RoleEditor({
           </label>
           <input
             id="role-name"
+            aria-describedby={error && /role name/i.test(error) ? 'role-editor-error' : undefined}
             value={name}
             onChange={(event) => setName(event.target.value)}
             disabled={saving || !canEdit || isSystem}

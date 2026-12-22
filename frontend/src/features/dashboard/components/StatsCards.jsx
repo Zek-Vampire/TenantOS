@@ -8,7 +8,7 @@ export default function StatsCards({ stats, usage }) {
     {
       label: 'Active team members',
       value: formatNumber(stats.activeUsers),
-      hint: `${formatNumber(stats.pendingInvites)} invites pending · ${formatNumber(stats.totalUsers)} total`,
+      hint: `${formatNumber(stats.pendingInvites)} ${stats.pendingInvites === 1 ? 'invite' : 'invites'} pending · ${formatNumber(stats.totalUsers)} total`,
       icon: 'users',
     },
     {

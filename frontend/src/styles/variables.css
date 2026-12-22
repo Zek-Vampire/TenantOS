@@ -16,7 +16,7 @@
   --tenant-active-gradient: linear-gradient(135deg, var(--tenant-primary), var(--tenant-secondary));
 
   /* Neutral surface and text scale */
-  --color-bg: #f8fafc;
+  --color-bg: #f3f5f9;
   --color-bg-subtle: #f1f5f9;
   --color-surface: #ffffff;
   --color-surface-raised: #ffffff;
@@ -25,17 +25,17 @@
   --color-border-strong: #cbd5e1;
   --color-text: #0f172a;
   --color-text-secondary: #475569;
-  --color-muted: #64748b;
-  --color-faint: #94a3b8;
+  --color-muted: #53647a;
+  --color-faint: #607089;
 
   /* Semantic colours */
-  --color-success: #16a34a;
+  --color-success: #13733e;
   --color-success-bg: #f0fdf4;
   --color-success-border: #bbf7d0;
-  --color-warning: #d97706;
+  --color-warning: #924807;
   --color-warning-bg: #fffbeb;
   --color-warning-border: #fde68a;
-  --color-danger: #dc2626;
+  --color-danger: #b92323;
   --color-danger-bg: #fef2f2;
   --color-danger-border: #fecaca;
   --color-info: #2563eb;
@@ -109,7 +109,7 @@
   --color-text: #fafafa;
   --color-text-secondary: #d4d4d8;
   --color-muted: #a1a1aa;
-  --color-faint: #71717a;
+  --color-faint: #a1a1aa;
 
   --color-success: #4ade80;
   --color-success-bg: rgba(34, 197, 94, 0.12);

@@ -12,6 +12,7 @@ export default function StateFeedback({
   isEmpty = false,
   emptyTitle = 'Nothing here yet',
   emptyDescription,
+  emptyAction,
   loadingLabel = 'Loading…',
   skeleton = false,
   children,
@@ -20,13 +21,13 @@ export default function StateFeedback({
     if (skeleton) {
       return (
         <div className="skeleton" role="status" aria-live="polite" aria-label={loadingLabel}>
-          <div className="skeleton__bar skeleton__bar--title" />
-          <div className="skeleton__grid">
-            <div className="skeleton__bar" />
-            <div className="skeleton__bar" />
-            <div className="skeleton__bar" />
+          <div aria-hidden="true" className="skeleton__bar skeleton__bar--title" />
+          <div aria-hidden="true" className="skeleton__grid">
+            <div aria-hidden="true" className="skeleton__bar" />
+            <div aria-hidden="true" className="skeleton__bar" />
+            <div aria-hidden="true" className="skeleton__bar" />
           </div>
-          <div className="skeleton__bar skeleton__bar--tall" />
+          <div aria-hidden="true" className="skeleton__bar skeleton__bar--tall" />
         </div>
       );
     }
@@ -65,6 +66,7 @@ export default function StateFeedback({
         </span>
         <strong className="state__title">{emptyTitle}</strong>
         {emptyDescription ? <span className="state__text">{emptyDescription}</span> : null}
+        {emptyAction}
       </div>
     );
   }

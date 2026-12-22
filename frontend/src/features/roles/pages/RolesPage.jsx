@@ -105,7 +105,7 @@ export default function RolesPage() {
       {notice ? (
         <div
           className={notice.type === 'error' ? 'alert' : 'notice'}
-          role={notice.type === 'error' ? 'alert' : 'status'}
+          role={notice.type === 'error' ? 'alert' : undefined}
         >
           <Icon name={notice.type === 'error' ? 'alertCircle' : 'checkCircle'} size={16} />
           <span>{notice.message}</span>

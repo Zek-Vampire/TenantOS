@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthContext } from '../../../contexts/AuthContext.jsx';
 import Icon from '../../../components/Icon.jsx';
 import InviteUserDialog from '../components/InviteUserDialog.jsx';
@@ -27,6 +27,7 @@ export default function UsersPage() {
   const canAssign = usePermission('roles.assign');
   const canRemove = usePermission('users.remove');
 
+  const searchRef = useRef(null);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -35,9 +36,10 @@ export default function UsersPage() {
   const [busyId, setBusyId] = useState(null);
 
   useEffect(() => {
+    if (searchInput.trim() === search) return;
     const timer = setTimeout(() => setSearch(searchInput.trim()), 300);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, search]);
 
   const loader = useCallback(
     async (signal) => {
@@ -86,6 +88,15 @@ export default function UsersPage() {
     return updateMember(user, () => usersService.removeUser(user.id, slug), 'Membership removed.');
   }
 
+  const filtered = Boolean(search || statusFilter);
+  const settled = status === 'ready' && search === searchInput.trim();
+  function clearFilters() {
+    setSearchInput('');
+    setSearch('');
+    setStatusFilter('');
+    searchRef.current?.focus();
+  }
+
   const memberCount = data?.users.items.length || 0;
 
   return (
@@ -116,6 +127,7 @@ export default function UsersPage() {
           <div className="search-field">
             <Icon name="search" size={16} className="search-field__icon" />
             <input
+              ref={searchRef}
               type="search"
               placeholder="Search name or email"
               aria-label="Search users"
@@ -136,11 +148,12 @@ export default function UsersPage() {
               <option value="suspended">Suspended</option>
             </select>
           </div>
-          {data ? (
-            <span className="table-toolbar__meta">
-              {memberCount} member{memberCount === 1 ? '' : 's'}
-            </span>
-          ) : null}
+          {Boolean(searchInput || statusFilter || search) && (
+            <button type="button" className="btn" onClick={clearFilters}>Clear filters</button>
+          )}
+          <span className="table-toolbar__meta" role="status" aria-atomic="true">
+            {settled && data ? memberCount + (memberCount === 1 ? ' member' : ' members') : ''}
+          </span>
         </div>
 
         <div className="card__body">
@@ -150,8 +163,11 @@ export default function UsersPage() {
             onRetry={reload}
             skeleton
             isEmpty={Boolean(data) && data.users.items.length === 0}
-            emptyTitle="No users match these filters"
-            emptyDescription="Change the search or status filter."
+            emptyTitle={filtered ? 'No users match these filters' : 'No members yet'}
+            emptyDescription={filtered ? 'Change the search or status filter.' : undefined}
+            emptyAction={filtered && (
+              <button type="button" className="btn" onClick={clearFilters}>Show all members</button>
+            )}
             loadingLabel="Loading users…"
           >
             {data ? (

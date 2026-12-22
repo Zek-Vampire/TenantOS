@@ -61,6 +61,11 @@ export default function AppShell() {
       <div
         className={`app-shell${collapsed ? ' is-collapsed' : ''}${mobileOpen ? ' is-nav-open' : ''}`}
       >
+        <a className="skip-content" href="#workspace-content" hidden={mobileOpen}
+          onClick={event => {
+            event.preventDefault();
+            document.getElementById('workspace-content')?.focus();
+          }}>Skip to content</a>
         <Sidebar
           drawerRef={drawer}
           collapsed={collapsed}
@@ -75,9 +80,9 @@ export default function AppShell() {
             onClick={() => setMobileOpen(false)}
           />
         ) : null}
-        <div className="app-main">
+        <div className="app-main" inert={mobileOpen ? "" : undefined}>
           <Topbar mobileOpen={mobileOpen} onOpenMenu={() => setMobileOpen(true)} />
-          <main className="app-content">
+          <main className="app-content" id="workspace-content" tabIndex={-1}>
             <Outlet />
           </main>
         </div>

@@ -47,6 +47,11 @@ try {
     await page.waitForURL(origin + '/users');
     await page.reload();
     await visible('#app-sidebar');
+    assert.equal(await page.locator('main').count(), 1);
+    await page.keyboard.press('Tab');
+    await visible('.skip-content:focus');
+    await page.keyboard.press('Enter');
+    await visible('main:focus');
     const invite = page.getByRole('button', { name: 'Invite user' });
     await invite.click();
     await visible('#invite-email:focus');
@@ -58,13 +63,17 @@ try {
     await page.getByText('qa@example.test', {exact:true}).waitFor();
     await page.fill('[aria-label="Search users"]', 'missing@example.test');
     await page.getByText('No users match these filters').waitFor();
-    await page.fill('[aria-label="Search users"]', '');
+    await page.getByText('Show all members').click();
+    await visible('[aria-label="Search users"]:focus');
     await page.selectOption('[aria-label="Filter by status"]', 'invited');
     await page.getByText('qa@example.test', {exact:true}).waitFor();
     await page.goto(origin + '/dashboard');
     await page.locator('.chart-wrap').press('ArrowRight');
     await page.getByText(/requests$/).first().waitFor({state:'attached'});
     assert.ok((await page.locator('.chart-wrap .sr-only').textContent()).includes('requests'));
+    await page.locator('.usage-data summary').press('Enter');
+    await visible('.usage-data td');
+    assert.equal(await page.locator('.usage-data tbody tr').count(), await page.locator('.chart circle').count());
     await page.goto(origin + '/roles');
     await page.getByRole('button', { name: 'Create custom role' }).click();
     await page.fill('#role-name', 'QA reviewer');
@@ -89,10 +98,17 @@ try {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.getByRole('button', { name: /Switch to .* theme/ }).click();
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.click('[aria-label="Open navigation"]');
-    await visible('#app-sidebar :focus');
-    await page.keyboard.press('Escape');
-    await visible('[aria-label="Open navigation"]:focus');
+    for (let cycle = 0; cycle < 2; cycle++) {
+      await page.click('[aria-label="Open navigation"]');
+      await visible('#app-sidebar :focus');
+      assert.ok(await page.locator('.app-main').evaluate(el => el.inert));
+      assert.equal(await page.locator('#app-sidebar').evaluate(el => getComputedStyle(el).transitionDuration), '0s');
+      await page.keyboard.press('Shift+Tab');
+      await visible('#app-sidebar :focus');
+      await page.keyboard.press('Escape');
+      await visible('[aria-label="Open navigation"]:focus');
+      assert.notEqual(await page.evaluate(() => document.body.style.overflow), 'hidden');
+    }
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.selectOption('[aria-label="View as demo user"]', 'viewer@' + slug + '.tenantos.local');
     await page.waitForFunction(() => !document.querySelector('#app-sidebar a[href*="billing"]'));
