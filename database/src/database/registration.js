@@ -1,5 +1,9 @@
 ﻿'use strict';
 
+const {
+  normalizeFrontendOrigin,
+} = require('../models/tenant.model');
+
 const REGISTRATION_DISABLED_CODE = 'AUTH_CONFIGURATION_ERROR';
 
 const NEW_TENANT_STEPS = [
@@ -84,6 +88,20 @@ function validateRegistrationInput(input, type) {
   const role = validateRequiredString(input.role, 'membership role', 64);
 
   if (type === 'new_tenant') {
+    let frontendOrigin;
+
+    if (input.frontendOrigin !== undefined) {
+      frontendOrigin = normalizeFrontendOrigin(
+        input.frontendOrigin
+      );
+
+      if (!frontendOrigin) {
+        throw new TypeError(
+          'A valid HTTP(S) frontend origin is required'
+        );
+      }
+    }
+
     return {
       idempotencyKey,
       requestFingerprint,
@@ -97,6 +115,9 @@ function validateRegistrationInput(input, type) {
         'tenant name',
         256
       ),
+      ...(frontendOrigin !== undefined
+        ? { frontendOrigin }
+        : {}),
     };
   }
 
@@ -321,7 +342,11 @@ function createRegistrationService({
     if (
       !tenant?.id ||
       tenant.slug !== input.slug ||
-      tenant.name !== input.tenantName
+      tenant.name !== input.tenantName ||
+      (
+        input.frontendOrigin !== undefined &&
+        tenant.frontendOrigin !== input.frontendOrigin
+      )
     ) {
       throw createRegistrationError(
         'TENANT_PROVISIONING_CONFLICT',
@@ -456,6 +481,9 @@ function createRegistrationService({
             operationId: operation.operationId,
             slug: input.slug,
             name: input.tenantName,
+            ...(input.frontendOrigin !== undefined
+              ? { frontendOrigin: input.frontendOrigin }
+              : {}),
           });
 
           assertTenantMatchesRequest(tenant, input);

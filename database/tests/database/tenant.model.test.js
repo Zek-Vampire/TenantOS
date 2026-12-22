@@ -1,4 +1,5 @@
-﻿'use strict';
+﻿
+'use strict';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -7,6 +8,7 @@ const mongoose = require('mongoose');
 const {
   tenantSchema,
   createTenantModel,
+  normalizeFrontendOrigin,
 } = require('../../src/models/tenant.model');
 
 test('defines the expected Tenant fields', () => {
@@ -14,6 +16,7 @@ test('defines the expected Tenant fields', () => {
 
   assert.ok(paths.slug);
   assert.ok(paths.name);
+  assert.ok(paths.frontendOrigin);
   assert.ok(paths.status);
   assert.ok(paths.provisioningOperationId);
   assert.ok(paths['_internal.database']);
@@ -21,6 +24,7 @@ test('defines the expected Tenant fields', () => {
   assert.equal(paths.slug.options.required, true);
   assert.equal(paths.slug.options.immutable, true);
   assert.equal(paths.name.options.required, true);
+  assert.equal(paths.frontendOrigin.options.required, false);
 
   assert.deepEqual(
     paths.status.enumValues,
@@ -63,6 +67,110 @@ test('trims whitespace from assigned tenant database names', () => {
     );
   } finally {
     mongoose.deleteModel('TenantDatabaseNormalizationTest');
+  }
+});
+
+test('normalizes valid frontend origins', () => {
+  assert.equal(
+    normalizeFrontendOrigin(' HTTPS://ACME.EXAMPLE.COM/ '),
+    'https://acme.example.com'
+  );
+
+  assert.equal(
+    normalizeFrontendOrigin('http://localhost:5173/'),
+    'http://localhost:5173'
+  );
+
+  assert.equal(
+    normalizeFrontendOrigin('https://portal.example.com'),
+    'https://portal.example.com'
+  );
+});
+
+test('returns null for invalid frontend origins', () => {
+  const invalidOrigins = [
+    '',
+    '   ',
+    'not-a-url',
+    'ftp://acme.example.com',
+    'https://user:password@acme.example.com',
+    'https://@acme.example.com',
+    'https://:@acme.example.com',
+    'https://acme.example.com/dashboard',
+    'https://acme.example.com/?tenant=alpha',
+    'https://acme.example.com/#section',
+    'https://*.example.com',
+    'https://acme.*.com',
+  ];
+
+  for (const origin of invalidOrigins) {
+    assert.equal(
+      normalizeFrontendOrigin(origin),
+      null,
+      `Expected ${origin} to be rejected`
+    );
+  }
+});
+
+test('normalizes a frontend origin when assigning it to a Tenant', () => {
+  const Tenant = mongoose.model(
+    'TenantFrontendOriginNormalizationTest',
+    tenantSchema
+  );
+
+  try {
+    const tenant = new Tenant({
+      slug: 'frontend-origin-test',
+      name: 'Frontend Origin Test',
+      frontendOrigin: ' HTTPS://ACME.EXAMPLE.COM/ ',
+    });
+
+    assert.equal(
+      tenant.frontendOrigin,
+      'https://acme.example.com'
+    );
+
+    assert.equal(tenant.validateSync(), undefined);
+  } finally {
+    mongoose.deleteModel('TenantFrontendOriginNormalizationTest');
+  }
+});
+
+test('rejects invalid frontend origins during schema validation', () => {
+  const Tenant = mongoose.model(
+    'TenantFrontendOriginValidationTest',
+    tenantSchema
+  );
+
+  try {
+    const invalidOrigins = [
+      'ftp://acme.example.com',
+      'https://acme.example.com/dashboard',
+      'https://user:password@acme.example.com',
+      'https://@acme.example.com',
+      'https://:@acme.example.com',
+      'https://acme.example.com/?tenant=alpha',
+      'https://*.example.com',
+    ];
+
+    for (const frontendOrigin of invalidOrigins) {
+      const tenant = new Tenant({
+        slug: 'frontend-origin-invalid',
+        name: 'Frontend Origin Invalid',
+        frontendOrigin,
+      });
+
+      const error = tenant.validateSync();
+
+      assert.ok(
+        error,
+        `Expected ${frontendOrigin} to fail validation`
+      );
+
+      assert.ok(error.errors.frontendOrigin);
+    }
+  } finally {
+    mongoose.deleteModel('TenantFrontendOriginValidationTest');
   }
 });
 

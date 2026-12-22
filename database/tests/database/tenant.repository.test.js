@@ -42,6 +42,44 @@ function createTenantRecord(overrides = {}) {
   };
 }
 
+function createTenantUpdateModelMock(
+  result,
+  expectedTenantId = 'tenant-acme-001'
+) {
+  return {
+    findOne() {
+      throw new Error('Unexpected findOne query');
+    },
+
+    findOneAndUpdate(filter, update, options) {
+      assert.deepEqual(filter, {
+        _id: expectedTenantId,
+      });
+
+      assert.deepEqual(update, {
+        $set: {
+          frontendOrigin: 'https://portal.acme.example',
+        },
+      });
+
+      assert.deepEqual(options, {
+        returnDocument: 'after',
+        runValidators: true,
+      });
+
+      return {
+        select(fields) {
+          assert.equal(fields, '+_internal.database');
+          return this;
+        },
+        lean() {
+          return Promise.resolve(result);
+        },
+      };
+    },
+  };
+}
+
 test('findBySlug returns a tenant with normalized id and private database', async () => {
   const Tenant = createTenantModelMock(createTenantRecord());
 
@@ -57,6 +95,22 @@ test('findBySlug returns a tenant with normalized id and private database', asyn
       database: 'db_acme',
     },
   });
+});
+
+test('findBySlug returns the frontend origin', async () => {
+  const Tenant = createTenantModelMock(
+    createTenantRecord({
+      frontendOrigin: 'https://portal.acme.example',
+    })
+  );
+
+  const repository = createTenantRepository({ Tenant });
+  const result = await repository.findBySlug('acme-corp');
+
+  assert.equal(
+    result.frontendOrigin,
+    'https://portal.acme.example'
+  );
 });
 
 test('findBySlug rejects an invalid tenant slug', async () => {
@@ -157,6 +211,27 @@ test('findById returns the trusted tenant assignment', async () => {
   });
 });
 
+test('findById returns the frontend origin', async () => {
+  const Tenant = createTenantModelMock(
+    {
+      _id: 'tenant-acme-001',
+      status: 'active',
+      frontendOrigin: 'https://portal.acme.example',
+    },
+    { _id: 'tenant-acme-001' }
+  );
+
+  const repository = createTenantRepository({ Tenant });
+  const result = await repository.findById({
+    tenantId: 'tenant-acme-001',
+  });
+
+  assert.equal(
+    result.frontendOrigin,
+    'https://portal.acme.example'
+  );
+});
+
 test('findById returns null when tenant does not exist', async () => {
   const Tenant = createTenantModelMock(
     null,
@@ -216,6 +291,114 @@ test('findById propagates database query errors unchanged', async () => {
       tenantId: 'tenant-acme-001',
     }),
     error => error === databaseError
+  );
+});
+
+test('updateFrontendOrigin atomically updates and returns the tenant', async () => {
+  const Tenant = createTenantUpdateModelMock(
+    createTenantRecord({
+      frontendOrigin: 'https://portal.acme.example',
+    })
+  );
+
+  const repository = createTenantRepository({ Tenant });
+
+  const result = await repository.updateFrontendOrigin({
+    tenantId: 'tenant-acme-001',
+    frontendOrigin: 'https://PORTAL.ACME.EXAMPLE/',
+  });
+
+  assert.deepEqual(result, {
+    id: 'tenant-acme-001',
+    status: 'active',
+    frontendOrigin: 'https://portal.acme.example',
+    _internal: {
+      database: 'db_acme',
+    },
+  });
+});
+
+test('updateFrontendOrigin returns null when tenant does not exist', async () => {
+  const Tenant = createTenantUpdateModelMock(null);
+
+  const repository = createTenantRepository({ Tenant });
+
+  const result = await repository.updateFrontendOrigin({
+    tenantId: 'tenant-acme-001',
+    frontendOrigin: 'https://PORTAL.ACME.EXAMPLE/',
+  });
+
+  assert.equal(result, null);
+});
+
+test('updateFrontendOrigin rejects an invalid origin before querying', async () => {
+  const Tenant = {
+    findOne() {
+      throw new Error('Query should not execute');
+    },
+    findOneAndUpdate() {
+      throw new Error('Query should not execute');
+    },
+  };
+
+  const repository = createTenantRepository({ Tenant });
+
+  await assert.rejects(
+    repository.updateFrontendOrigin({
+      tenantId: 'tenant-acme-001',
+      frontendOrigin: 'ftp://portal.acme.example',
+    }),
+    {
+      name: 'TypeError',
+      message: 'A valid HTTP(S) frontend origin is required',
+    }
+  );
+});
+
+test('updateFrontendOrigin rejects a missing origin', async () => {
+  const Tenant = {
+    findOne() {
+      throw new Error('Query should not execute');
+    },
+    findOneAndUpdate() {
+      throw new Error('Query should not execute');
+    },
+  };
+
+  const repository = createTenantRepository({ Tenant });
+
+  await assert.rejects(
+    repository.updateFrontendOrigin({
+      tenantId: 'tenant-acme-001',
+    }),
+    {
+      name: 'TypeError',
+      message: 'A valid frontend origin is required',
+    }
+  );
+});
+
+test('updateFrontendOrigin rejects an invalid tenant ID', async () => {
+  const Tenant = {
+    findOne() {
+      throw new Error('Query should not execute');
+    },
+    findOneAndUpdate() {
+      throw new Error('Query should not execute');
+    },
+  };
+
+  const repository = createTenantRepository({ Tenant });
+
+  await assert.rejects(
+    repository.updateFrontendOrigin({
+      tenantId: 'invalid tenant ID',
+      frontendOrigin: 'https://portal.acme.example',
+    }),
+    {
+      name: 'TypeError',
+      message: 'A valid tenant ID is required',
+    }
   );
 });
 
@@ -307,6 +490,12 @@ const malformedTenantRecords = [
       _internal: {
         database: 123,
       },
+    },
+  ],
+  [
+    'invalid frontend origin',
+    {
+      frontendOrigin: 'ftp://portal.acme.example',
     },
   ],
 ];

@@ -2,6 +2,9 @@
 'use strict';
 
 const { createHash } = require('node:crypto');
+const {
+  normalizeFrontendOrigin,
+} = require('../models/tenant.model');
 
 const TENANT_SLUG_PATTERN =
   /^[a-z0-9]$|^[a-z0-9][a-z0-9-]{0,61}[a-z0-9]$/;
@@ -78,6 +81,23 @@ function createTenantRepository({ Tenant } = {}) {
     return status;
   }
 
+  function validateFrontendOrigin(frontendOrigin) {
+    if (frontendOrigin === undefined) {
+      return undefined;
+    }
+
+    const normalizedOrigin =
+      normalizeFrontendOrigin(frontendOrigin);
+
+    if (!normalizedOrigin) {
+      throw new TypeError(
+        'A valid HTTP(S) frontend origin is required'
+      );
+    }
+
+    return normalizedOrigin;
+  }
+
   function validateDatabase(database) {
     if (
       typeof database !== 'string' ||
@@ -149,14 +169,28 @@ function createTenantRepository({ Tenant } = {}) {
         validateDatabase(database);
       }
 
+      const frontendOrigin =
+        tenant.frontendOrigin === undefined
+          ? undefined
+          : validateFrontendOrigin(tenant.frontendOrigin);
+
       if (expectedTenantId !== undefined) {
-        return {
+        const record = {
           id,
           status,
-          _internal: {
-            database,
-          },
         };
+
+        if (frontendOrigin !== undefined) {
+          record.frontendOrigin = frontendOrigin;
+        }
+
+        if (database !== undefined) {
+          record._internal = {
+            database,
+          };
+        }
+
+        return record;
       }
 
       const slug = validateSlug(tenant.slug);
@@ -177,6 +211,10 @@ function createTenantRepository({ Tenant } = {}) {
         name,
         status,
       };
+
+      if (frontendOrigin !== undefined) {
+        record.frontendOrigin = frontendOrigin;
+      }
 
       if (database !== undefined) {
         record._internal = {
@@ -272,12 +310,15 @@ function createTenantRepository({ Tenant } = {}) {
     operationId,
     slug,
     name,
+    frontendOrigin,
   } = {}) {
     const normalizedOperationId =
       validateOperationId(operationId);
 
     const normalizedSlug = validateSlug(slug);
     const normalizedName = validateName(name);
+    const normalizedFrontendOrigin =
+      validateFrontendOrigin(frontendOrigin);
 
     if (typeof Tenant.create !== 'function') {
       throw new TypeError(
@@ -291,6 +332,10 @@ function createTenantRepository({ Tenant } = {}) {
       name: normalizedName,
       status: 'provisioning',
     };
+
+    if (normalizedFrontendOrigin !== undefined) {
+      data.frontendOrigin = normalizedFrontendOrigin;
+    }
 
     try {
       const created = await Tenant.create(data);
@@ -345,7 +390,11 @@ function createTenantRepository({ Tenant } = {}) {
 
       if (
         existing.slug !== normalizedSlug ||
-        existing.name !== normalizedName
+        existing.name !== normalizedName ||
+        (
+          normalizedFrontendOrigin !== undefined &&
+          existing.frontendOrigin !== normalizedFrontendOrigin
+        )
       ) {
         const conflictError = new Error(
           'Provisioning operation is associated with different tenant details'
@@ -359,6 +408,54 @@ function createTenantRepository({ Tenant } = {}) {
 
       return existing;
     }
+  }
+
+  async function updateFrontendOrigin({
+    tenantId,
+    frontendOrigin,
+  } = {}) {
+    const normalizedTenantId =
+      validateTenantId(tenantId);
+
+    const normalizedFrontendOrigin =
+      validateFrontendOrigin(frontendOrigin);
+
+    if (normalizedFrontendOrigin === undefined) {
+      throw new TypeError(
+        'A valid frontend origin is required'
+      );
+    }
+
+    if (typeof Tenant.findOneAndUpdate !== 'function') {
+      throw new TypeError(
+        'Tenant model does not support frontend origin updates'
+      );
+    }
+
+    const updated = await Tenant.findOneAndUpdate(
+      {
+        _id: normalizedTenantId,
+      },
+      {
+        $set: {
+          frontendOrigin: normalizedFrontendOrigin,
+        },
+      },
+      {
+        returnDocument: 'after',
+        runValidators: true,
+      }
+    )
+      .select('+_internal.database')
+      .lean();
+
+    if (!updated) {
+      return null;
+    }
+
+    return toTenantRecord(updated, {
+      expectedTenantId: normalizedTenantId,
+    });
   }
 
   async function assignDatabaseForProvisioning({
@@ -557,6 +654,7 @@ function createTenantRepository({ Tenant } = {}) {
     findById,
     findByProvisioningOperationId,
     createForProvisioning,
+    updateFrontendOrigin,
     assignDatabaseForProvisioning,
     activateForProvisioning,
   };

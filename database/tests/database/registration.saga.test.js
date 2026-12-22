@@ -11,6 +11,7 @@ const {
 function createRegistrationFixture({
   failIdentityIdSaveOnce = false,
   failTenantIdSaveOnce = false,
+  failAssignmentOnce = true,
 } = {}) {
   const events = [];
 
@@ -39,8 +40,7 @@ function createRegistrationFixture({
   let tenantFindCount = 0;
   let tenantOperationLookupCount = 0;
   let assignmentCount = 0;
-  let shouldFailAssignment =
-  !failIdentityIdSaveOnce && !failTenantIdSaveOnce;
+  let shouldFailAssignment = failAssignmentOnce;
 
   let shouldFailIdentityIdSave = failIdentityIdSaveOnce;
   let shouldFailTenantIdSave = failTenantIdSaveOnce;
@@ -276,7 +276,7 @@ function createRegistrationFixture({
       return tenantCreateCount > 0 ? tenant : null;
     },
 
-    async createForProvisioning() {
+    async createForProvisioning({ frontendOrigin }) {
       tenantCreateCount += 1;
 
       tenant = {
@@ -284,6 +284,9 @@ function createRegistrationFixture({
         slug: 'test-tenant',
         name: 'Test Tenant',
         status: 'provisioning',
+        ...(frontendOrigin !== undefined
+          ? { frontendOrigin }
+          : {}),
       };
 
       events.push('tenant_created');
@@ -403,7 +406,7 @@ function createRegistrationFixture({
   };
 }
 
-function createNewTenantRequest() {
+function createNewTenantRequest(overrides = {}) {
   return {
     idempotencyKey: 'registration-key-1',
     requestFingerprint: 'a'.repeat(64),
@@ -413,6 +416,7 @@ function createNewTenantRequest() {
     role: 'owner',
     slug: 'test-tenant',
     tenantName: 'Test Tenant',
+    ...overrides,
   };
 }
 
@@ -487,6 +491,7 @@ test('resumes after failure without repeating completed provisioning steps', asy
 test('recovers an existing identity when its ID was not saved before a crash', async () => {
   const fixture = createRegistrationFixture({
     failIdentityIdSaveOnce: true,
+    failAssignmentOnce: false,
   });
   const request = createNewTenantRequest();
 
@@ -515,6 +520,7 @@ test('recovers an existing identity when its ID was not saved before a crash', a
 test('recovers an existing tenant when its ID was not saved before a crash', async () => {
   const fixture = createRegistrationFixture({
     failTenantIdSaveOnce: true,
+    failAssignmentOnce: false,
   });
   const request = createNewTenantRequest();
 
@@ -543,9 +549,124 @@ test('recovers an existing tenant when its ID was not saved before a crash', asy
   assert.equal(fixture.getCounts().tenantOperationLookupCount, 2);
 });
 
+test('passes the normalized frontend origin into tenant provisioning', async () => {
+  const fixture = createRegistrationFixture({
+    failAssignmentOnce: false,
+  });
+
+  const request = createNewTenantRequest({
+    frontendOrigin: 'HTTPS://ACME.EXAMPLE.COM/',
+  });
+
+  const result = await fixture.service.registerNewTenant(request);
+
+  assert.equal(result.completed, true);
+  assert.equal(
+    result.tenant.frontendOrigin,
+    'https://acme.example.com'
+  );
+
+  assert.equal(fixture.getCounts().tenantCreateCount, 1);
+});
+
+test('recovers a tenant using the same normalized frontend origin', async () => {
+  const fixture = createRegistrationFixture({
+    failTenantIdSaveOnce: true,
+    failAssignmentOnce: false,
+  });
+
+  const request = createNewTenantRequest({
+    frontendOrigin: 'HTTPS://ACME.EXAMPLE.COM/',
+  });
+
+  await assert.rejects(
+    fixture.service.registerNewTenant(request),
+    {
+      code: 'TEST_TENANT_ID_SAVE_FAILURE',
+    }
+  );
+
+  assert.equal(
+    fixture.events.includes('tenant_created'),
+    true
+  );
+
+  const result = await fixture.service.registerNewTenant(request);
+
+  assert.equal(result.completed, true);
+  assert.equal(result.tenant.id, 'tenant-1');
+  assert.equal(
+    result.tenant.frontendOrigin,
+    'https://acme.example.com'
+  );
+
+  assert.equal(fixture.getCounts().tenantCreateCount, 1);
+  assert.equal(fixture.getCounts().tenantOperationLookupCount, 2);
+});
+
+test('rejects recovery when the existing tenant has a different frontend origin', async () => {
+  const fixture = createRegistrationFixture({
+    failTenantIdSaveOnce: true,
+  });
+
+  const originalRequest = createNewTenantRequest({
+    frontendOrigin: 'https://acme.example.com',
+  });
+
+  await assert.rejects(
+    fixture.service.registerNewTenant(originalRequest),
+    {
+      code: 'TEST_TENANT_ID_SAVE_FAILURE',
+    }
+  );
+
+  const conflictingRequest = createNewTenantRequest({
+    frontendOrigin: 'https://other.example.com',
+  });
+
+  await assert.rejects(
+    fixture.service.registerNewTenant(conflictingRequest),
+    {
+      code: 'TENANT_PROVISIONING_CONFLICT',
+    }
+  );
+
+  assert.equal(fixture.getCounts().tenantCreateCount, 1);
+  assert.equal(fixture.operation.status, 'failed');
+});
+
+test('rejects an invalid frontend origin before provisioning', async () => {
+  const fixture = createRegistrationFixture();
+
+  const request = createNewTenantRequest({
+    frontendOrigin: 'https://acme.example.com/untrusted-path',
+  });
+
+  await assert.rejects(
+    fixture.service.registerNewTenant(request),
+    {
+      name: 'TypeError',
+      message: 'A valid HTTP(S) frontend origin is required',
+    }
+  );
+
+  assert.deepEqual(fixture.getCounts(), {
+    identityCreateCount: 0,
+    identityFindCount: 0,
+    identityOperationLookupCount: 0,
+    tenantCreateCount: 0,
+    tenantFindCount: 0,
+    tenantOperationLookupCount: 0,
+    assignmentCount: 0,
+  });
+});
+
 test('explicit recovery resumes an abandoned failed registration', async () => {
   const fixture = createRegistrationFixture();
-  const request = createNewTenantRequest();
+
+  const request = createNewTenantRequest({
+    frontendOrigin: 'https://acme.example.com',
+  });
 
   await assert.rejects(
     fixture.service.registerNewTenant(request),
@@ -576,6 +697,11 @@ test('explicit recovery resumes an abandoned failed registration', async () => {
   assert.equal(results[0].recovered, true);
   assert.equal(results[0].status, 'completed');
   assert.equal(fixture.operation.status, 'completed');
+
+  assert.equal(
+    fixture.events.includes('tenant_created'),
+    true
+  );
 
   assert.deepEqual(fixture.getCounts(), {
     identityCreateCount: 1,

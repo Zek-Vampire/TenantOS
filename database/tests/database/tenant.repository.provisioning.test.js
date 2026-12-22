@@ -75,6 +75,47 @@ test('creates a provisioning tenant associated with its operation', async () => 
   });
 });
 
+test('creates a provisioning tenant with a normalized frontend origin', async () => {
+  let receivedData;
+
+  const Tenant = {
+    findOne() {
+      throw new Error('Unexpected lookup');
+    },
+
+    async create(data) {
+      receivedData = data;
+
+      return createTenantRecord({
+        ...data,
+        frontendOrigin: data.frontendOrigin,
+      });
+    },
+  };
+
+  const repository = createTenantRepository({ Tenant });
+
+  const result = await repository.createForProvisioning({
+    operationId: 'operation-001',
+    slug: 'acme-corp',
+    name: 'Acme Corporation',
+    frontendOrigin: ' HTTPS://PORTAL.ACME.EXAMPLE/ ',
+  });
+
+  assert.deepEqual(receivedData, {
+    provisioningOperationId: 'operation-001',
+    slug: 'acme-corp',
+    name: 'Acme Corporation',
+    status: 'provisioning',
+    frontendOrigin: 'https://portal.acme.example',
+  });
+
+  assert.equal(
+    result.frontendOrigin,
+    'https://portal.acme.example'
+  );
+});
+
 test('findByProvisioningOperationId returns the matching provisioning tenant', async () => {
   const Tenant = createQueryMock(
     createTenantRecord({
@@ -102,6 +143,28 @@ test('findByProvisioningOperationId returns the matching provisioning tenant', a
       database: 'db_acme',
     },
   });
+});
+
+test('findByProvisioningOperationId returns the frontend origin', async () => {
+  const Tenant = createQueryMock(
+    createTenantRecord({
+      frontendOrigin: 'https://portal.acme.example',
+    }),
+    {
+      provisioningOperationId: 'operation-001',
+    }
+  );
+
+  const repository = createTenantRepository({ Tenant });
+
+  const result = await repository.findByProvisioningOperationId({
+    operationId: 'operation-001',
+  });
+
+  assert.equal(
+    result.frontendOrigin,
+    'https://portal.acme.example'
+  );
 });
 
 test('findByProvisioningOperationId returns null when no tenant exists', async () => {
@@ -155,6 +218,41 @@ test('createForProvisioning reuses a tenant created by the same operation', asyn
   });
 });
 
+test('createForProvisioning reuses a tenant with the same normalized frontend origin', async () => {
+  const existingTenant = createTenantRecord({
+    frontendOrigin: 'https://portal.acme.example',
+  });
+
+  const Tenant = {
+    async create() {
+      const error = new Error('Duplicate key');
+      error.code = 11000;
+      throw error;
+    },
+
+    ...createQueryMock(
+      existingTenant,
+      {
+        provisioningOperationId: 'operation-001',
+      }
+    ),
+  };
+
+  const repository = createTenantRepository({ Tenant });
+
+  const result = await repository.createForProvisioning({
+    operationId: 'operation-001',
+    slug: 'acme-corp',
+    name: 'Acme Corporation',
+    frontendOrigin: 'HTTPS://PORTAL.ACME.EXAMPLE/',
+  });
+
+  assert.equal(
+    result.frontendOrigin,
+    'https://portal.acme.example'
+  );
+});
+
 test('createForProvisioning rejects conflicting details for the same operation', async () => {
   const Tenant = {
     async create() {
@@ -180,6 +278,37 @@ test('createForProvisioning rejects conflicting details for the same operation',
       operationId: 'operation-001',
       slug: 'acme-corp',
       name: 'Acme Corporation',
+    }),
+    error => error.code === 'TENANT_PROVISIONING_CONFLICT'
+  );
+});
+
+test('createForProvisioning rejects a conflicting frontend origin for the same operation', async () => {
+  const Tenant = {
+    async create() {
+      const error = new Error('Duplicate key');
+      error.code = 11000;
+      throw error;
+    },
+
+    ...createQueryMock(
+      createTenantRecord({
+        frontendOrigin: 'https://old.acme.example',
+      }),
+      {
+        provisioningOperationId: 'operation-001',
+      }
+    ),
+  };
+
+  const repository = createTenantRepository({ Tenant });
+
+  await assert.rejects(
+    repository.createForProvisioning({
+      operationId: 'operation-001',
+      slug: 'acme-corp',
+      name: 'Acme Corporation',
+      frontendOrigin: 'https://portal.acme.example',
     }),
     error => error.code === 'TENANT_PROVISIONING_CONFLICT'
   );
@@ -279,6 +408,33 @@ test('createForProvisioning rejects invalid tenant details before writing', asyn
     {
       name: 'TypeError',
       message: 'A valid tenant slug is required',
+    }
+  );
+});
+
+test('createForProvisioning rejects an invalid frontend origin before writing', async () => {
+  const Tenant = {
+    findOne() {
+      throw new Error('Query should not execute');
+    },
+
+    create() {
+      throw new Error('Create should not execute');
+    },
+  };
+
+  const repository = createTenantRepository({ Tenant });
+
+  await assert.rejects(
+    repository.createForProvisioning({
+      operationId: 'operation-001',
+      slug: 'acme-corp',
+      name: 'Acme Corporation',
+      frontendOrigin: 'ftp://portal.acme.example',
+    }),
+    {
+      name: 'TypeError',
+      message: 'A valid HTTP(S) frontend origin is required',
     }
   );
 });
