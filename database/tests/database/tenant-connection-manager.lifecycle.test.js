@@ -273,6 +273,70 @@ test('closes a tenant connection when tenant closure starts during connection cr
   await manager.closeAllTenantConnections();
 });
 
+test('rejects connection retrieval while an individual tenant connection is closing', async () => {
+  let resolveClose;
+  let signalCloseStarted;
+  let createCalls = 0;
+
+  const closeStarted = new Promise((resolve) => {
+    signalCloseStarted = resolve;
+  });
+
+  const connection = {
+    readyState: 1,
+    closeCalls: 0,
+
+    close() {
+      this.closeCalls += 1;
+      signalCloseStarted();
+
+      return new Promise((resolve) => {
+        resolveClose = () => {
+          this.readyState = 0;
+          resolve();
+        };
+      });
+    },
+  };
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    createConnection: () => {
+      createCalls += 1;
+
+      return {
+        asPromise: () => Promise.resolve(connection),
+      };
+    },
+  });
+
+  const tenant = createTenant('tenant-a', 'db_a');
+
+  await manager.getTenantConnection(tenant);
+
+  const tenantClose = manager.closeTenantConnection('tenant-a');
+
+  await closeStarted;
+
+  await assert.rejects(
+    manager.getTenantConnection(tenant),
+    /connection is closing/
+  );
+
+  assert.equal(createCalls, 1);
+  assert.equal(connection.closeCalls, 1);
+  assert.equal(connection.readyState, 1);
+
+  resolveClose();
+
+  await tenantClose;
+
+  assert.equal(connection.readyState, 0);
+  assert.equal(connection.closeCalls, 1);
+
+  await manager.closeAllTenantConnections();
+});
+
 test('rejects invalid connection capacity configuration', () => {
   assert.throws(
     () =>

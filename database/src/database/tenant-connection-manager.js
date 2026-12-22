@@ -1,3 +1,4 @@
+
 'use strict';
 
 const mongoose = require('mongoose');
@@ -40,6 +41,7 @@ function createTenantConnectionManager({
 
   const connections = new Map();
   const pendingConnections = new Map();
+  const closingTenantConnections = new Set();
   const closePromises = new WeakMap();
   const failedClosures = new Map();
 
@@ -151,6 +153,12 @@ function createTenantConnectionManager({
       expectedStatus
     );
 
+    if (closingTenantConnections.has(tenantId)) {
+      throw new Error(
+        'Tenant connection is closing'
+      );
+    }
+
     const cached = connections.get(tenantId);
 
     if (cached) {
@@ -244,19 +252,25 @@ function createTenantConnectionManager({
   }
 
   async function closeTenantConnection(tenantId) {
-    const pending = pendingConnections.get(tenantId);
+    closingTenantConnections.add(tenantId);
 
-    if (pending) {
-      await pending.promise.catch(() => {});
+    try {
+      const pending = pendingConnections.get(tenantId);
+
+      if (pending) {
+        await pending.promise.catch(() => {});
+      }
+
+      const cached = connections.get(tenantId);
+
+      if (!cached) {
+        return;
+      }
+
+      await closeEntry(tenantId, cached);
+    } finally {
+      closingTenantConnections.delete(tenantId);
     }
-
-    const cached = connections.get(tenantId);
-
-    if (!cached) {
-      return;
-    }
-
-    await closeEntry(tenantId, cached);
   }
 
   function stopAcceptingNewConnections() {
