@@ -15,24 +15,24 @@ const config = require('../config/env');
 const { isAllowedOrigin } = require('../utils/origin-policy');
 const { ServiceError } = require('../utils/service-error');
 
-// Refresh-token cookie lifetime matches the configured refresh-token TTL
-// (AUTH_REFRESH_TOKEN_TTL_DAYS). Defaults to 7 days when unset. This keeps
-// cookie expiry aligned with server-side session expiry so the cookie does
-// not outlive or expire before its corresponding session.
-// Computed inside createAuthRouter so it picks up the current
-// AUTH_REFRESH_TOKEN_TTL_DAYS value from config each time a router is created.
 function createAuthRouter(rateLimiter = rateLimiters.auth) {
-  const REFRESH_COOKIE_MAX_AGE = (config.auth?.days ?? 7) * 24 * 60 * 60 * 1000;
-
   const REFRESH_COOKIE_NAME = 'tenantos_refresh';
   const REFRESH_COOKIE_PATH = '/api/v1/auth';
 
-  const refreshCookieOptions = () => ({
+  const remainingCookieMaxAge = (expiresAt) => {
+    if (!(expiresAt instanceof Date) || !Number.isFinite(expiresAt.getTime())) {
+      return 0;
+    }
+    const remaining = expiresAt.getTime() - Date.now();
+    return remaining > 0 ? remaining : 0;
+  };
+
+  const refreshCookieOptions = (expiresAt) => ({
     httpOnly: true,
     secure: config.isProduction,
     sameSite: 'Lax',
     path: REFRESH_COOKIE_PATH,
-    maxAge: REFRESH_COOKIE_MAX_AGE,
+    maxAge: remainingCookieMaxAge(expiresAt),
   });
 
   const clearRefreshCookieOptions = () => ({
@@ -60,7 +60,6 @@ function createAuthRouter(rateLimiter = rateLimiters.auth) {
 
     const allowed = isAllowedOrigin(origin, {
       clientUrl: config.clientUrl,
-      rootDomain: config.rootDomain,
       allowLocalDevelopmentHosts: config.isDevelopment,
     });
 
@@ -95,8 +94,8 @@ function createAuthRouter(rateLimiter = rateLimiters.auth) {
     return null;
   }
 
-  const setRefreshCookie = (res, token) => {
-    res.cookie(REFRESH_COOKIE_NAME, token, refreshCookieOptions());
+  const setRefreshCookie = (res, token, expiresAt) => {
+    res.cookie(REFRESH_COOKIE_NAME, token, refreshCookieOptions(expiresAt));
   };
 
   const clearRefreshCookie = (res) => {
@@ -138,7 +137,7 @@ function createAuthRouter(rateLimiter = rateLimiters.auth) {
       tenantId: req.tenant.id,
     });
 
-    setRefreshCookie(res, result.refreshToken);
+    setRefreshCookie(res, result.refreshToken, result.expiresAt);
 
     res.status(200).json({
       success: true,
@@ -226,7 +225,7 @@ function createAuthRouter(rateLimiter = rateLimiters.auth) {
         refreshToken: parsedToken,
       });
 
-      setRefreshCookie(res, result.refreshToken);
+      setRefreshCookie(res, result.refreshToken, result.expiresAt);
 
       res.status(200).json({
         success: true,

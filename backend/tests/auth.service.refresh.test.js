@@ -329,3 +329,37 @@ test('validation failures do not invoke repository rotation', async () => {
   });
   assert.equal(deps.rotateCalled(), 0);
 });
+
+test('refresh rotation preserves the persisted session expiresAt (fixed absolute deadline)', async () => {
+  const result = makeDeps();
+  const deps = result.deps;
+  const refreshService = result.refreshService;
+
+  const originalExpiresAt = new Date(Date.now() + 100000);
+  let rotateArgs = null;
+
+  deps.sessionRepositoryProvider = async () => ({
+    create: async () => ({ tenantId: 'tenant-1', userId: 'user-1', sessionId: 'sess-1', expiresAt: originalExpiresAt, revokedAt: null }),
+    findById: async () => ({ tenantId: 'tenant-1', userId: 'user-1', sessionId: 'sess-1', expiresAt: originalExpiresAt, revokedAt: null }),
+    findByRefreshTokenHash: async () => ({ tenantId: 'tenant-1', userId: 'user-1', sessionId: 'sess-1', expiresAt: originalExpiresAt, revokedAt: null }),
+    revoke: async () => ({ tenantId: 'tenant-1', userId: 'user-1', sessionId: 'sess-1', expiresAt: originalExpiresAt, revokedAt: new Date() }),
+    rotate: async (args) => {
+      rotateArgs = args;
+      return {
+        tenantId: 'tenant-1', userId: 'user-1', sessionId: 'sess-1',
+        expiresAt: originalExpiresAt, revokedAt: null, refreshTokenHash: args.newTokenHash,
+      };
+    },
+  });
+
+  const authService = createAuthService(deps);
+  const { refreshToken } = refreshService.generate();
+  const r = await authService.refreshSession({ tenantId: 'tenant-1', refreshToken });
+
+  assert.equal(typeof r.accessToken, 'string');
+  assert.equal(r.refreshToken.length, 43);
+  assert.equal(rotateArgs.oldTokenHash, refreshService.digest(refreshToken));
+  assert.equal(rotateArgs.newTokenHash, refreshService.digest(r.refreshToken));
+  assert.equal(rotateArgs.expiresAt.getTime(), originalExpiresAt.getTime());
+  assert.ok(rotateArgs.expiresAt.getTime() < Date.now() + 100000 + 1000);
+});

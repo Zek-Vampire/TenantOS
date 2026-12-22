@@ -23,14 +23,13 @@ app.disable('x-powered-by');
 
 app.use(helmet());
 
-// Origins are checked per request: the exact CLIENT_URL, the root domain and
-// its tenant subdomains (plus localhost in development). Never "*".
+// Origins are checked per request: only the exact CLIENT_URL origin is
+// trusted, plus localhost in development. Never "*".
 app.use(
   cors({
     origin: (origin, callback) => {
       const allowed = isAllowedOrigin(origin, {
         clientUrl: config.clientUrl,
-        rootDomain: config.rootDomain,
         allowLocalDevelopmentHosts: config.isDevelopment,
       });
 

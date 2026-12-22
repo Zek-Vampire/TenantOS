@@ -105,7 +105,7 @@ function createAuthService(deps = {}) {
       userId: user.id, refreshTokenHash, expiresAt: new Date(expiresAt),
     }), { userId: user.id, expiresAt });
     try {
-      return { ...tokenService.sign(session), refreshToken, user };
+      return { ...tokenService.sign(session), refreshToken, user, expiresAt: session.expiresAt };
     } catch (error) {
       await sessions.revoke({ sessionId: session.sessionId });
       throw error;
@@ -120,15 +120,12 @@ function createAuthService(deps = {}) {
     await current(tenantId, session.userId);
     const next = refreshService.generate();
     const access = tokenService.sign(session);
-    // The store must compare the old digest, active state and deadline in ONE write.
-    // Slide the session expiry forward on every refresh so the database session
-    // never expires before its corresponding refresh cookie.
     const updated = await sessions.rotate({
-      sessionId: session.sessionId, expiresAt: refreshService.deadline(),
+      sessionId: session.sessionId, expiresAt: session.expiresAt,
       oldTokenHash, newTokenHash: next.refreshTokenHash,
     });
     activeSession(updated, { sessionId: session.sessionId, userId: session.userId });
-    return { ...access, refreshToken: next.refreshToken };
+    return { ...access, refreshToken: next.refreshToken, expiresAt: session.expiresAt };
   }
 
   async function logoutSession(value) {

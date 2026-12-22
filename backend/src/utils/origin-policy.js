@@ -32,14 +32,14 @@ const isLocalDevelopmentHost = (hostname) => hostname === 'localhost' || hostnam
  * @returns {boolean} true when the Origin header is acceptable.
  *
  * Allowed:
- *  - the exact CLIENT_URL origin,
- *  - the root domain and any single-label subdomain of it (tenant frontends),
+ *  - the exact CLIENT_URL origin (scheme, host and port must match exactly),
  *  - in development only, localhost / 127.0.0.1 on any port.
  *
- * Everything else is denied. There is no wildcard fallback.
+ * Sibling tenant subdomains of the root domain, reserved subdomains and
+ * external domains are all denied. There is no wildcard or suffix fallback.
  */
 const isAllowedOrigin = (origin, options = {}) => {
-  const { clientUrl = '', rootDomain = '', allowLocalDevelopmentHosts = false } = options;
+  const { clientUrl = '', allowLocalDevelopmentHosts = false } = options;
 
   // No Origin header means this is not a cross-origin browser request.
   if (origin === undefined || origin === null) {
@@ -58,15 +58,8 @@ const isAllowedOrigin = (origin, options = {}) => {
     }
   }
 
-  const hostname = url.hostname.toLowerCase();
-  const root = String(rootDomain).trim().toLowerCase();
-
-  if (root && (hostname === root || hostname.endsWith(`.${root}`))) {
-    return true;
-  }
-
   // Local dev may run the frontend on another port or as 127.0.0.1.
-  if (allowLocalDevelopmentHosts && isLocalDevelopmentHost(hostname)) {
+  if (allowLocalDevelopmentHosts && isLocalDevelopmentHost(url.hostname)) {
     return true;
   }
 

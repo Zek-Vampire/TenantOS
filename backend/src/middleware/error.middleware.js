@@ -121,15 +121,13 @@ const resolveMessage = (err, statusCode) => {
   }
 
   if (statusCode >= 500) {
-    // Unexpected server errors are masked in production. Development keeps the
-    // original text (and the stack below) so a local failure can be debugged.
-    if (config.isProduction) {
-      return INTERNAL_MESSAGE;
+    if (config.isDevelopment) {
+      return isObject(err) && typeof err.message === 'string' && err.message.trim()
+        ? err.message
+        : INTERNAL_MESSAGE;
     }
 
-    return isObject(err) && typeof err.message === 'string' && err.message.trim()
-      ? err.message
-      : INTERNAL_MESSAGE;
+    return INTERNAL_MESSAGE;
   }
 
   return SAFE_STATUS_MESSAGES[statusCode] || SAFE_MESSAGE;

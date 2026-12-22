@@ -7,26 +7,27 @@ const { isAllowedOrigin } = require('../src/utils/origin-policy');
 
 const policy = {
   clientUrl: 'http://tenantos.local:5173',
-  rootDomain: 'tenantos.local',
   allowLocalDevelopmentHosts: true,
 };
 
-test('allows the exact CLIENT_URL origin', () => {
+test('allows only the exact CLIENT_URL origin', () => {
   assert.equal(isAllowedOrigin('http://tenantos.local:5173', policy), true);
 });
 
-test('allows root domain and tenant subdomain origins', () => {
-  assert.equal(isAllowedOrigin('http://tenantos.local:3000', policy), true);
-  assert.equal(isAllowedOrigin('http://acme.tenantos.local:5173', policy), true);
-  assert.equal(isAllowedOrigin('http://ghouls.tenantos.local:5173', policy), true);
+test('rejects sibling tenant subdomain origins', () => {
+  assert.equal(isAllowedOrigin('http://tenantos.local:3000', policy), false);
+  assert.equal(isAllowedOrigin('http://acme.tenantos.local:5173', policy), false);
+  assert.equal(isAllowedOrigin('http://ghouls.tenantos.local:5173', policy), false);
   assert.equal(
     isAllowedOrigin('https://ghouls.tenantos.com', {
       clientUrl: 'https://app.tenantos.com',
-      rootDomain: 'tenantos.com',
       allowLocalDevelopmentHosts: false,
     }),
-    true
+    false
   );
+  // Reserved subdomains are not exempt from the exact-origin check.
+  assert.equal(isAllowedOrigin('http://api.tenantos.local:5173', policy), false);
+  assert.equal(isAllowedOrigin('http://www.tenantos.local:5173', policy), false);
 });
 
 test('allows localhost development origins only when enabled', () => {
@@ -48,19 +49,20 @@ test('denies a missing Origin header', () => {
   assert.equal(isAllowedOrigin('', policy), false);
 });
 
-test('does not allow localhost outside development', () => {
+test('does not allow any origin but the configured client origin in production', () => {
   const production = {
     clientUrl: 'https://tenantos.local',
-    rootDomain: 'tenantos.local',
     allowLocalDevelopmentHosts: false,
   };
 
-  // Other localhost ports are not trusted outside development.
+  // Localhost is not trusted outside development.
   assert.equal(isAllowedOrigin('http://localhost:3000', production), false);
   assert.equal(isAllowedOrigin('http://127.0.0.1:5173', production), false);
   assert.equal(isAllowedOrigin('https://acme.example.com', production), false);
-  // The root domain and its tenant subdomains are still allowed.
-  assert.equal(isAllowedOrigin('https://acme.tenantos.local', production), true);
+  // Sibling tenant subdomains are rejected even on the configured root domain.
+  assert.equal(isAllowedOrigin('https://acme.tenantos.local', production), false);
+  // Only the exact configured client origin is trusted.
+  assert.equal(isAllowedOrigin('https://tenantos.local', production), true);
 });
 
 // Integration: the CORS middleware must echo allowed origins and stay silent for others.
@@ -110,13 +112,13 @@ test('tenant route returns the resolved context for an allowed origin', async ()
     port,
     '/api/v1/tenant/context',
     'acme.tenantos.local:5000',
-    'http://acme.tenantos.local:5173'
+    'http://tenantos.local:5173'
   );
 
   assert.equal(response.status, 200);
   assert.equal(
     response.headers['access-control-allow-origin'],
-    'http://acme.tenantos.local:5173'
+    'http://tenantos.local:5173'
   );
   assert.equal(response.headers['access-control-allow-credentials'], 'true');
   assert.deepEqual(JSON.parse(response.body).data.tenant, {
@@ -130,7 +132,7 @@ test('a second tenant hostname resolves to its own slug', async () => {
     port,
     '/api/v1/tenant/context',
     'ghouls.tenantos.local:5000',
-    'http://ghouls.tenantos.local:5173'
+    'http://tenantos.local:5173'
   );
 
   assert.equal(response.status, 200);

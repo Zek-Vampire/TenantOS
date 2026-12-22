@@ -247,6 +247,7 @@ function validAuthService() {
         tokenType: 'Bearer',
         expiresIn: '3600',
         user: { id: USER_ID, email: 'user@example.com', role: 'member' },
+        expiresAt: new Date(Date.now() + 7 * 86400000),
       };
     },
     async registerUser({ email, password, tenantId }) {
@@ -1052,11 +1053,12 @@ test('POST /api/v1/auth/login sets refresh cookie maxAge from configured TTL (de
     const setCookie = response.headers['set-cookie'];
     assert.ok(setCookie, 'Set-Cookie header should be present');
 
-    const refreshCookie = setCookie.find((c) => c.startsWith(`${REFRESH_COOKIE_NAME}=`));
-    assert.ok(refreshCookie, 'tenantos_refresh cookie should be set');
+    const maxAgeSeconds = parseMaxAge(setCookie, REFRESH_COOKIE_NAME);
 
-    // Default AUTH_REFRESH_TOKEN_TTL_DAYS is 7 → max-age=604800 seconds
-    assert.ok(refreshCookie.includes('Max-Age=604800'), 'Cookie max-age should match configured TTL (7 days = 604800 seconds)');
+    assert.ok(maxAgeSeconds > 0 && maxAgeSeconds <= 7 * 24 * 60 * 60,
+      'Cookie max-age must be positive and within the session TTL');
+    assert.ok(maxAgeSeconds >= 7 * 24 * 60 * 60 - 2,
+      `Cookie max-age should match configured TTL (7 days = ${7 * 24 * 60 * 60} seconds), got ${maxAgeSeconds}`);
   });
 });
 
@@ -1097,7 +1099,20 @@ test('POST /api/v1/auth/login sets refresh cookie maxAge from non-default TTL', 
     const expectedMaxAge = (reconfiguredConfig.auth?.days ?? 7) * 24 * 60 * 60 * 1000;
     const expectedSeconds = expectedMaxAge / 1000;
 
-    installContainer(validAuthService(), validTenantService);
+    const ttlAuthService = {
+      async login({ email, password, tenantId }) {
+        const accessToken = makeAccessToken();
+        return {
+          accessToken,
+          tokenType: 'Bearer',
+          expiresIn: '3600',
+          user: { id: USER_ID, email: 'user@example.com', role: 'member' },
+          expiresAt: new Date(Date.now() + 14 * 86400000),
+        };
+      },
+    };
+
+    installContainer(ttlAuthService, validTenantService);
 
     await withServer(async (port) => {
       const response = await request(port, '/api/v1/auth/login', {
@@ -1111,10 +1126,12 @@ test('POST /api/v1/auth/login sets refresh cookie maxAge from non-default TTL', 
       const setCookie = response.headers['set-cookie'];
       assert.ok(setCookie, 'Set-Cookie header should be present');
 
-      const refreshCookie = setCookie.find((c) => c.startsWith(`${REFRESH_COOKIE_NAME}=`));
-      assert.ok(refreshCookie, 'tenantos_refresh cookie should be set');
+      const maxAgeSeconds = parseMaxAge(setCookie, REFRESH_COOKIE_NAME);
 
-      assert.ok(refreshCookie.includes(`Max-Age=${expectedSeconds}`), `Cookie max-age should match configured TTL (14 days = ${expectedSeconds} seconds)`);
+      assert.ok(maxAgeSeconds > 0 && maxAgeSeconds <= expectedSeconds,
+        `Cookie max-age must be within the configured TTL (14 days = ${expectedSeconds} seconds), got ${maxAgeSeconds}`);
+      assert.ok(maxAgeSeconds >= expectedSeconds - 2,
+        `Cookie max-age should match configured TTL (14 days = ${expectedSeconds} seconds), got ${maxAgeSeconds}`);
     });
   } finally {
     // Restore original env vars
@@ -1913,7 +1930,7 @@ test('POST /api/v1/auth/logout accepts exact trusted Origin', async () => {
 // Issue 1: Session expiry sliding on refresh (regression tests)
 // ============================================================================
 
-function makeSlidingRefreshAuthService() {
+function makeFixedDeadlineRefreshAuthService() {
   const refreshService = makeRefreshServiceForTests();
   const sessions = new Map();
   const revokedSessions = new Set();
@@ -1956,13 +1973,12 @@ function makeSlidingRefreshAuthService() {
       }
 
       const next = refreshService.generate();
-      const newExpiresAt = refreshService.deadline();
       sessions.delete(oldTokenHash);
       sessions.set(next.refreshTokenHash, {
         tenantId,
         userId: session.userId,
         sessionId: session.sessionId,
-        expiresAt: newExpiresAt,
+        expiresAt: new Date(session.expiresAt),
         revokedAt: null,
       });
 
@@ -1971,6 +1987,7 @@ function makeSlidingRefreshAuthService() {
         tokenType: 'Bearer',
         expiresIn: '3600',
         refreshToken: next.refreshToken,
+        expiresAt: new Date(session.expiresAt),
       };
     },
 
@@ -2024,7 +2041,19 @@ function makeSlidingRefreshAuthService() {
     _getRefreshService() {
       return refreshService;
     },
+
+    _getSessions() {
+      return sessions;
+    },
   };
+}
+
+function parseMaxAge(setCookie, cookieName) {
+  const cookie = setCookie.find((c) => c.startsWith(`${cookieName}=`));
+  assert.ok(cookie, `${cookieName} cookie should be present`);
+  const match = cookie.match(/(?:^|;\s*)Max-Age=(\d+)/);
+  assert.ok(match, 'cookie should carry a Max-Age attribute');
+  return Number.parseInt(match[1], 10);
 }
 
 function makeShortDeadlineRefreshService() {
@@ -2047,12 +2076,13 @@ function makeShortDeadlineRefreshService() {
   return { generate, digest, deadline: () => new Date(Date.now() + 50) };
 }
 
-test('POST /api/v1/auth/refresh slides session expiry forward on repeated refresh', async () => {
-  const refreshAuthService = makeSlidingRefreshAuthService();
+test('POST /api/v1/auth/refresh preserves the original session deadline on repeated refresh', async () => {
+  const refreshAuthService = makeFixedDeadlineRefreshAuthService();
   installContainer(refreshAuthService, validTenantService);
 
+  const originalExpiresAt = new Date(Date.now() + 7 * 86400000);
   const { refreshToken: firstToken } = refreshAuthService._getRefreshService().generate();
-  refreshAuthService._createSession(USER_ID, SESSION_ID, new Date(Date.now() + 7 * 86400000), refreshAuthService._getRefreshService().digest(firstToken));
+  refreshAuthService._createSession(USER_ID, SESSION_ID, originalExpiresAt, refreshAuthService._getRefreshService().digest(firstToken));
 
   await withServer(async (port) => {
     // First refresh
@@ -2065,10 +2095,12 @@ test('POST /api/v1/auth/refresh slides session expiry forward on repeated refres
     });
     assert.equal(firstResponse.status, 200);
 
+    const firstMaxAge = parseMaxAge(firstResponse.headers['set-cookie'], REFRESH_COOKIE_NAME);
     const firstCookie = firstResponse.headers['set-cookie'].find((c) => c.startsWith(`${REFRESH_COOKIE_NAME}=`));
     const secondToken = firstCookie.split(';')[0].split('=')[1];
 
-    // Second refresh with the rotated token - should still succeed
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+
     const secondResponse = await request(port, '/api/v1/auth/refresh', {
       method: 'POST',
       headers: {
@@ -2077,15 +2109,28 @@ test('POST /api/v1/auth/refresh slides session expiry forward on repeated refres
       },
     });
     assert.equal(secondResponse.status, 200);
+
+    const secondMaxAge = parseMaxAge(secondResponse.headers['set-cookie'], REFRESH_COOKIE_NAME);
+    assert.ok(secondMaxAge > 0, 'cookie must still have lifetime before the fixed deadline');
+    assert.ok(secondMaxAge <= firstMaxAge - 1, 'cookie maxAge must shrink toward the fixed deadline');
+    assert.ok(firstMaxAge <= 7 * 24 * 60 * 60, 'cookie maxAge must never exceed the session TTL');
+
+    const secondCookie = secondResponse.headers['set-cookie'].find((c) => c.startsWith(`${REFRESH_COOKIE_NAME}=`));
+    const latestToken = secondCookie.split(';')[0].split('=')[1];
+    const stored = refreshAuthService._getSessions().get(
+      refreshAuthService._getRefreshService().digest(latestToken));
+    assert.ok(stored, 'rotated session must still be tracked');
+    assert.equal(stored.expiresAt.getTime(), originalExpiresAt.getTime());
   });
 });
 
-test('POST /api/v1/auth/refresh cookie maxAge matches configured TTL after rotation', async () => {
-  const refreshAuthService = makeSlidingRefreshAuthService();
+test('POST /api/v1/auth/refresh cookie maxAge equals remaining time until the fixed deadline', async () => {
+  const refreshAuthService = makeFixedDeadlineRefreshAuthService();
   installContainer(refreshAuthService, validTenantService);
 
+  const sessionExpiresAt = new Date(Date.now() + 7 * 86400000);
   const { refreshToken } = refreshAuthService._getRefreshService().generate();
-  refreshAuthService._createSession(USER_ID, SESSION_ID, new Date(Date.now() + 7 * 86400000), refreshAuthService._getRefreshService().digest(refreshToken));
+  refreshAuthService._createSession(USER_ID, SESSION_ID, sessionExpiresAt, refreshAuthService._getRefreshService().digest(refreshToken));
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/refresh', {
@@ -2098,12 +2143,11 @@ test('POST /api/v1/auth/refresh cookie maxAge matches configured TTL after rotat
 
     assert.equal(response.status, 200);
 
-    const setCookie = response.headers['set-cookie'];
-    const refreshCookie = setCookie.find((c) => c.startsWith(`${REFRESH_COOKIE_NAME}=`));
-    assert.ok(refreshCookie, 'Refresh cookie should be set after rotation');
-
-    // Default TTL is 7 days = 604800 seconds
-    assert.ok(refreshCookie.includes('Max-Age=604800'), 'Cookie max-age should match configured TTL after refresh');
+    const maxAgeSeconds = parseMaxAge(response.headers['set-cookie'], REFRESH_COOKIE_NAME);
+    const expectedSeconds = Math.floor((sessionExpiresAt.getTime() - Date.now()) / 1000);
+    assert.ok(maxAgeSeconds > 0, 'cookie must have positive lifetime before the deadline');
+    assert.ok(maxAgeSeconds <= expectedSeconds, 'cookie must not outlive the database session');
+    assert.ok(maxAgeSeconds >= expectedSeconds - 5, 'cookie must match the remaining lifetime');
   });
 });
 
@@ -2111,7 +2155,7 @@ test('POST /api/v1/auth/refresh cookie maxAge matches configured TTL after rotat
 // Issue 2: Origin policy consistency (regression tests)
 // ============================================================================
 
-test('POST /api/v1/auth/refresh accepts tenant subdomain Origin', async () => {
+test('POST /api/v1/auth/refresh rejects sibling tenant subdomain Origin', async () => {
   const refreshAuthService = makeRefreshAuthService();
   installContainer(refreshAuthService, validTenantService);
 
@@ -2127,12 +2171,12 @@ test('POST /api/v1/auth/refresh accepts tenant subdomain Origin', async () => {
       },
     });
 
-    assert.equal(response.status, 200);
-    assert.equal(response.body.success, true);
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
   });
 });
 
-test('POST /api/v1/auth/logout accepts tenant subdomain Origin', async () => {
+test('POST /api/v1/auth/logout rejects sibling tenant subdomain Origin', async () => {
   const refreshAuthService = makeRefreshAuthService();
   installContainer(refreshAuthService, validTenantService);
 
@@ -2150,8 +2194,8 @@ test('POST /api/v1/auth/logout accepts tenant subdomain Origin', async () => {
       },
     });
 
-    assert.equal(response.status, 200);
-    assert.equal(response.body.success, true);
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
   });
 });
 
@@ -2176,6 +2220,21 @@ test('POST /api/v1/auth/login rejects invalid Origin', async () => {
     const response = await request(port, '/api/v1/auth/login', {
       method: 'POST',
       headers: { Origin: 'https://evil.example.com' },
+      body: { email: 'user@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
+  });
+});
+
+test('POST /api/v1/auth/login rejects sibling tenant subdomain Origin', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      headers: { Origin: 'http://acme.tenantos.local' },
       body: { email: 'user@example.com', password: 'correct-password' },
     });
 

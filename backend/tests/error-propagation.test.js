@@ -67,7 +67,11 @@ function withProductionConfig(fn) {
   try {
     return fn(productionConfig, productionErrorHandler);
   } finally {
-    process.env.NODE_ENV = originalNodeEnv;
+    if (originalNodeEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = originalNodeEnv;
+    }
     if (originalClientUrl === undefined) {
       delete process.env.CLIENT_URL;
     } else {
@@ -92,6 +96,66 @@ function withProductionConfig(fn) {
     require('../src/config/env');
     require('../src/middleware/error.middleware');
   }
+}
+
+// --- Test-mode test helper --------------------------------------------------
+
+function withTestConfig(fn) {
+  const originalNodeEnv = process.env.NODE_ENV;
+  const originalClientUrl = process.env.CLIENT_URL;
+
+  process.env.NODE_ENV = 'test';
+  process.env.PORT = '5000';
+  process.env.CLIENT_URL = 'http://tenantos.local:5173';
+
+  const configPath = require.resolve('../src/config/env');
+  const errorMiddlewarePath = require.resolve('../src/middleware/error.middleware');
+
+  delete require.cache[configPath];
+  delete require.cache[errorMiddlewarePath];
+
+  const testConfig = require('../src/config/env');
+  const testErrorHandler = require('../src/middleware/error.middleware');
+
+  try {
+    return fn(testConfig, testErrorHandler);
+  } finally {
+    if (originalNodeEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = originalNodeEnv;
+    }
+    if (originalClientUrl === undefined) {
+      delete process.env.CLIENT_URL;
+    } else {
+      process.env.CLIENT_URL = originalClientUrl;
+    }
+    if (originalNodeEnv === undefined) {
+      delete process.env.NODE_ENV;
+    }
+
+    delete require.cache[configPath];
+    delete require.cache[errorMiddlewarePath];
+    require('../src/config/env');
+    require('../src/middleware/error.middleware');
+  }
+}
+
+function makeTestApp(routes) {
+  let handler;
+  withTestConfig((testConfig, testErrorHandler) => {
+    const mini = express();
+    mini.use(express.json({ limit: '1kb' }));
+
+    for (const [routePath, routeHandler] of Object.entries(routes)) {
+      mini.all(routePath, routeHandler);
+    }
+
+    mini.use(testErrorHandler);
+    handler = mini;
+  });
+
+  return handler;
 }
 
 function makeProductionApp(routes) {
@@ -545,6 +609,42 @@ test('error propagation: trusted tenant error hides internal message in producti
   assert.equal(raw.includes('private_db'), false);
   assert.equal(errorBody(response).message, 'Unable to look up tenant');
   assert.equal(Object.hasOwn(errorBody(response), 'stack'), false);
+});
+
+// --- Test mode: unexpected repository error safe 500 -----------------------
+
+test('error propagation: unexpected repository error returns generic 500 in test mode', async () => {
+  const error = unexpectedRepoError();
+  const mini = makeTestApp({
+    '/tenant': () => {
+      throw error;
+    },
+  });
+
+  const response = await callQuiet(mini, '/tenant');
+
+  assert.equal(response.status, 500);
+  assert.equal(errorBody(response).code, 'INTERNAL_ERROR');
+  assert.equal(errorBody(response).message, 'Internal server error');
+  assert.equal(errorBody(response).message.includes(FAKE_URI), false);
+  assert.equal(errorBody(response).message.includes(SECRET_PASSWORD), false);
+  assert.equal(errorBody(response).message.includes('repository exploded'), false);
+});
+
+test('error propagation: unexpected repository error does not leak stack in test mode', async () => {
+  const error = unexpectedRepoError();
+  const mini = makeTestApp({
+    '/tenant': () => {
+      throw error;
+    },
+  });
+
+  const response = await call(mini, '/tenant');
+
+  assert.equal(response.status, 500);
+  assert.equal(Object.hasOwn(errorBody(response), 'stack'), false);
+  assert.equal(errorBody(response).message.includes(SECRET_PASSWORD), false);
+  assert.equal(errorBody(response).message.includes('mongodb://'), false);
 });
 
 // --- Test group 8: No internal diagnostics leak into development responses ---

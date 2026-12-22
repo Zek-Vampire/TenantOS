@@ -778,3 +778,64 @@ test('child process: development keeps debugging detail but safe public messages
   assert.equal(probe.health.message, 'TenantOS API is running');
   assert.deepEqual(Object.keys(probe.health).sort(), ['body', 'message', 'status', 'success']);
 });
+
+test('child process: test masks unexpected failures and keeps safe messages', () => {
+  const probe = runProbe('test');
+  const everything = JSON.stringify(probe);
+
+  assert.equal(probe.env, 'test');
+
+  assert.equal(probe.unexpected500.status, 500);
+  assert.equal(probe.unexpected500.error.code, 'INTERNAL_ERROR');
+  assert.equal(probe.unexpected500.error.message, 'Internal server error');
+  assert.equal(Object.hasOwn(probe.unexpected500.error, 'stack'), false);
+  assert.equal(probe.unexpected500.error.code === 'ENOENT', false);
+
+  assert.equal(probe.service500.status, 500);
+  assert.equal(probe.service500.error.code, 'SERVICE_CONFIGURATION_ERROR');
+  assert.equal(probe.service500.error.message, 'A valid tenant container is required');
+  assert.equal(probe.service503.status, 503);
+  assert.equal(probe.service503.error.code, 'TENANT_REPOSITORY_FAILURE');
+  assert.equal(probe.service503.error.message, 'Unable to look up tenant');
+
+  assert.equal(probe.tenantHostname403.status, 403);
+  assert.equal(probe.tenantHostname403.error.code, 'RESERVED_SUBDOMAIN');
+
+  assert.equal(probe.untrusted400.status, 400);
+  assert.equal(probe.untrusted400.error.code, 'ERROR');
+  assert.equal(probe.untrusted400.error.message, 'Request failed');
+
+  assert.equal(probe.service500BlankPublic.status, 500);
+  assert.equal(probe.service500BlankPublic.error.code, 'SERVICE_CONFIGURATION_ERROR');
+  assert.equal(probe.service500BlankPublic.error.message, 'Internal server error');
+  assert.equal(Object.hasOwn(probe.service500BlankPublic.error, 'stack'), false);
+
+  assert.equal(probe.forgedService.status, 500);
+  assert.equal(probe.forgedService.error.code, 'INTERNAL_ERROR');
+  assert.equal(probe.forgedService.error.message, 'Internal server error');
+
+  assert.equal(probe.service500NoPublic.status, 500);
+  assert.equal(probe.service500NoPublic.error.code, 'SERVICE_CONFIGURATION_ERROR');
+  assert.equal(probe.service500NoPublic.error.message, 'Internal server error');
+  assert.equal(Object.hasOwn(probe.service500NoPublic.error, 'stack'), false);
+
+  assert.equal(probe.invalidJson.status, 400);
+  assert.equal(probe.invalidJson.error.code, 'INVALID_JSON');
+  assert.equal(probe.invalidJson.error.message, 'Request body contains invalid JSON');
+  assert.equal(probe.tooLarge.status, 413);
+  assert.equal(probe.tooLarge.error.message, 'Request body is too large');
+
+  assert.equal(probe.realNotFound.status, 404);
+  assert.equal(probe.realNotFound.error.message, 'Route GET /api/v1/missing not found');
+  assert.equal(probe.notFoundQuery.status, 404);
+  assert.equal(probe.notFoundQuery.error.message, 'Route GET /api/v1/nothing not found');
+
+  assert.equal(probe.health.status, 200);
+  assert.equal(probe.health.success, true);
+  assert.equal(probe.health.message, 'TenantOS API is running');
+  assert.deepEqual(Object.keys(probe.health).sort(), ['body', 'message', 'status', 'success']);
+
+  for (const secret of [SECRET_PASSWORD, SECRET_TOKEN, 'mongodb://', '10.1.2.3', 'C:\\', 'private_db', 'ENOENT', 'E11000', 'models is null', '"stack"']) {
+    assert.equal(everything.includes(secret), false, `test response leaked: ${secret}`);
+  }
+});
