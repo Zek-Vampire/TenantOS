@@ -80,3 +80,110 @@ test('concurrent master shutdown calls share one close operation', async () => {
     await closeMasterDatabase();
   }
 });
+test('does not retry failed master cleanup and preserves the failure', async () => {
+  const masterModulePath = require.resolve(
+    '../../src/database/master-connection'
+  );
+
+  // Preserve the original module so the fresh test instance
+  // cannot leak its shutdown state into other tests.
+  const originalMasterModule = require.cache[masterModulePath];
+
+  // Load a fresh module instance for this test.
+  delete require.cache[masterModulePath];
+
+  const {
+    connectMasterDatabase: connect,
+    closeMasterDatabase: close,
+  } = require(masterModulePath);
+
+  const originalCreateConnection = mongoose.createConnection;
+
+  let closeCalls = 0;
+
+  const fakeConnection = {
+    readyState: 1,
+
+    async close() {
+      closeCalls += 1;
+      throw new Error(
+        'Sensitive MongoDB connection details: mongodb://user:secret@host'
+      );
+    },
+  };
+
+  mongoose.createConnection = () => ({
+    asPromise: async () => fakeConnection,
+  });
+
+  try {
+    const connection = await connect({
+      uri: 'mongodb://127.0.0.1:27017',
+      dbName: 'master_failure_test',
+    });
+
+    assert.strictEqual(connection, fakeConnection);
+
+    const firstShutdown = close();
+    const secondShutdown = close();
+
+    assert.strictEqual(
+      firstShutdown,
+      secondShutdown,
+      'Repeated shutdown calls must share the same promise'
+    );
+
+    await assert.rejects(
+      firstShutdown,
+      (error) => {
+        assert.equal(
+          error.message,
+          'Master database connection cleanup failed'
+        );
+
+        assert.equal(
+          error.message.includes('secret'),
+          false
+        );
+
+        return true;
+      }
+    );
+
+    assert.equal(closeCalls, 1);
+    assert.equal(fakeConnection.readyState, 1);
+
+    // A later call must return the original failed promise.
+    assert.strictEqual(
+      close(),
+      firstShutdown
+    );
+
+    await assert.rejects(
+      close(),
+      /Master database connection cleanup failed/
+    );
+
+    assert.equal(
+      closeCalls,
+      1,
+      'A failed master connection close must never be retried'
+    );
+
+    await assert.rejects(
+      connect({
+        uri: 'mongodb://127.0.0.1:27017',
+        dbName: 'master_failure_test',
+      }),
+      /Master database is shutting down/
+    );
+  } finally {
+    mongoose.createConnection = originalCreateConnection;
+
+    if (originalMasterModule) {
+      require.cache[masterModulePath] = originalMasterModule;
+    } else {
+      delete require.cache[masterModulePath];
+    }
+  }
+});

@@ -468,19 +468,14 @@ test('handles a failed pending connection when closing a tenant', async () => {
   );
 });
 
-test('retries failed tenant connection closes and tracks failures until successful cleanup', async () => {
+test('does not retry failed tenant connection closes and retains failure details', async () => {
   const connection = {
     readyState: 1,
     closeCalls: 0,
 
     async close() {
       this.closeCalls += 1;
-
-      if (this.closeCalls === 1) {
-        throw new Error('Temporary close failure');
-      }
-
-      this.readyState = 0;
+      throw new Error('Temporary close failure');
     },
   };
 
@@ -500,8 +495,10 @@ test('retries failed tenant connection closes and tracks failures until successf
     []
   );
 
+  const shutdownPromise = manager.closeAllTenantConnections();
+
   await assert.rejects(
-    manager.closeAllTenantConnections(),
+    shutdownPromise,
     /failed to close/
   );
 
@@ -516,7 +513,7 @@ test('retries failed tenant connection closes and tracks failures until successf
     dbName: 'db_a',
     error: {
       name: 'Error',
-      message: 'Temporary close failure',
+      message: 'Tenant database connection cleanup failed',
     },
   });
 
@@ -528,15 +525,270 @@ test('retries failed tenant connection closes and tracks failures until successf
     'tenant-a'
   );
 
-  // A later explicit shutdown retries the failed connection.
-  await manager.closeAllTenantConnections();
-
-  assert.equal(connection.closeCalls, 2);
-  assert.equal(connection.readyState, 0);
-
-  // Successful cleanup clears the failure record.
-  assert.deepEqual(
-    manager.getFailedTenantConnectionClosures(),
-    []
+  // Repeated shutdown calls share the original failed promise.
+  assert.equal(
+    manager.closeAllTenantConnections(),
+    shutdownPromise
   );
+
+  await assert.rejects(
+    manager.closeAllTenantConnections(),
+    /failed to close/
+  );
+
+  // The failed connection must never be closed a second time.
+  assert.equal(connection.closeCalls, 1);
+  assert.equal(connection.readyState, 1);
+
+  // The failure record must remain available.
+  assert.equal(
+    manager.getFailedTenantConnectionClosures().length,
+    1
+  );
+});
+
+test('surfaces failed cleanup when a pending connection resolves during global shutdown', async () => {
+  const factory = createDeferredFactory();
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    createConnection: factory.createConnection,
+  });
+
+  const firstRequest = manager.getTenantConnection(
+    createTenant('tenant-a', 'db_a')
+  );
+
+  await factory.started;
+
+  const shutdown = manager.closeAllTenantConnections();
+
+  const connection = createMockConnection();
+
+  connection.close = async function () {
+    this.closeCalls += 1;
+
+    throw new Error(
+      'Sensitive MongoDB cleanup failure: mongodb://user:password@example.com'
+    );
+  };
+
+  factory.resolve(connection);
+
+  await assert.rejects(
+    firstRequest,
+    /Tenant database connection cleanup failed/
+  );
+
+  await assert.rejects(
+    shutdown,
+    (error) => {
+      assert.ok(error instanceof AggregateError);
+      assert.ok(error.errors.length > 0);
+
+      return true;
+    }
+  );
+
+  assert.equal(connection.closeCalls, 1);
+  assert.equal(connection.readyState, 1);
+
+  const repeatedShutdown = manager.closeAllTenantConnections();
+
+  assert.strictEqual(repeatedShutdown, shutdown);
+
+  await assert.rejects(
+    repeatedShutdown,
+    (error) => {
+      assert.ok(error instanceof AggregateError);
+      assert.ok(error.errors.length > 0);
+
+      return true;
+    }
+  );
+
+  assert.equal(connection.closeCalls, 1);
+});
+
+test('reports multiple tenant cleanup failures without retrying either close', async () => {
+  const connections = new Map();
+
+  function createConnection(uri, options) {
+    const connection = {
+      readyState: 1,
+      closeCalls: 0,
+
+      async close() {
+        this.closeCalls += 1;
+
+        throw new Error(
+          `Sensitive cleanup failure for ${options.dbName}: mongodb://user:password@example.com`
+        );
+      },
+    };
+
+    connections.set(options.dbName, connection);
+
+    return {
+      asPromise: () => Promise.resolve(connection),
+    };
+  }
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    createConnection,
+  });
+
+  await manager.getTenantConnection(
+    createTenant('tenant-a', 'db_a')
+  );
+
+  await manager.getTenantConnection(
+    createTenant('tenant-b', 'db_b')
+  );
+
+  const firstShutdown = manager.closeAllTenantConnections();
+
+  await assert.rejects(
+    firstShutdown,
+    (error) => {
+      assert.ok(error instanceof AggregateError);
+      assert.equal(error.errors.length, 2);
+
+      for (const cleanupError of error.errors) {
+        assert.equal(
+          cleanupError.message,
+          'Tenant database connection cleanup failed'
+        );
+
+        assert.equal(
+          cleanupError.message.includes('mongodb://'),
+          false
+        );
+      }
+
+      return true;
+    }
+  );
+
+  const connectionA = connections.get('db_a');
+  const connectionB = connections.get('db_b');
+
+  assert.equal(connectionA.closeCalls, 1);
+  assert.equal(connectionB.closeCalls, 1);
+  assert.equal(connectionA.readyState, 1);
+  assert.equal(connectionB.readyState, 1);
+
+  const failures = manager.getFailedTenantConnectionClosures();
+
+  assert.equal(failures.length, 2);
+
+  assert.deepEqual(
+    failures.map((failure) => failure.tenantId).sort(),
+    ['tenant-a', 'tenant-b']
+  );
+
+  for (const failure of failures) {
+    assert.equal(
+      failure.error.message,
+      'Tenant database connection cleanup failed'
+    );
+  }
+
+  const repeatedShutdown = manager.closeAllTenantConnections();
+
+  assert.strictEqual(repeatedShutdown, firstShutdown);
+
+  await assert.rejects(repeatedShutdown, AggregateError);
+
+  assert.equal(connectionA.closeCalls, 1);
+  assert.equal(connectionB.closeCalls, 1);
+});
+
+test('does not retry failed individual tenant cleanup during repeated or global closure', async () => {
+  let signalCloseStarted;
+
+  const closeStarted = new Promise((resolve) => {
+    signalCloseStarted = resolve;
+  });
+
+  const connection = {
+    readyState: 1,
+    closeCalls: 0,
+
+    async close() {
+      this.closeCalls += 1;
+      signalCloseStarted();
+
+      throw new Error(
+        'Sensitive cleanup failure: mongodb://user:password@example.com'
+      );
+    },
+  };
+
+  const manager = createTenantConnectionManager({
+    uri: 'mongodb://localhost:27017',
+    createConnection: () => ({
+      asPromise: () => Promise.resolve(connection),
+    }),
+  });
+
+  await manager.getTenantConnection(
+    createTenant('tenant-a', 'db_a')
+  );
+
+  const firstClose = manager.closeTenantConnection('tenant-a');
+  const concurrentClose = manager.closeTenantConnection('tenant-a');
+
+  assert.strictEqual(concurrentClose, firstClose);
+
+  await closeStarted;
+
+  await assert.rejects(
+    firstClose,
+    (error) => {
+      assert.equal(
+        error.message,
+        'Tenant database connection cleanup failed'
+      );
+
+      assert.equal(
+        error.message.includes('mongodb://'),
+        false
+      );
+
+      return true;
+    }
+  );
+
+  assert.equal(connection.closeCalls, 1);
+  assert.equal(connection.readyState, 1);
+
+  await assert.rejects(
+    manager.closeTenantConnection('tenant-a'),
+    /Tenant database connection cleanup failed/
+  );
+
+  assert.equal(connection.closeCalls, 1);
+
+  const failures = manager.getFailedTenantConnectionClosures();
+
+  assert.equal(failures.length, 1);
+  assert.equal(failures[0].tenantId, 'tenant-a');
+  assert.equal(
+    failures[0].error.message,
+    'Tenant database connection cleanup failed'
+  );
+
+  await assert.rejects(
+    manager.closeAllTenantConnections(),
+    (error) => {
+      assert.ok(error instanceof AggregateError);
+      assert.equal(error.errors.length, 1);
+      return true;
+    }
+  );
+
+  assert.equal(connection.closeCalls, 1);
+  assert.equal(connection.readyState, 1);
 });

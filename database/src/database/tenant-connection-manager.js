@@ -42,8 +42,13 @@ function createTenantConnectionManager({
   const connections = new Map();
   const pendingConnections = new Map();
   const closingTenantConnections = new Set();
+  const tenantClosePromises = new Map();
+
+  // Retain settled promises so a failed close is never attempted again.
   const closePromises = new WeakMap();
+
   const failedClosures = new Map();
+  const failedClosureErrors = new Map();
 
   let acceptingNewConnections = true;
   let isClosing = false;
@@ -82,22 +87,25 @@ function createTenantConnectionManager({
     };
   }
 
-  function closeConnection(connection) {
-    const existingClose = closePromises.get(connection);
+  function createSafeCleanupError(error) {
+    const safeError = new Error(
+      'Tenant database connection cleanup failed'
+    );
 
-    if (existingClose) {
-      return existingClose;
+    safeError.name =
+      typeof error?.name === 'string'
+        ? error.name
+        : 'Error';
+
+    if (
+      error &&
+      (typeof error.code === 'string' ||
+        typeof error.code === 'number')
+    ) {
+      safeError.code = error.code;
     }
 
-    const closePromise = Promise.resolve()
-      .then(() => connection.close())
-      .finally(() => {
-        closePromises.delete(connection);
-      });
-
-    closePromises.set(connection, closePromise);
-
-    return closePromise;
+    return safeError;
   }
 
   function createClosureErrorDetails(error) {
@@ -106,10 +114,7 @@ function createTenantConnectionManager({
         typeof error?.name === 'string'
           ? error.name
           : 'Error',
-      message:
-        typeof error?.message === 'string'
-          ? error.message
-          : String(error),
+      message: 'Tenant database connection cleanup failed',
     };
 
     if (
@@ -123,29 +128,66 @@ function createTenantConnectionManager({
     return details;
   }
 
+  function recordClosureFailure(tenantId, dbName, error) {
+    const safeError = createSafeCleanupError(error);
+
+    failedClosures.set(tenantId, {
+      tenantId,
+      dbName,
+      error: createClosureErrorDetails(safeError),
+    });
+
+    failedClosureErrors.set(tenantId, safeError);
+
+    return safeError;
+  }
+
+  function closeConnection(connection) {
+    const existingClose = closePromises.get(connection);
+
+    if (existingClose) {
+      return existingClose;
+    }
+
+    const closePromise = Promise.resolve()
+      .then(() => connection.close())
+      .catch((error) => {
+        throw createSafeCleanupError(error);
+      });
+
+    // Do not delete this promise after success or failure.
+    // The connection must never receive another close attempt.
+    closePromises.set(connection, closePromise);
+
+    return closePromise;
+  }
+
   async function closeEntry(tenantId, cached) {
     try {
       await closeConnection(cached.connection);
 
       failedClosures.delete(tenantId);
+      failedClosureErrors.delete(tenantId);
 
       if (connections.get(tenantId) === cached) {
         connections.delete(tenantId);
       }
     } catch (error) {
-      failedClosures.set(tenantId, {
+      const safeError = recordClosureFailure(
         tenantId,
-        dbName: cached.dbName,
-        error: createClosureErrorDetails(error),
-      });
+        cached.dbName,
+        error
+      );
 
-      throw error;
+      throw safeError;
     }
   }
 
   async function getConnectionForStatus(tenant, expectedStatus) {
     if (isClosing) {
-      throw new Error('Tenant connection manager is shutting down');
+      throw new Error(
+        'Tenant connection manager is shutting down'
+      );
     }
 
     const { tenantId, dbName } = validateTenant(
@@ -153,17 +195,23 @@ function createTenantConnectionManager({
       expectedStatus
     );
 
-    if (closingTenantConnections.has(tenantId)) {
+    if (failedClosures.has(tenantId)) {
       throw new Error(
-        'Tenant connection is closing'
+        'Tenant database connection cleanup previously failed'
       );
+    }
+
+    if (closingTenantConnections.has(tenantId)) {
+      throw new Error('Tenant connection is closing');
     }
 
     const cached = connections.get(tenantId);
 
     if (cached) {
       if (cached.dbName !== dbName) {
-        throw new Error('Tenant database configuration mismatch');
+        throw new Error(
+          'Tenant database configuration mismatch'
+        );
       }
 
       if (cached.connection.readyState === 1) {
@@ -177,7 +225,9 @@ function createTenantConnectionManager({
 
     if (pending) {
       if (pending.dbName !== dbName) {
-        throw new Error('Tenant database configuration mismatch');
+        throw new Error(
+          'Tenant database configuration mismatch'
+        );
       }
 
       return pending.promise;
@@ -212,7 +262,12 @@ function createTenantConnectionManager({
         }).asPromise();
 
         if (!acceptingNewConnections || isClosing) {
-          await closeConnection(connection);
+          const pendingEntry = {
+            dbName,
+            connection,
+          };
+
+          await closeEntry(tenantId, pendingEntry);
 
           throw new Error(
             'Tenant connection manager is shutting down'
@@ -251,14 +306,20 @@ function createTenantConnectionManager({
     return getConnectionForStatus(tenant, 'provisioning');
   }
 
-  async function closeTenantConnection(tenantId) {
+  function closeTenantConnection(tenantId) {
+    const existingClose = tenantClosePromises.get(tenantId);
+
+    if (existingClose) {
+      return existingClose;
+    }
+
     closingTenantConnections.add(tenantId);
 
-    try {
+    const closePromise = (async () => {
       const pending = pendingConnections.get(tenantId);
 
       if (pending) {
-        await pending.promise.catch(() => {});
+        await pending.promise;
       }
 
       const cached = connections.get(tenantId);
@@ -268,9 +329,21 @@ function createTenantConnectionManager({
       }
 
       await closeEntry(tenantId, cached);
-    } finally {
+    })();
+
+    tenantClosePromises.set(tenantId, closePromise);
+
+    closePromise.finally(() => {
       closingTenantConnections.delete(tenantId);
-    }
+
+      if (
+        tenantClosePromises.get(tenantId) === closePromise
+      ) {
+        tenantClosePromises.delete(tenantId);
+      }
+    }).catch(() => {});
+
+    return closePromise;
   }
 
   function stopAcceptingNewConnections() {
@@ -293,24 +366,29 @@ function createTenantConnectionManager({
     acceptingNewConnections = false;
     isClosing = true;
 
-    const shutdownAttempt = (async () => {
+    closeAllPromise = (async () => {
+      // Wait for every connection attempt already in progress.
+      // A failed connection establishment is not itself a cleanup
+      // failure; failed cleanup attempts are recorded separately.
       const pending = [...pendingConnections.values()];
 
-      await Promise.all(
-        pending.map(({ promise }) => promise.catch(() => {}))
+      await Promise.allSettled(
+        pending.map(({ promise }) => promise)
       );
 
+      // Include connections that were established while shutdown
+      // was waiting for pending connection attempts.
       const cached = [...connections.entries()];
 
-      const results = await Promise.allSettled(
+      await Promise.allSettled(
         cached.map(([tenantId, entry]) =>
           closeEntry(tenantId, entry)
         )
       );
 
-      const failures = results
-        .filter((result) => result.status === 'rejected')
-        .map((result) => result.reason);
+      // Include failures from pending connections and individual
+      // tenant cleanup operations that happened before shutdown.
+      const failures = [...failedClosureErrors.values()];
 
       if (failures.length > 0) {
         throw new AggregateError(
@@ -320,11 +398,8 @@ function createTenantConnectionManager({
       }
     })();
 
-    closeAllPromise = shutdownAttempt.catch((error) => {
-      closeAllPromise = null;
-      throw error;
-    });
-
+    // Keep the promise permanently, including when it rejects.
+    // Later callers receive the same shutdown result.
     return closeAllPromise;
   }
 
