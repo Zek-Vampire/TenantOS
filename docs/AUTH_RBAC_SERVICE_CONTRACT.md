@@ -154,7 +154,7 @@ cookie write. See [recovery behavior](AUTH_EXPRESS_INTEGRATION.md#delivery-failu
 
 ## Authorization decision
 
-Godson 2a4d2eb defines provisional OWNER, ADMIN and MEMBER constants with lowercase
+The integrated role module defines provisional OWNER, ADMIN and MEMBER constants with lowercase
 values owner, admin and member. These are not an approved grant catalogue.
 Roles are validated structurally. A well-formed custom role grants nothing
 unless a server route explicitly allows it. JWT role claims are rejected.
@@ -179,25 +179,8 @@ Invalidate cached grants on role changes and re-fetch the profile on restoration
 Tests must prove that revoked grants immediately deny API actions and that a
 modified browser state cannot authorize them.
 
-## Proposed policy for approval only
-
-Use the current tenant membership as the server authority. These permission
-names come from Nitesh's demo UI. The matrix grants nothing in running code.
-
-| Active role | Own profile/session | users.read | roles.read | branding.update | billing.read |
-|---|---|---|---|---|---|
-| member | own | deny | deny | deny | deny |
-| admin | own | allow | allow | deny | deny |
-| owner | own | allow | allow | allow | allow |
-
-Require resource tenant equality and owner equality for personal operations.
-No general admin bypass. Deny unknown grants, unmapped roles and all unlisted
-administrative actions. Keep role edits, ownership transfer, billing writes
-and suspension controls disabled until the team approves who can perform them,
-last-owner protection, audit and reauthentication. Never allow self-promotion.
-Suspension blocks new authenticated checks immediately. Current reactivation
-can restore still-valid sessions. Decide whether suspension must permanently
-revoke them. Require fresh login after reinstatement if so.
+See [provisional permissions](RBAC_PERMISSION_DECISIONS.md) for the matrix
+and approval requirements.
 
 ## Consistency and failure boundaries
 

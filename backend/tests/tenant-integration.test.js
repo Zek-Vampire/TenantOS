@@ -223,7 +223,7 @@ test('shutdown closes both pools once and prevents delayed initialization', asyn
 
 test('master cleanup runs even if tenant shutdown fails', async () => {
   const { hooks, calls } = setup({ close() { throw new Error('private-detail'); } });
-  await assert.rejects(hooks.closeTenantConnections(), { message: 'Tenant database cleanup failed' });
+  await assert.rejects(hooks.closeTenantConnections(), { message: 'private-detail' });
   await hooks.closeDatabase();
   assert.deepEqual(calls, ['close master']);
 });
@@ -323,7 +323,7 @@ test('shutdown before container creation waits for a single pending master open'
   const calls = [];
   const hooks = createDatabaseHooks({
     connectMasterDatabase() { calls.push('open'); return pending.promise; },
-    closeMasterDatabase() { calls.push('close'); throw Error('driver secret'); },
+    closeMasterDatabase() { calls.push('close'); if (calls.length === 2) throw Error('driver secret'); },
   }, tenantOnly);
   const opening = hooks.connectDatabase();
   assert.equal(hooks.connectDatabase(), opening);
@@ -335,9 +335,12 @@ test('shutdown before container creation waits for a single pending master open'
   assert.deepEqual(calls, ['open']);
   pending.resolve();
   await opening;
-  await assert.rejects(closing, { message: 'Master database cleanup failed' });
-  assert.equal(hooks.closeDatabase(), closing);
-  assert.deepEqual(calls, ['open', 'close']);
+  await assert.rejects(closing, { message: 'driver secret' });
+  const retry = hooks.closeDatabase();
+  assert.notEqual(retry, closing);
+  await retry;
+  assert.equal(hooks.closeDatabase(), retry);
+  assert.deepEqual(calls, ['open', 'close', 'close']);
   assert.throws(() => hooks.buildContainer({}), /unavailable/);
 });
 
@@ -366,7 +369,7 @@ test('tenant cleanup shares attempts, retries only after rejection and caches su
   } });
   const first = hooks.closeTenantConnections();
   assert.equal(hooks.closeTenantConnections(), first);
-  await assert.rejects(first, { message: 'Tenant database cleanup failed' });
+  await assert.rejects(first, AggregateError);
   const retry = hooks.closeTenantConnections();
   assert.equal(hooks.closeTenantConnections(), retry);
   await retry;

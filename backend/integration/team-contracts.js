@@ -84,14 +84,14 @@ test('registry adapter loads the official provider and services and preserves br
     if (slug === 'offline') throw cause;
     if (slug === 'missing') return null;
     return {
-      _id, slug, name: slug === 'broken' ? null : 'Acme',
+      _id, slug, frontendOrigin: 'https://acme.example', name: slug === 'broken' ? null : 'Acme',
       status: slug === 'paused' ? 'suspended' : 'active',
       _internal: { database: 'db_a' },
     };
   });
   const identity = await tenantService.getActiveTenant('acme');
   assert.ok(Object.isFrozen(identity));
-  assert.deepEqual(identity, { id: String(_id), slug: 'acme', name: 'Acme', status: 'active' });
+  assert.deepEqual(identity, { id: String(_id), frontendOrigin: 'https://acme.example', slug: 'acme', name: 'Acme', status: 'active' });
   assert.equal(reads.mock.callCount(), 1);
   for (const [slug, code, statusCode] of [
     ['missing', 'TENANT_NOT_FOUND', 404],
@@ -183,6 +183,9 @@ test('Express, services, Mongoose queries and provider with simulated connection
   const { appRuntime } = require('../src/runtime/app-runtime');
   const router = require('../src/routes/tenant.routes');
   const tenants = { db_acme: mongoose.createConnection(), db_globex: mongoose.createConnection() };
+  // This suite simulates driver I/O including retention migration and index creation.
+  t.mock.method(mongoose.Collection.prototype, 'createIndex', async () => 'index');
+  t.mock.method(mongoose.Collection.prototype, 'updateMany', async () => ({ modifiedCount: 0 }));
   const opened = [];
   const closed = [];
   const ids = { acme: new mongoose.Types.ObjectId(), globex: new mongoose.Types.ObjectId() };
@@ -340,8 +343,8 @@ test('real lifecycle reports tenant close failure and still closes master after 
   });
   assert.deepEqual(await lifecycle.initializeDatabase(), { ready: false, reason: 'connection-failed' });
   assert.equal(runtime.getReadiness().ready, false);
-  await lifecycle.shutdown();
-  assert.deepEqual(calls, ['stop', 'tenant', 'master']);
+  await assert.rejects(lifecycle.shutdown(), /private detail/);
+  assert.deepEqual(calls, ['stop', 'tenant', 'master', 'tenant']);
   assert.match(errors.join(' '), /Tenant connection cleanup failed/);
   assert.doesNotMatch(errors.join(' '), /private detail/);
 });
@@ -375,7 +378,7 @@ test('official manager retries only the failed tenant handle through shared clea
   hooks.stopAcceptingTenantConnections();
   const failed = hooks.closeTenantConnections();
   assert.equal(failed, hooks.closeTenantConnections());
-  await assert.rejects(failed, { message: 'Tenant database cleanup failed' });
+  await assert.rejects(failed, { message: 'transient driver failure' });
   await Promise.all([hooks.closeTenantConnections(), hooks.closeTenantConnections()]);
   await hooks.closeDatabase();
   assert.deepEqual(attempts, ['db_a', 'db_b', 'db_b', 'master']);

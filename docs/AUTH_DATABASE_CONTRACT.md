@@ -1,6 +1,8 @@
 # Hybrid authentication database contract
 
-Verified against [Rojin d97cb7d](https://github.com/Zek-Vampire/TenantOS/tree/d97cb7da7d277bec23f973a840ad1d77b15fd300/database/src)
+> Scope — The combined test assembly included Express and database changes that are excluded from the Siddharth branch.
+
+Verified against [Rojin 2f8de9e](https://github.com/Zek-Vampire/TenantOS/tree/2f8de9eb0143c982a593483a06cc28a7c8a17e6c/database/src)
 with real Mongoose queries and local MongoDB 8.0. The public exports fit
 [storage-adapter.js](../backend/src/modules/auth/storage-adapter.js) for existing
 accounts. No fallback to the tenant-local User model is used.
@@ -52,74 +54,24 @@ The service and storage adapter both reject conflicting tenant IDs.
 | rotate({ tenantId, sessionId, expiresAt, oldTokenHash, newTokenHash }) | One findOneAndUpdate by ID, old digest, null revocation, exact deadline and deadline greater than application now. Sets only the new digest and returns the updated record. |
 | revoke({ tenantId, sessionId }) | Conditionally timestamps revocation for a live unexpired session. The digest remains stored but cannot rotate or authenticate. |
 
-The MongoDB tests demonstrated a single winner and preserved expiry. The expiry
-index is ordinary, without TTL cleanup. Rojin should define retention and cleanup.
-If removing digests on revoke, first change the required field and unique index
-to accommodate missing values. The repository now rejects malformed session projections,
-including missing revocation state. Audit legacy rows before rollout.
+The live tests demonstrated single-winner rotation and preserved expiry.
+The provider migrates legacy retentionUntil values and initializes model
+indexes once per connection. The TTL index targets retentionUntil, 30 days
+after expiry or revocation. Always check revocation and expiry at request time.
 
-## Registration is deliberately disabled
+## Tenant registration, origins and assignment
 
-database.withRegistration currently throws AUTH_CONFIGURATION_ERROR before
-calling the callback. Its future signature has not been demonstrated. The adapter
-proposes withRegistration({ tenantId, identityRepository, Membership }, write).
-Call write({ identityRepository, membershipRepository }) using session-bound
-creates and return the callback ID only after commit. Map duplicate identity or
-membership to DUPLICATE. Roll back both inserts on any error.
+The master registry carries optional normalized frontendOrigin. Both server
+adapters preserve it internally for [browser checks](AUTH_EXPRESS_INTEGRATION.md).
+Missing configuration disables cookie mutations. The public tenant projection
+contains only slug, name and status. A malformed repository record maps to
+INVALID_TENANT_RECORD (500), while a driver failure maps to
+TENANT_REPOSITORY_FAILURE (503).
 
-The master and tenant managers each create a Mongoose connection. They currently
-use separate clients even on the same server. A session from one client cannot
-cover the other's writes. For atomic provisioning, use one shared MongoClient,
-database-specific handles and one session on a transaction-capable deployment.
-Across independent deployments obtain approval for recoverable provisioning
-with durable progress, idempotent retries, compensation, reconciliation and
-denial of partially provisioned accounts. A local standalone test does not
-demonstrate transaction support. See [acceptance commands](MEMBER_2_HANDOFF.md).
+The trimmed assignment and unique partial index produced one winner and
+duplicate-key rejection for both a competitor and a padded alias. Audit old
+raw writes before migration. Keep deployment-specific database names reserved.
 
-## Assignment and migration gate
-
-On fresh MongoDB, two competing inserts for the same database yielded one winner,
-one code 11000 failure and one active row. See [commands](AUTH_DAY_1_TEST_PLAN.md).
-The current schema trims strings before the partial unique index. A padded
-alias also failed with 11000. The manager checks cached assignment mismatches.
-Inventory legacy raw writes and whitespace collisions before migration. Block
-direct writes, reserved names and remaps without explicit draining, ownership
-review and session invalidation. Verify update and reactivation paths separately.
-
-## Proposed registration workflow, pending approval
-
-Scope signup to an already provisioned active tenant. Never create a database
-on an unauthenticated request. Require an invitation or equivalent approved
-policy, derive the name and tenant server-side, normalize email, validate
-password and rate-limit before hashing. Use unique normalized email and unique
-membership user ID as the final concurrency checks. No automatic account linking.
-Only the server assigns member. No initial session. On success return 201
-with data.user, then require login. Review the proposed 409 AUTH_USER_EXISTS
-for account enumeration before public exposure.
-
-Prefer a shared client transaction with session-bound creates and a rechecked
-assignment. Current independent clients cannot support that transaction.
-If separate clients must remain, approve a durable workflow before changing
-withRegistration or the synchronous HTTP contract.
-
-1. Reserve a unique tenant and idempotency key with a request fingerprint,
-   tenant assignment version and intended identity ID. Reject conflicting
-   reuse. Never store plaintext passwords. Pending records cannot authenticate.
-2. Atomically claim pending → identity-created → membership-created with
-   conditional state updates. Create inactive records tagged with operation
-   ID. Reconcile ambiguous acknowledgements by operation ID before retrying.
-3. Recheck invite, active tenant and assignment. Activate membership first
-   and the new identity last. Confirm both before marking complete. Replay
-   completed results only to the authorized initiator. No credentials on retry.
-4. On failure mark compensating, block access, remove only owned pending writes
-   in reverse order and record compensated. Quarantine ambiguous ownership,
-   changed assignments or uncertain activation for audited reconciliation.
-   A worker resumes stale operations with leases and bounded backoff.
-
-Rojin supplies constraints, session-bound repositories or durable state,
-ownership checks and reconciliation fixtures. Siddharth binds the approved
-policy and provisioning result. Godson owns validation, abuse limits and
-response semantics. Nitesh keeps signup disabled until acceptance.
-Test concurrent duplicates, lost responses, every interrupted transition,
-assignment changes, unauthorized roles, no orphan sign-in and repeat recovery.
-See [activation commands](MEMBER_2_HANDOFF.md).
+The [internal provisioning Saga](REGISTRATION_PROVISIONING_DECISIONS.md) has
+live coverage. Public withRegistration remains disabled. See the
+[connection contract](CONNECTION_MANAGER_RECONCILIATION.md) for cleanup.

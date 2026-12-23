@@ -240,6 +240,12 @@ function createTenantService(params) {
     try {
       record = await tenantRepository.findBySlug(slug);
     } catch (error) {
+      if (error?.code === 'INVALID_TENANT_RECORD') {
+        throw new ServiceError({
+          code: 'INVALID_TENANT_RECORD', statusCode: 500, cause: error,
+          message: 'Malformed registry record', publicMessage: 'Tenant configuration is unavailable',
+        });
+      }
       throw new ServiceError({
         code: 'TENANT_REPOSITORY_FAILURE',
         message: 'Tenant repository lookup failed',

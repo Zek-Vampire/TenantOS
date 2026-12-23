@@ -1,5 +1,7 @@
 # Browser integration reference
 
+> Scope — The combined test assembly included Express and database changes that are excluded from the Siddharth branch.
+
 [Verified revisions](WEEK_2_IMPLEMENTATION_FREEZE.md) · [Evidence](AUTH_DAY_1_TEST_PLAN.md)
 
 ## What runs today
@@ -17,9 +19,9 @@ data in `{"success":true,"data":...}`.
 | Operation | Request | Example data |
 |---|---|---|
 | POST login | `{"email":"user@example.org","password":"<password>"}` | `{"accessToken":"<access>","tokenType":"Bearer","expiresIn":900,"user":{"id":"<id>","email":"user@example.org","role":"member"}}` |
-| POST refresh | `{}`, cookie, exact configured CLIENT_URL Origin | `{"accessToken":"<replacement>","tokenType":"Bearer","expiresIn":900}` |
+| POST refresh | `{}`, cookie, exact tenant frontendOrigin | `{"accessToken":"<replacement>","tokenType":"Bearer","expiresIn":900}` |
 | GET me | Authorization Bearer access token | `{"id":"<id>","email":"user@example.org","role":"member"}` |
-| POST logout | Bearer, exact configured Origin, empty body | `{"loggedOut":true}` |
+| POST logout | Bearer, exact tenant frontendOrigin, empty body | `{"loggedOut":true}` |
 
 POST register accepts email and password but provisioning is disabled. The live
 fixture received 500 AUTH_CONFIGURATION_ERROR with no writes. Keep signup hidden.
@@ -35,72 +37,46 @@ logout. A suspended account may return 403 AUTH_USER_INACTIVE. Respect 429
 and Retry-After. Repository failures return 503 AUTH_REPOSITORY_FAILURE.
 Avoid automatic retries after indeterminate mutation outcomes.
 
-## Current cookies and proposed controls
+## Tenant origin and cookies
 
-Login and successful refresh set tenantos_refresh, HttpOnly, SameSite=Lax,
-Secure in production, Path=/api/v1/auth, no Domain. Clearing matches scope
-and expires at the epoch. Missing cookie triggers clearing. Malformed or replayed
-credentials can return 401 without clearing. Never clear a concurrent winner's
-cookie on a lost race. Access expiry is in seconds, capped by session expiry.
-The router sets a full AUTH_REFRESH_TOKEN_TTL_DAYS Max-Age each time (default 7
-days). MongoDB retains the original deadline. A later cookie can thus outlive
-the session. The live expiry test confirms the server still rejects it.
+Store each tenant's serialized frontendOrigin in its trusted registry record.
+The repository normalizes HTTP(S) origins. The Host header selects a tenant.
+Neither X-Forwarded-Host nor a request body can override it. Both registry
+adapters and the middleware retain the origin on the frozen server identity.
+The public profile and tenant metadata do not expose it.
 
-Nitesh defaults to a tenant API on port 5000 with UI on another port. With
-matching scheme and tenant host these are cross-origin and same-site. Production
-topology is unconfirmed. Prefer a per-tenant HTTPS reverse proxy on the same
-origin. Retain host-only scope, HttpOnly, Secure and Lax pending approval.
-Use absolute Expires from the grant and omit Max-Age or floor the remaining
-seconds. Never reset the session TTL. Cookies are shared across ports on one
-host. Avoid serving untrusted applications there. A cross-site API would need
-a new review of SameSite=None, Secure and browser third-party cookie restrictions.
+Login, refresh and logout independently require the exact scheme, hostname
+and port. For production configure HTTPS. HTTP works for explicitly registered
+development origins. No wildcard, sibling, localhost exception or CLIENT_URL
+fallback applies. Missing configuration, missing Origin, null or a noncanonical
+Origin fails closed. A missing Bearer on logout can yield 401 before the
+origin check. Credentialed auth preflights and actual responses use the same
+tenant match. Non-auth CORS remains separate. CORS does not authorize a write.
+No separate CSRF token was added. Reassess before relaxing Origin requirements.
 
-Express currently enables credentialed CORS for CLIENT_URL and root-domain
-suffixes. Refresh/logout separately check CLIENT_URL only. A workspace origin
-may pass CORS but fail that check. Login has no corresponding Origin guard.
-A URL match alone cannot establish tenant membership. SameSite does not isolate
-siblings. Require an exact scheme, tenant hostname and port derived from trusted
-deployment configuration for both CORS and cookie mutations including login.
-Deny absent, null, malformed and sibling origins for browser writes. Do not
-exempt non-browser clients from the current check. Approve a separate
-non-cookie flow if needed. Exact Origin can be a primary control for a closed
-browser deployment with no exceptions. Recommend a session-bound CSRF header
-as defense in depth for refresh/logout, especially before multiple origins
-are supported. Agree token bootstrap and rotation with the UI first. See
-[OWASP CSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
-and [cookie attributes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie).
+Login and rotation set tenantos_refresh, HttpOnly, SameSite=Lax, Secure in
+production, Path=/api/v1/auth, no Domain. Max-Age is computed from the
+remaining session deadline. Both the service's non-enumerable refreshExpiresAt
+in milliseconds and the Express adapter's Date expiresAt are recognized.
+Clearing matches scope and expires at the epoch. Never retry a consumed token
+or clear a concurrent winner's replacement.
 
 ## Delivery failures
 
-With injected Express writer failure, HTTP refresh returned 500 and the old
-credential failed on replay. A forced clear error returned 500 after successful
-revocation. Neither should trigger replay. Godson can reuse the existing helper
-inside the validated request, supplying callbacks bound to that response.
+The routes directly call the session services. Injected writer failure produced
+HTTP 500 after successful rotation. Replay failed. Forced cookie clearing failure
+also returned 500 after successful revocation. Discard local state and sign in
+again. The separate createSessionHandoff callback helper uses
+AUTH_DELIVERY_FAILED and cookieCleared false internally. These are not public
+HTTP response fields.
 
-```js
-const session = createSessionHandoff(authService, writeRefresh, clearRefresh);
-// Use exactly one call in each corresponding route.
-await session.login({ tenantId: req.tenant.id, email, password });
-await session.refresh(req.tenant.id, refreshCookie);
-await session.logout(req.tenant.id, req.auth);
-```
+## Live frontend
 
-writeRefresh receives the raw credential and absolute Date. Send only the
-returned public fields. Remove any partially staged cookie on delivery failure.
-The helper emits 503 AUTH_DELIVERY_FAILED and requires reauthentication.
-A committed session can persist until expiry. Never restore an old digest.
-Clearing failure returns loggedOut true and cookieCleared false internally.
-Preserve the public logout projection and retry clearing independently.
-
-## Nitesh's integration sequence
-
-All four registry entries are disabled. The auth service lacks a live refresh
-method. After approval, enable the routes together and test without mock fallback.
-Keep access tokens in tenant-scoped memory. On reload, refresh once then fetch me.
-apiClient unwraps data. Wrap the flat profile as { user: profile } for AuthContext.
-Share one refresh per tenant and session generation. Retry an eligible protected
-401 once. Never recurse on login/refresh or refresh on 403. Coordinate concurrent
-tabs. Ignore stale results after logout or tenant change. Snapshot Bearer before
-local logout clears it. With expired access the route requires restoration first.
-On failed delivery or terminal refresh rejection require fresh sign-in.
-Keep permission-dependent live UI denied pending [policy](AUTH_RBAC_SERVICE_CONTRACT.md).
+Nitesh's live service validates login and flat me projections. With live auth
+enabled and mocks off, it restores via refresh and me, coordinates renewal,
+and signs out on the server. The [browser test](AUTH_DAY_1_TEST_PLAN.md)
+uses Vite's same-origin proxy on acme.localhost and globex.localhost, port
+5187, with a single backend. The proxy supplies the canonical tenant Host.
+Both browser origins differ from CLIENT_URL. Production TLS and third-party
+cookie behavior were not exercised. Use an HTTPS same-origin deployment and
+configure each exact tenant origin. Verify proxy routing before release.

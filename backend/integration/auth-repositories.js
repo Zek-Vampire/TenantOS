@@ -38,6 +38,8 @@ function setup(t) {
   const storage = createAuthStorage(options);
   const auth = composeAuth(storage, loadAuthConfig({ AUTH_JWT_SECRET: key(), AUTH_REFRESH_TOKEN_PEPPER: key() }));
   const mock = (Model, method, operation) => t.mock.method(Model.collection, method, operation);
+  mock(Session, 'updateMany', async () => ({ modifiedCount: 0 }));
+  for (const model of [Session, Membership]) mock(model, 'createIndex', async () => 'index');
   mock(master.Tenant, 'findOne', async query => String(query._id) === tenantId ? state.tenant : null);
   for (const [Model, field] of [[master.Identity, 'identity'], [Membership, 'member'], [Session, 'session']]) {
     mock(Model, 'insertOne', async doc => {

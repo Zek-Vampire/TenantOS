@@ -53,7 +53,7 @@ test('live hybrid authentication through canonical startup', async t => {
   const auth = container.authService;
   const tenants = {};
   for (const slug of ['acme', 'globex']) {
-    await Tenant.create({ slug, name: slug, status: 'active', _internal: { database: prefix + '_' + slug } });
+    await Tenant.create({ slug, name: slug, status: 'active', frontendOrigin: 'https://' + slug + '.tenantos.example', _internal: { database: prefix + '_' + slug } });
     const { tenant, tenantDb } = await container.resolveTenantDatabase(slug);
     connections.add(tenantDb.Session.db);
     tenants[slug] = { tenantId: tenant.id, ...tenantDb };
@@ -168,11 +168,11 @@ test('live hybrid authentication through canonical startup', async t => {
   });
   await memberships.create({ ...owner, role: 'member' });
   await t.test('real HTTP login and me reflect tenant, role changes and service revocation', async () => {
-    const wrong = await call('login', { body: { ...body, password: key() } });
-    const missing = await call('login', { body: { ...body, email: 'unknown@example.org' } });
+    const wrong = await call('login', { origin: 'https://acme.tenantos.example', body: { ...body, password: key() } });
+    const missing = await call('login', { origin: 'https://acme.tenantos.example', body: { ...body, email: 'unknown@example.org' } });
     assert.equal(wrong.status, 401);
     assert.deepEqual(wrong.json, missing.json);
-    const result = await call('login', { body });
+    const result = await call('login', { origin: 'https://acme.tenantos.example', body });
     assert.equal(result.status, 200);
     assert.equal(result.json.success, true);
     const data = result.json.data;
@@ -211,21 +211,28 @@ test('live hybrid authentication through canonical startup', async t => {
   }
 
   await t.test('HTTP rotation requires Origin, rejects replay and logout revokes both credentials', async () => {
-    const origin = process.env.CLIENT_URL;
-    const initial = await call('login', { body });
+    const origin = 'https://acme.tenantos.example';
+    const initial = await call('login', { origin: 'https://acme.tenantos.example', body });
     const cookie = readCookie(initial);
     const refresh = options => call('refresh', { body: {}, origin, cookie, ...options });
     for (const invalid of [undefined, 'https://untrusted.example']) {
       assert.equal((await refresh({ origin: invalid })).status, 403);
     }
     assert.equal((await refresh({ cookie: 'tenantos_refresh=invalid' })).status, 401);
-    assert.equal((await refresh({ host: 'globex' })).status, 401);
+    assert.equal((await refresh({ host: 'globex', origin: 'https://globex.tenantos.example' })).status, 401);
+    for (const denied of [process.env.CLIENT_URL, 'https://globex.tenantos.example',
+      'http://acme.tenantos.example', origin + ':444', undefined]) {
+      assert.equal((await call('login', { origin: denied, body })).status, 403);
+      assert.equal((await refresh({ origin: denied })).status, 403);
+      assert.equal((await call('logout', { origin: denied, token: initial.json.data.accessToken, body: {} })).status, 403);
+    }
     const race = await Promise.all([refresh(), refresh()]);
     assert.deepEqual(race.map(r => r.status).sort(), [200, 401]);
     const winner = race.find(r => r.status === 200);
     assert.equal(race.find(r => r.status === 401).cookies, undefined);
     const replacement = readCookie(winner);
     assert.ok(cookie !== replacement);
+    assert.ok(winner.cookies[0].includes('Max-Age=') && !winner.cookies[0].includes('Max-Age=0;'));
     assert.deepEqual(Object.keys(winner.json.data).sort(), ['accessToken', 'expiresIn', 'tokenType']);
     assert.equal((await refresh()).status, 401);
     const token = winner.json.data.accessToken;
@@ -240,15 +247,15 @@ test('live hybrid authentication through canonical startup', async t => {
   });
 
   await t.test('HTTP refresh refuses an expired persisted session', async () => {
-    const result = await call('login', { body });
+    const result = await call('login', { origin: 'https://acme.tenantos.example', body });
     const { sid } = auth.verifyAccessToken({ token: result.json.data.accessToken });
     await Session.updateOne({ sessionId: sid }, { expiresAt: new Date(0) });
-    const expired = await call('refresh', { body: {}, cookie: readCookie(result), origin: process.env.CLIENT_URL });
+    const expired = await call('refresh', { body: {}, cookie: readCookie(result), origin: 'https://acme.tenantos.example' });
     assert.equal(expired.status, 401);
   });
   await t.test('real HTTP cookie failures cannot undo rotation or revocation', async t => {
-    const origin = process.env.CLIENT_URL;
-    const initial = await call('login', { body });
+    const origin = 'https://acme.tenantos.example';
+    const initial = await call('login', { origin: 'https://acme.tenantos.example', body });
     const cookie = readCookie(initial);
     const token = initial.json.data.accessToken;
     const refresh = () => call('refresh', { origin, body: {}, cookie });

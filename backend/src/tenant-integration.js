@@ -30,7 +30,8 @@ function buildContainer({ master, provider, masterName, auth }) {
   // Only the resource resolver needs the original database assignment.
   // The registry middleware receives an immutable server-side identity.
   function verifiedIdentity(record) {
-    return Object.freeze({ id: record.id, ...buildPublicTenantContext(record) });
+    return Object.freeze({ id: record.id, ...buildPublicTenantContext(record),
+      ...(Object.hasOwn(record, 'frontendOrigin') && { frontendOrigin: record.frontendOrigin }) });
   }
 
   const tenantService = Object.freeze({
@@ -158,26 +159,25 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
       try {
         if (provider) await provider.closeAll();
         else await manager?.closeAllTenantConnections?.();
-      } catch {
+      } catch (error) {
         // Rojin retains failed handles and removes successful ones. Only a
         // subsequent explicit tenant close may retry the remaining handles.
         tenantClose = undefined;
-        throw new Error('Tenant database cleanup failed');
+        throw error;
       }
     });
   }
 
   function closeDatabase() {
     draining = true;
-    // The master package drops its handle before awaiting close. A second
-    // call could falsely report success. Keep the original outcome terminal.
     return masterClose ??= Promise.resolve().then(async () => {
       // The lifecycle reports tenant failures separately. Never strand a late master.
       await Promise.allSettled([tenantClose, connecting]);
       try {
         await database.closeMasterDatabase();
-      } catch {
-        throw new Error('Master database cleanup failed');
+      } catch (error) {
+        masterClose = undefined;
+        throw error;
       }
     });
   }
