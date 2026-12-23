@@ -1,10 +1,49 @@
 # TenantOS — Node.js service contracts
 
-## Current handoff for Godson
+## Phase 3 frontend origin
 
-**Implemented in services. Proposed for HTTP.** Mount the identity handler after
-tenantResolution and requireTenant. Pass only the hostname-derived slug to the
-shared service. Express owns the route, status and envelope.
+The existing tenant router mounts under /api/v1/tenant. Siddharth's start.js
+registers PATCH /api/v1/tenant/frontend-origin once beside GET /config.
+The Host-derived registry lookup supplies the active tenant. Godson's
+authenticate verifies the Bearer token and principal tenant binding before
+requireRole(OWNER, ADMIN). The requester explicitly approved both exact
+roles for this action. No role inheritance or other grant follows.
+
+Send JSON with the single field below and a valid Bearer token.
+
+```json
+{"frontendOrigin":"https://Workspace.example:8443/"}
+```
+
+Success returns HTTP 200.
+
+```json
+{"success":true,"data":{"slug":"acme","name":"Acme","status":"active","frontendOrigin":"https://workspace.example:8443"}}
+```
+
+The handler takes tenantId and slug from req.tenant. Extra fields, including
+tenantId and role, are rejected. The wrapper delegates to
+tenantService.updateFrontendOrigin({ tenantId, slug, frontendOrigin }).
+The database model's normalizeFrontendOrigin is injected during startup.
+Only HTTPS is accepted except HTTP localhost, 127.0.0.1 and the matching tenant.localhost under explicit
+development mode. No global origin fallback. A missing optional origin is
+omitted from the public projection.
+
+The service rechecks active status and ID before calling the existing
+tenantRepository.updateFrontendOrigin({ tenantId, frontendOrigin }). Its
+return projection has no name or slug. The response uses the verified
+identity plus the confirmed normalized origin. It excludes IDs, database
+assignments and repository metadata. A malformed origin returns 400,
+invalid or foreign Bearer 401, unauthorized role or inactive tenant 403,
+unknown tenant 404, invalid record 500 and storage outage 503.
+
+Rojin's current write matches only _id. Suspension racing the precheck can
+still permit a write even if the returned status causes a denial. Rojin
+should add an active-status predicate to the atomic update. The published
+Express router uses CLIENT_URL until the [integration patch](AUTH_INTEGRATION_GAPS.md)
+is applied. The patched router checks the stored tenant origin.
+
+## Current handoff for Godson
 
 | HTTP GET | Method | Meaning |
 |---|---|---|
@@ -38,12 +77,10 @@ The separate configuration success body is
 }
 ```
 
-Godson's current tenant.routes.js calls getActiveTenant and includes id.
-Switch that handler to getPublicTenantContext and remove the ID. Keep a
-single config registration if adopting the handler in src/start.js. Forward
-failures to the branded error middleware using the [error table](#11-error-codes-and-status-metadata).
-The [auth and RBAC proposal](AUTH_RBAC_SERVICE_CONTRACT.md) supplies interfaces only.
-No login, tokens, permissions middleware or req.user are available here.
+Godson's published GET /tenant projects slug, name and status explicitly.
+The service public context and GET /tenant/config also include frontendOrigin
+when configured. Preserve that field if adopting the shared projection.
+Keep registry internals private and forward failures to branded error middleware.
 
 ## Current handoff for Nitesh
 
@@ -206,7 +243,7 @@ const context = await service.getPublicTenantContext('acme-corp');
 ```
 
 Retrieves an active tenant via `getActiveTenant()` and returns a new object
-containing only the explicitly allowlisted public fields (`slug`, `name`, `status`).
+containing only the explicitly allowlisted public fields (`slug`, `name`, `status`, optional `frontendOrigin`).
 Never returns the full database record; never exposes credentials, database
 names, connection strings, or private configuration. This is the only method
 safe to serialize into an HTTP response.
@@ -438,7 +475,7 @@ internal error details directly.
 
 ## 12. Public metadata allowlist
 
-`getPublicTenantContext` uses an explicit allowlist: `['slug', 'name', 'status']`.
+`getPublicTenantContext` uses an explicit allowlist: `['slug', 'name', 'status', 'frontendOrigin']`.
 
 Only validated primitive string values are copied into a new object.
 Nested private objects, non-string values, and fields not on the allowlist

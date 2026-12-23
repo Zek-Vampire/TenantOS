@@ -7,6 +7,9 @@ const parameters = Object.freeze({ memoryCost: 65536, timeCost: 3, parallelism: 
 const validPassword = value => typeof value === 'string' && value.length >= 8 && value.length <= 128 &&
   /\S/u.test(value) && value.isWellFormed();
 
+const validPasswordHash = encoded => typeof encoded === 'string' &&
+  /^\$argon2id\$v=19\$m=65536,t=3,p=1\$[A-Za-z0-9+/]{22}\$[A-Za-z0-9+/]{43}$/.test(encoded);
+
 // Shared across tenants and service instances in this Node process. No unbounded queue.
 const maxConcurrent = 4;
 let running = 0;
@@ -39,8 +42,7 @@ function createPasswordService() {
   // Use a fresh random dummy salt on misses. Bound work factors before native verification.
   async function verify(password, encoded) {
     if (!validPassword(password)) return false;
-    if (typeof encoded !== 'string' ||
-        !/^\$argon2id\$v=19\$m=65536,t=3,p=1\$[A-Za-z0-9+/]{22}\$[A-Za-z0-9+/]{43}$/.test(encoded)) {
+    if (!validPasswordHash(encoded)) {
       await hash(randomBytes(32).toString('hex'));
       return false;
     }
@@ -55,4 +57,4 @@ function createPasswordService() {
   return { hash, verify };
 }
 
-module.exports = { createPasswordService, validPassword, parameters, maxConcurrent };
+module.exports = { createPasswordService, validPassword, validPasswordHash, parameters, maxConcurrent };

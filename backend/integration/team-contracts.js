@@ -343,13 +343,17 @@ test('real lifecycle reports tenant close failure and still closes master after 
   });
   assert.deepEqual(await lifecycle.initializeDatabase(), { ready: false, reason: 'connection-failed' });
   assert.equal(runtime.getReadiness().ready, false);
-  await assert.rejects(lifecycle.shutdown(), /private detail/);
-  assert.deepEqual(calls, ['stop', 'tenant', 'master', 'tenant']);
+  const integrated = require('../src/start').withCleanupStatus(lifecycle, hooks);
+  const shutdown = integrated.shutdown();
+  assert.equal(integrated.shutdown(), shutdown);
+  assert.deepEqual(await shutdown, { ok: false, cleanupFailures: ['tenant'] });
+  assert.equal(integrated.shutdown(), shutdown);
+  assert.deepEqual(calls, ['stop', 'tenant', 'master']);
   assert.match(errors.join(' '), /Tenant connection cleanup failed/);
   assert.doesNotMatch(errors.join(' '), /private detail/);
 });
 
-test('official manager retries only the failed tenant handle through shared cleanup hooks', async () => {
+test('Option C hooks prevent retries even when the official manager permits them', async () => {
   const attempts = [];
   const manager = database.createTenantConnectionManager({
     uri: 'mongodb://registry.example',
@@ -378,8 +382,65 @@ test('official manager retries only the failed tenant handle through shared clea
   hooks.stopAcceptingTenantConnections();
   const failed = hooks.closeTenantConnections();
   assert.equal(failed, hooks.closeTenantConnections());
-  await assert.rejects(failed, { message: 'transient driver failure' });
-  await Promise.all([hooks.closeTenantConnections(), hooks.closeTenantConnections()]);
+  await assert.rejects(failed, { message: 'Tenant database cleanup failed' });
+  assert.equal(hooks.closeTenantConnections(), failed);
   await hooks.closeDatabase();
-  assert.deepEqual(attempts, ['db_a', 'db_b', 'db_b', 'master']);
+  assert.deepEqual(attempts, ['db_a', 'db_b', 'master']);
+});
+
+test('Option C waits for a pending tenant open and never reacquires it during shutdown', async () => {
+  const pending = Promise.withResolvers();
+  const opening = Promise.withResolvers();
+  const calls = [];
+  const manager = database.createTenantConnectionManager({
+    uri: 'mongodb://registry.example',
+    createConnection() {
+      opening.resolve();
+      return { asPromise: () => pending.promise };
+    },
+  });
+  const hooks = createDatabaseHooks({
+    ...database,
+    createTenantConnectionManager: () => manager,
+    closeMasterDatabase: () => calls.push('master'),
+  }, loadBackendConfig());
+  hooks.buildContainer({ masterConnection: mongoose.createConnection() });
+  const record = { id: 'a'.repeat(24), status: 'active', _internal: { database: 'db_a' } };
+  const denied = assert.rejects(manager.getTenantConnection(record), /shutting down/);
+  await opening.promise;
+  hooks.stopAcceptingTenantConnections();
+  const tenantClose = hooks.closeTenantConnections();
+  const masterClose = hooks.closeDatabase();
+  assert.equal(masterClose, hooks.closeDatabase());
+  await Promise.resolve();
+  assert.deepEqual(calls, []);
+  pending.resolve({ readyState: 1, async close() { calls.push('tenant'); } });
+  await Promise.all([denied, tenantClose, masterClose]);
+  await assert.rejects(manager.getTenantConnection(record), /shutting down/);
+  assert.deepEqual(calls, ['tenant', 'master']);
+});
+
+test('startup signal handler sets nonzero exit status for failed cleanup without leaking details', () => {
+  const { spawnSync } = require('node:child_process');
+  const child = spawnSync(process.execPath, ['-e', `
+    const app = require('./src/app');
+    const listen = app.listen.bind(app);
+    app.listen = () => listen(0, '127.0.0.1');
+    const db = require('./src/database-bindings');
+    db.connectMasterDatabase = async () => {};
+    db.getMasterConnection = () => require('mongoose').createConnection();
+    db.closeMasterDatabase = async () => { throw Error('private-driver-value'); };
+    const lifecycle = require('./src/start').start();
+    lifecycle.getInitialization().then(result => {
+      if (!result.ready) process.exit(2);
+      process.emit('SIGTERM');
+      lifecycle.shutdown().then(outcome => {
+        if (outcome.ok || outcome.cleanupFailures.join() !== 'master') process.exit(3);
+        console.log('verified master failure');
+      });
+    });
+  `], { cwd: require('node:path').join(__dirname, '..'), encoding: 'utf8', timeout: 15000 });
+  assert.equal(child.status, 1);
+  assert.match(child.stdout, /verified master failure/);
+  assert.doesNotMatch(child.stdout + child.stderr, /private-driver-value/);
 });

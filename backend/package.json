@@ -11,6 +11,7 @@
     "test": "node --test",
     "check:config": "node src/config/runtime.js --backend",
     "start": "node src/start.js",
+    "provision": "node src/provision-worker.js",
     "bench:auth": "node scripts/benchmark-auth.js"
   },
   "dependencies": {

@@ -1,5 +1,73 @@
 # Integration execution ledger
 
+## Protected worker and browser verification
+
+The [assembly instructions](AUTH_INTEGRATION_GAPS.md) describe the tested
+patches. These results supersede the unpatched browser and registry failures below.
+
+| Check | Passed | Failed |
+|---|---:|---:|
+| Local backend individual tests | 254 | 0 |
+| Patched team contracts | 11 | 0 |
+| Production HTTP including credentialed preflight | 12 | 0 |
+| Protected CLI against MongoDB, both roles and retries | 1 | 0 |
+| Chromium with Acme and Globex sharing one API | 1 | 0 |
+| Patched combined development suite | 805 | 0 |
+| Database with shutdown patch and live MongoDB | 400 | 0 |
+
+The original direct manager test passed unchanged after applying the
+shutdown patch. The development run used NODE_ENV=development,
+CLIENT_URL=http://tenantos.local:5173 and ROOT_DOMAIN=tenantos.local.
+The database run used disposable MongoDB on port 27018. Chromium
+verified rotation, expiry, concurrent wake events, isolation and logout.
+No deployment or production domain verification was performed.
+
+## Phase 3 verification
+
+Node 26.13.1. [Exact source revisions](WEEK_2_IMPLEMENTATION_FREEZE.md).
+The combined test tree was built outside the repository using Godson's
+backend plus Siddharth src, tests, integration and package files alongside
+Rojin's database. No teammate fixes were applied. Rows overlap.
+
+| Directory and command | Pass | Fail | Skip | Evidence |
+|---|---:|---:|---:|---|
+| Local backend before edits · node --test --test-isolation=none tests/tenant*.js | 95 | 0 | 0 | Tenant doubles |
+| Local backend after edits · same command | 98 | 0 | 0 | Tenant doubles |
+| Local backend · npm test | 9 files | 0 | 0 | Local suite |
+| Local backend · node --test --test-isolation=none | 252 | 0 | 0 | Individual tests |
+| Combined backend · node integration/provisioning-live.js | 1 | 0 | 0 | Disposable MongoDB, both registration paths and replay |
+| Combined backend · NODE_ENV=test npm test | 794 | 5 | 0 | Services, Express and controlled storage |
+| Combined backend · NODE_ENV=development npm test | 798 | 1 | 0 | Same suites |
+| Combined backend · node integration/team-contracts.js | 10 | 1 | 0 | Real lifecycle and factories with simulated driver |
+| Combined backend · [focused lifecycle command](CONNECTION_MANAGER_RECONCILIATION.md#phase-3-verification) | 5 | 0 | 0 | Includes child exit status |
+| Combined backend · node integration/auth-repositories.js | 2 | 0 | 0 | Real factories, simulated driver |
+| Combined backend · node integration/auth-live.js --frontend-origin | 4 | 0 | 0 | Production HTTP, actual middleware, MongoDB |
+| Combined backend · node integration/auth-live.js | 6 | 5 | 0 | Same infrastructure, includes failing parent |
+| Combined backend · node integration/assignment-contract.js | 1 | 0 | 0 | Live unique assignment |
+| Database · npm test | 400 | 0 | 0 | Includes five live MongoDB cases |
+| Frontend · NODE_OPTIONS=--no-experimental-webstorage npm test | 286 | 0 | 0 | jsdom |
+
+Combined npm runs used CLIENT_URL=http://tenantos.local:5173 and ROOT_DOMAIN=tenantos.local.
+Live commands used TENANTOS_TEST_MONGODB_URI=mongodb://127.0.0.1:27018
+on a fresh disposable mongo:8.0 container, stopped after testing. The targeted
+run obtains a token via the real login service, then calls the PATCH endpoint
+over HTTP. It covers member denial, admin and owner acceptance using current
+membership, invalid bodies and origins, foreign tokens, unknown and suspended
+tenants, config readback and unchanged sibling storage. The full run also
+checks browser-facing login. It returned 403 against tenant origins because
+the published router uses CLIENT_URL. This prevented four cookie-dependent
+subtests and failed their parent. Godson's registry adapter omits frontendOrigin
+in the team-contract test. The aggregate backend suite directly exercises a
+failed-close promise expectation incompatible with Rojin. Four additional
+error-propagation checks expect development diagnostics in test mode.
+
+Local npm run check:config, node --check on tracked src, tests and integration
+JavaScript, frontend npm run build and git diff --check passed. No lint script
+is defined. No new Playwright run. Earlier browser and combined results below
+are historical and depended on changes outside this branch.
+
+## Historical combined integration
+
 Node 26.13.1. [Pinned heads](WEEK_2_IMPLEMENTATION_FREEZE.md). Counts overlap.
 The baseline combined Godson's backend with Siddharth source, tests and package
 files and Rojin's official database in an isolated directory. Final backend

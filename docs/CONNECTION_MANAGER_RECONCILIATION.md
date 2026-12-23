@@ -1,57 +1,73 @@
-# Connection manager reconciliation
+# Phase 3 lifecycle and tenant integration
 
-> Scope — The combined test assembly included Express and database changes that are excluded from the Siddharth branch.
+## Inspection before implementation
 
-Godson's shutdown regression expected a rejected global promise to remain
-cached. Rojin retained failed handles for retry, yet an individual failure
-could leave a ready-looking socket accessible. The master path discarded its
-handle before the driver confirmed success. The integrated code now shares
-an attempt, retains failure ownership and only caches successful completion.
+The clean Siddharth checkout (842822c) injects createDatabaseHooks through
+backend/src/start.js. It mounts public config on the existing tenant router.
+The wrapper retains frontendOrigin but the service's public allowlist omits
+it. No update service, handler or PATCH registration exists. Both close hooks
+discard their rejected promises. The signal handler only observes rejection.
 
-## State transitions
+Godson 5bd7f35 supplies the tenant router, registry resolution, authenticate
+(which verifies the principal tenant), and exact-string requireRole. There is
+no PATCH frontend-origin route. His backend/src/server.js caches shutdown,
+drains HTTP, logs cleanup failures and returns ok true. Its CLI exits zero on
+any resolved status. His registry middleware drops frontendOrigin and his auth
+router checks CLIENT_URL. These remain owner-side integration gaps.
 
-| State | Acquisition | Close |
-|---|---|---|
-| Opening | Share a pending open for the verified assignment | Quarantine a late handle and wait for cleanup |
-| Available | Reuse only the same database and eligible tenant | Block acquisition synchronously |
-| Closing | Reject | Return the same in-flight promise |
-| Failed | Reject even if readyState is 1 | Start a fresh explicit attempt against the original handle |
-| Closed | Never return the old handle | Resolve without another driver close |
+Rojin 2f8de9e supplies the tenant repository through the master provider.
+database/src/models/tenant.model.js exports normalizeFrontendOrigin directly.
+The package index does not re-export it. updateFrontendOrigin matches only
+_id and returns the ID projection without slug or name. The manager resets
+closeAllPromise after rejection. The master module clears closePromise and
+drops its handle before close completion. The provider delegates cleanup.
 
-Individual closure releases a cache slot after success. A later eligible request
-may open a **new** connection while the manager still accepts work. Global
-shutdown permanently blocks that manager. Early stop prevents new opens before
-HTTP drain. The injected service container blocks new model resolution then.
-The master module permits a fresh connection after successful cleanup outside
-the stopped application. There is no automatic retry loop.
+## Implemented Option C — process-level recovery
 
-## Implementation
+This supersedes previous retry guidance for application shutdown. One set of
+hooks belongs to one server process. A failed master open remains rejected.
+Readiness stays false and recovery requires restart. Ordinary tenant opens
+during healthy operation are still managed by the database package.
 
-- database/src/database/tenant-connection-manager.js tracks per-tenant attempts,
-  driver handles, failed closures and a single global attempt. A global attempt
-  includes pending and individually closing entries. Successful entries are
-  removed. Failed entries stay quarantined. Independent tenants remain usable
-  during individual closure.
-- database/src/database/tenant-database-provider.js forwards close promises.
-  master-connection.js guards reads and opens during cleanup and keeps its
-  handle on failure. The recorded failure details are internal diagnostics.
-- backend/src/tenant-integration.js and src/integration/tenant-registry.adapter.js
-  preserve provider access for retry. backend/src/server.js marks readiness
-  false, signals drain, closes HTTP, waits for tenant cleanup, then attempts
-  master cleanup even after a tenant failure. It remembers successful stages.
-  Concurrent shutdown calls share a promise. Later calls retry failed stages.
-- A single failed cleanup rejects with the original error object. Multiple
-  failures produce AggregateError with the original causes. Driver messages
-  are private. The lifecycle logs a generic stage failure. Startup cleanup
-  preserves the original initialization result. Explicit shutdown rejects
-  on cleanup failure and the CLI reports nonzero exit status.
+| Event | Integrated behavior |
+|---|---|
+| First initialization | Cache the master connection attempt. Publish the container only after success. |
+| Shutdown begins | Godson marks shutdown and signals the provider. The wrapper blocks new model resolution and container creation. HTTP stops and drains. |
+| Tenant close | Share one promise, including its rejection. Pending opens settle through the provider. |
+| Master close | Wait for any started tenant cleanup and master open to settle. Attempt master close once even on tenant failure. |
+| Cleanup failure | Record only drain, tenant or master. Reject with generic text. Preserve the failed outcome until restart. |
+| Final result | The start.js compatibility adapter observes the real lifecycle result and recorded stages. Concurrent and later shutdown calls share the same promise. A failed hook forces ok false. The signal handler sets exit status 1 on failure or rejection. |
 
-## Evidence and limits
+No adapter initiates a retry. Godson still owns ordering and HTTP shutdown.
+The compatibility adapter cannot observe an HTTP-only error swallowed inside
+server.js. It only protects the injected startup path. Godson should report
+unsuccessful shutdown for every failed stage and use a nonzero CLI exit code.
 
-See [commands](AUTH_DAY_1_TEST_PLAN.md). Tenant lifecycle and master tests
-inject repeated failures, late opens, overlapping closes and independent
-handles. Backend tenant-connection-manager, server.lifecycle, auth-runtime,
-tenant-integration and team-contracts exercise the callers. Real MongoDB
-covers ordinary shutdown. Forced close errors are simulated. A driver that
-never settles can still hold shutdown open. No process restart can recover
-an in-memory handle.
+## Direct manager shutdown
+
+The [compatibility patch](AUTH_INTEGRATION_GAPS.md#assembling-the-shutdown-fix)
+retains the original shutdown promise after rejection. Once shutdown starts,
+individual close requests join the global outcome and per-connection close
+results remain cached. Failed closures stay visible for diagnostics. An
+ordinary connection attempt that fails before shutdown can still be retried.
+
+The original backend test checks promise identity after rejection. The
+database regression test now checks that a second global call and an
+individual close cannot retry a failed close or clear its diagnostics.
+The patch targets the isolated assembly. The published database branch
+still resets its promise. Master cleanup remains protected by the application
+hooks.
+
+## Phase 3 verification
+
+Run from backend in a temporary combined tree with the pinned Express
+infrastructure, Siddharth modules and official Rojin database.
+
+```sh
+node --test --test-isolation=none --test-name-pattern='Option C|startup signal handler|shutdown during master startup|real lifecycle reports' integration/team-contracts.js
+```
+
+Five passed, zero failed, zero skipped. The actual lifecycle was used with
+controlled driver handles. A separate Node process exercised the startup
+SIGTERM listener and exited 1 after a simulated master close failure.
+See the [complete results](AUTH_DAY_1_TEST_PLAN.md#phase-3-verification).

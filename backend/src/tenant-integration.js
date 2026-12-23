@@ -15,13 +15,15 @@ function invalidTenant() {
   });
 }
 
-function buildContainer({ master, provider, masterName, auth }) {
+function buildContainer({ master, provider, masterName, auth, normalizeFrontendOrigin, isDevelopment }) {
   const {
     tenantRepository,
     tenantBrandingRepository: brandingRepository,
   } = master;
   const services = createServices({
     tenantRepository,
+    normalizeFrontendOrigin,
+    isDevelopment,
     brandingRepository,
     // Check the normalized Mongo ID after lookup, outside the repository catch.
     isValidTenantId: (id) => /^[a-f0-9]{24}$/.test(id),
@@ -30,14 +32,15 @@ function buildContainer({ master, provider, masterName, auth }) {
   // Only the resource resolver needs the original database assignment.
   // The registry middleware receives an immutable server-side identity.
   function verifiedIdentity(record) {
-    return Object.freeze({ id: record.id, ...buildPublicTenantContext(record),
-      ...(Object.hasOwn(record, 'frontendOrigin') && { frontendOrigin: record.frontendOrigin }) });
+    return Object.freeze({ id: record.id, ...buildPublicTenantContext(record) });
   }
 
   const tenantService = Object.freeze({
     async getActiveTenant(slug) {
       return verifiedIdentity(await services.tenantService.getActiveTenant(slug));
     },
+    allowsBrowserOrigin: services.tenantService.allowsBrowserOrigin,
+    updateFrontendOrigin: services.tenantService.updateFrontendOrigin,
     getPublicTenantContext: services.tenantService.getPublicTenantContext,
   });
 
@@ -138,7 +141,7 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
         }),
       } : undefined;
       return buildContainer({
-        auth,
+        auth, normalizeFrontendOrigin: database.normalizeFrontendOrigin, isDevelopment: config.isDevelopment,
         master, provider, masterName: config.mongoDbName,
       });
     } catch (error) {
@@ -147,42 +150,45 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
     }
   }
 
+  // Option C: keep both successful and failed outcomes for this process.
+  const failures = new Set();
   function stopAcceptingTenantConnections() {
     if (draining) return;
     draining = true;
-    (provider ?? manager)?.stopAcceptingNewConnections?.();
+    try {
+      (provider ?? manager)?.stopAcceptingNewConnections?.();
+    } catch {
+      failures.add('drain');
+      throw new Error('Tenant drain failed');
+    }
   }
 
   function closeTenantConnections() {
-    stopAcceptingTenantConnections();
+    if (!draining) {
+      try { stopAcceptingTenantConnections(); } catch { /* Recorded above. Still close both pools. */ }
+    }
     return tenantClose ??= Promise.resolve().then(async () => {
-      try {
-        if (provider) await provider.closeAll();
-        else await manager?.closeAllTenantConnections?.();
-      } catch (error) {
-        // Rojin retains failed handles and removes successful ones. Only a
-        // subsequent explicit tenant close may retry the remaining handles.
-        tenantClose = undefined;
-        throw error;
-      }
+      if (provider) await provider.closeAll();
+      else await manager?.closeAllTenantConnections?.();
+    }).catch(() => {
+      failures.add('tenant');
+      throw new Error('Tenant database cleanup failed');
     });
   }
 
   function closeDatabase() {
     draining = true;
     return masterClose ??= Promise.resolve().then(async () => {
-      // The lifecycle reports tenant failures separately. Never strand a late master.
       await Promise.allSettled([tenantClose, connecting]);
-      try {
-        await database.closeMasterDatabase();
-      } catch (error) {
-        masterClose = undefined;
-        throw error;
-      }
+      await database.closeMasterDatabase();
+    }).catch(() => {
+      failures.add('master');
+      throw new Error('Master database cleanup failed');
     });
   }
 
   return {
+    getCleanupFailures: () => [...failures],
     connectDatabase,
     getDatabaseConnection: database.getMasterConnection,
     buildContainer: createContainer,

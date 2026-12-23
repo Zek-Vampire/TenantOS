@@ -1,0 +1,91 @@
+--- a/src/database/tenant-connection-manager.js
++++ b/src/database/tenant-connection-manager.js
+@@ -92,7 +92,7 @@
+     const closePromise = Promise.resolve()
+       .then(() => connection.close())
+       .finally(() => {
+-        closePromises.delete(connection);
++        if (!isClosing) closePromises.delete(connection);
+       });
+ 
+     closePromises.set(connection, closePromise);
+@@ -252,6 +252,7 @@
+   }
+ 
+   async function closeTenantConnection(tenantId) {
++    if (closeAllPromise) return closeAllPromise;
+     closingTenantConnections.add(tenantId);
+ 
+     try {
+@@ -293,7 +294,8 @@
+     acceptingNewConnections = false;
+     isClosing = true;
+ 
+-    const shutdownAttempt = (async () => {
++    // Shutdown is terminal. Keep the same outcome even after rejection.
++    closeAllPromise = (async () => {
+       const pending = [...pendingConnections.values()];
+ 
+       await Promise.all(
+@@ -319,11 +321,6 @@
+         );
+       }
+     })();
+-
+-    closeAllPromise = shutdownAttempt.catch((error) => {
+-      closeAllPromise = null;
+-      throw error;
+-    });
+ 
+     return closeAllPromise;
+   }
+--- a/tests/database/tenant-connection-manager.lifecycle.test.js
++++ b/tests/database/tenant-connection-manager.lifecycle.test.js
+@@ -468,7 +468,7 @@
+   );
+ });
+ 
+-test('retries failed tenant connection closes and tracks failures until successful cleanup', async () => {
++test('preserves failed shutdown and its diagnostics without retrying a close', async () => {
+   const connection = {
+     readyState: 1,
+     closeCalls: 0,
+@@ -500,10 +500,8 @@
+     []
+   );
+ 
+-  await assert.rejects(
+-    manager.closeAllTenantConnections(),
+-    /failed to close/
+-  );
++  const shutdown = manager.closeAllTenantConnections();
++  await assert.rejects(shutdown, /failed to close/);
+ 
+   assert.equal(connection.closeCalls, 1);
+   assert.equal(connection.readyState, 1);
+@@ -528,15 +526,13 @@
+     'tenant-a'
+   );
+ 
+-  // A later explicit shutdown retries the failed connection.
+-  await manager.closeAllTenantConnections();
+-
+-  assert.equal(connection.closeCalls, 2);
+-  assert.equal(connection.readyState, 0);
+-
+-  // Successful cleanup clears the failure record.
+-  assert.deepEqual(
+-    manager.getFailedTenantConnectionClosures(),
+-    []
+-  );
+-});
++  assert.equal(manager.closeAllTenantConnections(), shutdown);
++  await assert.rejects(manager.closeTenantConnection('tenant-a'), /failed to close/);
++  await assert.rejects(
++    manager.getTenantConnection(createTenant('tenant-a', 'db_a')),
++    /shutting down/
++  );
++  assert.equal(connection.closeCalls, 1);
++  assert.equal(connection.readyState, 1);
++  assert.equal(manager.getFailedTenantConnectionClosures()[0].tenantId, 'tenant-a');
++});

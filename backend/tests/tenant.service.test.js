@@ -577,3 +577,79 @@ test('tenant service rejects an invalid repository-specific ID validator', () =>
     tenantRepository: createTenantRepositoryMock(), isValidTenantId: 'invalid',
   }), { code: 'SERVICE_CONFIGURATION_ERROR', statusCode: 500 });
 });
+
+test('public origin is optional and updates return only safe tenant fields', async () => {
+  const record = { id: 'a', name: 'Acme', slug: 'acme', status: 'active', _internal: { database: 'secret' } };
+  const input = { tenantId: 'a', slug: 'acme', frontendOrigin: 'https://acme.example' };
+  const writes = [];
+  const tenantRepository = {
+    findBySlug: () => record,
+    updateFrontendOrigin(args) {
+      writes.push(args);
+      record.frontendOrigin = args.frontendOrigin;
+      return { id: record.id, status: record.status, frontendOrigin: record.frontendOrigin, _internal: record._internal };
+    },
+  };
+  // Stub the normalizer boundary only. The MongoDB harness uses the actual model.
+  const service = createTenantService({ tenantRepository, normalizeFrontendOrigin: value => value });
+  assert.equal(Object.hasOwn(await service.getPublicTenantContext('acme'), 'frontendOrigin'), false);
+  const safe = { name: 'Acme', slug: 'acme', status: 'active', frontendOrigin: input.frontendOrigin };
+  assert.deepEqual(await service.updateFrontendOrigin(input), safe);
+  assert.deepEqual(await service.getPublicTenantContext('acme'), safe);
+  await assert.rejects(service.updateFrontendOrigin({ ...input, tenantId: 'b' }), { statusCode: 403 });
+  record.status = 'suspended';
+  await assert.rejects(service.updateFrontendOrigin(input), { code: 'TENANT_INACTIVE' });
+  assert.deepEqual(writes, [{ tenantId: 'a', frontendOrigin: input.frontendOrigin }]);
+  record.status = 'active';
+  tenantRepository.updateFrontendOrigin = () => { throw Error('secret'); };
+  await assert.rejects(service.updateFrontendOrigin(input), e =>
+    e.code === 'TENANT_REPOSITORY_FAILURE' && !JSON.stringify(e).includes('secret'));
+});
+
+test('only explicitly enabled development accepts loopback HTTP origins', async () => {
+  const record = { id: 'a', slug: 'acme', name: 'Acme', status: 'active' };
+  const tenantRepository = { findBySlug: () => record,
+    updateFrontendOrigin: ({ frontendOrigin }) => ({ ...record, frontendOrigin }) };
+  const input = { tenantId: 'a', slug: 'acme', frontendOrigin: 'http://localhost:5173' };
+  const create = isDevelopment => createTenantService({
+    tenantRepository, isDevelopment, normalizeFrontendOrigin: value => value,
+  });
+  await assert.rejects(create(false).updateFrontendOrigin(input), { statusCode: 400 });
+  await assert.rejects(create(true).updateFrontendOrigin({ ...input, frontendOrigin: 'http://remote.example' }),
+    { statusCode: 400 });
+  assert.equal((await create(true).updateFrontendOrigin(input)).frontendOrigin, input.frontendOrigin);
+});
+
+test('browser origin must match the current active host tenant exactly', async () => {
+  const record = { id: 'a', slug: 'acme', name: 'Acme', status: 'active' };
+  const service = createTenantService({
+    tenantRepository: { findBySlug: () => record },
+    normalizeFrontendOrigin: value => value,
+  });
+  const check = origin => service.allowsBrowserOrigin('acme', origin);
+  const first = 'https://acme.example';
+  assert.equal(await check(first), false);
+  record.frontendOrigin = first;
+  assert.equal(await check(first), true);
+  for (const origin of [undefined, null, '*', 'null', [first], first + '/', first + ':443',
+    first + '.evil.example', 'https://globex.example']) assert.equal(await check(origin), false);
+  record.frontendOrigin = 'http://localhost:5173';
+  assert.equal(await check(first), false);
+  assert.equal(await check(record.frontendOrigin), false);
+  record.frontendOrigin = first;
+  record.status = 'suspended';
+  await assert.rejects(check(first), { code: 'TENANT_INACTIVE' });
+});
+
+test('development browser origins bind the local hostname and active tenant ID', async () => {
+  const record = { id: 'a', slug: 'acme', name: 'Acme', status: 'active', frontendOrigin: 'http://acme.localhost:5187' };
+  const check = isDevelopment => createTenantService({
+    tenantRepository: { findBySlug: () => record },
+    normalizeFrontendOrigin: value => value, isDevelopment,
+  }).allowsBrowserOrigin;
+  assert.equal(await check(true)('acme', record.frontendOrigin, 'a'), true);
+  assert.equal(await check(true)('acme', record.frontendOrigin, 'other'), false);
+  assert.equal(await check(false)('acme', record.frontendOrigin, 'a'), false);
+  record.frontendOrigin = 'http://globex.localhost:5187';
+  assert.equal(await check(true)('acme', record.frontendOrigin, 'a'), false);
+});

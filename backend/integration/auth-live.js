@@ -95,8 +95,8 @@ test('live hybrid authentication through canonical startup', async t => {
   function call(path, { body, token, cookie, origin, host = 'acme' } = {}) {
     return new Promise((resolve, reject) => {
       const req = http.request({
-        hostname: '127.0.0.1', port: server.address().port, path: '/api/v1/auth/' + path,
-        method: body ? 'POST' : 'GET',
+        hostname: '127.0.0.1', port: server.address().port, path: '/api/v1/' + (path.startsWith('tenant/') ? path : 'auth/' + path),
+        method: path === 'tenant/frontend-origin' ? 'PATCH' : body ? 'POST' : 'GET',
         headers: { host: host + '.tenantos.example', 'x-tenant-id': tenants.globex.tenantId,
           ...(cookie && { cookie }), ...(origin && { origin }),
           ...(token && { authorization: 'Bearer ' + token }),
@@ -167,6 +167,69 @@ test('live hybrid authentication through canonical startup', async t => {
     assert.equal(await Session.countDocuments(), 0);
   });
   await memberships.create({ ...owner, role: 'member' });
+  await t.test('tenant origin PATCH uses the current membership and verified Host only', async () => {
+    const { accessToken: token } = await login();
+    const patch = (frontendOrigin, options = {}) => call('tenant/frontend-origin', {
+      token, body: { frontendOrigin }, ...options,
+    });
+    const initial = 'https://acme.tenantos.example';
+    const target = 'https://NEW.example:8443/';
+    assert.equal((await patch(target, { token: undefined })).status, 401);
+    assert.equal((await patch(target)).status, 403);
+    await Membership.updateOne({ userId }, { role: 'admin' });
+    assert.equal((await patch(target, { host: 'globex' })).status, 401);
+    assert.equal((await patch(target, { host: 'unknown' })).status, 404);
+    assert.equal((await patch(target, { body: { frontendOrigin: target, tenantId: tenants.globex.tenantId } })).status, 400);
+    for (const value of ['http://localhost:5173', 'http://example.org', 'https://*.example',
+      'https://user@example.org', 'https://a.example/path', 'https://a.example?q=1', null]) {
+      assert.equal((await patch(value)).status, 400);
+    }
+    await Tenant.updateOne({ _id: tenantId }, { status: 'suspended' });
+    assert.equal((await patch(target)).status, 403);
+    await Tenant.updateOne({ _id: tenantId }, { status: 'active' });
+    assert.equal((await Tenant.findById(tenantId)).frontendOrigin, initial);
+    const updated = await patch(target);
+    assert.equal(updated.status, 200);
+    assert.equal(await container.tenantService.allowsBrowserOrigin('acme', initial), false);
+    assert.equal(await container.tenantService.allowsBrowserOrigin('acme', 'https://new.example:8443'), true);
+    assert.equal(await container.tenantService.allowsBrowserOrigin('globex', 'https://new.example:8443'), false);
+    assert.deepEqual(updated.json, { success: true, data: {
+      name: 'acme', slug: 'acme', status: 'active', frontendOrigin: 'https://new.example:8443',
+    } });
+    assert.equal((await call('tenant/config')).json.data.frontendOrigin, updated.json.data.frontendOrigin);
+    assert.equal((await Tenant.findById(tenants.globex.tenantId)).frontendOrigin, 'https://globex.tenantos.example');
+    await Membership.updateOne({ userId }, { role: 'owner' });
+    assert.equal((await patch(initial)).status, 200);
+    await Membership.updateOne({ userId }, { role: 'member' });
+  });
+  if (process.argv.includes('--frontend-origin')) return;
+
+  await t.test('credentialed preflight permits only the current verified tenant origin', async () => {
+    const preflight = async origin => {
+      const req = http.request({
+        hostname: '127.0.0.1', port: server.address().port, path: '/api/v1/auth/login', method: 'OPTIONS',
+        headers: { host: 'acme.tenantos.example', origin, 'access-control-request-method': 'POST',
+          'access-control-request-headers': 'content-type' },
+      });
+      const response = once(req, 'response');
+      req.end();
+      const [res] = await response;
+      res.resume();
+      return res;
+    };
+    const own = 'https://acme.tenantos.example';
+    const result = await preflight(own);
+    assert.equal(result.statusCode, 204);
+    assert.equal(result.headers['access-control-allow-origin'], own);
+    assert.equal(result.headers['access-control-allow-credentials'], 'true');
+    assert.match(result.headers.vary, /Origin/);
+    for (const origin of ['https://globex.tenantos.example', 'https://tenantos.example', 'null']) {
+      const denied = await preflight(origin);
+      assert.equal(denied.headers['access-control-allow-origin'], undefined);
+      assert.equal(denied.headers['access-control-allow-credentials'], undefined);
+    }
+  });
+
   await t.test('real HTTP login and me reflect tenant, role changes and service revocation', async () => {
     const wrong = await call('login', { origin: 'https://acme.tenantos.example', body: { ...body, password: key() } });
     const missing = await call('login', { origin: 'https://acme.tenantos.example', body: { ...body, email: 'unknown@example.org' } });

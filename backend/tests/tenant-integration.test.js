@@ -209,8 +209,9 @@ test('connection failure reaches the lifecycle without private diagnostics', asy
   const hooks = createDatabaseHooks({
     async connectMasterDatabase() { throw new Error('private-detail'); },
   }, tenantOnly);
-  await assert.rejects(hooks.connectDatabase({ uri: config.mongoUri, dbName: config.mongoDbName }),
-    { message: 'Master database connection failed' });
+  const opening = hooks.connectDatabase();
+  await assert.rejects(opening, { message: 'Master database connection failed' });
+  assert.equal(hooks.connectDatabase(), opening);
 });
 
 test('shutdown closes both pools once and prevents delayed initialization', async () => {
@@ -223,7 +224,7 @@ test('shutdown closes both pools once and prevents delayed initialization', asyn
 
 test('master cleanup runs even if tenant shutdown fails', async () => {
   const { hooks, calls } = setup({ close() { throw new Error('private-detail'); } });
-  await assert.rejects(hooks.closeTenantConnections(), { message: 'private-detail' });
+  await assert.rejects(hooks.closeTenantConnections(), { message: 'Tenant database cleanup failed' });
   await hooks.closeDatabase();
   assert.deepEqual(calls, ['close master']);
 });
@@ -335,12 +336,9 @@ test('shutdown before container creation waits for a single pending master open'
   assert.deepEqual(calls, ['open']);
   pending.resolve();
   await opening;
-  await assert.rejects(closing, { message: 'driver secret' });
-  const retry = hooks.closeDatabase();
-  assert.notEqual(retry, closing);
-  await retry;
-  assert.equal(hooks.closeDatabase(), retry);
-  assert.deepEqual(calls, ['open', 'close', 'close']);
+  await assert.rejects(closing, { message: 'Master database cleanup failed' });
+  assert.equal(hooks.closeDatabase(), closing);
+  assert.deepEqual(calls, ['open', 'close']);
   assert.throws(() => hooks.buildContainer({}), /unavailable/);
 });
 
@@ -362,18 +360,39 @@ test('failed provider factory drains its manager exactly once before master clos
   assert.deepEqual(calls, ['stop', 'tenants', 'master']);
 });
 
-test('tenant cleanup shares attempts, retries only after rejection and caches success', async () => {
+test('Option C preserves rejected tenant cleanup and reports failure despite server success', async () => {
+  const { withCleanupStatus } = require('../src/start');
   let attempts = 0;
-  const { hooks } = setup({ close() {
-    if (++attempts === 1) throw new AggregateError([Error('driver')]);
+  const { hooks, calls } = setup({ close() {
+    attempts++;
+    throw Error('private detail');
   } });
-  const first = hooks.closeTenantConnections();
-  assert.equal(hooks.closeTenantConnections(), first);
-  await assert.rejects(first, AggregateError);
-  const retry = hooks.closeTenantConnections();
-  assert.equal(hooks.closeTenantConnections(), retry);
-  await retry;
-  assert.equal(hooks.closeTenantConnections(), retry);
-  assert.equal(attempts, 2);
-  await hooks.closeDatabase();
+  const lifecycle = withCleanupStatus({ async shutdown() {
+    const first = hooks.closeTenantConnections();
+    assert.equal(hooks.closeTenantConnections(), first);
+    await assert.rejects(first, { message: 'Tenant database cleanup failed' });
+    assert.equal(hooks.closeTenantConnections(), first);
+    await hooks.closeDatabase();
+    return { ok: true };
+  } }, hooks);
+  const shutdown = lifecycle.shutdown();
+  assert.equal(lifecycle.shutdown(), shutdown);
+  assert.deepEqual(await shutdown, { ok: false, cleanupFailures: ['tenant'] });
+  assert.equal(lifecycle.shutdown(), shutdown);
+  assert.equal(attempts, 1);
+  assert.deepEqual(calls, ['close master']);
+});
+
+test('origin handler rejects forged context and extra fields before service dispatch', async () => {
+  const { handlers } = setup();
+  const body = { frontendOrigin: 'https://acme.example' };
+  const auth = { userId: 'user', tenantId: acme.id, role: 'owner' };
+  for (const [req, statusCode] of [
+    [{ body, tenant: acme }, 401],
+    [{ body, auth }, 403],
+    [{ body, auth, tenant: globex }, 403],
+    [{ body, auth, tenant: { ...acme, status: 'suspended' } }, 403],
+    [{ body: { ...body, tenantId: globex.id }, auth, tenant: acme }, 400],
+    [{ body: { ...body, role: 'owner' }, auth, tenant: acme }, 400],
+  ]) await assert.rejects(handlers.updateFrontendOrigin(req, {}), { statusCode });
 });
