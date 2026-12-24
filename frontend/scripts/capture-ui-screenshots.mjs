@@ -24,6 +24,7 @@ const frontendRoot = path.resolve(scriptDir, '..');
 const repoRoot = path.resolve(frontendRoot, '..');
 const outputRoot = path.resolve(repoRoot, 'docs', 'ui-screenshots');
 const desktopDir = path.join(outputRoot, 'desktop');
+const tabletDir = path.join(outputRoot, 'tablet');
 const mobileDir = path.join(outputRoot, 'mobile');
 
 // Mock mode + dev override are enabled only for this screenshot build.
@@ -50,6 +51,7 @@ const THEMES = ['light', 'dark'];
 
 const VIEWPORTS = [
   { id: 'desktop', label: 'Desktop', width: 1440, height: 1000, dir: desktopDir },
+  { id: 'tablet', label: 'Tablet', width: 768, height: 1024, dir: tabletDir },
   { id: 'mobile', label: 'Mobile', width: 390, height: 844, dir: mobileDir },
 ];
 
@@ -183,6 +185,9 @@ function pageForTenant(slug) {
         readySelector: '.role-editor',
         action: async (page) => {
           await page.getByRole('button', { name: 'Create custom role' }).click();
+          await page.fill('#role-name', 'Custom reviewer');
+          await page.locator('.permission-group input').first().check();
+          await page.locator('.role-changes summary').click();
         },
         description: 'Create custom role form with grouped permission checkboxes.',
       },
@@ -244,13 +249,8 @@ function pageForTenant(slug) {
         authenticated: true,
         readyText: 'Feature flags',
         readySelector: '.flag-list',
-        fullPage: false,
-        afterReady: async (page) => {
-          await page.locator('.flag-list').evaluate((element) => {
-            element.scrollIntoView({ block: 'center' });
-          });
-        },
-        description: 'Feature flag switches with live save state.',
+        screenshotTarget: 'section.card:has(.flag-list)',
+        description: 'Feature flag panel with switches and live save state.',
       },
       {
         id: 'not-found',
@@ -372,6 +372,18 @@ const LAUNCHER_PAGE = {
 const PAGES = [
   LAUNCHER_PAGE,
   ...ACHE_LIGHT,
+  ...['loading', 'recovery'].map(state => ({
+    id: 'users-' + state,
+    name: state === 'loading' ? 'Loading members' : 'Page recovery',
+    file: 'users-' + state + '.png',
+    tenant: 'acme',
+    host: 'acme.localhost',
+    path: '/users',
+    route: 'acme.localhost/users',
+    authenticated: true,
+    chunkState: state,
+    description: state === 'loading' ? 'Loading a delayed members page.' : 'Reload action after the members page fails to load.',
+  })),
   {
     id: 'login-validation',
     name: 'Sign-in validation',
@@ -465,6 +477,14 @@ async function seedContext(context, authenticated, slug, theme) {
 }
 
 async function waitForPageReady(page, pageConfig) {
+  if (pageConfig.chunkState) {
+    const target = pageConfig.chunkState === 'loading'
+      ? page.locator('.skeleton').first()
+      : page.getByRole('button', { name: 'Reload page' });
+    await target.waitFor({ state: 'visible', timeout: 9000 });
+    await page.evaluate(() => document.fonts.ready);
+    return;
+  }
   await page.getByText(pageConfig.readyText, { exact: true }).first().waitFor({
     state: 'visible',
     timeout: 20000,
@@ -569,6 +589,7 @@ async function main() {
   ];
 
   await mkdir(desktopDir, { recursive: true });
+  await mkdir(tabletDir, { recursive: true });
   await mkdir(mobileDir, { recursive: true });
   await cleanOldPngs(desktopDir);
   await cleanOldPngs(mobileDir);
@@ -598,6 +619,13 @@ async function main() {
         const page = await context.newPage();
         const label = `${viewport.id}/${pageConfig.file}`;
         try {
+          if (pageConfig.chunkState) {
+            await page.route('**/UsersPage-*.js', route => {
+              if (pageConfig.chunkState === 'recovery') return route.abort();
+              // Keep this local chunk pending until the page closes.
+              page.once('close', () => route.abort().catch(() => {}));
+            });
+          }
           await page.goto(pageUrl(pageConfig), {
             waitUntil: 'domcontentloaded',
             timeout: 30000,
@@ -699,6 +727,7 @@ async function main() {
       VIEWPORTS.some((viewport) => captured.has(`${viewport.id}:${pageConfig.id}`))
     ).map((pageConfig) => {
       const desktop = captured.get(`desktop:${pageConfig.id}`);
+      const tablet = captured.get('tablet:' + pageConfig.id);
       const mobile = captured.get(`mobile:${pageConfig.id}`);
       return {
         id: pageConfig.id,
@@ -709,6 +738,7 @@ async function main() {
         route: pageConfig.route,
         url: pageUrl(pageConfig),
         desktop: desktop ? `desktop/${desktop.file}` : null,
+        tablet: tablet ? 'tablet/' + tablet.file : null,
         mobile: mobile ? `mobile/${mobile.file}` : null,
         capturedAt: new Date().toISOString(),
       };

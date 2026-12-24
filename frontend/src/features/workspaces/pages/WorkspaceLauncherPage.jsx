@@ -44,15 +44,14 @@ export default function WorkspaceLauncherPage() {
           <div className="eyebrow">Workspace directory</div>
           <h2 className="page__title">Choose a workspace</h2>
           <p className="page__subtitle">
-            You opened the base domain. Each workspace has its own subdomain. Open a workspace
-            subdomain to load its verified identity from the backend.
+            Choose your team’s workspace. Check the subdomain before signing in.
           </p>
         </div>
 
         {USE_MOCKS ? (
           <p className="notice launcher__mock" role="status">
             <Icon name="info" size={15} />
-            Demo mode: workspace data comes from local mocks, not the backend.
+            Demo mode · Changes stay in this browser.
           </p>
         ) : null}
 
@@ -79,8 +78,8 @@ export default function WorkspaceLauncherPage() {
         </ul>
 
         <p className="muted launcher__note">
-          These links are demo shortcuts, not proof that a workspace exists. Unknown or suspended
-          subdomains show a workspace error page with the backend reason.
+          Each workspace has its own sign-in and permissions. If your workspace is missing,
+          use the address your administrator provided.
         </p>
       </div>
     </div>

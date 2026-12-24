@@ -1,0 +1,155 @@
+[
+  {
+    "id": "R15-001",
+    "effect": "Quantity bars",
+    "trigger": "Button or keyboard",
+    "timing": "300ms",
+    "fallback": "Text equivalent and instant state",
+    "link": "https://www.animata.design/docs/graphs/bar-chart",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R15-002",
+    "effect": "Seat distribution donut",
+    "trigger": "Button or keyboard",
+    "timing": "300ms",
+    "fallback": "Text equivalent and instant state",
+    "link": "https://www.animata.design/docs/graphs/donut-chart",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R15-003",
+    "effect": "Usage needle",
+    "trigger": "Button or keyboard",
+    "timing": "300ms",
+    "fallback": "Text equivalent and instant state",
+    "link": "https://www.animata.design/docs/graphs/gauge-chart",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R15-004",
+    "effect": "Progress scale",
+    "trigger": "Button or keyboard",
+    "timing": "300ms",
+    "fallback": "Text equivalent and instant state",
+    "link": "https://www.animata.design/docs/graphs/progress",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R15-005",
+    "effect": "Concentric capacity rings",
+    "trigger": "Button or keyboard",
+    "timing": "300ms",
+    "fallback": "Text equivalent and instant state",
+    "link": "https://www.animata.design/docs/graphs/ring-chart",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R15-006",
+    "effect": "Point tooltip and gradient line",
+    "trigger": "Button or keyboard",
+    "timing": "300ms",
+    "fallback": "Text equivalent and instant state",
+    "link": "https://www.cult-ui.com/docs/components/analytics-chart",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R15-007",
+    "effect": "Rolling formatted total",
+    "trigger": "Button or keyboard",
+    "timing": "300ms",
+    "fallback": "Text equivalent and instant state",
+    "link": "https://www.cult-ui.com/docs/components/rolling-number",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R15-008",
+    "effect": "Error region and axes",
+    "trigger": "Button or keyboard",
+    "timing": "300ms",
+    "fallback": "Text equivalent and instant state",
+    "link": "https://www.cult-ui.com/docs/components/illustration-graph",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R15-009",
+    "effect": "Elapsed timer",
+    "trigger": "Button or keyboard",
+    "timing": "Elapsed seconds",
+    "fallback": "Text equivalent and instant state",
+    "link": "https://www.cult-ui.com/docs/components/timer",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R15-010",
+    "effect": "Sorted vote counts",
+    "trigger": "Button or keyboard",
+    "timing": "300ms",
+    "fallback": "Text equivalent and instant state",
+    "link": "https://www.cult-ui.com/docs/components/vote-tally",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R15-011",
+    "effect": "Milestone advance",
+    "trigger": "Button or keyboard",
+    "timing": "300ms",
+    "fallback": "Text equivalent and instant state",
+    "link": "https://glintui.vercel.app/components/timeline",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R15-012",
+    "effect": "Signal trace",
+    "trigger": "Button or keyboard",
+    "timing": "300ms",
+    "fallback": "Text equivalent and instant state",
+    "link": "https://glintui.vercel.app/components/current-trace",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R15-013",
+    "effect": "Geographic dot grid",
+    "trigger": "Button or keyboard",
+    "timing": "300ms",
+    "fallback": "Text equivalent and instant state",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/dotted-map/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R15-014",
+    "effect": "Projected globe rotation",
+    "trigger": "Button or keyboard",
+    "timing": "300ms",
+    "fallback": "Text equivalent and instant state",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/globe/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R15-015",
+    "effect": "Code comparison",
+    "trigger": "Button or keyboard",
+    "timing": "300ms",
+    "fallback": "Text equivalent and instant state",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/code-comparison/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R15-016",
+    "effect": "Layered neuron activation",
+    "trigger": "Button or keyboard",
+    "timing": "300ms",
+    "fallback": "Text equivalent and instant state",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/README.md#all-components",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R15-017",
+    "effect": "Perspective progress",
+    "trigger": "Scroll or keyboard",
+    "timing": "300ms",
+    "fallback": "Text equivalent and instant state",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/README.md#all-components",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  }
+]

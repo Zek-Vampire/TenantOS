@@ -1,0 +1,189 @@
+{
+  "R15-001": {
+    "effect": "Quantity bars",
+    "no-preference": {
+      "before": "Mon 20 · Tue 35 · Wed 40",
+      "end": "Mon 30 · Tue 55 · Wed 75"
+    },
+    "reduce": {
+      "before": "Mon 20 · Tue 35 · Wed 40",
+      "end": "Mon 30 · Tue 55 · Wed 75"
+    }
+  },
+  "R15-002": {
+    "effect": "Seat distribution donut",
+    "no-preference": {
+      "before": "40 used · 60 free",
+      "end": "75 used · 25 free"
+    },
+    "reduce": {
+      "before": "40 used · 60 free",
+      "end": "75 used · 25 free"
+    }
+  },
+  "R15-003": {
+    "effect": "Usage needle",
+    "no-preference": {
+      "before": "40 of 100",
+      "end": "75 of 100"
+    },
+    "reduce": {
+      "before": "40 of 100",
+      "end": "75 of 100"
+    }
+  },
+  "R15-004": {
+    "effect": "Progress scale",
+    "no-preference": {
+      "before": "40% complete",
+      "end": "75% complete"
+    },
+    "reduce": {
+      "before": "40% complete",
+      "end": "75% complete"
+    }
+  },
+  "R15-005": {
+    "effect": "Concentric capacity rings",
+    "no-preference": {
+      "before": "Seats 40% · Storage 60%",
+      "end": "Seats 75% · Storage 25%"
+    },
+    "reduce": {
+      "before": "Seats 40% · Storage 60%",
+      "end": "Seats 75% · Storage 25%"
+    }
+  },
+  "R15-006": {
+    "effect": "Point tooltip and gradient line",
+    "no-preference": {
+      "before": "Monday 20",
+      "end": "Tuesday 35"
+    },
+    "reduce": {
+      "before": "Monday 20",
+      "end": "Tuesday 35"
+    }
+  },
+  "R15-007": {
+    "effect": "Rolling formatted total",
+    "no-preference": {
+      "before": "1,082 requests",
+      "end": "1,218 requests"
+    },
+    "reduce": {
+      "before": "1,082 requests",
+      "end": "1,218 requests"
+    }
+  },
+  "R15-008": {
+    "effect": "Error region and axes",
+    "no-preference": {
+      "before": "All days below 60",
+      "end": "Wed 75 above 60"
+    },
+    "reduce": {
+      "before": "All days below 60",
+      "end": "Wed 75 above 60"
+    }
+  },
+  "R15-009": {
+    "effect": "Elapsed timer",
+    "no-preference": {
+      "before": "0:00",
+      "end": "0:01"
+    },
+    "reduce": {
+      "before": "0:00",
+      "end": "0:01"
+    }
+  },
+  "R15-010": {
+    "effect": "Sorted vote counts",
+    "no-preference": {
+      "before": "3 votes",
+      "end": "5 votes"
+    },
+    "reduce": {
+      "before": "3 votes",
+      "end": "5 votes"
+    }
+  },
+  "R15-011": {
+    "effect": "Milestone advance",
+    "no-preference": {
+      "before": "Created",
+      "end": "Reviewed"
+    },
+    "reduce": {
+      "before": "Created",
+      "end": "Reviewed"
+    }
+  },
+  "R15-012": {
+    "effect": "Signal trace",
+    "no-preference": {
+      "before": "Partial trace",
+      "end": "Trace complete"
+    },
+    "reduce": {
+      "before": "Partial trace",
+      "end": "Trace complete"
+    }
+  },
+  "R15-013": {
+    "effect": "Geographic dot grid",
+    "no-preference": {
+      "before": "North America",
+      "end": "Europe"
+    },
+    "reduce": {
+      "before": "North America",
+      "end": "Europe"
+    }
+  },
+  "R15-014": {
+    "effect": "Projected globe rotation",
+    "no-preference": {
+      "before": "Initial longitude",
+      "end": "Rotated 115 degrees"
+    },
+    "reduce": {
+      "before": "Initial longitude",
+      "end": "Rotated 115 degrees"
+    }
+  },
+  "R15-015": {
+    "effect": "Code comparison",
+    "no-preference": {
+      "before": "Before",
+      "end": "After"
+    },
+    "reduce": {
+      "before": "Before",
+      "end": "After"
+    }
+  },
+  "R15-016": {
+    "effect": "Layered neuron activation",
+    "no-preference": {
+      "before": "7 idle nodes",
+      "end": "7 active nodes"
+    },
+    "reduce": {
+      "before": "7 idle nodes",
+      "end": "7 active nodes"
+    }
+  },
+  "R15-017": {
+    "effect": "Perspective progress",
+    "no-preference": {
+      "before": "0% read",
+      "end": "100% read"
+    },
+    "reduce": {
+      "before": "0% read",
+      "end": "100% read"
+    }
+  }
+}

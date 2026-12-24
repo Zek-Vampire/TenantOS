@@ -1,3 +1,5 @@
+import React from 'react';
+
 /**
  * Lightweight inline icon set. Icons use a 24px grid, 1.75 stroke and currentColor,
  * so they stay sharp and inherit the active theme.

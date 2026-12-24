@@ -1,0 +1,134 @@
+{
+  "R01-001": {
+    "result": "Compose activated",
+    "checks": "Sparkles rotate · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-002": {
+    "result": "Search activated",
+    "checks": "Blue search action · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-003": {
+    "result": "Find activated",
+    "checks": "White search action · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-004": {
+    "result": "Following",
+    "checks": "Follow state · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-005": {
+    "result": "Get started activated",
+    "checks": "Arrow advances · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-006": {
+    "result": "Play activated",
+    "checks": "Raised game key · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-007": {
+    "result": "Launch activated",
+    "checks": "Wave from contact · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-008": {
+    "result": "Polish activated",
+    "checks": "Diagonal shine · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-009": {
+    "result": "Continue activated",
+    "checks": "Sliding arrow · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-010": {
+    "result": "Saved",
+    "checks": "Pending then complete · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-011": {
+    "result": "Swipe activated",
+    "checks": "Swipe right or Enter · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-012": {
+    "result": "On",
+    "checks": "Sliding thumb · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-013": {
+    "result": "Work activated",
+    "checks": "Lift briefcase · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-014": {
+    "result": "Press activated",
+    "checks": "Raised soft shadow · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-015": {
+    "result": "Grip activated",
+    "checks": "Dotted grip · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-016": {
+    "result": "Flow activated",
+    "checks": "Flowing gradient · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-017": {
+    "result": "Trace activated",
+    "checks": "Perimeter beam · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-018": {
+    "result": "Steel activated",
+    "checks": "Brushed metal · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-019": {
+    "result": "Explore activated",
+    "checks": "Star drift · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-020": {
+    "result": "Grow activated",
+    "checks": "Morph outline · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-021": {
+    "result": "Focus activated",
+    "checks": "Theme halo · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-022": {
+    "result": "Copied",
+    "checks": "Copy local sample · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-023": {
+    "result": "Jump activated",
+    "checks": "Bouncing mark · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-024": {
+    "result": "Ignite activated",
+    "checks": "Ember sweep · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-025": {
+    "result": "Gloss activated",
+    "checks": "Pill highlight · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-026": {
+    "result": "Discover activated",
+    "checks": "Pointer spotlight · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-027": {
+    "result": "Ping activated",
+    "checks": "Expanding pulse · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-028": {
+    "result": "Color activated",
+    "checks": "Spectrum shift · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-029": {
+    "result": "Echo activated",
+    "checks": "Double wave · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-030": {
+    "result": "Shimmer activated",
+    "checks": "Moving band · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-031": {
+    "result": "Reflect activated",
+    "checks": "Specular glint · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-032": {
+    "result": "Ripple activated",
+    "checks": "Local ring · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  },
+  "R01-033": {
+    "result": "Pull activated",
+    "checks": "Pointer attraction · pointer positioning, Enter, output, reset and reduced-motion animation count"
+  }
+}

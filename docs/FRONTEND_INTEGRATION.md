@@ -1,3 +1,9 @@
+## Current frontend verification · Nitesh
+
+The role editor computes the permission delta from the current role and selection before submission. This review adds no authorization, token or persistence mechanism. It leaves permission enforcement to the existing protected flows and server. The launcher and sign-in copy distinguish the demo. Browser tests intercept contracts or use local mock hosts. Cookie rotation, reload, expiry, retry and logout were exercised with fixtures. No shared database harness ran. The unmodified local nginx template has an unexpected npm token on line 6. Validate a corrected deployment copy before deploying.
+
+## Earlier project records
+
 # TenantOS frontend integration through Phase 8C
 
 Date: 2026-12-19

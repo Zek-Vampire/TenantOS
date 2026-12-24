@@ -1,0 +1,218 @@
+[
+  {
+    "id": "R14-001",
+    "effect": "Split curtain",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://www.animata.design/docs/preloader/split-reveal",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R14-002",
+    "effect": "Vertical tiles",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://www.animata.design/docs/preloader/vertical-tiles",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R14-003",
+    "effect": "Progress timeline",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://www.animata.design/docs/progress/animated-timeline",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R14-004",
+    "effect": "Rotating arc",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://www.animata.design/docs/progress/spinner",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R14-005",
+    "effect": "Indented code skeleton",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://www.animata.design/docs/skeleton/code",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R14-006",
+    "effect": "Banner and button skeleton",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://www.animata.design/docs/skeleton/cookie-banner",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R14-007",
+    "effect": "Avatar row skeleton",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://www.animata.design/docs/skeleton/list",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R14-008",
+    "effect": "Receipt skeleton",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://www.animata.design/docs/skeleton/receipt",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R14-009",
+    "effect": "Bar report skeleton",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://www.animata.design/docs/skeleton/report",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R14-010",
+    "effect": "Landscape card skeleton",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://www.animata.design/docs/skeleton/wide-card",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R14-011",
+    "effect": "Pulsing numeric badge",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://www.cult-ui.com/docs/components/halo-badge",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R14-012",
+    "effect": "Indeterminate then determinate fill",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://www.cult-ui.com/docs/components/halo-progress",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R14-013",
+    "effect": "Undo toast",
+    "trigger": "Keyboard activation",
+    "timing": "4s",
+    "fallback": "Static labeled state",
+    "link": "https://www.cult-ui.com/docs/components/halo-toast",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R14-014",
+    "effect": "Dismissible report notice",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://www.cult-ui.com/docs/components/halo-notification",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R14-015",
+    "effect": "Expanding status pill",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://www.cult-ui.com/docs/components/dynamic-island",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R14-016",
+    "effect": "Status chip",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://glintui.vercel.app/components/badge",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R14-017",
+    "effect": "Connection dot",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://glintui.vercel.app/components/status",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R14-018",
+    "effect": "Release note disclosure",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://glintui.vercel.app/components/announcement",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R14-019",
+    "effect": "Radial progress",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/animated-circular-progress-bar/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R14-020",
+    "effect": "Staggering list",
+    "trigger": "Keyboard activation",
+    "timing": "320ms",
+    "fallback": "Static labeled state",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/animated-list/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R14-021",
+    "effect": "Metric interpolation",
+    "trigger": "Keyboard activation",
+    "timing": "800ms",
+    "fallback": "Static labeled state",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/number-ticker/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R14-022",
+    "effect": "Scroll-triggered count",
+    "trigger": "Scroll region",
+    "timing": "800ms",
+    "fallback": "Static labeled state",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/interactive/number-ticker.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R14-023",
+    "effect": "Typing dots",
+    "trigger": "Keyboard activation",
+    "timing": "800ms",
+    "fallback": "Static labeled state",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/chat/animated-chat.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R14-024",
+    "effect": "Transient message banner",
+    "trigger": "Keyboard activation",
+    "timing": "4s",
+    "fallback": "Static labeled state",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/chat/animated-chat.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  }
+]

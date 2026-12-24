@@ -1,0 +1,272 @@
+{
+  "R09-001": {
+    "effect": "Circle radius opens from centre",
+    "no-preference": {
+      "before": "circle(8% at 50% 50%)",
+      "mid": "circle(46.5% at 50% 50%)",
+      "end": "circle(78% at 50% 50%)"
+    },
+    "reduce": {
+      "before": "circle(78% at 50% 50%)",
+      "mid": "circle(78% at 50% 50%)",
+      "end": "circle(78% at 50% 50%)"
+    }
+  },
+  "R09-002": {
+    "effect": "Three cards stack with offset",
+    "no-preference": {
+      "before": "matrix(1, 0, 0, 1, 0, 278)",
+      "mid": "matrix(1, 0, 0, 1, 0, 278)",
+      "end": "matrix(1, 0, 0, 1, 0, 68)"
+    },
+    "reduce": {
+      "before": "matrix(1, 0, 0, 1, 0, 68)",
+      "mid": "matrix(1, 0, 0, 1, 0, 68)",
+      "end": "matrix(1, 0, 0, 1, 0, 68)"
+    }
+  },
+  "R09-003": {
+    "effect": "Reading meter tracks extent",
+    "no-preference": {
+      "before": 0,
+      "mid": 0.55,
+      "end": 1
+    },
+    "reduce": {
+      "before": 0,
+      "mid": 0.55,
+      "end": 1
+    }
+  },
+  "R09-004": {
+    "effect": "Ticker spacing responds to signed speed",
+    "no-preference": {
+      "before": "normal",
+      "mid": "8px",
+      "end": "normal"
+    },
+    "reduce": {
+      "before": "normal",
+      "mid": "normal",
+      "end": "normal"
+    }
+  },
+  "R09-005": {
+    "effect": "Defocus clears with opacity",
+    "no-preference": {
+      "before": "blur(10px)",
+      "mid": "blur(4.5px)",
+      "end": "blur(0px)"
+    },
+    "reduce": {
+      "before": "blur(0px)",
+      "mid": "blur(0px)",
+      "end": "blur(0px)"
+    }
+  },
+  "R09-006": {
+    "effect": "Crossing viewport threshold brings card in",
+    "no-preference": {
+      "before": "0",
+      "mid": "1",
+      "end": "1"
+    },
+    "reduce": {
+      "before": "1",
+      "mid": "1",
+      "end": "1"
+    }
+  },
+  "R09-007": {
+    "effect": "Three delayed child rises",
+    "no-preference": {
+      "before": "0,0,0",
+      "mid": "1,0.6,0.1",
+      "end": "1,1,1"
+    },
+    "reduce": {
+      "before": "1,1,1",
+      "mid": "1,1,1",
+      "end": "1,1,1"
+    }
+  },
+  "R09-008": {
+    "effect": "Words appear at separate scroll intervals",
+    "no-preference": {
+      "before": 0,
+      "mid": 3,
+      "end": 6
+    },
+    "reduce": {
+      "before": 6,
+      "mid": 6,
+      "end": 6
+    }
+  },
+  "R09-009": {
+    "effect": "Pinned overview changes through three scenes",
+    "no-preference": {
+      "before": "Chapter 1Harbor",
+      "mid": "Chapter 2Estuary",
+      "end": "Chapter 3Open sea"
+    },
+    "reduce": {
+      "before": "Chapter 3Open sea",
+      "mid": "Chapter 3Open sea",
+      "end": "Chapter 3Open sea"
+    }
+  },
+  "R09-010": {
+    "effect": "Normalize middle 50% into progress arc",
+    "no-preference": {
+      "before": "100",
+      "mid": "39.99999999999999",
+      "end": "0"
+    },
+    "reduce": {
+      "before": "0",
+      "mid": "0",
+      "end": "0"
+    }
+  },
+  "R09-011": {
+    "effect": "Speed tilts and compresses tile",
+    "no-preference": {
+      "before": "matrix(1, 0, 0, 1, 0, 0)",
+      "mid": "matrix(0.7, 0.187564, 0, 1, 0, 0)",
+      "end": "matrix(1, 0, 0, 1, 0, 0)"
+    },
+    "reduce": {
+      "before": "matrix(1, 0, 0, 1, 0, 0)",
+      "mid": "matrix(1, 0, 0, 1, 0, 0)",
+      "end": "matrix(1, 0, 0, 1, 0, 0)"
+    }
+  },
+  "R09-012": {
+    "effect": "Diagonal polygon wipes across image",
+    "no-preference": {
+      "before": "polygon(0px 0px, 0% 0px, -30% 100%, 0px 100%)",
+      "mid": "polygon(0px 0px, 71.5% 0px, 41.5% 100%, 0px 100%)",
+      "end": "polygon(0px 0px, 130% 0px, 100% 100%, 0px 100%)"
+    },
+    "reduce": {
+      "before": "polygon(0px 0px, 130% 0px, 100% 100%, 0px 100%)",
+      "mid": "polygon(0px 0px, 130% 0px, 100% 100%, 0px 100%)",
+      "end": "polygon(0px 0px, 130% 0px, 100% 100%, 0px 100%)"
+    }
+  },
+  "R09-013": {
+    "effect": "Perspective landscape with different layer speeds",
+    "no-preference": {
+      "before": "translate3d(-10px, 0px, -190px),translate3d(-20px, 42px, -95px),translate3d(-30px, 84px, 0px)",
+      "mid": "translate3d(1px, 0px, -190px),translate3d(2px, 42px, -95px),translate3d(3px, 84px, 0px)",
+      "end": "translate3d(10px, 0px, -190px),translate3d(20px, 42px, -95px),translate3d(30px, 84px, 0px)"
+    },
+    "reduce": {
+      "before": "translate3d(10px, 0px, -190px),translate3d(20px, 42px, -95px),translate3d(30px, 84px, 0px)",
+      "mid": "translate3d(10px, 0px, -190px),translate3d(20px, 42px, -95px),translate3d(30px, 84px, 0px)",
+      "end": "translate3d(10px, 0px, -190px),translate3d(20px, 42px, -95px),translate3d(30px, 84px, 0px)"
+    }
+  },
+  "R09-014": {
+    "effect": "Independent Z layer approaches viewer",
+    "no-preference": {
+      "before": "matrix3d(0.766044, 0, -0.642788, 0, 0, 1, 0, 0, 0.642788, 0, 0.766044, 0, 0, 0, -240, 1)",
+      "mid": "matrix3d(0.951057, 0, -0.309017, 0, 0, 1, 0, 0, 0.309017, 0, 0.951057, 0, 0, 0, -75, 1)",
+      "end": "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 60, 1)"
+    },
+    "reduce": {
+      "before": "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 60, 1)",
+      "mid": "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 60, 1)",
+      "end": "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 60, 1)"
+    }
+  },
+  "R09-015": {
+    "effect": "Scrub 12 local image frames",
+    "no-preference": {
+      "before": "Sun study frame 1",
+      "mid": "Sun study frame 7",
+      "end": "Sun study frame 12"
+    },
+    "reduce": {
+      "before": "Sun study frame 12",
+      "mid": "Sun study frame 12",
+      "end": "Sun study frame 12"
+    }
+  },
+  "R09-016": {
+    "effect": "Seeded tile noise dissolves scenes",
+    "no-preference": {
+      "before": 180,
+      "mid": "29%",
+      "end": 0
+    },
+    "reduce": {
+      "before": 180,
+      "end": 0
+    }
+  },
+  "R09-017": {
+    "effect": "Animate local view navigation",
+    "no-preference": {
+      "before": "Overview3 workspaces",
+      "mid": "30%",
+      "end": "ReportsFebruary usage"
+    },
+    "reduce": {
+      "before": "Overview3 workspaces",
+      "end": "ReportsFebruary usage"
+    }
+  },
+  "R09-018": {
+    "effect": "Progress curtain lifts to reveal content",
+    "no-preference": {
+      "before": "translateY(0%)",
+      "mid": "29%",
+      "end": "translateY(-100%)"
+    },
+    "reduce": {
+      "before": "translateY(0%)",
+      "end": "translateY(-100%)"
+    }
+  },
+  "R09-019": {
+    "effect": "Turn perspective gallery on Y axis",
+    "no-preference": {
+      "before": "matrix(1, 0, 0, 1, 0, 0)",
+      "mid": "matrix3d(-0.85264, 0, 0.522499, 0, 0, 1, 0, 0, -0.522499, 0, -0.85264, 0, 0, 0, 0, 1)",
+      "end": "matrix3d(0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1)"
+    },
+    "reduce": {
+      "before": "matrix3d(0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1)",
+      "mid": "matrix3d(0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1)",
+      "end": "matrix3d(0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1)"
+    }
+  },
+  "R09-020": {
+    "effect": "Expand landscape between words",
+    "no-preference": {
+      "before": "0%",
+      "mid": "23.1%",
+      "end": "42%"
+    },
+    "reduce": {
+      "before": "42%",
+      "mid": "42%",
+      "end": "42%"
+    }
+  },
+  "R09-021": {
+    "effect": "Letters rotate out sequentially",
+    "no-preference": {
+      "before": "translateY(0px) rotate(0deg)",
+      "mid": "translateY(-70px) rotate(60deg)",
+      "end": "translateY(-70px) rotate(60deg)"
+    },
+    "reduce": {
+      "before": "translateY(0px) rotate(0deg)",
+      "mid": "translateY(0px) rotate(0deg)",
+      "end": "translateY(0px) rotate(0deg)"
+    }
+  }
+}

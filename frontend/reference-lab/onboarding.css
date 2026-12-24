@@ -1,0 +1,25 @@
+.intro-study,.intro-study form,.intro-study label{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.intro-study{max-width:400px;margin:auto}
+.intro-study :is(input,button,textarea,select,progress){max-width:100%;min-width:0;margin:0;box-sizing:border-box}
+.intro-study :is(input,textarea,select){color:inherit;font:inherit;width:100%;padding:10px;border-radius:12px;border:2px solid transparent;background:linear-gradient(var(--paper,Canvas),var(--paper,Canvas)) padding-box,linear-gradient(100deg,#128978,#a576db) border-box;color:CanvasText}
+.intro-study [aria-invalid=true]{border-color:#cc3649}
+.intro-study .c-2 [aria-invalid=true]{box-shadow:0 0 0 4px rgba(204,54,73,.22)}
+.intro-study [role=switch] i{display:inline-block;width:15px;height:15px;background:currentColor;border-radius:50%;margin-right:24px}
+.intro-study [role=switch][aria-checked=true] i{transform:translateX(24px)}
+.intro-study .segment{position:relative;display:grid;grid-template-columns:repeat(3,1fr);background:#10263e;border-radius:14px}
+.intro-study .segment i{position:absolute;width:33.333%;height:100%;background:#205a76;border-radius:14px}
+.intro-study i{transition:transform .18s cubic-bezier(.2,1.4,.6,1)}
+.intro-study .segment button{position:relative;background:none;color:white;border:0;padding:8px}
+.intro-study .drop{padding:16px;border:2px dashed;border-radius:14px;transition:box-shadow .18s}
+.intro-study .drop.over{box-shadow:inset 0 0 12px #38cace}
+.intro-study dialog{max-width:90vw;border:0;border-radius:14px}
+@media(max-width:520px){.intro-study dialog{margin:auto auto 0;width:100%;max-width:100vw}}
+.intro-study canvas{width:44px;height:44px;border-radius:50%;background:teal}
+.intro-study :is(output,section,dialog[open],textarea){animation:form-in .18s ease-out;overflow-wrap:anywhere}
+.intro-study .control span{grid-row:1}
+.intro-study .c-15 span{transform:translateY(22px);transition:transform .18s}
+.intro-study .c-15 input:is(:focus,:not(:placeholder-shown))+span{transform:none}
+.intro-study .c-19:after{content:'';height:3px;background:#258979;transform:scaleX(0);transition:transform .18s}
+.intro-study .c-19:focus-within:after{transform:scaleX(1)}
+@keyframes form-in{from{opacity:.2;transform:translateY(6px)}}
+.intro-study.static *{animation:none!important;transition:none!important}

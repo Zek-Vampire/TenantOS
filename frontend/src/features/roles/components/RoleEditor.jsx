@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import Icon from '../../../components/Icon.jsx';
 import PermissionSelector from '../../permissions/components/PermissionSelector.jsx';
 
@@ -15,6 +15,7 @@ export default function RoleEditor({
   onDelete,
   onCancel,
 }) {
+  const nameRef = useRef(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [selected, setSelected] = useState([]);
@@ -29,6 +30,16 @@ export default function RoleEditor({
 
   const isNew = !role;
   const isSystem = Boolean(role?.isSystem);
+
+  const original = role?.permissions || [];
+  const changes = groups.flatMap(group => group.permissions
+    .filter(permission => original.includes(permission.key) !== selected.includes(permission.key))
+    .map(permission => ({
+      key: permission.key,
+      label: group.label + ' · ' + permission.label,
+      granted: selected.includes(permission.key),
+    })));
+  const added = changes.filter(change => change.granted).length;
 
   function resetForm() {
     setError(null);
@@ -47,6 +58,7 @@ export default function RoleEditor({
     setError(null);
     if (!name.trim()) {
       setError('Enter a role name.');
+      nameRef.current?.focus();
       return;
     }
     try {
@@ -103,9 +115,13 @@ export default function RoleEditor({
           </label>
           <input
             id="role-name"
+            ref={nameRef}
             aria-describedby={error && /role name/i.test(error) ? 'role-editor-error' : undefined}
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+              if (error && /role name/i.test(error)) setError(null);
+            }}
             disabled={saving || !canEdit || isSystem}
             aria-invalid={Boolean(error && /role name/i.test(error))}
             required
@@ -135,6 +151,20 @@ export default function RoleEditor({
           <span className="badge">{selected.length} selected</span>
         </div>
 
+        {canEdit && changes.length > 0 && (
+          <details className="role-changes">
+            <summary>
+              Review unsaved access changes · {added} added, {changes.length - added} removed
+            </summary>
+            <ul>
+              {changes.map(change => (
+                <li key={change.key}>
+                  <strong>{change.granted ? 'Grant' : 'Remove'}</strong> {change.label}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         <PermissionSelector
           groups={groups}
           value={selected}

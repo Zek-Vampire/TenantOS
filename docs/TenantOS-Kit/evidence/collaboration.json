@@ -1,0 +1,7 @@
+{
+  "FX05-02": "Search, select two, remove one",
+  "FX05-03": "Reject whitespace and render escaped comment",
+  "FX05-04": "Complete partial handle",
+  "FX05-05": "Unread filtering and zero state",
+  "FX05-06": "Two textual presence updates"
+}

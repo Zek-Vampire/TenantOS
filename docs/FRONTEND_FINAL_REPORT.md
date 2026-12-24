@@ -1,3 +1,11 @@
+## Current frontend verification · Nitesh
+
+**Current checkpoint** — 780/787 verified locally. All 571 motion IDs have runnable studies. 141/144 component-library records verified, including all 116 interactive component patterns. Seven gates remain blocked. See [NEXT.md](TenantOS-Kit/NEXT.md) for U19, U27, U35, F07, F17, F26 and RG. [Inventory](TenantOS-Kit/evidence/inventory.json) is the pre-cleanup working-tree snapshot (92 tracked changes and 1499 untracked paths). Local-only generated captures and raw reference extracts are excluded from Git; see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+See FRONTEND_REFERENCE_REPORT.md and TenantOS-Kit/NEXT.md for the current counts, risks, score, commands and continuation. Browser evidence is in TenantOS-Kit/evidence/application. The normal build contains 396,736 bytes of assets including 284,076 bytes of entry JS and 69,861 bytes of CSS. Studio packages are installed separately. No new API contract, environment change or migration is required. The offline gallery opens from ui-screenshots/index.html. This report covers local verification only. Production deployment and live tenant data were excluded.
+
+## Earlier project records
+
 # TenantOS frontend handoff
 
 ## 1. Executive summary

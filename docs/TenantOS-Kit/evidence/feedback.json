@@ -1,0 +1,8 @@
+{
+  "F5.1": "Linked invalid and hint states, corrected and submitted",
+  "F5.2": "Trim, no results, match and focus return",
+  "F5.3": "Four semantic fills with assertive error only",
+  "F5.4": "Focused toast outlasted four seconds, dismissed with Enter",
+  "F5.5": "Skeleton, error, retry and report success",
+  "F5.6": "Empty description and action created first role locally"
+}

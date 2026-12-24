@@ -1,3 +1,11 @@
+## Current frontend verification · Nitesh
+
+**Current checkpoint** — 780/787 verified locally. All 571 motion IDs have runnable studies. 141/144 component-library records verified, including all 116 interactive component patterns. Seven gates remain blocked. See [NEXT.md](TenantOS-Kit/NEXT.md) for U19, U27, U35, F07, F17, F26 and RG. [Inventory](TenantOS-Kit/evidence/inventory.json) covers 92 tracked changes and 1499 untracked paths including prior work.
+
+The current checkpoint is in TenantOS-Kit/NEXT.md. Use progress.json and evidence/audit.json for per-ID decisions. The catalogue contains 787 rows including 571 linked motion items. There are 692 interactive previews. Product regression passed 308 tests across 26 files and the normal production build was restored after 85 gallery captures. See FRONTEND_REFERENCE_REPORT.md for outstanding review gates and reproduction commands.
+
+## Earlier project records
+
 # Frontend execution log
 
 Branch Nitesh. Preserve the existing Phase 3A working tree. Read the last checkpoint for current work.

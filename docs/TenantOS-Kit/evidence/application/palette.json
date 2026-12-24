@@ -1,0 +1,74 @@
+[
+  {
+    "slug": "acme",
+    "route": "settings",
+    "theme": "light",
+    "brand": "#ffffff",
+    "fill": "rgb(89, 89, 89)",
+    "mark": "rgb(255, 255, 255)",
+    "contrast": 7.004729208035935
+  },
+  {
+    "slug": "acme",
+    "route": "settings",
+    "theme": "dark",
+    "brand": "#ffffff",
+    "fill": "rgb(255, 255, 255)",
+    "mark": "rgb(9, 9, 11)",
+    "contrast": 19.895357656776593
+  },
+  {
+    "slug": "acme",
+    "route": "roles",
+    "theme": "light",
+    "brand": "#ffffff",
+    "fill": "rgb(89, 89, 89)",
+    "mark": "rgb(255, 255, 255)",
+    "contrast": 7.004729208035935
+  },
+  {
+    "slug": "acme",
+    "route": "roles",
+    "theme": "dark",
+    "brand": "#ffffff",
+    "fill": "rgb(255, 255, 255)",
+    "mark": "rgb(9, 9, 11)",
+    "contrast": 19.895357656776593
+  },
+  {
+    "slug": "globex",
+    "route": "settings",
+    "theme": "light",
+    "brand": "#000000",
+    "fill": "rgb(0, 0, 0)",
+    "mark": "rgb(255, 255, 255)",
+    "contrast": 21
+  },
+  {
+    "slug": "globex",
+    "route": "settings",
+    "theme": "dark",
+    "brand": "#000000",
+    "fill": "rgb(179, 179, 179)",
+    "mark": "rgb(9, 9, 11)",
+    "contrast": 9.48886881809077
+  },
+  {
+    "slug": "globex",
+    "route": "roles",
+    "theme": "light",
+    "brand": "#000000",
+    "fill": "rgb(0, 0, 0)",
+    "mark": "rgb(255, 255, 255)",
+    "contrast": 21
+  },
+  {
+    "slug": "globex",
+    "route": "roles",
+    "theme": "dark",
+    "brand": "#000000",
+    "fill": "rgb(179, 179, 179)",
+    "mark": "rgb(9, 9, 11)",
+    "contrast": 9.48886881809077
+  }
+]

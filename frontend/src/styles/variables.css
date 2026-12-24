@@ -1,7 +1,22 @@
 :root {
   color-scheme: light;
+  --accent-ink: var(--accent-light, #4338ca);
 
   /* Typography */
+  --type-caption: 0.75rem;
+  --type-label: 0.8125rem;
+  --type-body: 0.875rem;
+  --type-section: 1rem;
+  --type-title: 1.25rem;
+  --leading-copy: 1.5;
+  --tracking-heading: -0.015em;
+  --dialog-width: 26rem;
+  --focus-color: var(--accent-ink);
+  --control-border: var(--color-faint);
+  --layer-notice: 1100;
+  --motion-offset: var(--space-2);
+  --selection-symbol: #fff;
+
   --font-sans:
     'Inter', 'Inter Variable', 'Geist', 'Segoe UI Variable Text', 'Segoe UI', system-ui,
     -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -88,6 +103,8 @@
   --topbar-height: 60px;
 
   /* Motion */
+  --transition-press: 100ms ease;
+  --transition-settle: 250ms cubic-bezier(.2, .85, .35, 1.08);
   --transition-fast: 150ms ease;
   --transition-base: 200ms ease;
   --transition-slow: 250ms cubic-bezier(0.2, 0, 0, 1);
@@ -95,6 +112,8 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
+  --selection-symbol: #09090b;
+  --accent-ink: var(--accent-dark, #a5b4fc);
 
   --tenant-primary: #818cf8;
   --tenant-secondary: #38bdf8;

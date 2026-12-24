@@ -1,0 +1,173 @@
+[
+  {
+    "id": "R13-001",
+    "effect": "HSL sliders and hex swatch",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://www.cult-ui.com/docs/components/color-picker",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R13-002",
+    "effect": "Invalid halo text",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://www.cult-ui.com/docs/components/halo-input",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R13-003",
+    "effect": "Described field and error",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://www.cult-ui.com/docs/components/halo-field",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R13-004",
+    "effect": "Loading state and staggered selection",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://www.cult-ui.com/docs/components/halo-select",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R13-005",
+    "effect": "Elastic switch thumb",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://www.cult-ui.com/docs/components/halo-switch",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R13-006",
+    "effect": "Segmented time window",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://www.cult-ui.com/docs/components/halo-segmented",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R13-007",
+    "effect": "Exclusive alignment buttons",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://www.cult-ui.com/docs/components/halo-toggle-group",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R13-008",
+    "effect": "Keyboard or dropped text file",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://www.cult-ui.com/docs/components/halo-dropzone",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R13-009",
+    "effect": "Feature tour and workspace choice",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://www.cult-ui.com/docs/components/onboarding",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R13-010",
+    "effect": "Intro dialog with session dismissal",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://www.cult-ui.com/docs/components/intro-disclosure",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R13-011",
+    "effect": "Expandable validated wizard",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://www.cult-ui.com/docs/components/wizard-expandable",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R13-012",
+    "effect": "Plus reveals floating actions",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://www.cult-ui.com/docs/components/family-button",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R13-013",
+    "effect": "Shader avatar and local prompt",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://www.cult-ui.com/docs/components/prompt-composer",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R13-014",
+    "effect": "Animated lookup and clear",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://www.cult-ui.com/docs/components/halo-search",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R13-015",
+    "effect": "Floating label with validation",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://glintui.vercel.app/components/input",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R13-016",
+    "effect": "Three-stage progress",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://glintui.vercel.app/components/step-flow",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R13-017",
+    "effect": "Expandable prompt with attachment",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://glintui.vercel.app/components/ask-box",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R13-018",
+    "effect": "Grow-to-fit chat message",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/chat/animated-chat.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R13-019",
+    "effect": "Input focus underline",
+    "trigger": "Native controls or keyboard",
+    "timing": "180ms",
+    "fallback": "Static state and status",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/README.md#all-components",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  }
+]

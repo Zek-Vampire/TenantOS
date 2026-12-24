@@ -1,3 +1,5 @@
+import React from 'react';
+import UsageData, { measured } from '../../../components/UsageData.jsx';
 import { useRef, useState } from 'react';
 import { formatDate, formatNumber, percent } from '../../../utils/format.js';
 
@@ -9,13 +11,14 @@ const PAD_Y = 18;
 
 /** Line chart of daily API requests. It only draws data returned by /billing/usage. */
 export default function UsageTrend({ usage }) {
+  const [range, setRange] = useState('all');
   const [hoverIndex, setHoverIndex] = useState(null);
   const svgRef = useRef(null);
-  const records = (Array.isArray(usage.daily) ? usage.daily : []).filter(day =>
+  const available = (Array.isArray(usage.daily) ? usage.daily : []).filter(day =>
     day?.date && formatDate(day.date) !== '—');
-  const measured = day => Number.isSafeInteger(day.requests) && day.requests >= 0;
+  const records = range === 'all' ? available : available.slice(-7);
   const days = records.filter(measured);
-  if (!days.length) {
+  if (!available.some(measured)) {
     return (
       <div className="card__head">
         <div>
@@ -24,6 +27,13 @@ export default function UsageTrend({ usage }) {
         </div>
       </div>
     );
+  }
+
+  if (!days.length) {
+    return <div className="card__head">
+      <p>No readings in this window.</p>
+      <button type="button" className="btn" onClick={() => setRange('all')}>Show all dates</button>
+    </div>;
   }
 
   const max = Math.max(...days.map((day) => day.requests), 1);
@@ -64,7 +74,19 @@ export default function UsageTrend({ usage }) {
             {days.length} recorded days · {formatNumber(total)} requests
           </p>
         </div>
-        <span className="badge badge--brand">{quotaPct === null ? 'Quota unavailable' : quotaPct + '% of quota'}</span>
+        {available.length > 7 && (
+          <label className="usage-window">
+            Show
+            <select aria-label="Usage window" value={range} onChange={event => {
+              setHoverIndex(null);
+              setRange(event.target.value);
+            }}>
+              <option value="all">All dates</option>
+              <option value="week">Last 7 dates</option>
+            </select>
+          </label>
+        )}
+        <span className="badge badge--brand" title="Full billing period">{quotaPct === null ? 'Quota unavailable' : quotaPct + '% of quota'}</span>
       </div>
 
       <div className="chart-wrap"
@@ -171,21 +193,7 @@ export default function UsageTrend({ usage }) {
         </span>
         <span>{formatDate(days[days.length - 1].date)}</span>
       </div>
-      <details className="usage-data">
-        <summary>View usage data</summary>
-        <table>
-          <caption>Daily API requests</caption>
-          <thead><tr><th scope="col">Date</th><th scope="col">Requests</th></tr></thead>
-          <tbody>
-            {records.map(day => (
-              <tr key={day.date}>
-                <th scope="row">{formatDate(day.date)}</th>
-                <td>{measured(day) ? formatNumber(day.requests) : 'Unavailable'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
+      <UsageData records={records} />
     </>
   );
 }

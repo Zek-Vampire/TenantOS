@@ -1,3 +1,4 @@
+import UsageData from '../../../components/UsageData.jsx';
 import Icon from '../../../components/Icon.jsx';
 import { formatDate, formatNumber, percent } from '../../../utils/format.js';
 
@@ -20,7 +21,7 @@ function Meter({ label, used, limit, unit = 'requests', footLabel }) {
         aria-valuemax={100}
         aria-label={label}
       >
-        <div className={`meter__fill${pct >= 90 ? ' is-high' : ''}`} style={{ width: `${pct}%` }} />
+        <div className={`meter__fill${pct >= 90 ? ' is-high' : ''}`} style={{ transform: `scaleX(${pct / 100})` }} />
       </div>
       <div className="muted meter__foot">{footLabel || `${pct}% of the included quota used`}</div>
     </div>
@@ -90,6 +91,7 @@ function DailyBars({ days }) {
         <span>{first}</span>
         <span>{last}</span>
       </div>
+      <UsageData records={days} />
     </div>
   );
 }

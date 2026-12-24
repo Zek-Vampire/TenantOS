@@ -1,3 +1,5 @@
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import PageBoundary from './PageBoundary.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useAuthContext } from '../contexts/AuthContext.jsx';
@@ -16,7 +18,7 @@ function readCollapsed() {
   }
 }
 
-export default function AppShell() {
+export default function AppShell({ notice }) {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
@@ -27,22 +29,23 @@ export default function AppShell() {
     setMobileOpen(false);
   }, [location.pathname]);
 
+  const desktop = useMediaQuery('(min-width: 961px)');
   const drawer = useRef(null);
   useDialogFocus({ open: mobileOpen, containerRef: drawer, onClose: () => setMobileOpen(false) });
 
   // Lock page scroll and close the drawer on Escape while it is open.
   useEffect(() => {
     if (!mobileOpen) return undefined;
+    if (desktop) {
+      setMobileOpen(false);
+      return;
+    }
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const desktop = window.matchMedia('(min-width: 961px)');
-    const close = () => { if (desktop.matches) setMobileOpen(false); };
-    desktop.addEventListener('change', close);
     return () => {
-      desktop.removeEventListener('change', close);
       document.body.style.overflow = previousOverflow;
     };
-  }, [mobileOpen]);
+  }, [mobileOpen, desktop]);
 
   const toggleCollapsed = useCallback(() => {
     setCollapsed((current) => {
@@ -83,7 +86,10 @@ export default function AppShell() {
         <div className="app-main" inert={mobileOpen ? "" : undefined}>
           <Topbar mobileOpen={mobileOpen} onOpenMenu={() => setMobileOpen(true)} />
           <main className="app-content" id="workspace-content" tabIndex={-1}>
-            <Outlet />
+            {notice}
+            <PageBoundary key={location.pathname}>
+              <Outlet />
+            </PageBoundary>
           </main>
         </div>
       </div>

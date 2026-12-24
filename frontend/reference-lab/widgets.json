@@ -1,0 +1,533 @@
+[
+  {
+    "id": "R16-001",
+    "effect": "Grouped avatar detail",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/list/avatar-list",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-002",
+    "effect": "Flip role cards",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/list/flipping-cards",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-003",
+    "effect": "Menu selection",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/list/menu-list",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-004",
+    "effect": "Circular orbit",
+    "trigger": "Keyboard or activate control",
+    "timing": "8s loop",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/list/orbiting-items",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-005",
+    "effect": "3D orbit",
+    "trigger": "Keyboard or activate control",
+    "timing": "8s loop",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/list/orbiting-items-3d",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-006",
+    "effect": "Reveal image row",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/list/reveal-images",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-007",
+    "effect": "Transaction ledger",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/list/transaction-list",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-008",
+    "effect": "Simulated alarm",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/alarm-clock",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-009",
+    "effect": "Battery charging",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/battery",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-010",
+    "effect": "Level meter",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/battery-level",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-011",
+    "effect": "Event RSVP",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/calendar-event",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-012",
+    "effect": "Calorie log",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/calorie-counter",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-013",
+    "effect": "Scenic clock",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/clock-with-photo",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-014",
+    "effect": "Cycling distance",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/cycling",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-015",
+    "effect": "Package tracking",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/delivery-card",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-016",
+    "effect": "Turn directions",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/direction-card",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-017",
+    "effect": "Expense ledger",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/expense-tracker",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-018",
+    "effect": "Gate and boarding",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/flight-widget",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-019",
+    "effect": "Fund allocation",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/fund-widget",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-020",
+    "effect": "Live score update",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/live-score",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-021",
+    "effect": "Phone details",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/mobile-detail",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-022",
+    "effect": "User-selected local music playback",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/music-widget",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-023",
+    "effect": "Add notes",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/notes",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-024",
+    "effect": "Profile contact",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/profile",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-025",
+    "effect": "Create reminder",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/reminder",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-026",
+    "effect": "Snooze reminder",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/reminder-widget",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-027",
+    "effect": "Score board",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/score-board",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-028",
+    "effect": "Acknowledge alert",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/security-alert",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-029",
+    "effect": "Check grocery",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/shopping-list",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-030",
+    "effect": "Sleep duration",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/sleep-tracker",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-031",
+    "effect": "Storage breakdown",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/storage-status",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-032",
+    "effect": "Capacity gauge",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/storage-widget",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-033",
+    "effect": "Study timer",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/study-timer",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-034",
+    "effect": "Simulated VPN",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/vpn-connection",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-035",
+    "effect": "Water intake",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/water-tracker",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-036",
+    "effect": "Weather units",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/weather-card",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-037",
+    "effect": "Weekly completions",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.animata.design/docs/widget/weekly-progress",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-038",
+    "effect": "Task board",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.cult-ui.com/docs/components/kanban-board",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R16-039",
+    "effect": "Presence initials",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.cult-ui.com/docs/components/collab-avatar",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R16-040",
+    "effect": "Collaborator tools",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.cult-ui.com/docs/components/collab-toolbar",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R16-041",
+    "effect": "Reorder checklist",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.cult-ui.com/docs/components/sortable-list",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R16-042",
+    "effect": "File glyphs",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.cult-ui.com/docs/components/file-icons",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R16-043",
+    "effect": "Choice results",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.cult-ui.com/docs/components/choice-poll",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R16-044",
+    "effect": "Multi-feature poll",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.cult-ui.com/docs/components/feature-poll",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R16-045",
+    "effect": "Dialog vote",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.cult-ui.com/docs/components/poll-widget",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R16-046",
+    "effect": "Sorted feature requests",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://www.cult-ui.com/docs/components/feature-voting",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R16-047",
+    "effect": "Image fallback",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://glintui.vercel.app/components/avatar",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-048",
+    "effect": "Overlapping group",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://glintui.vercel.app/components/avatar-group",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-049",
+    "effect": "Digital clock",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://glintui.vercel.app/components/clock",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-050",
+    "effect": "Quote stack",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://glintui.vercel.app/components/animated-testimonials",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-051",
+    "effect": "Circular faces",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/avatar-circles/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-052",
+    "effect": "File hierarchy",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/file-tree/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-053",
+    "effect": "Spatial icons",
+    "trigger": "Keyboard or activate control",
+    "timing": "8s loop",
+    "fallback": "Static content and native controls",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/icon-cloud/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-054",
+    "effect": "Looping track",
+    "trigger": "Keyboard or activate control",
+    "timing": "8s loop",
+    "fallback": "Static content and native controls",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/marquee/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-055",
+    "effect": "Circular satellites",
+    "trigger": "Keyboard or activate control",
+    "timing": "8s loop",
+    "fallback": "Static content and native controls",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/orbiting-circles/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-056",
+    "effect": "Terminal output",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/terminal/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-057",
+    "effect": "Theme control",
+    "trigger": "Keyboard or activate control",
+    "timing": "220ms",
+    "fallback": "Static content and native controls",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/theme-toggler/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-058",
+    "effect": "Hover-pause track",
+    "trigger": "Keyboard or activate control",
+    "timing": "8s loop",
+    "fallback": "Static content and native controls",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/interactive/marquee.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R16-059",
+    "effect": "Nested orbits",
+    "trigger": "Keyboard or activate control",
+    "timing": "8s loop",
+    "fallback": "Static content and native controls",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/interactive/orbit.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  }
+]

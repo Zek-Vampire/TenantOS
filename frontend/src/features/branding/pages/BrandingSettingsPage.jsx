@@ -1,3 +1,4 @@
+import { TextField } from '../../../components/FieldFeedback.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Icon from '../../../components/Icon.jsx';
 import FeatureFlagsPanel from '../components/FeatureFlagsPanel.jsx';
@@ -33,6 +34,8 @@ function WorkspaceSettings() {
   }, []);
   const [feedback, setFeedback] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
+  const formRef = useRef(null);
+  const feedbackRef = useRef(null);
   const [saving, setSaving] = useState(false);
   const [pendingKey, setPendingKey] = useState(null);
   const [flagError, setFlagError] = useState(null);
@@ -44,6 +47,12 @@ function WorkspaceSettings() {
     logoUrl: branding?.logoUrl || '',
   });
 
+  useEffect(() => {
+    if (!feedback || saving) return;
+    const invalid = formRef.current?.querySelector('[aria-invalid="true"]');
+    (invalid || feedbackRef.current)?.focus();
+  }, [feedback, saving]);
+
   function resetDraft() {
     setDraft(null);
     setFeedback(null);
@@ -53,7 +62,12 @@ function WorkspaceSettings() {
   function setField(key, value) {
     setDraft({ ...form, [key]: value });
     setFeedback(null);
-    setFieldErrors({});
+    setFieldErrors(previous => {
+      const next = { ...previous };
+      delete next[key];
+      if (key === 'workspaceName') delete next.displayName;
+      return next;
+    });
   }
 
   async function saveBranding(event) {
@@ -62,22 +76,19 @@ function WorkspaceSettings() {
     setFeedback(null);
     setFieldErrors({});
 
-    if (!form.workspaceName.trim()) {
-      setFieldErrors({ displayName: 'Enter a workspace name.' });
-      setFeedback({ type: 'error', message: 'Enter a workspace name.' });
-      return;
-    }
-    if (!HEX_PATTERN.test(form.primaryColor) || !HEX_PATTERN.test(form.secondaryColor)) {
-      const next = {};
-      if (!HEX_PATTERN.test(form.primaryColor)) next.primaryColor = 'Use a value like #4f46e5.';
-      if (!HEX_PATTERN.test(form.secondaryColor)) next.secondaryColor = 'Use a value like #0ea5e9.';
-      setFieldErrors(next);
-      setFeedback({ type: 'error', message: 'Colors must be 6-digit hex values, like #4f46e5.' });
-      return;
-    }
-
+    const next = {};
+    if (!form.workspaceName.trim()) next.displayName = 'Enter a workspace name.';
+    if (!HEX_PATTERN.test(form.primaryColor)) next.primaryColor = 'Use a value like #4f46e5.';
+    if (!HEX_PATTERN.test(form.secondaryColor)) next.secondaryColor = 'Use a value like #0ea5e9.';
     if (form.logoUrl.trim() && !safeLogo(form.logoUrl.trim())) {
-      setFieldErrors({ logoUrl: 'Enter an HTTPS image URL without credentials.' });
+      next.logoUrl = 'Enter an HTTPS image URL without credentials.';
+    }
+    const count = Object.keys(next).length;
+    if (count) {
+      setFieldErrors(next);
+      const message = count > 1 ? 'Review ' + count + ' highlighted fields before saving.'
+        : next.displayName || (next.logoUrl ? 'Check the logo address.' : 'Colors must be 6-digit hex values, like #4f46e5.');
+      setFeedback({ type: 'error', message });
       return;
     }
     setSaving(true);
@@ -105,6 +116,7 @@ function WorkspaceSettings() {
       });
       reloadTenant({ quiet: true });
     } catch (err) {
+      if (!active.current) return;
       setFieldErrors(err.fieldErrors || {});
       setFeedback({ type: 'error', message: err.message });
     } finally {
@@ -150,6 +162,8 @@ function WorkspaceSettings() {
 
       {feedback ? (
         <div
+          ref={feedbackRef}
+          tabIndex={-1}
           className={feedback.type === 'error' ? 'alert' : 'notice'}
           role={feedback.type === 'error' ? 'alert' : 'status'}
         >
@@ -170,7 +184,7 @@ function WorkspaceSettings() {
       >
         {form ? (
           <div className="settings-grid">
-            <form className="card brand-form" onSubmit={saveBranding} noValidate>
+            <form ref={formRef} className="card brand-form" onSubmit={saveBranding} noValidate>
               <div className="card__head">
                 <div className="card__title-group">
                   <span className="icon-plate" aria-hidden="true">
@@ -185,25 +199,15 @@ function WorkspaceSettings() {
                 </div>
               </div>
 
-              <div className="field">
-                <label className="field__label" htmlFor="brand-name">
-                  Workspace name
-                </label>
-                <input
-                  id="brand-name"
-                  value={form.workspaceName}
-                  onChange={(event) => setField('workspaceName', event.target.value)}
-                  disabled={!canEdit || saving}
-                  aria-invalid={Boolean(fieldErrors.displayName || fieldErrors.workspaceName)}
-                />
-                {fieldErrors.displayName || fieldErrors.workspaceName ? (
-                  <span className="field__error">
-                    {fieldErrors.displayName || fieldErrors.workspaceName}
-                  </span>
-                ) : (
-                  <span className="field__hint">Shown in the sidebar, login and workspace list.</span>
-                )}
-              </div>
+              <TextField
+                id="brand-name"
+                label="Workspace name"
+                hint="Shown in the sidebar, login and workspace list."
+                error={fieldErrors.displayName || fieldErrors.workspaceName}
+                value={form.workspaceName}
+                onChange={event => setField('workspaceName', event.target.value)}
+                disabled={!canEdit || saving}
+              />
 
               <div className="color-fields">
                 {[
@@ -228,32 +232,26 @@ function WorkspaceSettings() {
                         value={form[key]}
                         onChange={(event) => setField(key, event.target.value)}
                         disabled={!canEdit || saving}
+                        aria-describedby={fieldErrors[key] ? key + '-error' : undefined}
                         aria-invalid={Boolean(fieldErrors[key])}
                       />
                     </div>
-                    {fieldErrors[key] ? <span className="field__error">{fieldErrors[key]}</span> : null}
+                    {fieldErrors[key] ? <span id={key + '-error'} className="field__error">{fieldErrors[key]}</span> : null}
                   </div>
                 ))}
               </div>
 
-              <div className="field">
-                <label className="field__label" htmlFor="brand-logo">
-                  Logo URL
-                </label>
-                <input
-                  id="brand-logo"
-                  value={form.logoUrl}
-                  onChange={(event) => setField('logoUrl', event.target.value)}
-                  placeholder="https://example.com/logo.png"
-                  disabled={!canEdit || saving}
-                  aria-invalid={Boolean(fieldErrors.logoUrl)}
-                />
-                {fieldErrors.logoUrl ? (
-                  <span className="field__error">{fieldErrors.logoUrl}</span>
-                ) : (
-                  <span className="field__hint">Use a square image that starts with https://.</span>
-                )}
-              </div>
+              <TextField
+                id="brand-logo"
+                label="Logo URL"
+                hint="Use a square image that starts with https://."
+                error={fieldErrors.logoUrl}
+                value={form.logoUrl}
+                onChange={event => setField('logoUrl', event.target.value)}
+                disabled={!canEdit || saving}
+                type="url"
+                placeholder="https://example.com/logo.png"
+              />
 
               {canEdit ? (
                 <div className="brand-form__footer">

@@ -266,8 +266,8 @@ export default function TenantLoginPage() {
 
           {USE_MOCKS ? (
             <p className="auth-card__demo-note">
-              Demo mode (mocks on): sign in as admin@{slug || 'demo'}.{baseDomain}, manager@ or
-              viewer@ with any password. Set VITE_USE_MOCKS=false for the real backend demo.
+              Demo workspace · Use admin@{slug || 'demo'}.{baseDomain} with a sample password.
+              For a different role, replace admin with manager or viewer. Avoid real credentials.
             </p>
           ) : null}
 

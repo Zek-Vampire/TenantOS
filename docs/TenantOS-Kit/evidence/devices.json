@@ -1,0 +1,112 @@
+{
+  "R18-001": {
+    "effect": "Desktop tab browser",
+    "no-preference": {
+      "before": "Usage",
+      "end": "Members"
+    },
+    "reduce": {
+      "before": "Usage",
+      "end": "Members"
+    }
+  },
+  "R18-002": {
+    "effect": "Wide phone with camera bar",
+    "no-preference": {
+      "before": "Usage",
+      "end": "Members"
+    },
+    "reduce": {
+      "before": "Usage",
+      "end": "Members"
+    }
+  },
+  "R18-003": {
+    "effect": "Pressable shortcut keyboard",
+    "no-preference": {
+      "before": "",
+      "end": "Space"
+    },
+    "reduce": {
+      "before": "",
+      "end": "Space"
+    }
+  },
+  "R18-004": {
+    "effect": "Watch compass crown",
+    "no-preference": {
+      "before": "Usage · 0°",
+      "end": "Members · 36°"
+    },
+    "reduce": {
+      "before": "Usage · 0°",
+      "end": "Members · 36°"
+    }
+  },
+  "R18-005": {
+    "effect": "CRT screen",
+    "no-preference": {
+      "before": "Usage",
+      "end": "Members"
+    },
+    "reduce": {
+      "before": "Usage",
+      "end": "Members"
+    }
+  },
+  "R18-006": {
+    "effect": "Thin monitor dock",
+    "no-preference": {
+      "before": "Usage",
+      "end": "Members"
+    },
+    "reduce": {
+      "before": "Usage",
+      "end": "Members"
+    }
+  },
+  "R18-007": {
+    "effect": "Punch-hole phone",
+    "no-preference": {
+      "before": "Usage",
+      "end": "Members"
+    },
+    "reduce": {
+      "before": "Usage",
+      "end": "Members"
+    }
+  },
+  "R18-008": {
+    "effect": "Compact browser address field",
+    "no-preference": {
+      "before": "Usage",
+      "end": "Members"
+    },
+    "reduce": {
+      "before": "Usage",
+      "end": "Members"
+    }
+  },
+  "R18-009": {
+    "effect": "Notched phone",
+    "no-preference": {
+      "before": "Usage",
+      "end": "Members"
+    },
+    "reduce": {
+      "before": "Usage",
+      "end": "Members"
+    }
+  },
+  "R18-010": {
+    "effect": "Interactive local 3D scene",
+    "no-preference": {
+      "before": "0%",
+      "end": "10%"
+    },
+    "reduce": {
+      "before": "0%",
+      "end": "10%"
+    }
+  }
+}

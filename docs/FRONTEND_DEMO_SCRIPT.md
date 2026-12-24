@@ -1,3 +1,9 @@
+## Current frontend verification · Nitesh
+
+Use the local mock build only. Start at the launcher and compare Acme and Globex. Sign in with the displayed demo identity. Open dashboard data with Enter, compare the chart and rows, then use the command palette to find members. Filter to no results, clear one chip and cancel a suspension with Escape. Open Roles, start a custom role, toggle the Users group and expand Review unsaved access changes. Undo the group to clear the preview. In Settings, preview a long bilingual name and reset it. Check Billing and switch themes. Sign out before opening the other workspace. For a delayed page or missing JS chunk, use the offline gallery’s Loading members and Page recovery cards. No backend writes are needed.
+
+## Earlier project records
+
 # TenantOS — Frontend Demo Script (Trainer Review)
 
 Use only synthetic accounts and passwords. This walkthrough exercises the

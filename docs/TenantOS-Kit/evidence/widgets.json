@@ -1,0 +1,651 @@
+{
+  "R16-001": {
+    "effect": "Grouped avatar detail",
+    "no-preference": {
+      "before": "Local simulation · Grouped avatar detail\nShow names",
+      "end": "Local simulation · Grouped avatar detail\nShow names\nMina\nBen\nCora"
+    },
+    "reduce": {
+      "before": "Local simulation · Grouped avatar detail\nShow names",
+      "end": "Local simulation · Grouped avatar detail\nShow names\nMina\nBen\nCora"
+    }
+  },
+  "R16-002": {
+    "effect": "Flip role cards",
+    "no-preference": {
+      "before": "Local simulation · Flip role cards\nMina\nOwner\nBen\nViewer\nFlip",
+      "end": "Local simulation · Flip role cards\nMina\nOwner\nBen\nViewer\nFlip"
+    },
+    "reduce": {
+      "before": "Local simulation · Flip role cards\nMina\nOwner\nBen\nViewer\nFlip",
+      "end": "Local simulation · Flip role cards\nMina\nOwner\nBen\nViewer\nFlip"
+    }
+  },
+  "R16-003": {
+    "effect": "Menu selection",
+    "no-preference": {
+      "before": "Local simulation · Menu selection\nReports\nMembers\nViewing Home",
+      "end": "Local simulation · Menu selection\nReports\nMembers\nViewing Reports"
+    },
+    "reduce": {
+      "before": "Local simulation · Menu selection\nReports\nMembers\nViewing Home",
+      "end": "Local simulation · Menu selection\nReports\nMembers\nViewing Reports"
+    }
+  },
+  "R16-004": {
+    "effect": "Circular orbit",
+    "no-preference": {
+      "before": "Local simulation · Circular orbit\nM\nB\nC\nA\nStart orbit\nStill",
+      "end": "Local simulation · Circular orbit\nM\nB\nC\nA\nStop orbit\nOrbiting"
+    },
+    "reduce": {
+      "before": "Local simulation · Circular orbit\nM\nB\nC\nA\nStart orbit\nStill",
+      "end": "Local simulation · Circular orbit\nM\nB\nC\nA\nStop orbit\nOrbiting"
+    }
+  },
+  "R16-005": {
+    "effect": "3D orbit",
+    "no-preference": {
+      "before": "Local simulation · 3D orbit\nM\nB\nC\nA\nStart orbit\nStill",
+      "end": "Local simulation · 3D orbit\nM\nB\nC\nA\nStop orbit\nOrbiting"
+    },
+    "reduce": {
+      "before": "Local simulation · 3D orbit\nM\nB\nC\nA\nStart orbit\nStill",
+      "end": "Local simulation · 3D orbit\nM\nB\nC\nA\nStop orbit\nOrbiting"
+    }
+  },
+  "R16-006": {
+    "effect": "Reveal image row",
+    "no-preference": {
+      "before": "Local simulation · Reveal image row\nView coast\nView portrait",
+      "end": "Local simulation · Reveal image row\nView coastCoast selected\nView portrait"
+    },
+    "reduce": {
+      "before": "Local simulation · Reveal image row\nView coast\nView portrait",
+      "end": "Local simulation · Reveal image row\nView coastCoast selected\nView portrait"
+    }
+  },
+  "R16-007": {
+    "effect": "Transaction ledger",
+    "no-preference": {
+      "before": "Local simulation · Transaction ledger\nShow credits\nRefund +$12\nPayment −$32\nNet −$20",
+      "end": "Local simulation · Transaction ledger\nAll entries\nRefund +$12\n1 credit"
+    },
+    "reduce": {
+      "before": "Local simulation · Transaction ledger\nShow credits\nRefund +$12\nPayment −$32\nNet −$20",
+      "end": "Local simulation · Transaction ledger\nAll entries\nRefund +$12\n1 credit"
+    }
+  },
+  "R16-008": {
+    "effect": "Simulated alarm",
+    "no-preference": {
+      "before": "Local simulation · Simulated alarm\n12:17:50\nAlarm\nArm alarm\nOff",
+      "end": "Local simulation · Simulated alarm\n12:17:50\nAlarm\nDisarm\nAlarm set · 09:00"
+    },
+    "reduce": {
+      "before": "Local simulation · Simulated alarm\n12:18:17\nAlarm\nArm alarm\nOff",
+      "end": "Local simulation · Simulated alarm\n12:18:17\nAlarm\nDisarm\nAlarm set · 09:00"
+    }
+  },
+  "R16-009": {
+    "effect": "Battery charging",
+    "no-preference": {
+      "before": "Local simulation · Battery charging\nCharge\nOn battery",
+      "end": "Local simulation · Battery charging\nUnplug\nCharging"
+    },
+    "reduce": {
+      "before": "Local simulation · Battery charging\nCharge\nOn battery",
+      "end": "Local simulation · Battery charging\nUnplug\nCharging"
+    }
+  },
+  "R16-010": {
+    "effect": "Level meter",
+    "no-preference": {
+      "before": "Local simulation · Level meter\n50%\nIncrease charge",
+      "end": "Local simulation · Level meter\n60%\nIncrease charge"
+    },
+    "reduce": {
+      "before": "Local simulation · Level meter\n50%\nIncrease charge",
+      "end": "Local simulation · Level meter\n60%\nIncrease charge"
+    }
+  },
+  "R16-011": {
+    "effect": "Event RSVP",
+    "no-preference": {
+      "before": "Local simulation · Event RSVP\n22 Dec · 10 am\nAccess review\nAccept event\nPending",
+      "end": "Local simulation · Event RSVP\n22 Dec · 10 am\nAccess review\nDecline\nGoing"
+    },
+    "reduce": {
+      "before": "Local simulation · Event RSVP\n22 Dec · 10 am\nAccess review\nAccept event\nPending",
+      "end": "Local simulation · Event RSVP\n22 Dec · 10 am\nAccess review\nDecline\nGoing"
+    }
+  },
+  "R16-012": {
+    "effect": "Calorie log",
+    "no-preference": {
+      "before": "Local simulation · Calorie log\nBreakfast 300 kcal\n300 kcal\nLog snack",
+      "end": "Local simulation · Calorie log\nBreakfast 300 kcal\n1 snacks × 150 kcal\n450 kcal\nLog snack"
+    },
+    "reduce": {
+      "before": "Local simulation · Calorie log\nBreakfast 300 kcal\n300 kcal\nLog snack",
+      "end": "Local simulation · Calorie log\nBreakfast 300 kcal\n1 snacks × 150 kcal\n450 kcal\nLog snack"
+    }
+  },
+  "R16-013": {
+    "effect": "Scenic clock",
+    "no-preference": {
+      "before": "Local simulation · Scenic clock\n12:17:52\nChange zone\nLocal",
+      "end": "Local simulation · Scenic clock\n06:47:52\nChange zone\nUTC"
+    },
+    "reduce": {
+      "before": "Local simulation · Scenic clock\n12:18:20\nChange zone\nLocal",
+      "end": "Local simulation · Scenic clock\n06:48:20\nChange zone\nUTC"
+    }
+  },
+  "R16-014": {
+    "effect": "Cycling distance",
+    "no-preference": {
+      "before": "Local simulation · Cycling distance\nRide 1 km\n5 km",
+      "end": "Local simulation · Cycling distance\nRide 1 km\n6 km"
+    },
+    "reduce": {
+      "before": "Local simulation · Cycling distance\nRide 1 km\n5 km",
+      "end": "Local simulation · Cycling distance\nRide 1 km\n6 km"
+    }
+  },
+  "R16-015": {
+    "effect": "Package tracking",
+    "no-preference": {
+      "before": "Local simulation · Package tracking\n\nParcel 42 · Main Street\n\nTrack parcel\nDispatched",
+      "end": "Local simulation · Package tracking\n\nParcel 42 · Main Street\n\nTrack parcel\nOut for delivery"
+    },
+    "reduce": {
+      "before": "Local simulation · Package tracking\n\nParcel 42 · Main Street\n\nTrack parcel\nDispatched",
+      "end": "Local simulation · Package tracking\n\nParcel 42 · Main Street\n\nTrack parcel\nOut for delivery"
+    }
+  },
+  "R16-016": {
+    "effect": "Turn directions",
+    "no-preference": {
+      "before": "Local simulation · Turn directions\n↑\n\nStraight · 200 m\n\nNext turn",
+      "end": "Local simulation · Turn directions\n↱\n\nTurn right · 90 m\n\nNext turn"
+    },
+    "reduce": {
+      "before": "Local simulation · Turn directions\n↑\n\nStraight · 200 m\n\nNext turn",
+      "end": "Local simulation · Turn directions\n↱\n\nTurn right · 90 m\n\nNext turn"
+    }
+  },
+  "R16-017": {
+    "effect": "Expense ledger",
+    "no-preference": {
+      "before": "Local simulation · Expense ledger\nTransport $10\nAdd coffee\n$10.00",
+      "end": "Local simulation · Expense ledger\nTransport $10\nCoffee × 1 · $5\nAdd coffee\n$15.00"
+    },
+    "reduce": {
+      "before": "Local simulation · Expense ledger\nTransport $10\nAdd coffee\n$10.00",
+      "end": "Local simulation · Expense ledger\nTransport $10\nCoffee × 1 · $5\nAdd coffee\n$15.00"
+    }
+  },
+  "R16-018": {
+    "effect": "Gate and boarding",
+    "no-preference": {
+      "before": "Local simulation · Gate and boarding\nSEA → PDX\nGate B2 · Seat 14A\nBoard\nBoarding",
+      "end": "Local simulation · Gate and boarding\nSEA → PDX\nGate B2 · Seat 14A\nBoard\nBoarded"
+    },
+    "reduce": {
+      "before": "Local simulation · Gate and boarding\nSEA → PDX\nGate B2 · Seat 14A\nBoard\nBoarding",
+      "end": "Local simulation · Gate and boarding\nSEA → PDX\nGate B2 · Seat 14A\nBoard\nBoarded"
+    }
+  },
+  "R16-019": {
+    "effect": "Fund allocation",
+    "no-preference": {
+      "before": "Local simulation · Fund allocation\n\nSample fund · $200 target\n\nInvest $10\n$100.00",
+      "end": "Local simulation · Fund allocation\n\nSample fund · $200 target\n\nInvest $10\n$110.00"
+    },
+    "reduce": {
+      "before": "Local simulation · Fund allocation\n\nSample fund · $200 target\n\nInvest $10\n$100.00",
+      "end": "Local simulation · Fund allocation\n\nSample fund · $200 target\n\nInvest $10\n$110.00"
+    }
+  },
+  "R16-020": {
+    "effect": "Live score update",
+    "no-preference": {
+      "before": "Local simulation · Live score update\n\nNorth vs South · Simulated live match\n\n1 – 0\nGoal",
+      "end": "Local simulation · Live score update\n\nNorth vs South · Simulated live match\n\n2 – 0\nGoal"
+    },
+    "reduce": {
+      "before": "Local simulation · Live score update\n\nNorth vs South · Simulated live match\n\n1 – 0\nGoal",
+      "end": "Local simulation · Live score update\n\nNorth vs South · Simulated live match\n\n2 – 0\nGoal"
+    }
+  },
+  "R16-021": {
+    "effect": "Phone details",
+    "no-preference": {
+      "before": "Local simulation · Phone details\nSample phone\nSpecifications",
+      "end": "Local simulation · Phone details\nSample phone\nSpecifications\n128 GB · 6 inch display"
+    },
+    "reduce": {
+      "before": "Local simulation · Phone details\nSample phone\nSpecifications",
+      "end": "Local simulation · Phone details\nSample phone\nSpecifications\n128 GB · 6 inch display"
+    }
+  },
+  "R16-022": {
+    "effect": "User-selected local music playback",
+    "no-preference": {
+      "before": "Local simulation · User-selected local music playback\nLocal track\nPlay sample\nChoose a local track",
+      "end": "Local simulation · User-selected local music playback\nLocal track\nStop sample\nPlaying"
+    },
+    "reduce": {
+      "before": "Local simulation · User-selected local music playback\nLocal track\nPlay sample\nChoose a local track",
+      "end": "Local simulation · User-selected local music playback\nLocal track\nStop sample\nPlaying"
+    }
+  },
+  "R16-023": {
+    "effect": "Add notes",
+    "no-preference": {
+      "before": "Local simulation · Add notes\nNote\nAdd note",
+      "end": "Local simulation · Add notes\nNote\nAdd note\nRead report"
+    },
+    "reduce": {
+      "before": "Local simulation · Add notes\nNote\nAdd note",
+      "end": "Local simulation · Add notes\nNote\nAdd note\nRead report"
+    }
+  },
+  "R16-024": {
+    "effect": "Profile contact",
+    "no-preference": {
+      "before": "Local simulation · Profile contact\nMina · Designer\nShow contact",
+      "end": "Local simulation · Profile contact\nMina · Designer\nShow contact\n\nmina@example.test"
+    },
+    "reduce": {
+      "before": "Local simulation · Profile contact\nMina · Designer\nShow contact",
+      "end": "Local simulation · Profile contact\nMina · Designer\nShow contact\n\nmina@example.test"
+    }
+  },
+  "R16-025": {
+    "effect": "Create reminder",
+    "no-preference": {
+      "before": "Local simulation · Create reminder\nReminder\nAdd reminder",
+      "end": "Local simulation · Create reminder\nReminder\nAdd reminder\nRead report"
+    },
+    "reduce": {
+      "before": "Local simulation · Create reminder\nReminder\nAdd reminder",
+      "end": "Local simulation · Create reminder\nReminder\nAdd reminder\nRead report"
+    }
+  },
+  "R16-026": {
+    "effect": "Snooze reminder",
+    "no-preference": {
+      "before": "Local simulation · Snooze reminder\nDaily review\n09:00\nSnooze",
+      "end": "Local simulation · Snooze reminder\nDaily review\n09:15\nSnooze"
+    },
+    "reduce": {
+      "before": "Local simulation · Snooze reminder\nDaily review\n09:00\nSnooze",
+      "end": "Local simulation · Snooze reminder\nDaily review\n09:15\nSnooze"
+    }
+  },
+  "R16-027": {
+    "effect": "Score board",
+    "no-preference": {
+      "before": "Local simulation · Score board\n10 : 8\nHome point\nAway point",
+      "end": "Local simulation · Score board\n11 : 8\nHome point\nAway point"
+    },
+    "reduce": {
+      "before": "Local simulation · Score board\n10 : 8\nHome point\nAway point",
+      "end": "Local simulation · Score board\n11 : 8\nHome point\nAway point"
+    }
+  },
+  "R16-028": {
+    "effect": "Acknowledge alert",
+    "no-preference": {
+      "before": "Local simulation · Acknowledge alert\n\nSample sign-in · Unknown device\n\nAcknowledge\nNeeds review",
+      "end": "Local simulation · Acknowledge alert\n\nSample sign-in · Unknown device\n\nAcknowledge\nReviewed"
+    },
+    "reduce": {
+      "before": "Local simulation · Acknowledge alert\n\nSample sign-in · Unknown device\n\nAcknowledge\nNeeds review",
+      "end": "Local simulation · Acknowledge alert\n\nSample sign-in · Unknown device\n\nAcknowledge\nReviewed"
+    }
+  },
+  "R16-029": {
+    "effect": "Check grocery",
+    "no-preference": {
+      "before": "Local simulation · Check grocery\nMilk\nTea\n0 purchased",
+      "end": "Local simulation · Check grocery\nMilk\nTea\n1 purchased"
+    },
+    "reduce": {
+      "before": "Local simulation · Check grocery\nMilk\nTea\n0 purchased",
+      "end": "Local simulation · Check grocery\nMilk\nTea\n1 purchased"
+    }
+  },
+  "R16-030": {
+    "effect": "Sleep duration",
+    "no-preference": {
+      "before": "Local simulation · Sleep duration\n\nRest since 23:00\n\nLog hour\n7 hours",
+      "end": "Local simulation · Sleep duration\n\nRest since 23:00\n\nLog hour\n8 hours"
+    },
+    "reduce": {
+      "before": "Local simulation · Sleep duration\n\nRest since 23:00\n\nLog hour\n7 hours",
+      "end": "Local simulation · Sleep duration\n\nRest since 23:00\n\nLog hour\n8 hours"
+    }
+  },
+  "R16-031": {
+    "effect": "Storage breakdown",
+    "no-preference": {
+      "before": "Local simulation · Storage breakdown\n\n6 GB used\n\nBreakdown",
+      "end": "Local simulation · Storage breakdown\n\n6 GB used\n\nBreakdown\nImages · 3 GB\nOther · 3 GB"
+    },
+    "reduce": {
+      "before": "Local simulation · Storage breakdown\n\n6 GB used\n\nBreakdown",
+      "end": "Local simulation · Storage breakdown\n\n6 GB used\n\nBreakdown\nImages · 3 GB\nOther · 3 GB"
+    }
+  },
+  "R16-032": {
+    "effect": "Capacity gauge",
+    "no-preference": {
+      "before": "Local simulation · Capacity gauge\n6 GB used\nFree space",
+      "end": "Local simulation · Capacity gauge\n4 GB used\nFree space"
+    },
+    "reduce": {
+      "before": "Local simulation · Capacity gauge\n6 GB used\nFree space",
+      "end": "Local simulation · Capacity gauge\n4 GB used\nFree space"
+    }
+  },
+  "R16-033": {
+    "effect": "Study timer",
+    "no-preference": {
+      "before": "Local simulation · Study timer\n25:00\nStart timer\nReset timer",
+      "end": "Local simulation · Study timer\n24:59\nStop timer\nReset timer"
+    },
+    "reduce": {
+      "before": "Local simulation · Study timer\n25:00\nStart timer\nReset timer",
+      "end": "Local simulation · Study timer\n24:59\nStop timer\nReset timer"
+    }
+  },
+  "R16-034": {
+    "effect": "Simulated VPN",
+    "no-preference": {
+      "before": "Local simulation · Simulated VPN\n\nVPN simulation · No system changes\n\nConnect\nDisconnected",
+      "end": "Local simulation · Simulated VPN\n\nVPN simulation · No system changes\n\nDisconnect\nConnected locally"
+    },
+    "reduce": {
+      "before": "Local simulation · Simulated VPN\n\nVPN simulation · No system changes\n\nConnect\nDisconnected",
+      "end": "Local simulation · Simulated VPN\n\nVPN simulation · No system changes\n\nDisconnect\nConnected locally"
+    }
+  },
+  "R16-035": {
+    "effect": "Water intake",
+    "no-preference": {
+      "before": "Local simulation · Water intake\nDrink\n0 ml",
+      "end": "Local simulation · Water intake\nDrink\n250 ml"
+    },
+    "reduce": {
+      "before": "Local simulation · Water intake\nDrink\n0 ml",
+      "end": "Local simulation · Water intake\nDrink\n250 ml"
+    }
+  },
+  "R16-036": {
+    "effect": "Weather units",
+    "no-preference": {
+      "before": "Local simulation · Weather units\n\nPortland · Cloudy\n\n20 °C\nFahrenheit",
+      "end": "Local simulation · Weather units\n\nPortland · Cloudy\n\n68 °F\nCelsius"
+    },
+    "reduce": {
+      "before": "Local simulation · Weather units\n\nPortland · Cloudy\n\n20 °C\nFahrenheit",
+      "end": "Local simulation · Weather units\n\nPortland · Cloudy\n\n68 °F\nCelsius"
+    }
+  },
+  "R16-037": {
+    "effect": "Weekly completions",
+    "no-preference": {
+      "before": "Local simulation · Weekly completions\n\nM✓ T✓ W✓ T○ F○ S○ S○\n\nComplete day\n3 of 7",
+      "end": "Local simulation · Weekly completions\n\nM✓ T✓ W✓ T✓ F○ S○ S○\n\nComplete day\n4 of 7"
+    },
+    "reduce": {
+      "before": "Local simulation · Weekly completions\n\nM✓ T✓ W✓ T○ F○ S○ S○\n\nComplete day\n3 of 7",
+      "end": "Local simulation · Weekly completions\n\nM✓ T✓ W✓ T✓ F○ S○ S○\n\nComplete day\n4 of 7"
+    }
+  },
+  "R16-038": {
+    "effect": "Task board",
+    "no-preference": {
+      "before": "Local simulation · Task board\nQueue\nReview · AccessMove Review\nDone\nQueue · Review",
+      "end": "Local simulation · Task board\nQueue\nDone\nReview · AccessMove Review\nDone · Review"
+    },
+    "reduce": {
+      "before": "Local simulation · Task board\nQueue\nReview · AccessMove Review\nDone\nQueue · Review",
+      "end": "Local simulation · Task board\nQueue\nDone\nReview · AccessMove Review\nDone · Review"
+    }
+  },
+  "R16-039": {
+    "effect": "Presence initials",
+    "no-preference": {
+      "before": "Local simulation · Presence initials\nMS\nChange presence\nHere",
+      "end": "Local simulation · Presence initials\nMS\nChange presence\nAway"
+    },
+    "reduce": {
+      "before": "Local simulation · Presence initials\nMS\nChange presence\nHere",
+      "end": "Local simulation · Presence initials\nMS\nChange presence\nAway"
+    }
+  },
+  "R16-040": {
+    "effect": "Collaborator tools",
+    "no-preference": {
+      "before": "Local simulation · Collaborator tools\nSelectComment\nSelect mode",
+      "end": "Local simulation · Collaborator tools\nSelectComment\nComment mode"
+    },
+    "reduce": {
+      "before": "Local simulation · Collaborator tools\nSelectComment\nSelect mode",
+      "end": "Local simulation · Collaborator tools\nSelectComment\nComment mode"
+    }
+  },
+  "R16-041": {
+    "effect": "Reorder checklist",
+    "no-preference": {
+      "before": "Local simulation · Reorder checklist\nAlpha\nMove Alpha upDelete Alpha\nBeta\nMove Beta upDelete Beta\nGamma\nMove Gamma upDelete Gamma\nAlpha first",
+      "end": "Local simulation · Reorder checklist\nBeta\nMove Beta upDelete Beta\nAlpha\nMove Alpha upDelete Alpha\nGamma\nMove Gamma upDelete Gamma\nBeta first"
+    },
+    "reduce": {
+      "before": "Local simulation · Reorder checklist\nAlpha\nMove Alpha upDelete Alpha\nBeta\nMove Beta upDelete Beta\nGamma\nMove Gamma upDelete Gamma\nAlpha first",
+      "end": "Local simulation · Reorder checklist\nBeta\nMove Beta upDelete Beta\nAlpha\nMove Alpha upDelete Alpha\nGamma\nMove Gamma upDelete Gamma\nBeta first"
+    }
+  },
+  "R16-042": {
+    "effect": "File glyphs",
+    "no-preference": {
+      "before": "Local simulation · File glyphs\nT\nChange file\nText · note.txt",
+      "end": "Local simulation · File glyphs\n{}\nChange file\nJSON · data.json"
+    },
+    "reduce": {
+      "before": "Local simulation · File glyphs\nT\nChange file\nText · note.txt",
+      "end": "Local simulation · File glyphs\n{}\nChange file\nJSON · data.json"
+    }
+  },
+  "R16-043": {
+    "effect": "Choice results",
+    "no-preference": {
+      "before": "Local simulation · Choice results\nMorningMorning · 50%\nEveningEvening · 50%",
+      "end": "Local simulation · Choice results\nMorningMorning · 67%\nEveningEvening · 33%"
+    },
+    "reduce": {
+      "before": "Local simulation · Choice results\nMorningMorning · 50%\nEveningEvening · 50%",
+      "end": "Local simulation · Choice results\nMorningMorning · 67%\nEveningEvening · 33%"
+    }
+  },
+  "R16-044": {
+    "effect": "Multi-feature poll",
+    "no-preference": {
+      "before": "Local simulation · Multi-feature poll\nAuditAudit · 50%\nBillingBilling · 50%",
+      "end": "Local simulation · Multi-feature poll\nAuditAudit · 67%\nBillingBilling · 33%"
+    },
+    "reduce": {
+      "before": "Local simulation · Multi-feature poll\nAuditAudit · 50%\nBillingBilling · 50%",
+      "end": "Local simulation · Multi-feature poll\nAuditAudit · 67%\nBillingBilling · 33%"
+    }
+  },
+  "R16-045": {
+    "effect": "Dialog vote",
+    "no-preference": {
+      "before": "Local simulation · Dialog vote\nOpen poll",
+      "end": "Local simulation · Dialog vote\nOpen poll\nYesYes · 67%\nNoNo · 33%\nClose poll"
+    },
+    "reduce": {
+      "before": "Local simulation · Dialog vote\nOpen poll",
+      "end": "Local simulation · Dialog vote\nOpen poll\nYesYes · 67%\nNoNo · 33%\nClose poll"
+    }
+  },
+  "R16-046": {
+    "effect": "Sorted feature requests",
+    "no-preference": {
+      "before": "Local simulation · Sorted feature requests\nExports · 3\nAudit · 2Vote Audit",
+      "end": "Local simulation · Sorted feature requests\nAudit · 3Vote Audit\nExports · 3"
+    },
+    "reduce": {
+      "before": "Local simulation · Sorted feature requests\nExports · 3\nAudit · 2Vote Audit",
+      "end": "Local simulation · Sorted feature requests\nAudit · 3Vote Audit\nExports · 3"
+    }
+  },
+  "R16-047": {
+    "effect": "Image fallback",
+    "no-preference": {
+      "before": "Local simulation · Image fallback\nUse fallback",
+      "end": "Local simulation · Image fallback\nMS\nUse fallback"
+    },
+    "reduce": {
+      "before": "Local simulation · Image fallback\nUse fallback",
+      "end": "Local simulation · Image fallback\nMS\nUse fallback"
+    }
+  },
+  "R16-048": {
+    "effect": "Overlapping group",
+    "no-preference": {
+      "before": "Local simulation · Overlapping group\nExpand team",
+      "end": "Local simulation · Overlapping group\nExpand team\n\nMina, Ben, Cora, Ali"
+    },
+    "reduce": {
+      "before": "Local simulation · Overlapping group\nExpand team",
+      "end": "Local simulation · Overlapping group\nExpand team\n\nMina, Ben, Cora, Ali"
+    }
+  },
+  "R16-049": {
+    "effect": "Digital clock",
+    "no-preference": {
+      "before": "Local simulation · Digital clock\n12:18:09 pm\nSwitch format\nLocal",
+      "end": "Local simulation · Digital clock\n06:48:09\nSwitch format\nUTC"
+    },
+    "reduce": {
+      "before": "Local simulation · Digital clock\n12:18:37 pm\nSwitch format\nLocal",
+      "end": "Local simulation · Digital clock\n06:48:37\nSwitch format\nUTC"
+    }
+  },
+  "R16-050": {
+    "effect": "Quote stack",
+    "no-preference": {
+      "before": "Local simulation · Quote stack\nFaster setup · Mina\nNext quote",
+      "end": "Local simulation · Quote stack\nMore clarity · Ben\nNext quote"
+    },
+    "reduce": {
+      "before": "Local simulation · Quote stack\nFaster setup · Mina\nNext quote",
+      "end": "Local simulation · Quote stack\nMore clarity · Ben\nNext quote"
+    }
+  },
+  "R16-051": {
+    "effect": "Circular faces",
+    "no-preference": {
+      "before": "Local simulation · Circular faces\nView all\n2 more",
+      "end": "Local simulation · Circular faces\nView all\n4 members"
+    },
+    "reduce": {
+      "before": "Local simulation · Circular faces\nView all\n2 more",
+      "end": "Local simulation · Circular faces\nView all\n4 members"
+    }
+  },
+  "R16-052": {
+    "effect": "File hierarchy",
+    "no-preference": {
+      "before": "Local simulation · File hierarchy\nOpen folder",
+      "end": "Local simulation · File hierarchy\nOpen folder\nreport.csv\nnotes.txt"
+    },
+    "reduce": {
+      "before": "Local simulation · File hierarchy\nOpen folder",
+      "end": "Local simulation · File hierarchy\nOpen folder\nreport.csv\nnotes.txt"
+    }
+  },
+  "R16-053": {
+    "effect": "Spatial icons",
+    "no-preference": {
+      "before": "Local simulation · Spatial icons\n◇\n◆\n◎\n◐\n✦\n★\n◓\n△\n◁\n▽\nRotate icons\nStill",
+      "end": "Local simulation · Spatial icons\n◇\n◆\n◎\n◐\n✦\n★\n◓\n△\n◁\n▽\nStop orbit\nRotating"
+    },
+    "reduce": {
+      "before": "Local simulation · Spatial icons\n◇\n◆\n◎\n◐\n✦\n★\n◓\n△\n◁\n▽\nRotate icons\nStill",
+      "end": "Local simulation · Spatial icons\n◇\n◆\n◎\n◐\n✦\n★\n◓\n△\n◁\n▽\nStop orbit\nRotating"
+    }
+  },
+  "R16-054": {
+    "effect": "Looping track",
+    "no-preference": {
+      "before": "Local simulation · Looping track\nUsage · Access · Billing ·\nUsage · Access · Billing ·\nRun ticker\nReady",
+      "end": "Local simulation · Looping track\nUsage · Access · Billing ·\nUsage · Access · Billing ·\nStop ticker\nRunning"
+    },
+    "reduce": {
+      "before": "Local simulation · Looping track\nUsage · Access · Billing ·\nUsage · Access · Billing ·\nRun ticker\nReady",
+      "end": "Local simulation · Looping track\nUsage · Access · Billing ·\nUsage · Access · Billing ·\nStop ticker\nRunning"
+    }
+  },
+  "R16-055": {
+    "effect": "Circular satellites",
+    "no-preference": {
+      "before": "Local simulation · Circular satellites\n●\n●\n●\n●\nStart orbit\nStill",
+      "end": "Local simulation · Circular satellites\n●\n●\n●\n●\nStop orbit\nOrbiting"
+    },
+    "reduce": {
+      "before": "Local simulation · Circular satellites\n●\n●\n●\n●\nStart orbit\nStill",
+      "end": "Local simulation · Circular satellites\n●\n●\n●\n●\nStop orbit\nOrbiting"
+    }
+  },
+  "R16-056": {
+    "effect": "Terminal output",
+    "no-preference": {
+      "before": "Local simulation · Terminal output\n$ count profiles\nRun sample",
+      "end": "Local simulation · Terminal output\n$ count profiles\n4 profiles\nRun sample"
+    },
+    "reduce": {
+      "before": "Local simulation · Terminal output\n$ count profiles\nRun sample",
+      "end": "Local simulation · Terminal output\n$ count profiles\n4 profiles\nRun sample"
+    }
+  },
+  "R16-057": {
+    "effect": "Theme control",
+    "no-preference": {
+      "before": "Local simulation · Theme control\nDay\nSwitch theme",
+      "end": "Local simulation · Theme control\nNight\nSwitch theme"
+    },
+    "reduce": {
+      "before": "Local simulation · Theme control\nDay\nSwitch theme",
+      "end": "Local simulation · Theme control\nNight\nSwitch theme"
+    }
+  },
+  "R16-058": {
+    "effect": "Hover-pause track",
+    "no-preference": {
+      "before": "Local simulation · Hover-pause track\nUsage · Access · Billing ·\nUsage · Access · Billing ·\nRun ticker\nReady",
+      "end": "Local simulation · Hover-pause track\nUsage · Access · Billing ·\nUsage · Access · Billing ·\nStop ticker\nRunning"
+    },
+    "reduce": {
+      "before": "Local simulation · Hover-pause track\nUsage · Access · Billing ·\nUsage · Access · Billing ·\nRun ticker\nReady",
+      "end": "Local simulation · Hover-pause track\nUsage · Access · Billing ·\nUsage · Access · Billing ·\nStop ticker\nRunning"
+    }
+  },
+  "R16-059": {
+    "effect": "Nested orbits",
+    "no-preference": {
+      "before": "Local simulation · Nested orbits\nM\nB\nC\nA\nStart orbit\nStill",
+      "end": "Local simulation · Nested orbits\nM\nB\nC\nA\nStop orbit\nOrbiting"
+    },
+    "reduce": {
+      "before": "Local simulation · Nested orbits\nM\nB\nC\nA\nStart orbit\nStill",
+      "end": "Local simulation · Nested orbits\nM\nB\nC\nA\nStop orbit\nOrbiting"
+    }
+  }
+}

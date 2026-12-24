@@ -1,0 +1,5295 @@
+[
+  {
+    "id": "U00",
+    "title": "Universal_Frontend_Engineering_Manual_V3.docx",
+    "group": "Introduction",
+    "source": "U:1-83"
+  },
+  {
+    "id": "U01",
+    "title": "1. Scope, supported stacks and project scenarios",
+    "group": "Engineering",
+    "source": "U:84-119"
+  },
+  {
+    "id": "U02",
+    "title": "2. Mandatory discovery and baseline",
+    "group": "Engineering",
+    "source": "U:120-145"
+  },
+  {
+    "id": "U03",
+    "title": "3. Frontend decision engine and decision record",
+    "group": "Engineering",
+    "source": "U:146-170"
+  },
+  {
+    "id": "U04",
+    "title": "4. Development lifecycle and delivery gates",
+    "group": "Engineering",
+    "source": "U:171-194"
+  },
+  {
+    "id": "U05",
+    "title": "5. Build, enhance, complete and modernize workflows",
+    "group": "Engineering",
+    "source": "U:195-226"
+  },
+  {
+    "id": "U06",
+    "title": "6. Product UX and information architecture",
+    "group": "Engineering",
+    "source": "U:227-248"
+  },
+  {
+    "id": "U07",
+    "title": "7. Design systems and design tokens",
+    "group": "Engineering",
+    "source": "U:249-274"
+  },
+  {
+    "id": "U08",
+    "title": "8. UI resource encyclopedia and selection matrix",
+    "group": "Engineering",
+    "source": "U:275-392"
+  },
+  {
+    "id": "U09",
+    "title": "9. Design-to-code workflow",
+    "group": "Engineering",
+    "source": "U:393-406"
+  },
+  {
+    "id": "U10",
+    "title": "10. Architecture and project organization",
+    "group": "Engineering",
+    "source": "U:407-430"
+  },
+  {
+    "id": "U11",
+    "title": "11. Component engineering",
+    "group": "Engineering",
+    "source": "U:431-455"
+  },
+  {
+    "id": "U12",
+    "title": "12. State management and data flow",
+    "group": "Engineering",
+    "source": "U:456-490"
+  },
+  {
+    "id": "U13",
+    "title": "13. API integration and real-time interfaces",
+    "group": "Engineering",
+    "source": "U:491-518"
+  },
+  {
+    "id": "U14",
+    "title": "14. Forms and validation",
+    "group": "Engineering",
+    "source": "U:519-543"
+  },
+  {
+    "id": "U15",
+    "title": "15. Interaction and animation engineering",
+    "group": "Engineering",
+    "source": "U:544-595"
+  },
+  {
+    "id": "U16",
+    "title": "16. TypeScript and code quality",
+    "group": "Engineering",
+    "source": "U:596-606"
+  },
+  {
+    "id": "U17",
+    "title": "17. Frontend security",
+    "group": "Engineering",
+    "source": "U:607-635"
+  },
+  {
+    "id": "U18",
+    "title": "18. Responsive engineering",
+    "group": "Engineering",
+    "source": "U:636-658"
+  },
+  {
+    "id": "U19",
+    "title": "19. Accessibility engineering",
+    "group": "Engineering",
+    "source": "U:659-672"
+  },
+  {
+    "id": "U20",
+    "title": "20. SEO and discoverability",
+    "group": "Engineering",
+    "source": "U:673-682"
+  },
+  {
+    "id": "U21",
+    "title": "21. Performance engineering",
+    "group": "Engineering",
+    "source": "U:683-699"
+  },
+  {
+    "id": "U22",
+    "title": "22. Internationalization and localization",
+    "group": "Engineering",
+    "source": "U:700-707"
+  },
+  {
+    "id": "U23",
+    "title": "23. Browser compatibility and offline support",
+    "group": "Engineering",
+    "source": "U:708-722"
+  },
+  {
+    "id": "U24",
+    "title": "24. Testing and quality assurance",
+    "group": "Engineering",
+    "source": "U:723-768"
+  },
+  {
+    "id": "U25",
+    "title": "25. Visual regression and design QA",
+    "group": "Engineering",
+    "source": "U:769-791"
+  },
+  {
+    "id": "U26",
+    "title": "26. Observability and troubleshooting",
+    "group": "Engineering",
+    "source": "U:792-835"
+  },
+  {
+    "id": "U27",
+    "title": "27. Production readiness and deployment",
+    "group": "Engineering",
+    "source": "U:836-867"
+  },
+  {
+    "id": "U28",
+    "title": "28. Change safety, rollback and documentation",
+    "group": "Engineering",
+    "source": "U:868-878"
+  },
+  {
+    "id": "U29",
+    "title": "29. Frontend quality scoring and release gates",
+    "group": "Engineering",
+    "source": "U:879-926"
+  },
+  {
+    "id": "U30",
+    "title": "30. AI coding agent execution protocol",
+    "group": "Engineering",
+    "source": "U:927-962"
+  },
+  {
+    "id": "U31",
+    "title": "31. Required final report",
+    "group": "Engineering",
+    "source": "U:963-986"
+  },
+  {
+    "id": "U32",
+    "title": "32. Reusable master instruction",
+    "group": "Engineering",
+    "source": "U:987-990"
+  },
+  {
+    "id": "U33",
+    "title": "33. Responsible use and limitations",
+    "group": "Engineering",
+    "source": "U:991-998"
+  },
+  {
+    "id": "U34",
+    "title": "Appendix A — Project kickoff checklist",
+    "group": "Engineering",
+    "source": "U:999-1009"
+  },
+  {
+    "id": "U35",
+    "title": "Appendix B — Change review checklist",
+    "group": "Engineering",
+    "source": "U:1010-1020"
+  },
+  {
+    "id": "F00",
+    "title": "Frontend_Component_and_Code_Library_Final.docx",
+    "group": "Introduction",
+    "source": "F:1-32"
+  },
+  {
+    "id": "F01",
+    "title": "1. Design tokens and visual foundations",
+    "group": "Component standard",
+    "source": "F:33-49"
+  },
+  {
+    "id": "F02",
+    "title": "2. Component API and composition patterns",
+    "group": "Component standard",
+    "source": "F:50-68"
+  },
+  {
+    "id": "F03",
+    "title": "3. Navigation patterns",
+    "group": "Component standard",
+    "source": "F:69-89"
+  },
+  {
+    "id": "F04",
+    "title": "4. Application layout patterns",
+    "group": "Component standard",
+    "source": "F:90-106"
+  },
+  {
+    "id": "F05",
+    "title": "5. Inputs, buttons, and feedback",
+    "group": "Component standard",
+    "source": "F:107-137"
+  },
+  {
+    "id": "F06",
+    "title": "6. Cards, tables, and data display",
+    "group": "Component standard",
+    "source": "F:138-163"
+  },
+  {
+    "id": "F07",
+    "title": "7. Overlay and disclosure patterns",
+    "group": "Component standard",
+    "source": "F:164-185"
+  },
+  {
+    "id": "F08",
+    "title": "8. Uploads and file interfaces",
+    "group": "Component standard",
+    "source": "F:186-202"
+  },
+  {
+    "id": "F09",
+    "title": "9. Kanban, activity, and collaboration patterns",
+    "group": "Component standard",
+    "source": "F:203-218"
+  },
+  {
+    "id": "F10",
+    "title": "10. Dashboard and analytics patterns",
+    "group": "Component standard",
+    "source": "F:219-234"
+  },
+  {
+    "id": "F11",
+    "title": "11. Authentication and account UI patterns",
+    "group": "Component standard",
+    "source": "F:235-248"
+  },
+  {
+    "id": "F12",
+    "title": "12. Form architecture and validation",
+    "group": "Component standard",
+    "source": "F:249-258"
+  },
+  {
+    "id": "F13",
+    "title": "13. State management patterns",
+    "group": "Component standard",
+    "source": "F:259-282"
+  },
+  {
+    "id": "F14",
+    "title": "14. API integration and async states",
+    "group": "Component standard",
+    "source": "F:283-285"
+  },
+  {
+    "id": "F15",
+    "title": "15. Reusable hooks",
+    "group": "Component standard",
+    "source": "F:286-297"
+  },
+  {
+    "id": "F16",
+    "title": "16. Motion principles and recipes",
+    "group": "Component standard",
+    "source": "F:298-324"
+  },
+  {
+    "id": "F17",
+    "title": "17. Accessibility requirements",
+    "group": "Component standard",
+    "source": "F:325-334"
+  },
+  {
+    "id": "F18",
+    "title": "18. Responsive engineering",
+    "group": "Component standard",
+    "source": "F:335-350"
+  },
+  {
+    "id": "F19",
+    "title": "19. Frontend security rules",
+    "group": "Component standard",
+    "source": "F:351-360"
+  },
+  {
+    "id": "F20",
+    "title": "20. Component testing patterns",
+    "group": "Component standard",
+    "source": "F:361-382"
+  },
+  {
+    "id": "F21",
+    "title": "21. Component acceptance checklist",
+    "group": "Component standard",
+    "source": "F:383-392"
+  },
+  {
+    "id": "F22",
+    "title": "22. Common failure patterns and fixes",
+    "group": "Component standard",
+    "source": "F:393-420"
+  },
+  {
+    "id": "F23",
+    "title": "23. Suggested optional library ecosystem",
+    "group": "Component standard",
+    "source": "F:421-458"
+  },
+  {
+    "id": "F24",
+    "title": "24. AI coding assistant implementation protocol",
+    "group": "Component standard",
+    "source": "F:459-460"
+  },
+  {
+    "id": "F25",
+    "title": "25. Required component delivery report",
+    "group": "Component standard",
+    "source": "F:461-481"
+  },
+  {
+    "id": "F26",
+    "title": "26. Final release gate",
+    "group": "Component standard",
+    "source": "F:482-492"
+  },
+  {
+    "id": "F27",
+    "title": "27. Expansion catalogue — complete pattern index",
+    "group": "Component standard",
+    "source": "F:493-518"
+  },
+  {
+    "id": "F1.1",
+    "title": "CSS token foundation",
+    "group": "Recipe",
+    "source": "F:35-39"
+  },
+  {
+    "id": "F1.2",
+    "title": "Typography scale",
+    "group": "Recipe",
+    "source": "F:40-44"
+  },
+  {
+    "id": "F1.3",
+    "title": "Surface and elevation",
+    "group": "Recipe",
+    "source": "F:45-49"
+  },
+  {
+    "id": "F2.1",
+    "title": "Variant-based button primitive",
+    "group": "Recipe",
+    "source": "F:58-62"
+  },
+  {
+    "id": "F2.2",
+    "title": "Badge primitive",
+    "group": "Recipe",
+    "source": "F:63-68"
+  },
+  {
+    "id": "F3.1",
+    "title": "Responsive top navigation",
+    "group": "Recipe",
+    "source": "F:70-74"
+  },
+  {
+    "id": "F3.2",
+    "title": "Collapsible sidebar",
+    "group": "Recipe",
+    "source": "F:75-79"
+  },
+  {
+    "id": "F3.3",
+    "title": "Breadcrumbs",
+    "group": "Recipe",
+    "source": "F:80-84"
+  },
+  {
+    "id": "F3.4",
+    "title": "Command palette",
+    "group": "Recipe",
+    "source": "F:85-89"
+  },
+  {
+    "id": "F4.1",
+    "title": "Dashboard shell",
+    "group": "Recipe",
+    "source": "F:91-95"
+  },
+  {
+    "id": "F4.2",
+    "title": "Split hero section",
+    "group": "Recipe",
+    "source": "F:96-100"
+  },
+  {
+    "id": "F4.3",
+    "title": "Bento grid",
+    "group": "Recipe",
+    "source": "F:101-106"
+  },
+  {
+    "id": "F5.1",
+    "title": "Accessible text field",
+    "group": "Recipe",
+    "source": "F:108-112"
+  },
+  {
+    "id": "F5.2",
+    "title": "Search field with clear action",
+    "group": "Recipe",
+    "source": "F:113-117"
+  },
+  {
+    "id": "F5.3",
+    "title": "Alert component",
+    "group": "Recipe",
+    "source": "F:118-122"
+  },
+  {
+    "id": "F5.4",
+    "title": "Toast notification pattern",
+    "group": "Recipe",
+    "source": "F:123-127"
+  },
+  {
+    "id": "F5.5",
+    "title": "Loading skeleton",
+    "group": "Recipe",
+    "source": "F:128-132"
+  },
+  {
+    "id": "F5.6",
+    "title": "Empty state",
+    "group": "Recipe",
+    "source": "F:133-137"
+  },
+  {
+    "id": "F6.1",
+    "title": "Content card",
+    "group": "Recipe",
+    "source": "F:139-143"
+  },
+  {
+    "id": "F6.2",
+    "title": "Statistic card",
+    "group": "Recipe",
+    "source": "F:144-148"
+  },
+  {
+    "id": "F6.3",
+    "title": "Responsive data table",
+    "group": "Recipe",
+    "source": "F:149-153"
+  },
+  {
+    "id": "F6.4",
+    "title": "Pagination controls",
+    "group": "Recipe",
+    "source": "F:154-158"
+  },
+  {
+    "id": "F6.5",
+    "title": "Filter chips",
+    "group": "Recipe",
+    "source": "F:159-163"
+  },
+  {
+    "id": "F7.1",
+    "title": "Confirmation dialog — composition contract",
+    "group": "Recipe",
+    "source": "F:166-170"
+  },
+  {
+    "id": "F7.2",
+    "title": "Dropdown menu — behaviour contract",
+    "group": "Recipe",
+    "source": "F:171-175"
+  },
+  {
+    "id": "F7.3",
+    "title": "Tabs — content switcher",
+    "group": "Recipe",
+    "source": "F:176-180"
+  },
+  {
+    "id": "F7.4",
+    "title": "Accordion / disclosure",
+    "group": "Recipe",
+    "source": "F:181-185"
+  },
+  {
+    "id": "F8.1",
+    "title": "File upload — interaction contract",
+    "group": "Recipe",
+    "source": "F:187-191"
+  },
+  {
+    "id": "F8.2",
+    "title": "Drag-and-drop upload zone",
+    "group": "Recipe",
+    "source": "F:192-196"
+  },
+  {
+    "id": "F8.3",
+    "title": "File list row",
+    "group": "Recipe",
+    "source": "F:197-202"
+  },
+  {
+    "id": "F9.1",
+    "title": "Kanban board structure",
+    "group": "Recipe",
+    "source": "F:204-208"
+  },
+  {
+    "id": "F9.2",
+    "title": "Activity feed",
+    "group": "Recipe",
+    "source": "F:209-213"
+  },
+  {
+    "id": "F9.3",
+    "title": "Avatar group",
+    "group": "Recipe",
+    "source": "F:214-218"
+  },
+  {
+    "id": "F10.1",
+    "title": "Chart panel contract",
+    "group": "Recipe",
+    "source": "F:220-224"
+  },
+  {
+    "id": "F10.2",
+    "title": "Date range filter",
+    "group": "Recipe",
+    "source": "F:225-229"
+  },
+  {
+    "id": "F10.3",
+    "title": "Dashboard grid",
+    "group": "Recipe",
+    "source": "F:230-234"
+  },
+  {
+    "id": "F11.1",
+    "title": "Password visibility toggle",
+    "group": "Recipe",
+    "source": "F:243-248"
+  },
+  {
+    "id": "F15.1",
+    "title": "useDebouncedValue",
+    "group": "Recipe",
+    "source": "F:287-291"
+  },
+  {
+    "id": "F15.2",
+    "title": "useMediaQuery",
+    "group": "Recipe",
+    "source": "F:292-297"
+  },
+  {
+    "id": "F16.1",
+    "title": "CSS hover lift",
+    "group": "Recipe",
+    "source": "F:304-308"
+  },
+  {
+    "id": "F16.2",
+    "title": "Motion entrance",
+    "group": "Recipe",
+    "source": "F:309-313"
+  },
+  {
+    "id": "F16.3",
+    "title": "Radial ambient background",
+    "group": "Recipe",
+    "source": "F:314-318"
+  },
+  {
+    "id": "F16.4",
+    "title": "Technical grid background",
+    "group": "Recipe",
+    "source": "F:319-324"
+  },
+  {
+    "id": "FA1",
+    "title": "Sign-in",
+    "group": "Account",
+    "source": "F:237-237"
+  },
+  {
+    "id": "FA2",
+    "title": "Registration",
+    "group": "Account",
+    "source": "F:238-238"
+  },
+  {
+    "id": "FA3",
+    "title": "Password reset",
+    "group": "Account",
+    "source": "F:239-239"
+  },
+  {
+    "id": "FA4",
+    "title": "Multi-factor authentication",
+    "group": "Account",
+    "source": "F:240-240"
+  },
+  {
+    "id": "FA5",
+    "title": "Session expiry",
+    "group": "Account",
+    "source": "F:241-241"
+  },
+  {
+    "id": "FA6",
+    "title": "Account settings",
+    "group": "Account",
+    "source": "F:242-242"
+  },
+  {
+    "id": "FX01-01",
+    "title": "Mega menu",
+    "group": "Navigation",
+    "source": "F:498-498"
+  },
+  {
+    "id": "FX01-02",
+    "title": "mobile drawer",
+    "group": "Navigation",
+    "source": "F:498-498"
+  },
+  {
+    "id": "FX01-03",
+    "title": "command palette",
+    "group": "Navigation",
+    "source": "F:498-498"
+  },
+  {
+    "id": "FX01-04",
+    "title": "stepper",
+    "group": "Navigation",
+    "source": "F:498-498"
+  },
+  {
+    "id": "FX01-05",
+    "title": "pagination",
+    "group": "Navigation",
+    "source": "F:498-498"
+  },
+  {
+    "id": "FX01-06",
+    "title": "breadcrumbs",
+    "group": "Navigation",
+    "source": "F:498-498"
+  },
+  {
+    "id": "FX01-07",
+    "title": "workspace switcher",
+    "group": "Navigation",
+    "source": "F:498-498"
+  },
+  {
+    "id": "FX02-01",
+    "title": "Select",
+    "group": "Forms",
+    "source": "F:500-500"
+  },
+  {
+    "id": "FX02-02",
+    "title": "combobox",
+    "group": "Forms",
+    "source": "F:500-500"
+  },
+  {
+    "id": "FX02-03",
+    "title": "autocomplete",
+    "group": "Forms",
+    "source": "F:500-500"
+  },
+  {
+    "id": "FX02-04",
+    "title": "date picker",
+    "group": "Forms",
+    "source": "F:500-500"
+  },
+  {
+    "id": "FX02-05",
+    "title": "date range",
+    "group": "Forms",
+    "source": "F:500-500"
+  },
+  {
+    "id": "FX02-06",
+    "title": "checkbox group",
+    "group": "Forms",
+    "source": "F:500-500"
+  },
+  {
+    "id": "FX02-07",
+    "title": "radio group",
+    "group": "Forms",
+    "source": "F:500-500"
+  },
+  {
+    "id": "FX02-08",
+    "title": "file upload",
+    "group": "Forms",
+    "source": "F:500-500"
+  },
+  {
+    "id": "FX02-09",
+    "title": "multi-step wizard",
+    "group": "Forms",
+    "source": "F:500-500"
+  },
+  {
+    "id": "FX03-01",
+    "title": "Toast provider",
+    "group": "Feedback",
+    "source": "F:502-502"
+  },
+  {
+    "id": "FX03-02",
+    "title": "inline alert",
+    "group": "Feedback",
+    "source": "F:502-502"
+  },
+  {
+    "id": "FX03-03",
+    "title": "banner",
+    "group": "Feedback",
+    "source": "F:502-502"
+  },
+  {
+    "id": "FX03-04",
+    "title": "progress bar",
+    "group": "Feedback",
+    "source": "F:502-502"
+  },
+  {
+    "id": "FX03-05",
+    "title": "skeleton variants",
+    "group": "Feedback",
+    "source": "F:502-502"
+  },
+  {
+    "id": "FX03-06",
+    "title": "retry panel",
+    "group": "Feedback",
+    "source": "F:502-502"
+  },
+  {
+    "id": "FX03-07",
+    "title": "offline indicator",
+    "group": "Feedback",
+    "source": "F:502-502"
+  },
+  {
+    "id": "FX04-01",
+    "title": "Sortable table",
+    "group": "Data display",
+    "source": "F:504-504"
+  },
+  {
+    "id": "FX04-02",
+    "title": "filter builder",
+    "group": "Data display",
+    "source": "F:504-504"
+  },
+  {
+    "id": "FX04-03",
+    "title": "kanban",
+    "group": "Data display",
+    "source": "F:504-504"
+  },
+  {
+    "id": "FX04-04",
+    "title": "timeline",
+    "group": "Data display",
+    "source": "F:504-504"
+  },
+  {
+    "id": "FX04-05",
+    "title": "calendar",
+    "group": "Data display",
+    "source": "F:504-504"
+  },
+  {
+    "id": "FX04-06",
+    "title": "tree view",
+    "group": "Data display",
+    "source": "F:504-504"
+  },
+  {
+    "id": "FX04-07",
+    "title": "activity feed",
+    "group": "Data display",
+    "source": "F:504-504"
+  },
+  {
+    "id": "FX04-08",
+    "title": "audit log",
+    "group": "Data display",
+    "source": "F:504-504"
+  },
+  {
+    "id": "FX05-01",
+    "title": "Avatar stack",
+    "group": "Collaboration",
+    "source": "F:506-506"
+  },
+  {
+    "id": "FX05-02",
+    "title": "member picker",
+    "group": "Collaboration",
+    "source": "F:506-506"
+  },
+  {
+    "id": "FX05-03",
+    "title": "comments",
+    "group": "Collaboration",
+    "source": "F:506-506"
+  },
+  {
+    "id": "FX05-04",
+    "title": "mentions",
+    "group": "Collaboration",
+    "source": "F:506-506"
+  },
+  {
+    "id": "FX05-05",
+    "title": "notification centre",
+    "group": "Collaboration",
+    "source": "F:506-506"
+  },
+  {
+    "id": "FX05-06",
+    "title": "presence indicator",
+    "group": "Collaboration",
+    "source": "F:506-506"
+  },
+  {
+    "id": "FX06-01",
+    "title": "Metric cards",
+    "group": "Dashboard",
+    "source": "F:508-508"
+  },
+  {
+    "id": "FX06-02",
+    "title": "chart panel",
+    "group": "Dashboard",
+    "source": "F:508-508"
+  },
+  {
+    "id": "FX06-03",
+    "title": "comparison chart",
+    "group": "Dashboard",
+    "source": "F:508-508"
+  },
+  {
+    "id": "FX06-04",
+    "title": "date filter",
+    "group": "Dashboard",
+    "source": "F:508-508"
+  },
+  {
+    "id": "FX06-05",
+    "title": "saved views",
+    "group": "Dashboard",
+    "source": "F:508-508"
+  },
+  {
+    "id": "FX06-06",
+    "title": "dashboard grid",
+    "group": "Dashboard",
+    "source": "F:508-508"
+  },
+  {
+    "id": "FX07-01",
+    "title": "Dialog",
+    "group": "Overlays",
+    "source": "F:510-510"
+  },
+  {
+    "id": "FX07-02",
+    "title": "drawer",
+    "group": "Overlays",
+    "source": "F:510-510"
+  },
+  {
+    "id": "FX07-03",
+    "title": "popover",
+    "group": "Overlays",
+    "source": "F:510-510"
+  },
+  {
+    "id": "FX07-04",
+    "title": "tooltip",
+    "group": "Overlays",
+    "source": "F:510-510"
+  },
+  {
+    "id": "FX07-05",
+    "title": "context menu",
+    "group": "Overlays",
+    "source": "F:510-510"
+  },
+  {
+    "id": "FX07-06",
+    "title": "dropdown",
+    "group": "Overlays",
+    "source": "F:510-510"
+  },
+  {
+    "id": "FX07-07",
+    "title": "confirmation flow",
+    "group": "Overlays",
+    "source": "F:510-510"
+  },
+  {
+    "id": "FX08-01",
+    "title": "Rich text editor",
+    "group": "Content",
+    "source": "F:512-512"
+  },
+  {
+    "id": "FX08-02",
+    "title": "code block",
+    "group": "Content",
+    "source": "F:512-512"
+  },
+  {
+    "id": "FX08-03",
+    "title": "copy button",
+    "group": "Content",
+    "source": "F:512-512"
+  },
+  {
+    "id": "FX08-04",
+    "title": "markdown viewer",
+    "group": "Content",
+    "source": "F:512-512"
+  },
+  {
+    "id": "FX08-05",
+    "title": "document preview",
+    "group": "Content",
+    "source": "F:512-512"
+  },
+  {
+    "id": "FX09-01",
+    "title": "Image gallery",
+    "group": "Media",
+    "source": "F:514-514"
+  },
+  {
+    "id": "FX09-02",
+    "title": "lightbox",
+    "group": "Media",
+    "source": "F:514-514"
+  },
+  {
+    "id": "FX09-03",
+    "title": "audio/video controls",
+    "group": "Media",
+    "source": "F:514-514"
+  },
+  {
+    "id": "FX09-04",
+    "title": "upload queue",
+    "group": "Media",
+    "source": "F:514-514"
+  },
+  {
+    "id": "FX09-05",
+    "title": "cropper",
+    "group": "Media",
+    "source": "F:514-514"
+  },
+  {
+    "id": "FX10-01",
+    "title": "Gradient mesh",
+    "group": "Visual effects",
+    "source": "F:516-516"
+  },
+  {
+    "id": "FX10-02",
+    "title": "grid texture",
+    "group": "Visual effects",
+    "source": "F:516-516"
+  },
+  {
+    "id": "FX10-03",
+    "title": "noise overlay",
+    "group": "Visual effects",
+    "source": "F:516-516"
+  },
+  {
+    "id": "FX10-04",
+    "title": "glass surface",
+    "group": "Visual effects",
+    "source": "F:516-516"
+  },
+  {
+    "id": "FX10-05",
+    "title": "parallax",
+    "group": "Visual effects",
+    "source": "F:516-516"
+  },
+  {
+    "id": "FX10-06",
+    "title": "scroll reveal",
+    "group": "Visual effects",
+    "source": "F:516-516"
+  },
+  {
+    "id": "FX10-07",
+    "title": "page transition",
+    "group": "Visual effects",
+    "source": "F:516-516"
+  },
+  {
+    "id": "R00",
+    "title": "React_Motion_Sourcebook_Edition_02.docx",
+    "group": "Introduction",
+    "source": "R:1-79"
+  },
+  {
+    "id": "R01",
+    "title": "01 / Buttons & calls to action",
+    "group": "Motion standard",
+    "source": "R:80-125"
+  },
+  {
+    "id": "R02",
+    "title": "02 / Bento grids & feature layouts",
+    "group": "Motion standard",
+    "source": "R:126-149"
+  },
+  {
+    "id": "R03",
+    "title": "03 / Cards & interactive surfaces",
+    "group": "Motion standard",
+    "source": "R:150-195"
+  },
+  {
+    "id": "R04",
+    "title": "04 / Navigation, tabs & overlays",
+    "group": "Motion standard",
+    "source": "R:196-235"
+  },
+  {
+    "id": "R05",
+    "title": "05 / Typography & kinetic text",
+    "group": "Motion standard",
+    "source": "R:236-333"
+  },
+  {
+    "id": "R06",
+    "title": "06 / Backgrounds, grids & ambient motion",
+    "group": "Motion standard",
+    "source": "R:334-393"
+  },
+  {
+    "id": "R07",
+    "title": "07 / Shaders, glass & procedural surfaces",
+    "group": "Motion standard",
+    "source": "R:394-426"
+  },
+  {
+    "id": "R08",
+    "title": "08 / Hero sections & marketing storytelling",
+    "group": "Motion standard",
+    "source": "R:427-451"
+  },
+  {
+    "id": "R09",
+    "title": "09 / Scroll choreography & transitions",
+    "group": "Motion standard",
+    "source": "R:452-483"
+  },
+  {
+    "id": "R10",
+    "title": "10 / Images, galleries & media",
+    "group": "Motion standard",
+    "source": "R:484-514"
+  },
+  {
+    "id": "R11",
+    "title": "11 / Cursor effects, hover & micro-interactions",
+    "group": "Motion standard",
+    "source": "R:515-546"
+  },
+  {
+    "id": "R12",
+    "title": "12 / Borders, beams & SVG effects",
+    "group": "Motion standard",
+    "source": "R:547-577"
+  },
+  {
+    "id": "R13",
+    "title": "13 / Forms, inputs & onboarding",
+    "group": "Motion standard",
+    "source": "R:578-605"
+  },
+  {
+    "id": "R14",
+    "title": "14 / Feedback, loading & status",
+    "group": "Motion standard",
+    "source": "R:606-642"
+  },
+  {
+    "id": "R15",
+    "title": "15 / Charts, timelines & data display",
+    "group": "Motion standard",
+    "source": "R:643-672"
+  },
+  {
+    "id": "R16",
+    "title": "16 / Lists, widgets & application UI",
+    "group": "Motion standard",
+    "source": "R:673-744"
+  },
+  {
+    "id": "R17",
+    "title": "17 / AI chat & developer experiences",
+    "group": "Motion standard",
+    "source": "R:745-763"
+  },
+  {
+    "id": "R18",
+    "title": "18 / Device mockups & product demonstrations",
+    "group": "Motion standard",
+    "source": "R:764-782"
+  },
+  {
+    "id": "R19",
+    "title": "19 / 3D geometry, interaction & model loading",
+    "group": "Motion standard",
+    "source": "R:783-818"
+  },
+  {
+    "id": "R20",
+    "title": "20 / 3D materials, lighting & postprocessing",
+    "group": "Motion standard",
+    "source": "R:819-853"
+  },
+  {
+    "id": "R21",
+    "title": "21 / Particles, physics, audio & simulation",
+    "group": "Motion standard",
+    "source": "R:854-885"
+  },
+  {
+    "id": "R22",
+    "title": "22 / Discover and protect the baseline",
+    "group": "Motion standard",
+    "source": "R:909-917"
+  },
+  {
+    "id": "R23",
+    "title": "23 / Audit usability and visual quality",
+    "group": "Motion standard",
+    "source": "R:918-926"
+  },
+  {
+    "id": "R24",
+    "title": "24 / Establish a coherent design system",
+    "group": "Motion standard",
+    "source": "R:927-937"
+  },
+  {
+    "id": "R25",
+    "title": "25 / Choose purposeful motion",
+    "group": "Motion standard",
+    "source": "R:938-948"
+  },
+  {
+    "id": "R26",
+    "title": "26 / Integrate safely in React",
+    "group": "Motion standard",
+    "source": "R:949-959"
+  },
+  {
+    "id": "R27",
+    "title": "27 / Accessibility and inclusive motion",
+    "group": "Motion standard",
+    "source": "R:960-968"
+  },
+  {
+    "id": "R28",
+    "title": "28 / Performance and progressive enhancement",
+    "group": "Motion standard",
+    "source": "R:969-977"
+  },
+  {
+    "id": "R29",
+    "title": "29 / Apply improvements by interface type",
+    "group": "Motion standard",
+    "source": "R:978-988"
+  },
+  {
+    "id": "R30",
+    "title": "30 / Verification and agent handoff",
+    "group": "Motion standard",
+    "source": "R:989-1013"
+  },
+  {
+    "id": "R01-001",
+    "title": "AI Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:85-85",
+    "description": "Expressive AI-themed action."
+  },
+  {
+    "id": "R01-002",
+    "title": "Algolia Blue Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:86-86",
+    "description": "Branded blue action styling."
+  },
+  {
+    "id": "R01-003",
+    "title": "Algolia White Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:87-87",
+    "description": "Light action styling."
+  },
+  {
+    "id": "R01-004",
+    "title": "Animated Follow Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:88-88",
+    "description": "Animated follow-state toggle."
+  },
+  {
+    "id": "R01-005",
+    "title": "Get Started Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:89-89",
+    "description": "Prominent onboarding CTA."
+  },
+  {
+    "id": "R01-006",
+    "title": "Duolingo",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:90-90",
+    "description": "Game-like action styling."
+  },
+  {
+    "id": "R01-007",
+    "title": "Ripple Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:91-91",
+    "description": "Click ripple."
+  },
+  {
+    "id": "R01-008",
+    "title": "Shining Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:92-92",
+    "description": "Moving shine."
+  },
+  {
+    "id": "R01-009",
+    "title": "Slide Arrow Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:93-93",
+    "description": "Sliding arrow affordance."
+  },
+  {
+    "id": "R01-010",
+    "title": "Status Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:94-94",
+    "description": "State-dependent action."
+  },
+  {
+    "id": "R01-011",
+    "title": "Swipe Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:95-95",
+    "description": "Gesture-based action."
+  },
+  {
+    "id": "R01-012",
+    "title": "Toggle Switch",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:96-96",
+    "description": "Binary state control."
+  },
+  {
+    "id": "R01-013",
+    "title": "Work Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:97-97",
+    "description": "Work-themed action."
+  },
+  {
+    "id": "R01-014",
+    "title": "Neumorph Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:100-100",
+    "description": "Soft raised surface."
+  },
+  {
+    "id": "R01-015",
+    "title": "Texture Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:101-101",
+    "description": "Tactile surface treatment."
+  },
+  {
+    "id": "R01-016",
+    "title": "Bg Animate Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:102-102",
+    "description": "Moving button background."
+  },
+  {
+    "id": "R01-017",
+    "title": "Border Beam Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:103-103",
+    "description": "Traveling edge highlight."
+  },
+  {
+    "id": "R01-018",
+    "title": "Metal Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:104-104",
+    "description": "Metallic finish."
+  },
+  {
+    "id": "R01-019",
+    "title": "Cosmic Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:105-105",
+    "description": "Space-inspired action."
+  },
+  {
+    "id": "R01-020",
+    "title": "Organic Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:106-106",
+    "description": "Organic surface styling."
+  },
+  {
+    "id": "R01-021",
+    "title": "Halo Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:107-107",
+    "description": "Theme-aware action."
+  },
+  {
+    "id": "R01-022",
+    "title": "Copy Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:108-108",
+    "description": "Clipboard feedback."
+  },
+  {
+    "id": "R01-023",
+    "title": "Animated Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:111-111",
+    "description": "Motion-enhanced action."
+  },
+  {
+    "id": "R01-024",
+    "title": "Burn Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:112-112",
+    "description": "Burn-style visual treatment."
+  },
+  {
+    "id": "R01-025",
+    "title": "Gloss Pill",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:113-113",
+    "description": "Glossy pill-shaped action."
+  },
+  {
+    "id": "R01-026",
+    "title": "Interactive Hover Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:116-116",
+    "description": "Pointer-responsive CTA."
+  },
+  {
+    "id": "R01-027",
+    "title": "Pulsating Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:117-117",
+    "description": "Pulsing emphasis."
+  },
+  {
+    "id": "R01-028",
+    "title": "Rainbow Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:118-118",
+    "description": "Multicolor accent."
+  },
+  {
+    "id": "R01-029",
+    "title": "Ripple Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:119-119",
+    "description": "Click feedback wave."
+  },
+  {
+    "id": "R01-030",
+    "title": "Shimmer Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:120-120",
+    "description": "Moving highlight."
+  },
+  {
+    "id": "R01-031",
+    "title": "Shiny Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:121-121",
+    "description": "Reflective finish."
+  },
+  {
+    "id": "R01-032",
+    "title": "RippleButton",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:124-124",
+    "description": "Local click ripple.  [Source file]"
+  },
+  {
+    "id": "R01-033",
+    "title": "Magnetic Button",
+    "group": "01 / Buttons & calls to action",
+    "source": "R:125-125",
+    "description": "Pointer attraction.  [Source file]"
+  },
+  {
+    "id": "R02-001",
+    "title": "Eight",
+    "group": "02 / Bento grids & feature layouts",
+    "source": "R:131-131",
+    "description": "Multi-tile feature grid."
+  },
+  {
+    "id": "R02-002",
+    "title": "Gradient",
+    "group": "02 / Bento grids & feature layouts",
+    "source": "R:132-132",
+    "description": "Gradient-accented feature layout."
+  },
+  {
+    "id": "R02-003",
+    "title": "Three",
+    "group": "02 / Bento grids & feature layouts",
+    "source": "R:133-133",
+    "description": "Compact three-tile layout."
+  },
+  {
+    "id": "R02-004",
+    "title": "Illustration Card Grid",
+    "group": "02 / Bento grids & feature layouts",
+    "source": "R:136-136",
+    "description": "Illustrated feature grid."
+  },
+  {
+    "id": "R02-005",
+    "title": "Marketing Feature Code",
+    "group": "02 / Bento grids & feature layouts",
+    "source": "R:137-137",
+    "description": "Code-focused marketing feature."
+  },
+  {
+    "id": "R02-006",
+    "title": "Tweet Grid",
+    "group": "02 / Bento grids & feature layouts",
+    "source": "R:138-138",
+    "description": "Social proof grid."
+  },
+  {
+    "id": "R02-007",
+    "title": "Bento Grid",
+    "group": "02 / Bento grids & feature layouts",
+    "source": "R:141-141",
+    "description": "Modular feature tiles."
+  },
+  {
+    "id": "R02-008",
+    "title": "Bento Grid",
+    "group": "02 / Bento grids & feature layouts",
+    "source": "R:144-144",
+    "description": "Feature overview tiles."
+  },
+  {
+    "id": "R02-009",
+    "title": "Animated Masonry",
+    "group": "02 / Bento grids & feature layouts",
+    "source": "R:145-145",
+    "description": "Variable-height layout."
+  },
+  {
+    "id": "R02-010",
+    "title": "Feature Showcase",
+    "group": "02 / Bento grids & feature layouts",
+    "source": "R:146-146",
+    "description": "Product capability display."
+  },
+  {
+    "id": "R02-011",
+    "title": "Intro Grid Motion Transition",
+    "group": "02 / Bento grids & feature layouts",
+    "source": "R:149-149",
+    "description": "Grid hover and entrance motion.  [Port if needed]"
+  },
+  {
+    "id": "R03-001",
+    "title": "Card Comment",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:155-155",
+    "description": "Comment-oriented card."
+  },
+  {
+    "id": "R03-002",
+    "title": "Card Spread",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:156-156",
+    "description": "Cards spread apart."
+  },
+  {
+    "id": "R03-003",
+    "title": "Card Stack",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:157-157",
+    "description": "Layered card arrangement."
+  },
+  {
+    "id": "R03-004",
+    "title": "Case Study Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:158-158",
+    "description": "Project summary."
+  },
+  {
+    "id": "R03-005",
+    "title": "Collab Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:159-159",
+    "description": "Collaboration content."
+  },
+  {
+    "id": "R03-006",
+    "title": "Flip Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:160-160",
+    "description": "Two-sided reveal."
+  },
+  {
+    "id": "R03-007",
+    "title": "Glowing Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:161-161",
+    "description": "Luminous surface."
+  },
+  {
+    "id": "R03-008",
+    "title": "Led Board",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:162-162",
+    "description": "LED-inspired display."
+  },
+  {
+    "id": "R03-009",
+    "title": "Swap Text Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:163-163",
+    "description": "Changing card copy."
+  },
+  {
+    "id": "R03-010",
+    "title": "Minimal Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:166-166",
+    "description": "Restrained content container."
+  },
+  {
+    "id": "R03-011",
+    "title": "Cutout Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:167-167",
+    "description": "Cutout-shaped surface."
+  },
+  {
+    "id": "R03-012",
+    "title": "Texture Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:168-168",
+    "description": "Textured panel."
+  },
+  {
+    "id": "R03-013",
+    "title": "Shift Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:169-169",
+    "description": "Shifting card interaction."
+  },
+  {
+    "id": "R03-014",
+    "title": "Folded Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:170-170",
+    "description": "Folded visual surface."
+  },
+  {
+    "id": "R03-015",
+    "title": "Shadow Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:171-171",
+    "description": "Depth through shadows."
+  },
+  {
+    "id": "R03-016",
+    "title": "Organic Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:172-172",
+    "description": "Organic visual treatment."
+  },
+  {
+    "id": "R03-017",
+    "title": "Organic Card Small",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:173-173",
+    "description": "Compact organic surface."
+  },
+  {
+    "id": "R03-018",
+    "title": "Halo Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:174-174",
+    "description": "Theme-aware card."
+  },
+  {
+    "id": "R03-019",
+    "title": "Border Beam Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:175-175",
+    "description": "Animated edge."
+  },
+  {
+    "id": "R03-020",
+    "title": "Expandable Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:176-176",
+    "description": "Expands to more detail."
+  },
+  {
+    "id": "R03-021",
+    "title": "Tilt Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:179-179",
+    "description": "Pointer-driven perspective."
+  },
+  {
+    "id": "R03-022",
+    "title": "Magic Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:182-182",
+    "description": "Interactive highlight."
+  },
+  {
+    "id": "R03-023",
+    "title": "Neon Gradient Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:183-183",
+    "description": "Luminous perimeter."
+  },
+  {
+    "id": "R03-024",
+    "title": "Glare Hover",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:184-184",
+    "description": "Specular hover response."
+  },
+  {
+    "id": "R03-025",
+    "title": "SpotlightCard",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:187-187",
+    "description": "Pointer-following radial illumination.  [Source file]"
+  },
+  {
+    "id": "R03-026",
+    "title": "SpotlightBorderCard",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:188-188",
+    "description": "Light confined to edge.  [Source file]"
+  },
+  {
+    "id": "R03-027",
+    "title": "SpotlightGrid",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:189-189",
+    "description": "Shared light across cards.  [Source file]"
+  },
+  {
+    "id": "R03-028",
+    "title": "GlassCard",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:190-190",
+    "description": "Translucent surface with tilt.  [Source file]"
+  },
+  {
+    "id": "R03-029",
+    "title": "FrostedPanel",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:191-191",
+    "description": "Frosted surface.  [Source file]"
+  },
+  {
+    "id": "R03-030",
+    "title": "Tilt Card",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:192-192",
+    "description": "Perspective hover.  [Source file]"
+  },
+  {
+    "id": "R03-031",
+    "title": "3D Stack Motion",
+    "group": "03 / Cards & interactive surfaces",
+    "source": "R:195-195",
+    "description": "Scroll-driven spatial stack.  [Port if needed]"
+  },
+  {
+    "id": "R04-001",
+    "title": "Fluid Tabs",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:201-201",
+    "description": "Fluid selection motion."
+  },
+  {
+    "id": "R04-002",
+    "title": "Gooey Tabs",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:202-202",
+    "description": "Viscous active indicator."
+  },
+  {
+    "id": "R04-003",
+    "title": "Shift Tabs",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:203-203",
+    "description": "Moving selection state."
+  },
+  {
+    "id": "R04-004",
+    "title": "Modal",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:204-204",
+    "description": "Overlay for focused content."
+  },
+  {
+    "id": "R04-005",
+    "title": "Flower Menu",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:205-205",
+    "description": "Radial action menu."
+  },
+  {
+    "id": "R04-006",
+    "title": "Speed Dial",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:206-206",
+    "description": "Expandable quick actions."
+  },
+  {
+    "id": "R04-007",
+    "title": "Direction Aware Tabs",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:209-209",
+    "description": "Direction-dependent panel motion."
+  },
+  {
+    "id": "R04-008",
+    "title": "Halo Tabs",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:210-210",
+    "description": "Theme-aware tab control."
+  },
+  {
+    "id": "R04-009",
+    "title": "Gradient Button Group",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:211-211",
+    "description": "Grouped navigation actions."
+  },
+  {
+    "id": "R04-010",
+    "title": "MacOS Dock",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:212-212",
+    "description": "Magnifying dock."
+  },
+  {
+    "id": "R04-011",
+    "title": "Popover",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:213-213",
+    "description": "Anchored floating content."
+  },
+  {
+    "id": "R04-012",
+    "title": "Popover Form",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:214-214",
+    "description": "Form inside a popover."
+  },
+  {
+    "id": "R04-013",
+    "title": "Floating Panel",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:215-215",
+    "description": "Floating content surface."
+  },
+  {
+    "id": "R04-014",
+    "title": "Family Drawer",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:216-216",
+    "description": "Drawer interaction."
+  },
+  {
+    "id": "R04-015",
+    "title": "Side Panel",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:217-217",
+    "description": "Side-mounted detail view."
+  },
+  {
+    "id": "R04-016",
+    "title": "Morph Surface",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:218-218",
+    "description": "Shape-changing surface."
+  },
+  {
+    "id": "R04-017",
+    "title": "Expandable Screen",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:219-219",
+    "description": "Morphs a trigger into a full-screen view."
+  },
+  {
+    "id": "R04-018",
+    "title": "Toolbar Expandable",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:220-220",
+    "description": "Expanding action toolbar."
+  },
+  {
+    "id": "R04-019",
+    "title": "Animated Tabs",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:223-223",
+    "description": "Animated selection indicator."
+  },
+  {
+    "id": "R04-020",
+    "title": "Arc Sidebar",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:224-224",
+    "description": "Curved active navigation marker."
+  },
+  {
+    "id": "R04-021",
+    "title": "Accordion",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:225-225",
+    "description": "Animated disclosure."
+  },
+  {
+    "id": "R04-022",
+    "title": "Alert Dialog",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:226-226",
+    "description": "Confirmation overlay."
+  },
+  {
+    "id": "R04-023",
+    "title": "Dock",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:229-229",
+    "description": "Magnifying navigation."
+  },
+  {
+    "id": "R04-024",
+    "title": "Hero Video Dialog",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:230-230",
+    "description": "Video overlay."
+  },
+  {
+    "id": "R04-025",
+    "title": "Dock",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:233-233",
+    "description": "Spring-based dock magnification.  [Source file]"
+  },
+  {
+    "id": "R04-026",
+    "title": "AnimatedTabs",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:234-234",
+    "description": "Spring-driven tab variants.  [Source file]"
+  },
+  {
+    "id": "R04-027",
+    "title": "Morphing Nav",
+    "group": "04 / Navigation, tabs & overlays",
+    "source": "R:235-235",
+    "description": "Transforming navigation layout."
+  },
+  {
+    "id": "R05-001",
+    "title": "Animated Gradient Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:241-241",
+    "description": "Moving gradient lettering."
+  },
+  {
+    "id": "R05-002",
+    "title": "Blur Out Up",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:242-242",
+    "description": "Blurred upward exit."
+  },
+  {
+    "id": "R05-003",
+    "title": "Bold Copy",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:243-243",
+    "description": "Bold text treatment."
+  },
+  {
+    "id": "R05-004",
+    "title": "Bottom-Up Letters",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:244-244",
+    "description": "Letters enter upward."
+  },
+  {
+    "id": "R05-005",
+    "title": "Circular Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:245-245",
+    "description": "Text arranged along a circle."
+  },
+  {
+    "id": "R05-006",
+    "title": "Counter",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:246-246",
+    "description": "Changing numerical display."
+  },
+  {
+    "id": "R05-007",
+    "title": "Cycle Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:247-247",
+    "description": "Alternating copy."
+  },
+  {
+    "id": "R05-008",
+    "title": "Double Underline",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:248-248",
+    "description": "Two-line underline."
+  },
+  {
+    "id": "R05-009",
+    "title": "Fade Through",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:249-249",
+    "description": "Opacity transition."
+  },
+  {
+    "id": "R05-010",
+    "title": "Focus Blur Resolve",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:250-250",
+    "description": "Blur resolves into sharp text."
+  },
+  {
+    "id": "R05-011",
+    "title": "Gibberish Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:251-251",
+    "description": "Scrambled characters."
+  },
+  {
+    "id": "R05-012",
+    "title": "Glitch text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:252-252",
+    "description": "Glitch styling."
+  },
+  {
+    "id": "R05-013",
+    "title": "Jitter Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:253-253",
+    "description": "Small offset motion."
+  },
+  {
+    "id": "R05-014",
+    "title": "Jumping Text (Instagram)",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:254-254",
+    "description": "Bouncing letters."
+  },
+  {
+    "id": "R05-015",
+    "title": "Kinetic Center Build",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:255-255",
+    "description": "Text builds from center."
+  },
+  {
+    "id": "R05-016",
+    "title": "Line-by-Line Slide",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:256-256",
+    "description": "Lines enter in sequence."
+  },
+  {
+    "id": "R05-017",
+    "title": "Mask Reveal Up",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:257-257",
+    "description": "Upward mask reveal."
+  },
+  {
+    "id": "R05-018",
+    "title": "Metis text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:258-258",
+    "description": "Decorative text interaction."
+  },
+  {
+    "id": "R05-019",
+    "title": "Micro Scale Fade",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:259-259",
+    "description": "Small scale and fade."
+  },
+  {
+    "id": "R05-020",
+    "title": "Mirror Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:260-260",
+    "description": "Reflected text."
+  },
+  {
+    "id": "R05-021",
+    "title": "Per-Character Rise",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:261-261",
+    "description": "Individual letter entrance."
+  },
+  {
+    "id": "R05-022",
+    "title": "Per-Word Crossfade",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:262-262",
+    "description": "Word-level opacity transition."
+  },
+  {
+    "id": "R05-023",
+    "title": "Roll text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:263-263",
+    "description": "Rolling transition."
+  },
+  {
+    "id": "R05-024",
+    "title": "Scale Down Fade",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:264-264",
+    "description": "Shrink and fade."
+  },
+  {
+    "id": "R05-025",
+    "title": "Scroll Reveal",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:265-265",
+    "description": "Scroll-linked reveal."
+  },
+  {
+    "id": "R05-026",
+    "title": "Shared Axis Y",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:266-266",
+    "description": "Vertical axis transition."
+  },
+  {
+    "id": "R05-027",
+    "title": "Shared Axis Z",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:267-267",
+    "description": "Depth axis transition."
+  },
+  {
+    "id": "R05-028",
+    "title": "Shimmer Sweep",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:268-268",
+    "description": "Moving highlight."
+  },
+  {
+    "id": "R05-029",
+    "title": "Short Slide Down",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:269-269",
+    "description": "Downward entrance."
+  },
+  {
+    "id": "R05-030",
+    "title": "Short Slide Right",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:270-270",
+    "description": "Rightward entrance."
+  },
+  {
+    "id": "R05-031",
+    "title": "Soft Blur In",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:271-271",
+    "description": "Soft focus entrance."
+  },
+  {
+    "id": "R05-032",
+    "title": "Split Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:272-272",
+    "description": "Separated text animation."
+  },
+  {
+    "id": "R05-033",
+    "title": "Spring Scale In",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:273-273",
+    "description": "Spring entrance."
+  },
+  {
+    "id": "R05-034",
+    "title": "Swap Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:274-274",
+    "description": "Switch between phrases."
+  },
+  {
+    "id": "R05-035",
+    "title": "Text Border Animation",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:275-275",
+    "description": "Animated outline."
+  },
+  {
+    "id": "R05-036",
+    "title": "Text Explode (iMessage)",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:276-276",
+    "description": "Text dispersal."
+  },
+  {
+    "id": "R05-037",
+    "title": "Text Flip",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:277-277",
+    "description": "Flipping type."
+  },
+  {
+    "id": "R05-038",
+    "title": "Ticker",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:278-278",
+    "description": "Moving text or numbers."
+  },
+  {
+    "id": "R05-039",
+    "title": "Top-Down Letters",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:279-279",
+    "description": "Letters enter downward."
+  },
+  {
+    "id": "R05-040",
+    "title": "Typing Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:280-280",
+    "description": "Sequential characters."
+  },
+  {
+    "id": "R05-041",
+    "title": "Underline hover text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:281-281",
+    "description": "Hover underline."
+  },
+  {
+    "id": "R05-042",
+    "title": "Wave Reveal",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:282-282",
+    "description": "Wave-like entrance."
+  },
+  {
+    "id": "R05-043",
+    "title": "Text Animate",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:285-285",
+    "description": "Animated text entrance."
+  },
+  {
+    "id": "R05-044",
+    "title": "Typewriter",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:286-286",
+    "description": "Sequential text entry."
+  },
+  {
+    "id": "R05-045",
+    "title": "Pixel Heading (Char)",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:287-287",
+    "description": "Character-level pixel reveal."
+  },
+  {
+    "id": "R05-046",
+    "title": "Pixel Heading (Word)",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:288-288",
+    "description": "Word-level pixel reveal."
+  },
+  {
+    "id": "R05-047",
+    "title": "Pixel Paragraph",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:289-289",
+    "description": "Pixel-styled paragraph."
+  },
+  {
+    "id": "R05-048",
+    "title": "Pixel Paragraph Inv",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:290-290",
+    "description": "Alternate pixel paragraph."
+  },
+  {
+    "id": "R05-049",
+    "title": "Text Gif",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:291-291",
+    "description": "Animated text treatment."
+  },
+  {
+    "id": "R05-050",
+    "title": "Gradient Heading",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:292-292",
+    "description": "Gradient title."
+  },
+  {
+    "id": "R05-051",
+    "title": "Neumorph Eyebrow",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:293-293",
+    "description": "Soft-styled section label."
+  },
+  {
+    "id": "R05-052",
+    "title": "LightBoard",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:294-294",
+    "description": "Light-board text."
+  },
+  {
+    "id": "R05-053",
+    "title": "Afterimage Type",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:297-297",
+    "description": "Trailing typographic impression."
+  },
+  {
+    "id": "R05-054",
+    "title": "ASCII Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:298-298",
+    "description": "Canvas-rendered character texture."
+  },
+  {
+    "id": "R05-055",
+    "title": "Letter Rise",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:299-299",
+    "description": "Rising letter animation."
+  },
+  {
+    "id": "R05-056",
+    "title": "Animated Gradient Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:302-302",
+    "description": "Moving color fill."
+  },
+  {
+    "id": "R05-057",
+    "title": "Animated Shiny Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:303-303",
+    "description": "Moving shine."
+  },
+  {
+    "id": "R05-058",
+    "title": "Aurora Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:304-304",
+    "description": "Aurora-inspired color."
+  },
+  {
+    "id": "R05-059",
+    "title": "Comic Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:305-305",
+    "description": "Comic-style text."
+  },
+  {
+    "id": "R05-060",
+    "title": "Dia Text Reveal",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:306-306",
+    "description": "Staged text reveal."
+  },
+  {
+    "id": "R05-061",
+    "title": "Highlighter",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:307-307",
+    "description": "Text emphasis."
+  },
+  {
+    "id": "R05-062",
+    "title": "Hyper Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:308-308",
+    "description": "Dynamic character effect."
+  },
+  {
+    "id": "R05-063",
+    "title": "Kinetic Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:309-309",
+    "description": "Moving typography."
+  },
+  {
+    "id": "R05-064",
+    "title": "Line Shadow Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:310-310",
+    "description": "Offset line shadow."
+  },
+  {
+    "id": "R05-065",
+    "title": "Morphing Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:311-311",
+    "description": "Word transitions."
+  },
+  {
+    "id": "R05-066",
+    "title": "Sparkles Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:312-312",
+    "description": "Decorative sparkles."
+  },
+  {
+    "id": "R05-067",
+    "title": "Spinning Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:313-313",
+    "description": "Circular motion."
+  },
+  {
+    "id": "R05-068",
+    "title": "Text 3D Flip",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:314-314",
+    "description": "Perspective letter flip."
+  },
+  {
+    "id": "R05-069",
+    "title": "Text Animate",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:315-315",
+    "description": "Animated text."
+  },
+  {
+    "id": "R05-070",
+    "title": "Text Reveal",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:316-316",
+    "description": "Progressive appearance."
+  },
+  {
+    "id": "R05-071",
+    "title": "Typing Animation",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:317-317",
+    "description": "Sequential reveal."
+  },
+  {
+    "id": "R05-072",
+    "title": "Video Text",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:318-318",
+    "description": "Video-filled lettering."
+  },
+  {
+    "id": "R05-073",
+    "title": "Word Rotate",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:319-319",
+    "description": "Rotating phrases."
+  },
+  {
+    "id": "R05-074",
+    "title": "TextScramble",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:322-322",
+    "description": "Random characters resolve into copy.  [Source file]"
+  },
+  {
+    "id": "R05-075",
+    "title": "SpringText",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:323-323",
+    "description": "Spring-based character movement.  [Source file]"
+  },
+  {
+    "id": "R05-076",
+    "title": "VariableFontText",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:324-324",
+    "description": "Animated font axes.  [Source file]"
+  },
+  {
+    "id": "R05-077",
+    "title": "MorphingText",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:325-325",
+    "description": "Multiple text transition modes.  [Source file]"
+  },
+  {
+    "id": "R05-078",
+    "title": "Text Clip Scroll",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:328-328",
+    "description": "SVG clipping for type.  [Port if needed]"
+  },
+  {
+    "id": "R05-079",
+    "title": "Text Repetition Effect",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:329-329",
+    "description": "Repeated text fragments.  [Port if needed]"
+  },
+  {
+    "id": "R05-080",
+    "title": "Scroll Blur Typography",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:330-330",
+    "description": "Blur reveal on scroll.  [Port if needed]"
+  },
+  {
+    "id": "R05-081",
+    "title": "Sliced Text Effect",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:331-331",
+    "description": "Sliced letter motion.  [Port if needed]"
+  },
+  {
+    "id": "R05-082",
+    "title": "On Scroll Text Highlight",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:332-332",
+    "description": "Scroll-controlled emphasis.  [Port if needed]"
+  },
+  {
+    "id": "R05-083",
+    "title": "On Scroll Letter Animations",
+    "group": "05 / Typography & kinetic text",
+    "source": "R:333-333",
+    "description": "Letter-level scroll motion.  [Port if needed]"
+  },
+  {
+    "id": "R06-001",
+    "title": "Animated Beam",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:339-339",
+    "description": "Moving connection or light path."
+  },
+  {
+    "id": "R06-002",
+    "title": "Blurry blob",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:340-340",
+    "description": "Soft blurred ambient shape."
+  },
+  {
+    "id": "R06-003",
+    "title": "Boids Ecosystem",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:341-341",
+    "description": "Flocking simulation."
+  },
+  {
+    "id": "R06-004",
+    "title": "Diagonal Lines",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:342-342",
+    "description": "Diagonal pattern."
+  },
+  {
+    "id": "R06-005",
+    "title": "Dot",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:343-343",
+    "description": "Dotted background."
+  },
+  {
+    "id": "R06-006",
+    "title": "Grid",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:344-344",
+    "description": "Grid pattern."
+  },
+  {
+    "id": "R06-007",
+    "title": "Interactive Grid",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:345-345",
+    "description": "Reactive grid."
+  },
+  {
+    "id": "R06-008",
+    "title": "Moving Gradient",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:346-346",
+    "description": "Drifting colors."
+  },
+  {
+    "id": "R06-009",
+    "title": "Shooting Stars",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:347-347",
+    "description": "Animated star streaks."
+  },
+  {
+    "id": "R06-010",
+    "title": "Zigzag",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:348-348",
+    "description": "Zigzag pattern."
+  },
+  {
+    "id": "R06-011",
+    "title": "Grid Beam",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:351-351",
+    "description": "Light moving across grid."
+  },
+  {
+    "id": "R06-012",
+    "title": "Fractal Grid",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:352-352",
+    "description": "Recursive geometric pattern."
+  },
+  {
+    "id": "R06-013",
+    "title": "Canvas Fractal Grid",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:353-353",
+    "description": "Canvas-rendered pattern."
+  },
+  {
+    "id": "R06-014",
+    "title": "Stripe Bg Guides",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:354-354",
+    "description": "Striped layout guides."
+  },
+  {
+    "id": "R06-015",
+    "title": "SVG Shapes",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:355-355",
+    "description": "Vector decorative shapes."
+  },
+  {
+    "id": "R06-016",
+    "title": "SVG Shapes Animated",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:356-356",
+    "description": "Moving vector shapes."
+  },
+  {
+    "id": "R06-017",
+    "title": "SVG Bands",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:357-357",
+    "description": "Decorative vector bands."
+  },
+  {
+    "id": "R06-018",
+    "title": "Background Texture",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:358-358",
+    "description": "Surface texture."
+  },
+  {
+    "id": "R06-019",
+    "title": "Texture Overlay",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:359-359",
+    "description": "Textured overlay."
+  },
+  {
+    "id": "R06-020",
+    "title": "Aurora Dots",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:362-362",
+    "description": "Colored dot field."
+  },
+  {
+    "id": "R06-021",
+    "title": "Background Paths",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:363-363",
+    "description": "Moving SVG ribbons."
+  },
+  {
+    "id": "R06-022",
+    "title": "Bars Wave",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:364-364",
+    "description": "Animated equalizer-like bars."
+  },
+  {
+    "id": "R06-023",
+    "title": "Bayer Waves",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:365-365",
+    "description": "Dithered wave field."
+  },
+  {
+    "id": "R06-024",
+    "title": "Animated Grid Pattern",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:368-368",
+    "description": "Moving grid accents."
+  },
+  {
+    "id": "R06-025",
+    "title": "Dot Pattern",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:369-369",
+    "description": "Dotted backdrop."
+  },
+  {
+    "id": "R06-026",
+    "title": "Flickering Grid",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:370-370",
+    "description": "Changing cell illumination."
+  },
+  {
+    "id": "R06-027",
+    "title": "Grid Pattern",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:371-371",
+    "description": "Geometric backdrop."
+  },
+  {
+    "id": "R06-028",
+    "title": "Hexagon Pattern",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:372-372",
+    "description": "Hexagonal grid."
+  },
+  {
+    "id": "R06-029",
+    "title": "Interactive Grid Pattern",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:373-373",
+    "description": "Pointer-responsive grid."
+  },
+  {
+    "id": "R06-030",
+    "title": "Light Rays",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:374-374",
+    "description": "Radiating highlights."
+  },
+  {
+    "id": "R06-031",
+    "title": "Noise Texture",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:375-375",
+    "description": "Grain overlay."
+  },
+  {
+    "id": "R06-032",
+    "title": "Retro Grid",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:376-376",
+    "description": "Perspective grid."
+  },
+  {
+    "id": "R06-033",
+    "title": "Ripple",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:377-377",
+    "description": "Expanding rings."
+  },
+  {
+    "id": "R06-034",
+    "title": "Striped Pattern",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:378-378",
+    "description": "Striped background."
+  },
+  {
+    "id": "R06-035",
+    "title": "Meteors",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:379-379",
+    "description": "Moving streaks."
+  },
+  {
+    "id": "R06-036",
+    "title": "Warp Background",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:380-380",
+    "description": "Warped surface."
+  },
+  {
+    "id": "R06-037",
+    "title": "Aurora",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:383-383",
+    "description": "Flowing colored light.  [Source file]"
+  },
+  {
+    "id": "R06-038",
+    "title": "Spotlight",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:384-384",
+    "description": "Focused ambient light.  [Source file]"
+  },
+  {
+    "id": "R06-039",
+    "title": "Meteors",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:385-385",
+    "description": "Moving streaks.  [Source file]"
+  },
+  {
+    "id": "R06-040",
+    "title": "Grid",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:386-386",
+    "description": "Grid field.  [Source file]"
+  },
+  {
+    "id": "R06-041",
+    "title": "Gradient Mesh",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:387-387",
+    "description": "Interactive color field.  [Source file]"
+  },
+  {
+    "id": "R06-042",
+    "title": "Infinite Grid",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:388-388",
+    "description": "Extended grid backdrop.  [Source file]"
+  },
+  {
+    "id": "R06-043",
+    "title": "Gradient Blur",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:389-389",
+    "description": "Soft gradient layer.  [Source file]"
+  },
+  {
+    "id": "R06-044",
+    "title": "MeshGradient",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:390-390",
+    "description": "Animated color mesh.  [Source file]"
+  },
+  {
+    "id": "R06-045",
+    "title": "DotPattern",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:391-391",
+    "description": "Repeating dots.  [Source file]"
+  },
+  {
+    "id": "R06-046",
+    "title": "GridPattern",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:392-392",
+    "description": "Repeating grid.  [Source file]"
+  },
+  {
+    "id": "R06-047",
+    "title": "FilmGrain",
+    "group": "06 / Backgrounds, grids & ambient motion",
+    "source": "R:393-393",
+    "description": "Surface grain.  [Source file]"
+  },
+  {
+    "id": "R07-001",
+    "title": "Shader Lens Blur",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:399-399",
+    "description": "Lens-like blur effect."
+  },
+  {
+    "id": "R07-002",
+    "title": "Distorted Glass",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:400-400",
+    "description": "Refractive appearance."
+  },
+  {
+    "id": "R07-003",
+    "title": "Edge Blur",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:401-401",
+    "description": "Softened edges."
+  },
+  {
+    "id": "R07-004",
+    "title": "Dither Image",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:402-402",
+    "description": "Dithered image surface."
+  },
+  {
+    "id": "R07-005",
+    "title": "Fluted Glass",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:403-403",
+    "description": "Ribbed glass appearance."
+  },
+  {
+    "id": "R07-006",
+    "title": "Noise",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:406-406",
+    "description": "Procedural noise.  [Source file]"
+  },
+  {
+    "id": "R07-007",
+    "title": "Liquid Metal",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:407-407",
+    "description": "Flowing reflective-style material.  [Source file]"
+  },
+  {
+    "id": "R07-008",
+    "title": "Wave",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:408-408",
+    "description": "Procedural waves.  [Source file]"
+  },
+  {
+    "id": "R07-009",
+    "title": "Plasma",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:409-409",
+    "description": "Animated energy-like color.  [Source file]"
+  },
+  {
+    "id": "R07-010",
+    "title": "LiquidGlass",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:410-410",
+    "description": "Refractive glass treatment.  [Source file]"
+  },
+  {
+    "id": "R07-011",
+    "title": "ProgressiveBlur",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:411-411",
+    "description": "Gradual edge blur.  [Source file]"
+  },
+  {
+    "id": "R07-012",
+    "title": "Aperture Bloom",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:414-414",
+    "description": "Radial prismatic motion.  [Pack index]"
+  },
+  {
+    "id": "R07-013",
+    "title": "Halation",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:415-415",
+    "description": "Soft spectral glow.  [Pack index]"
+  },
+  {
+    "id": "R07-014",
+    "title": "Quarry",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:416-416",
+    "description": "Slow layered noise.  [Pack index]"
+  },
+  {
+    "id": "R07-015",
+    "title": "Ink Run",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:417-417",
+    "description": "Wet-ink diffusion.  [Pack index]"
+  },
+  {
+    "id": "R07-016",
+    "title": "Optic",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:418-418",
+    "description": "Refraction rings.  [Pack index]"
+  },
+  {
+    "id": "R07-017",
+    "title": "Foxglove",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:419-419",
+    "description": "Pink-violet breathing.  [Pack index]"
+  },
+  {
+    "id": "R07-018",
+    "title": "Prism Stop",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:420-420",
+    "description": "Rotating spectrum bands.  [Pack index]"
+  },
+  {
+    "id": "R07-019",
+    "title": "Twilight Run",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:421-421",
+    "description": "Dusk color drift.  [Pack index]"
+  },
+  {
+    "id": "R07-020",
+    "title": "Vellum",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:422-422",
+    "description": "Subtle paper texture.  [Pack index]"
+  },
+  {
+    "id": "R07-021",
+    "title": "Sirocco",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:423-423",
+    "description": "Warm wave displacement.  [Pack index]"
+  },
+  {
+    "id": "R07-022",
+    "title": "Hessian",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:424-424",
+    "description": "Woven texture.  [Pack index]"
+  },
+  {
+    "id": "R07-023",
+    "title": "Chroma Bleed",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:425-425",
+    "description": "Color fringing.  [Pack index]"
+  },
+  {
+    "id": "R07-024",
+    "title": "Membrane",
+    "group": "07 / Shaders, glass & procedural surfaces",
+    "source": "R:426-426",
+    "description": "Cellular pattern.  [Pack index]"
+  },
+  {
+    "id": "R08-001",
+    "title": "Hero Section Text Hover",
+    "group": "08 / Hero sections & marketing storytelling",
+    "source": "R:432-432",
+    "description": "Interactive headline."
+  },
+  {
+    "id": "R08-002",
+    "title": "Product Features",
+    "group": "08 / Hero sections & marketing storytelling",
+    "source": "R:433-433",
+    "description": "Feature introduction."
+  },
+  {
+    "id": "R08-003",
+    "title": "Shape Shifter",
+    "group": "08 / Hero sections & marketing storytelling",
+    "source": "R:434-434",
+    "description": "Changing geometric visual."
+  },
+  {
+    "id": "R08-004",
+    "title": "Slack's intro screen",
+    "group": "08 / Hero sections & marketing storytelling",
+    "source": "R:435-435",
+    "description": "Animated introductory composition."
+  },
+  {
+    "id": "R08-005",
+    "title": "Hero Dithering",
+    "group": "08 / Hero sections & marketing storytelling",
+    "source": "R:438-438",
+    "description": "Dithered hero surface."
+  },
+  {
+    "id": "R08-006",
+    "title": "Hero Color Panels",
+    "group": "08 / Hero sections & marketing storytelling",
+    "source": "R:439-439",
+    "description": "Color panel hero."
+  },
+  {
+    "id": "R08-007",
+    "title": "Hero Heatmap",
+    "group": "08 / Hero sections & marketing storytelling",
+    "source": "R:440-440",
+    "description": "Heatmap visual."
+  },
+  {
+    "id": "R08-008",
+    "title": "Hero Liquid Metal",
+    "group": "08 / Hero sections & marketing storytelling",
+    "source": "R:441-441",
+    "description": "Fluid metallic hero."
+  },
+  {
+    "id": "R08-009",
+    "title": "Hero Static Radial Gradient",
+    "group": "08 / Hero sections & marketing storytelling",
+    "source": "R:442-442",
+    "description": "Static gradient option."
+  },
+  {
+    "id": "R08-010",
+    "title": "Bg Media Hero",
+    "group": "08 / Hero sections & marketing storytelling",
+    "source": "R:443-443",
+    "description": "Media-backed hero."
+  },
+  {
+    "id": "R08-011",
+    "title": "Marketing Hero Analytics",
+    "group": "08 / Hero sections & marketing storytelling",
+    "source": "R:444-444",
+    "description": "Analytics-led hero."
+  },
+  {
+    "id": "R08-012",
+    "title": "Feature Sticky Section",
+    "group": "08 / Hero sections & marketing storytelling",
+    "source": "R:445-445",
+    "description": "Pinned feature story."
+  },
+  {
+    "id": "R08-013",
+    "title": "Feature Carousel",
+    "group": "08 / Hero sections & marketing storytelling",
+    "source": "R:446-446",
+    "description": "Rotating capabilities."
+  },
+  {
+    "id": "R08-014",
+    "title": "Logo Carousel",
+    "group": "08 / Hero sections & marketing storytelling",
+    "source": "R:447-447",
+    "description": "Partner logo track."
+  },
+  {
+    "id": "R08-015",
+    "title": "Hero Sections",
+    "group": "08 / Hero sections & marketing storytelling",
+    "source": "R:450-450",
+    "description": "Multiple hero layouts."
+  },
+  {
+    "id": "R08-016",
+    "title": "Premium Layouts",
+    "group": "08 / Hero sections & marketing storytelling",
+    "source": "R:451-451",
+    "description": "Marketing page compositions."
+  },
+  {
+    "id": "R09-001",
+    "title": "Aperture Reveal",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:457-457",
+    "description": "Opening mask on scroll."
+  },
+  {
+    "id": "R09-002",
+    "title": "Stacked Sections",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:458-458",
+    "description": "Layered scroll sections."
+  },
+  {
+    "id": "R09-003",
+    "title": "Scroll Progress",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:461-461",
+    "description": "Reading progress."
+  },
+  {
+    "id": "R09-004",
+    "title": "Scroll Based Velocity",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:462-462",
+    "description": "Speed-linked motion."
+  },
+  {
+    "id": "R09-005",
+    "title": "Blur Fade",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:463-463",
+    "description": "Blurred entrance."
+  },
+  {
+    "id": "R09-006",
+    "title": "ScrollReveal",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:466-466",
+    "description": "Viewport-triggered entrances.  [Source file]"
+  },
+  {
+    "id": "R09-007",
+    "title": "StaggerReveal",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:467-467",
+    "description": "Sequential child entrances.  [Source file]"
+  },
+  {
+    "id": "R09-008",
+    "title": "TextReveal",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:468-468",
+    "description": "Word-by-word scroll reveal.  [Source file]"
+  },
+  {
+    "id": "R09-009",
+    "title": "ScrollOrchestrator",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:469-469",
+    "description": "Pinned master timeline.  [Source file]"
+  },
+  {
+    "id": "R09-010",
+    "title": "ScrollStage",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:470-470",
+    "description": "Normalized timeline stage.  [Source file]"
+  },
+  {
+    "id": "R09-011",
+    "title": "ScrollVelocityWrapper",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:471-471",
+    "description": "Speed-based transforms.  [Source file]"
+  },
+  {
+    "id": "R09-012",
+    "title": "ClipPathReveal",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:472-472",
+    "description": "Scroll-controlled mask.  [Source file]"
+  },
+  {
+    "id": "R09-013",
+    "title": "DepthParallax",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:473-473",
+    "description": "Perspective container.  [Source file]"
+  },
+  {
+    "id": "R09-014",
+    "title": "DepthLayer",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:474-474",
+    "description": "Spatial layer.  [Source file]"
+  },
+  {
+    "id": "R09-015",
+    "title": "ImageSequenceScroll",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:475-475",
+    "description": "Frame-sequence playback.  [Source file]"
+  },
+  {
+    "id": "R09-016",
+    "title": "Noise Transition",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:476-476",
+    "description": "Dissolve between views."
+  },
+  {
+    "id": "R09-017",
+    "title": "Page Transition",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:477-477",
+    "description": "Route change animation."
+  },
+  {
+    "id": "R09-018",
+    "title": "Preloader",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:478-478",
+    "description": "Intro transition."
+  },
+  {
+    "id": "R09-019",
+    "title": "On-Scroll 3D Carousel",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:481-481",
+    "description": "Spatial gallery tied to scrolling.  [Port if needed]"
+  },
+  {
+    "id": "R09-020",
+    "title": "Image Expansion Typography",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:482-482",
+    "description": "Image expands inside type.  [Port if needed]"
+  },
+  {
+    "id": "R09-021",
+    "title": "On Scroll Typo Animations",
+    "group": "09 / Scroll choreography & transitions",
+    "source": "R:483-483",
+    "description": "Type changes during scrolling.  [Port if needed]"
+  },
+  {
+    "id": "R10-001",
+    "title": "Disclose Image",
+    "group": "10 / Images, galleries & media",
+    "source": "R:489-489",
+    "description": "Image disclosure."
+  },
+  {
+    "id": "R10-002",
+    "title": "Images Reveal",
+    "group": "10 / Images, galleries & media",
+    "source": "R:490-490",
+    "description": "Staged image entrance."
+  },
+  {
+    "id": "R10-003",
+    "title": "Skew Image",
+    "group": "10 / Images, galleries & media",
+    "source": "R:491-491",
+    "description": "Skewed image motion."
+  },
+  {
+    "id": "R10-004",
+    "title": "Tilted Cover",
+    "group": "10 / Images, galleries & media",
+    "source": "R:492-492",
+    "description": "Angled image cover."
+  },
+  {
+    "id": "R10-005",
+    "title": "Trailing Image",
+    "group": "10 / Images, galleries & media",
+    "source": "R:493-493",
+    "description": "Pointer-following image."
+  },
+  {
+    "id": "R10-006",
+    "title": "3D Carousel",
+    "group": "10 / Images, galleries & media",
+    "source": "R:496-496",
+    "description": "Spatial media carousel."
+  },
+  {
+    "id": "R10-007",
+    "title": "Hover Video Player",
+    "group": "10 / Images, galleries & media",
+    "source": "R:497-497",
+    "description": "Pointer-responsive playback."
+  },
+  {
+    "id": "R10-008",
+    "title": "YouTube Video Player",
+    "group": "10 / Images, galleries & media",
+    "source": "R:498-498",
+    "description": "Video embed interface."
+  },
+  {
+    "id": "R10-009",
+    "title": "Loading Carousel",
+    "group": "10 / Images, galleries & media",
+    "source": "R:499-499",
+    "description": "Carousel loading state."
+  },
+  {
+    "id": "R10-010",
+    "title": "Aspect Ratio",
+    "group": "10 / Images, galleries & media",
+    "source": "R:502-502",
+    "description": "Stable media container with load transition."
+  },
+  {
+    "id": "R10-011",
+    "title": "Lens",
+    "group": "10 / Images, galleries & media",
+    "source": "R:505-505",
+    "description": "Local magnification."
+  },
+  {
+    "id": "R10-012",
+    "title": "Pixel Image",
+    "group": "10 / Images, galleries & media",
+    "source": "R:506-506",
+    "description": "Pixelated image effect."
+  },
+  {
+    "id": "R10-013",
+    "title": "Progressive Blur",
+    "group": "10 / Images, galleries & media",
+    "source": "R:507-507",
+    "description": "Gradual blur overlay."
+  },
+  {
+    "id": "R10-014",
+    "title": "Media Reveal",
+    "group": "10 / Images, galleries & media",
+    "source": "R:510-510",
+    "description": "Multiple image reveal modes."
+  },
+  {
+    "id": "R10-015",
+    "title": "Magnetic Gallery",
+    "group": "10 / Images, galleries & media",
+    "source": "R:511-511",
+    "description": "Pointer-reactive gallery."
+  },
+  {
+    "id": "R10-016",
+    "title": "Stack Slider",
+    "group": "10 / Images, galleries & media",
+    "source": "R:514-514",
+    "description": "3D image stack slideshow.  [Port if needed]"
+  },
+  {
+    "id": "R11-001",
+    "title": "Cursor Tracker",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:520-520",
+    "description": "Tracks cursor position."
+  },
+  {
+    "id": "R11-002",
+    "title": "Hover Interaction",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:521-521",
+    "description": "Pointer-driven icon motion."
+  },
+  {
+    "id": "R11-003",
+    "title": "Icon Ripple",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:522-522",
+    "description": "Icon click ripple."
+  },
+  {
+    "id": "R11-004",
+    "title": "After Cursor",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:525-525",
+    "description": "Pointer trailing effect."
+  },
+  {
+    "id": "R11-005",
+    "title": "Arc Frame",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:526-526",
+    "description": "Electrical edge accent."
+  },
+  {
+    "id": "R11-006",
+    "title": "Badge Strap",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:527-527",
+    "description": "Physics-driven hanging badge."
+  },
+  {
+    "id": "R11-007",
+    "title": "Bead Tray",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:528-528",
+    "description": "Liquid selection motion."
+  },
+  {
+    "id": "R11-008",
+    "title": "Crumple Delete",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:529-529",
+    "description": "Deletion feedback."
+  },
+  {
+    "id": "R11-009",
+    "title": "Droplet Tabs",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:530-530",
+    "description": "Fluid tab response."
+  },
+  {
+    "id": "R11-010",
+    "title": "Pointer",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:533-533",
+    "description": "Custom pointer treatment."
+  },
+  {
+    "id": "R11-011",
+    "title": "Smooth Cursor",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:534-534",
+    "description": "Interpolated pointer."
+  },
+  {
+    "id": "R11-012",
+    "title": "Cool Mode",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:535-535",
+    "description": "Decorative pointer response."
+  },
+  {
+    "id": "R11-013",
+    "title": "Confetti",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:536-536",
+    "description": "Celebratory particles."
+  },
+  {
+    "id": "R11-014",
+    "title": "Magnetic",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:539-539",
+    "description": "Attraction toward pointer.  [Source file]"
+  },
+  {
+    "id": "R11-015",
+    "title": "CursorReveal",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:540-540",
+    "description": "Pointer-following reveal mask.  [Source file]"
+  },
+  {
+    "id": "R11-016",
+    "title": "Confetti",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:541-541",
+    "description": "Local celebration.  [Source file]"
+  },
+  {
+    "id": "R11-017",
+    "title": "CelebrationConfetti",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:542-542",
+    "description": "Full-screen celebration.  [Source file]"
+  },
+  {
+    "id": "R11-018",
+    "title": "Custom Cursor",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:543-543",
+    "description": "Alternative pointer variants."
+  },
+  {
+    "id": "R11-019",
+    "title": "Fluid Cursor",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:544-544",
+    "description": "Metaball pointer."
+  },
+  {
+    "id": "R11-020",
+    "title": "Mouse Parallax",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:545-545",
+    "description": "Pointer-driven depth."
+  },
+  {
+    "id": "R11-021",
+    "title": "Reveal on Hover",
+    "group": "11 / Cursor effects, hover & micro-interactions",
+    "source": "R:546-546",
+    "description": "Hover disclosure."
+  },
+  {
+    "id": "R12-001",
+    "title": "Animated Border Trail",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:552-552",
+    "description": "Moving perimeter accent."
+  },
+  {
+    "id": "R12-002",
+    "title": "Border Beam Input",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:555-555",
+    "description": "Animated input perimeter."
+  },
+  {
+    "id": "R12-003",
+    "title": "Circuit Board",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:556-556",
+    "description": "Circuit-style illustration."
+  },
+  {
+    "id": "R12-004",
+    "title": "Merging Bubbles",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:557-557",
+    "description": "Merging shape illustration."
+  },
+  {
+    "id": "R12-005",
+    "title": "Animated Beam",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:560-560",
+    "description": "Connections between elements."
+  },
+  {
+    "id": "R12-006",
+    "title": "Border Beam",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:561-561",
+    "description": "Traveling perimeter light."
+  },
+  {
+    "id": "R12-007",
+    "title": "Shine Border",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:562-562",
+    "description": "Shimmering edge."
+  },
+  {
+    "id": "R12-008",
+    "title": "Backlight",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:563-563",
+    "description": "Rear illumination."
+  },
+  {
+    "id": "R12-009",
+    "title": "BorderBeam",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:566-566",
+    "description": "Traveling edge light.  [Source file]"
+  },
+  {
+    "id": "R12-010",
+    "title": "ShimmerBorder",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:567-567",
+    "description": "Rotating gradient edge.  [Source file]"
+  },
+  {
+    "id": "R12-011",
+    "title": "GlowingBorder",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:568-568",
+    "description": "Pulsing border.  [Source file]"
+  },
+  {
+    "id": "R12-012",
+    "title": "AnimatedBeam",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:569-569",
+    "description": "SVG connection motion.  [Source file]"
+  },
+  {
+    "id": "R12-013",
+    "title": "SvgLiquidMorph",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:570-570",
+    "description": "Organic vector morph.  [Source file]"
+  },
+  {
+    "id": "R12-014",
+    "title": "SvgTextPathScroll",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:571-571",
+    "description": "Text moving along a path.  [Source file]"
+  },
+  {
+    "id": "R12-015",
+    "title": "SvgStrokeReveal",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:572-572",
+    "description": "Stroke then fill reveal.  [Source file]"
+  },
+  {
+    "id": "R12-016",
+    "title": "SvgParticleExplosion",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:573-573",
+    "description": "Vector particle burst.  [Source file]"
+  },
+  {
+    "id": "R12-017",
+    "title": "SvgGlitchFilter",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:574-574",
+    "description": "Displacement and color glitch.  [Source file]"
+  },
+  {
+    "id": "R12-018",
+    "title": "SvgWaveDistortion",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:575-575",
+    "description": "Wave deformation.  [Source file]"
+  },
+  {
+    "id": "R12-019",
+    "title": "SvgGradientFlow",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:576-576",
+    "description": "Moving vector gradient.  [Source file]"
+  },
+  {
+    "id": "R12-020",
+    "title": "SvgCircuitBoard",
+    "group": "12 / Borders, beams & SVG effects",
+    "source": "R:577-577",
+    "description": "Pulsing circuit visualization.  [Source file]"
+  },
+  {
+    "id": "R13-001",
+    "title": "Color Picker",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:583-583",
+    "description": "Color selection."
+  },
+  {
+    "id": "R13-002",
+    "title": "Halo Input",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:584-584",
+    "description": "Theme-aware input."
+  },
+  {
+    "id": "R13-003",
+    "title": "Halo Field",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:585-585",
+    "description": "Form field composition."
+  },
+  {
+    "id": "R13-004",
+    "title": "Halo Select",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:586-586",
+    "description": "Option selector."
+  },
+  {
+    "id": "R13-005",
+    "title": "Halo Switch",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:587-587",
+    "description": "Boolean switch."
+  },
+  {
+    "id": "R13-006",
+    "title": "Halo Segmented",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:588-588",
+    "description": "Segmented selection."
+  },
+  {
+    "id": "R13-007",
+    "title": "Halo Toggle Group",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:589-589",
+    "description": "Grouped toggle control."
+  },
+  {
+    "id": "R13-008",
+    "title": "Halo Dropzone",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:590-590",
+    "description": "File drop input."
+  },
+  {
+    "id": "R13-009",
+    "title": "Onboarding",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:591-591",
+    "description": "Multi-step guided introduction."
+  },
+  {
+    "id": "R13-010",
+    "title": "Intro Disclosure",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:592-592",
+    "description": "Introductory disclosure."
+  },
+  {
+    "id": "R13-011",
+    "title": "Wizard Expandable",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:593-593",
+    "description": "Expanding multi-step flow."
+  },
+  {
+    "id": "R13-012",
+    "title": "Family Button",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:594-594",
+    "description": "Grouped action interaction."
+  },
+  {
+    "id": "R13-013",
+    "title": "Prompt Composer",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:595-595",
+    "description": "AI prompt entry."
+  },
+  {
+    "id": "R13-014",
+    "title": "Halo Search",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:596-596",
+    "description": "Search control."
+  },
+  {
+    "id": "R13-015",
+    "title": "Input",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:599-599",
+    "description": "Animated text input."
+  },
+  {
+    "id": "R13-016",
+    "title": "Step Flow",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:600-600",
+    "description": "Step-based process."
+  },
+  {
+    "id": "R13-017",
+    "title": "Ask Box",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:601-601",
+    "description": "Expandable AI input with attachment controls."
+  },
+  {
+    "id": "R13-018",
+    "title": "ChatInput",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:604-604",
+    "description": "Auto-resizing chat entry.  [Source file]"
+  },
+  {
+    "id": "R13-019",
+    "title": "Animated Input",
+    "group": "13 / Forms, inputs & onboarding",
+    "source": "R:605-605",
+    "description": "Input interaction."
+  },
+  {
+    "id": "R14-001",
+    "title": "Split Reveal",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:611-611",
+    "description": "Split opening animation."
+  },
+  {
+    "id": "R14-002",
+    "title": "Vertical Tiles",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:612-612",
+    "description": "Tiled loading transition."
+  },
+  {
+    "id": "R14-003",
+    "title": "Animated Timeline",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:613-613",
+    "description": "Progress timeline."
+  },
+  {
+    "id": "R14-004",
+    "title": "Spinner",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:614-614",
+    "description": "Loading indicator."
+  },
+  {
+    "id": "R14-005",
+    "title": "Code",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:615-615",
+    "description": "Code-shaped placeholder."
+  },
+  {
+    "id": "R14-006",
+    "title": "Cookie Banner",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:616-616",
+    "description": "Banner placeholder."
+  },
+  {
+    "id": "R14-007",
+    "title": "List",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:617-617",
+    "description": "List placeholder."
+  },
+  {
+    "id": "R14-008",
+    "title": "Receipt",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:618-618",
+    "description": "Receipt placeholder."
+  },
+  {
+    "id": "R14-009",
+    "title": "Report",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:619-619",
+    "description": "Report placeholder."
+  },
+  {
+    "id": "R14-010",
+    "title": "Wide Card",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:620-620",
+    "description": "Wide card placeholder."
+  },
+  {
+    "id": "R14-011",
+    "title": "Halo Badge",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:623-623",
+    "description": "Status label."
+  },
+  {
+    "id": "R14-012",
+    "title": "Halo Progress",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:624-624",
+    "description": "Progress visualization."
+  },
+  {
+    "id": "R14-013",
+    "title": "Halo Toast",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:625-625",
+    "description": "Transient feedback."
+  },
+  {
+    "id": "R14-014",
+    "title": "Halo Notification",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:626-626",
+    "description": "Notification surface."
+  },
+  {
+    "id": "R14-015",
+    "title": "Dynamic Island",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:627-627",
+    "description": "Compact changing status surface."
+  },
+  {
+    "id": "R14-016",
+    "title": "Badge",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:630-630",
+    "description": "Status chip."
+  },
+  {
+    "id": "R14-017",
+    "title": "Status",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:631-631",
+    "description": "Status indicator."
+  },
+  {
+    "id": "R14-018",
+    "title": "Announcement",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:632-632",
+    "description": "News or status link."
+  },
+  {
+    "id": "R14-019",
+    "title": "Animated Circular Progress Bar",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:635-635",
+    "description": "Radial progress."
+  },
+  {
+    "id": "R14-020",
+    "title": "Animated List",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:636-636",
+    "description": "Sequential item appearance."
+  },
+  {
+    "id": "R14-021",
+    "title": "Number Ticker",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:637-637",
+    "description": "Animated metric."
+  },
+  {
+    "id": "R14-022",
+    "title": "NumberTicker",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:640-640",
+    "description": "Scroll-triggered count.  [Source file]"
+  },
+  {
+    "id": "R14-023",
+    "title": "TypingIndicator",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:641-641",
+    "description": "Typing feedback.  [Source file]"
+  },
+  {
+    "id": "R14-024",
+    "title": "ChatNotification",
+    "group": "14 / Feedback, loading & status",
+    "source": "R:642-642",
+    "description": "Transient chat banner.  [Source file]"
+  },
+  {
+    "id": "R15-001",
+    "title": "Bar Chart",
+    "group": "15 / Charts, timelines & data display",
+    "source": "R:648-648",
+    "description": "Compare quantities."
+  },
+  {
+    "id": "R15-002",
+    "title": "Donut Chart",
+    "group": "15 / Charts, timelines & data display",
+    "source": "R:649-649",
+    "description": "Part-to-whole visualization."
+  },
+  {
+    "id": "R15-003",
+    "title": "Gauge Chart",
+    "group": "15 / Charts, timelines & data display",
+    "source": "R:650-650",
+    "description": "Bounded metric."
+  },
+  {
+    "id": "R15-004",
+    "title": "Progress",
+    "group": "15 / Charts, timelines & data display",
+    "source": "R:651-651",
+    "description": "Progress metric."
+  },
+  {
+    "id": "R15-005",
+    "title": "Ring Chart",
+    "group": "15 / Charts, timelines & data display",
+    "source": "R:652-652",
+    "description": "Circular chart."
+  },
+  {
+    "id": "R15-006",
+    "title": "Analytics Chart",
+    "group": "15 / Charts, timelines & data display",
+    "source": "R:655-655",
+    "description": "Analytics visualization."
+  },
+  {
+    "id": "R15-007",
+    "title": "Rolling Number",
+    "group": "15 / Charts, timelines & data display",
+    "source": "R:656-656",
+    "description": "Animated numeric change."
+  },
+  {
+    "id": "R15-008",
+    "title": "Illustration Graph",
+    "group": "15 / Charts, timelines & data display",
+    "source": "R:657-657",
+    "description": "Decorative graph illustration."
+  },
+  {
+    "id": "R15-009",
+    "title": "Timer",
+    "group": "15 / Charts, timelines & data display",
+    "source": "R:658-658",
+    "description": "Time display."
+  },
+  {
+    "id": "R15-010",
+    "title": "Vote Tally",
+    "group": "15 / Charts, timelines & data display",
+    "source": "R:659-659",
+    "description": "Vote aggregation."
+  },
+  {
+    "id": "R15-011",
+    "title": "Timeline",
+    "group": "15 / Charts, timelines & data display",
+    "source": "R:662-662",
+    "description": "Ordered milestone display."
+  },
+  {
+    "id": "R15-012",
+    "title": "Current Trace",
+    "group": "15 / Charts, timelines & data display",
+    "source": "R:663-663",
+    "description": "Trace-style visualization."
+  },
+  {
+    "id": "R15-013",
+    "title": "Dotted Map",
+    "group": "15 / Charts, timelines & data display",
+    "source": "R:666-666",
+    "description": "Geographic dot representation."
+  },
+  {
+    "id": "R15-014",
+    "title": "Globe",
+    "group": "15 / Charts, timelines & data display",
+    "source": "R:667-667",
+    "description": "Rotating globe."
+  },
+  {
+    "id": "R15-015",
+    "title": "Code Comparison",
+    "group": "15 / Charts, timelines & data display",
+    "source": "R:668-668",
+    "description": "Before-and-after code display."
+  },
+  {
+    "id": "R15-016",
+    "title": "Neural Network",
+    "group": "15 / Charts, timelines & data display",
+    "source": "R:671-671",
+    "description": "Network visualization."
+  },
+  {
+    "id": "R15-017",
+    "title": "Scroll Progress 3D",
+    "group": "15 / Charts, timelines & data display",
+    "source": "R:672-672",
+    "description": "Spatial progress indicator."
+  },
+  {
+    "id": "R16-001",
+    "title": "Avatar List",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:678-678",
+    "description": "Grouped avatars."
+  },
+  {
+    "id": "R16-002",
+    "title": "Flipping cards",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:679-679",
+    "description": "Animated card list."
+  },
+  {
+    "id": "R16-003",
+    "title": "Menu list",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:680-680",
+    "description": "List of menu actions."
+  },
+  {
+    "id": "R16-004",
+    "title": "Orbiting Items",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:681-681",
+    "description": "Circular item motion."
+  },
+  {
+    "id": "R16-005",
+    "title": "Orbiting Items 3D",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:682-682",
+    "description": "Spatial orbit."
+  },
+  {
+    "id": "R16-006",
+    "title": "Reveal images",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:683-683",
+    "description": "Image reveal list."
+  },
+  {
+    "id": "R16-007",
+    "title": "Transaction List",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:684-684",
+    "description": "Transaction rows."
+  },
+  {
+    "id": "R16-008",
+    "title": "Alarm Clock",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:685-685",
+    "description": "Clock widget."
+  },
+  {
+    "id": "R16-009",
+    "title": "Battery",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:686-686",
+    "description": "Battery display."
+  },
+  {
+    "id": "R16-010",
+    "title": "Battery Level",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:687-687",
+    "description": "Charge level indicator."
+  },
+  {
+    "id": "R16-011",
+    "title": "Calendar event",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:688-688",
+    "description": "Calendar entry."
+  },
+  {
+    "id": "R16-012",
+    "title": "Calorie Counter",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:689-689",
+    "description": "Nutrition metric."
+  },
+  {
+    "id": "R16-013",
+    "title": "Clock With Photo",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:690-690",
+    "description": "Time and image."
+  },
+  {
+    "id": "R16-014",
+    "title": "Cycling",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:691-691",
+    "description": "Cycling activity."
+  },
+  {
+    "id": "R16-015",
+    "title": "Delivery Card",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:692-692",
+    "description": "Delivery information."
+  },
+  {
+    "id": "R16-016",
+    "title": "Direction Card",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:693-693",
+    "description": "Direction information."
+  },
+  {
+    "id": "R16-017",
+    "title": "Expense Tracker",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:694-694",
+    "description": "Expense data."
+  },
+  {
+    "id": "R16-018",
+    "title": "Flight widget",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:695-695",
+    "description": "Flight details."
+  },
+  {
+    "id": "R16-019",
+    "title": "Fund Widget",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:696-696",
+    "description": "Fund display."
+  },
+  {
+    "id": "R16-020",
+    "title": "Live score",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:697-697",
+    "description": "Sports score."
+  },
+  {
+    "id": "R16-021",
+    "title": "Mobile Detail",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:698-698",
+    "description": "Mobile detail surface."
+  },
+  {
+    "id": "R16-022",
+    "title": "Music Widget",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:699-699",
+    "description": "Music interface."
+  },
+  {
+    "id": "R16-023",
+    "title": "Notes",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:700-700",
+    "description": "Note display."
+  },
+  {
+    "id": "R16-024",
+    "title": "Profile",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:701-701",
+    "description": "Profile information."
+  },
+  {
+    "id": "R16-025",
+    "title": "Reminder",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:702-702",
+    "description": "Reminder interface."
+  },
+  {
+    "id": "R16-026",
+    "title": "Reminder Widget",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:703-703",
+    "description": "Reminder card."
+  },
+  {
+    "id": "R16-027",
+    "title": "Score Board",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:704-704",
+    "description": "Score display."
+  },
+  {
+    "id": "R16-028",
+    "title": "Security Alert",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:705-705",
+    "description": "Security notice."
+  },
+  {
+    "id": "R16-029",
+    "title": "Shopping List",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:706-706",
+    "description": "Shopping items."
+  },
+  {
+    "id": "R16-030",
+    "title": "Sleep Tracker",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:707-707",
+    "description": "Sleep metric."
+  },
+  {
+    "id": "R16-031",
+    "title": "Storage Status",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:708-708",
+    "description": "Storage information."
+  },
+  {
+    "id": "R16-032",
+    "title": "Storage Widget",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:709-709",
+    "description": "Storage metric."
+  },
+  {
+    "id": "R16-033",
+    "title": "Study Timer",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:710-710",
+    "description": "Study timing."
+  },
+  {
+    "id": "R16-034",
+    "title": "VPN Connection",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:711-711",
+    "description": "Connection status."
+  },
+  {
+    "id": "R16-035",
+    "title": "Water Tracker",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:712-712",
+    "description": "Hydration metric."
+  },
+  {
+    "id": "R16-036",
+    "title": "Weather Card",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:713-713",
+    "description": "Weather information."
+  },
+  {
+    "id": "R16-037",
+    "title": "Weekly progress",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:714-714",
+    "description": "Weekly metric."
+  },
+  {
+    "id": "R16-038",
+    "title": "Kanban Board",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:717-717",
+    "description": "Task board."
+  },
+  {
+    "id": "R16-039",
+    "title": "Collab Avatar",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:718-718",
+    "description": "Collaboration avatar."
+  },
+  {
+    "id": "R16-040",
+    "title": "Collab Toolbar",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:719-719",
+    "description": "Collaboration actions."
+  },
+  {
+    "id": "R16-041",
+    "title": "Sortable List",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:720-720",
+    "description": "Reorderable list."
+  },
+  {
+    "id": "R16-042",
+    "title": "File Icons",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:721-721",
+    "description": "File type representation."
+  },
+  {
+    "id": "R16-043",
+    "title": "Choice Poll",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:722-722",
+    "description": "Choice voting."
+  },
+  {
+    "id": "R16-044",
+    "title": "Feature Poll",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:723-723",
+    "description": "Feature voting."
+  },
+  {
+    "id": "R16-045",
+    "title": "Poll Widget",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:724-724",
+    "description": "Embedded poll."
+  },
+  {
+    "id": "R16-046",
+    "title": "Feature Voting",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:725-725",
+    "description": "Feature prioritization."
+  },
+  {
+    "id": "R16-047",
+    "title": "Avatar",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:728-728",
+    "description": "Profile image with fallback."
+  },
+  {
+    "id": "R16-048",
+    "title": "Avatar Group",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:729-729",
+    "description": "Overlapping avatar collection."
+  },
+  {
+    "id": "R16-049",
+    "title": "Clock",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:730-730",
+    "description": "Time widget."
+  },
+  {
+    "id": "R16-050",
+    "title": "Animated Testimonials",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:731-731",
+    "description": "Animated quote and photo stack."
+  },
+  {
+    "id": "R16-051",
+    "title": "Avatar Circles",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:734-734",
+    "description": "Avatar grouping."
+  },
+  {
+    "id": "R16-052",
+    "title": "File Tree",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:735-735",
+    "description": "Hierarchical files."
+  },
+  {
+    "id": "R16-053",
+    "title": "Icon Cloud",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:736-736",
+    "description": "Spatial icon arrangement."
+  },
+  {
+    "id": "R16-054",
+    "title": "Marquee",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:737-737",
+    "description": "Looping content track."
+  },
+  {
+    "id": "R16-055",
+    "title": "Orbiting Circles",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:738-738",
+    "description": "Orbital layout."
+  },
+  {
+    "id": "R16-056",
+    "title": "Terminal",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:739-739",
+    "description": "Terminal display."
+  },
+  {
+    "id": "R16-057",
+    "title": "Theme Toggler",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:740-740",
+    "description": "Theme switching."
+  },
+  {
+    "id": "R16-058",
+    "title": "Marquee",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:743-743",
+    "description": "Looping content with hover pause.  [Source file]"
+  },
+  {
+    "id": "R16-059",
+    "title": "OrbitingCircles",
+    "group": "16 / Lists, widgets & application UI",
+    "source": "R:744-744",
+    "description": "Orbiting elements.  [Source file]"
+  },
+  {
+    "id": "R17-001",
+    "title": "Prompt Library",
+    "group": "17 / AI chat & developer experiences",
+    "source": "R:750-750",
+    "description": "Reusable prompts."
+  },
+  {
+    "id": "R17-002",
+    "title": "AI Instructions",
+    "group": "17 / AI chat & developer experiences",
+    "source": "R:751-751",
+    "description": "Instruction interface."
+  },
+  {
+    "id": "R17-003",
+    "title": "AI Blob Warp",
+    "group": "17 / AI chat & developer experiences",
+    "source": "R:752-752",
+    "description": "AI-themed visual effect."
+  },
+  {
+    "id": "R17-004",
+    "title": "Agent Suggest Card Stack",
+    "group": "17 / AI chat & developer experiences",
+    "source": "R:753-753",
+    "description": "Stacked suggestions."
+  },
+  {
+    "id": "R17-005",
+    "title": "Speech Bubble",
+    "group": "17 / AI chat & developer experiences",
+    "source": "R:754-754",
+    "description": "Message presentation."
+  },
+  {
+    "id": "R17-006",
+    "title": "Code Block",
+    "group": "17 / AI chat & developer experiences",
+    "source": "R:755-755",
+    "description": "Code display."
+  },
+  {
+    "id": "R17-007",
+    "title": "Terminal Animation",
+    "group": "17 / AI chat & developer experiences",
+    "source": "R:756-756",
+    "description": "Terminal motion."
+  },
+  {
+    "id": "R17-008",
+    "title": "ChatContainer",
+    "group": "17 / AI chat & developer experiences",
+    "source": "R:759-759",
+    "description": "Auto-scrolling message area.  [Source file]"
+  },
+  {
+    "id": "R17-009",
+    "title": "ChatBubble",
+    "group": "17 / AI chat & developer experiences",
+    "source": "R:760-760",
+    "description": "Animated message entrance.  [Source file]"
+  },
+  {
+    "id": "R17-010",
+    "title": "StreamingText",
+    "group": "17 / AI chat & developer experiences",
+    "source": "R:761-761",
+    "description": "Progressive response display.  [Source file]"
+  },
+  {
+    "id": "R17-011",
+    "title": "MessageReaction",
+    "group": "17 / AI chat & developer experiences",
+    "source": "R:762-762",
+    "description": "Reaction feedback.  [Source file]"
+  },
+  {
+    "id": "R17-012",
+    "title": "AiResponseCard",
+    "group": "17 / AI chat & developer experiences",
+    "source": "R:763-763",
+    "description": "Animated response card.  [Source file]"
+  },
+  {
+    "id": "R18-001",
+    "title": "Browser Window",
+    "group": "18 / Device mockups & product demonstrations",
+    "source": "R:769-769",
+    "description": "Browser frame."
+  },
+  {
+    "id": "R18-002",
+    "title": "Apple iPhone 17 Pro Max",
+    "group": "18 / Device mockups & product demonstrations",
+    "source": "R:770-770",
+    "description": "Phone mockup."
+  },
+  {
+    "id": "R18-003",
+    "title": "Apple Keyboard",
+    "group": "18 / Device mockups & product demonstrations",
+    "source": "R:771-771",
+    "description": "Keyboard mockup."
+  },
+  {
+    "id": "R18-004",
+    "title": "Apple Watch Ultra",
+    "group": "18 / Device mockups & product demonstrations",
+    "source": "R:772-772",
+    "description": "Watch mockup."
+  },
+  {
+    "id": "R18-005",
+    "title": "Mac Screen",
+    "group": "18 / Device mockups & product demonstrations",
+    "source": "R:773-773",
+    "description": "Desktop screen frame."
+  },
+  {
+    "id": "R18-006",
+    "title": "Apple Pro Display XDR",
+    "group": "18 / Device mockups & product demonstrations",
+    "source": "R:774-774",
+    "description": "Display mockup."
+  },
+  {
+    "id": "R18-007",
+    "title": "Android",
+    "group": "18 / Device mockups & product demonstrations",
+    "source": "R:777-777",
+    "description": "Android device mockup."
+  },
+  {
+    "id": "R18-008",
+    "title": "Safari",
+    "group": "18 / Device mockups & product demonstrations",
+    "source": "R:778-778",
+    "description": "Browser mockup."
+  },
+  {
+    "id": "R18-009",
+    "title": "iPhone",
+    "group": "18 / Device mockups & product demonstrations",
+    "source": "R:779-779",
+    "description": "Phone mockup."
+  },
+  {
+    "id": "R18-010",
+    "title": "SplineScene",
+    "group": "18 / Device mockups & product demonstrations",
+    "source": "R:782-782",
+    "description": "Embedded interactive 3D scene."
+  },
+  {
+    "id": "R19-001",
+    "title": "Geometries",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:788-788",
+    "description": "Basic mesh shapes.  [Scene demo]"
+  },
+  {
+    "id": "R19-002",
+    "title": "Geometry Convex",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:789-789",
+    "description": "Convex mesh.  [Scene demo]"
+  },
+  {
+    "id": "R19-003",
+    "title": "Geometry CSG",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:790-790",
+    "description": "Constructive solid geometry.  [Scene demo]"
+  },
+  {
+    "id": "R19-004",
+    "title": "Geometry NURBS",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:791-791",
+    "description": "Parametric curves and surfaces.  [Scene demo]"
+  },
+  {
+    "id": "R19-005",
+    "title": "Geometry Spline Editor",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:792-792",
+    "description": "Spline manipulation.  [Scene demo]"
+  },
+  {
+    "id": "R19-006",
+    "title": "Geometry Text",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:793-793",
+    "description": "3D text mesh.  [Scene demo]"
+  },
+  {
+    "id": "R19-007",
+    "title": "Interactive Cubes",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:794-794",
+    "description": "Pointer-selected cubes.  [Scene demo]"
+  },
+  {
+    "id": "R19-008",
+    "title": "Interactive Cubes GPU",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:795-795",
+    "description": "GPU-based interaction.  [Scene demo]"
+  },
+  {
+    "id": "R19-009",
+    "title": "Instancing Raycast",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:796-796",
+    "description": "Picking instanced meshes.  [Scene demo]"
+  },
+  {
+    "id": "R19-010",
+    "title": "Instancing Scatter",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:797-797",
+    "description": "Distributed mesh instances.  [Scene demo]"
+  },
+  {
+    "id": "R19-011",
+    "title": "Loader GLTF",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:798-798",
+    "description": "Model loading.  [Scene demo]"
+  },
+  {
+    "id": "R19-012",
+    "title": "Loader GLTF Variants",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:799-799",
+    "description": "Switchable model variants.  [Scene demo]"
+  },
+  {
+    "id": "R19-013",
+    "title": "Loader GLTF Instancing",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:800-800",
+    "description": "Instanced imported models.  [Scene demo]"
+  },
+  {
+    "id": "R19-014",
+    "title": "Loader GLTF Compressed",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:801-801",
+    "description": "Compressed asset loading.  [Scene demo]"
+  },
+  {
+    "id": "R19-015",
+    "title": "Loader SVG",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:802-802",
+    "description": "Vector shapes in 3D.  [Scene demo]"
+  },
+  {
+    "id": "R19-016",
+    "title": "LOD",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:803-803",
+    "description": "Distance-based detail.  [Scene demo]"
+  },
+  {
+    "id": "R19-017",
+    "title": "Marchingcubes",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:804-804",
+    "description": "Implicit surfaces.  [Scene demo]"
+  },
+  {
+    "id": "R19-018",
+    "title": "Modifier Curve",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:805-805",
+    "description": "Curve-driven mesh deformation.  [Scene demo]"
+  },
+  {
+    "id": "R19-019",
+    "title": "Morphtargets",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:806-806",
+    "description": "Mesh shape interpolation.  [Scene demo]"
+  },
+  {
+    "id": "R19-020",
+    "title": "Animation Skinning Blending",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:807-807",
+    "description": "Blend skeletal animations.  [Scene demo]"
+  },
+  {
+    "id": "R19-021",
+    "title": "Animation Skinning IK",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:808-808",
+    "description": "Inverse kinematics.  [Scene demo]"
+  },
+  {
+    "id": "R19-022",
+    "title": "Animation Walk",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:809-809",
+    "description": "Walking animation.  [Scene demo]"
+  },
+  {
+    "id": "R19-023",
+    "title": "Animation Retargeting",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:810-810",
+    "description": "Transfer motion between rigs.  [Scene demo]"
+  },
+  {
+    "id": "R19-024",
+    "title": "Camera",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:811-811",
+    "description": "Camera behavior.  [Scene demo]"
+  },
+  {
+    "id": "R19-025",
+    "title": "Camera Array",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:812-812",
+    "description": "Multiple cameras.  [Scene demo]"
+  },
+  {
+    "id": "R19-026",
+    "title": "Multiple Views",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:813-813",
+    "description": "Multiple scene viewports.  [Scene demo]"
+  },
+  {
+    "id": "R19-027",
+    "title": "Floating Shapes",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:816-816",
+    "description": "Floating geometric objects."
+  },
+  {
+    "id": "R19-028",
+    "title": "Interactive Globe",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:817-817",
+    "description": "Interactive globe."
+  },
+  {
+    "id": "R19-029",
+    "title": "Particle Morph",
+    "group": "19 / 3D geometry, interaction & model loading",
+    "source": "R:818-818",
+    "description": "Morphing particles."
+  },
+  {
+    "id": "R20-001",
+    "title": "Clearcoat",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:824-824",
+    "description": "Coated surface.  [Scene demo]"
+  },
+  {
+    "id": "R20-002",
+    "title": "Caustics",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:825-825",
+    "description": "Concentrated refracted light.  [Scene demo]"
+  },
+  {
+    "id": "R20-003",
+    "title": "Cubemap Dynamic",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:826-826",
+    "description": "Dynamic environment map.  [Scene demo]"
+  },
+  {
+    "id": "R20-004",
+    "title": "Cubemap Mix",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:827-827",
+    "description": "Blend environment maps.  [Scene demo]"
+  },
+  {
+    "id": "R20-005",
+    "title": "Custom Fog",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:828-828",
+    "description": "Custom depth atmosphere.  [Scene demo]"
+  },
+  {
+    "id": "R20-006",
+    "title": "Fog Height",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:829-829",
+    "description": "Height-dependent fog.  [Scene demo]"
+  },
+  {
+    "id": "R20-007",
+    "title": "HDR",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:830-830",
+    "description": "High dynamic range lighting.  [Scene demo]"
+  },
+  {
+    "id": "R20-008",
+    "title": "Lightprobe",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:831-831",
+    "description": "Indirect light sampling.  [Scene demo]"
+  },
+  {
+    "id": "R20-009",
+    "title": "Lights Dynamic",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:832-832",
+    "description": "Moving illumination.  [Scene demo]"
+  },
+  {
+    "id": "R20-010",
+    "title": "Lights IES Spotlight",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:833-833",
+    "description": "Photometric spotlight.  [Scene demo]"
+  },
+  {
+    "id": "R20-011",
+    "title": "Lights Physical",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:834-834",
+    "description": "Physical lighting.  [Scene demo]"
+  },
+  {
+    "id": "R20-012",
+    "title": "Lights Rectarealight",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:835-835",
+    "description": "Area illumination.  [Scene demo]"
+  },
+  {
+    "id": "R20-013",
+    "title": "Materials",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:836-836",
+    "description": "Material comparison.  [Scene demo]"
+  },
+  {
+    "id": "R20-014",
+    "title": "Materials Matcap",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:837-837",
+    "description": "Captured lighting appearance.  [Scene demo]"
+  },
+  {
+    "id": "R20-015",
+    "title": "Materials Toon",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:838-838",
+    "description": "Stylized shading.  [Scene demo]"
+  },
+  {
+    "id": "R20-016",
+    "title": "Materials Transmission",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:839-839",
+    "description": "Transmissive surface.  [Scene demo]"
+  },
+  {
+    "id": "R20-017",
+    "title": "Materials EnvMaps",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:840-840",
+    "description": "Environment reflections.  [Scene demo]"
+  },
+  {
+    "id": "R20-018",
+    "title": "Materials Displacementmap",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:841-841",
+    "description": "Displaced geometry.  [Scene demo]"
+  },
+  {
+    "id": "R20-019",
+    "title": "Materials SSS",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:842-842",
+    "description": "Subsurface scattering.  [Scene demo]"
+  },
+  {
+    "id": "R20-020",
+    "title": "Materials Video",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:843-843",
+    "description": "Video texture.  [Scene demo]"
+  },
+  {
+    "id": "R20-021",
+    "title": "Materials Texture HTML",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:844-844",
+    "description": "HTML-derived texture.  [Scene demo]"
+  },
+  {
+    "id": "R20-022",
+    "title": "Mirror",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:845-845",
+    "description": "Reflective plane.  [Scene demo]"
+  },
+  {
+    "id": "R20-023",
+    "title": "Postprocessing Bloom",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:846-846",
+    "description": "Glow pass.  [Scene demo]"
+  },
+  {
+    "id": "R20-024",
+    "title": "Postprocessing Bloom Selective",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:847-847",
+    "description": "Selective glow.  [Scene demo]"
+  },
+  {
+    "id": "R20-025",
+    "title": "Postprocessing Afterimage",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:848-848",
+    "description": "Temporal trails.  [Scene demo]"
+  },
+  {
+    "id": "R20-026",
+    "title": "Postprocessing DOF",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:849-849",
+    "description": "Depth of field.  [Scene demo]"
+  },
+  {
+    "id": "R20-027",
+    "title": "Postprocessing AO",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:850-850",
+    "description": "Ambient occlusion.  [Scene demo]"
+  },
+  {
+    "id": "R20-028",
+    "title": "Postprocessing Glitch",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:851-851",
+    "description": "Glitch treatment.  [Scene demo]"
+  },
+  {
+    "id": "R20-029",
+    "title": "Postprocessing Godrays",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:852-852",
+    "description": "Volumetric-looking rays.  [Scene demo]"
+  },
+  {
+    "id": "R20-030",
+    "title": "Postprocessing 3DLUT",
+    "group": "20 / 3D materials, lighting & postprocessing",
+    "source": "R:853-853",
+    "description": "Color grading.  [Scene demo]"
+  },
+  {
+    "id": "R21-001",
+    "title": "Particles",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:859-859",
+    "description": "Ambient particle field.  [Source file]"
+  },
+  {
+    "id": "R21-002",
+    "title": "Particles",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:862-862",
+    "description": "Decorative particle background."
+  },
+  {
+    "id": "R21-003",
+    "title": "Bead Bin",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:865-865",
+    "description": "Interactive falling beads."
+  },
+  {
+    "id": "R21-004",
+    "title": "Compute Birds",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:868-868",
+    "description": "GPU flocking.  [Scene demo]"
+  },
+  {
+    "id": "R21-005",
+    "title": "Compute Cloth",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:869-869",
+    "description": "Cloth simulation.  [Scene demo]"
+  },
+  {
+    "id": "R21-006",
+    "title": "Compute Particles",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:870-870",
+    "description": "GPU particle simulation.  [Scene demo]"
+  },
+  {
+    "id": "R21-007",
+    "title": "Compute Particles Fluid",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:871-871",
+    "description": "Fluid-like particles.  [Scene demo]"
+  },
+  {
+    "id": "R21-008",
+    "title": "Compute Particles Rain",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:872-872",
+    "description": "Rain simulation.  [Scene demo]"
+  },
+  {
+    "id": "R21-009",
+    "title": "Compute Particles Snow",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:873-873",
+    "description": "Snow simulation.  [Scene demo]"
+  },
+  {
+    "id": "R21-010",
+    "title": "Compute Water",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:874-874",
+    "description": "Water computation.  [Scene demo]"
+  },
+  {
+    "id": "R21-011",
+    "title": "Compute Audio",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:875-875",
+    "description": "Audio-related GPU computation.  [Scene demo]"
+  },
+  {
+    "id": "R21-012",
+    "title": "Particles",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:876-876",
+    "description": "Particle rendering.  [Scene demo]"
+  },
+  {
+    "id": "R21-013",
+    "title": "Ocean",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:877-877",
+    "description": "Ocean surface.  [Scene demo]"
+  },
+  {
+    "id": "R21-014",
+    "title": "Rapier Instancing",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:878-878",
+    "description": "Instanced physics bodies.  [Scene demo]"
+  },
+  {
+    "id": "R21-015",
+    "title": "Rapier Joints",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:879-879",
+    "description": "Joint constraints.  [Scene demo]"
+  },
+  {
+    "id": "R21-016",
+    "title": "Rapier Terrain",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:880-880",
+    "description": "Terrain physics.  [Scene demo]"
+  },
+  {
+    "id": "R21-017",
+    "title": "Rapier Vehicle Controller",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:881-881",
+    "description": "Vehicle simulation.  [Scene demo]"
+  },
+  {
+    "id": "R21-018",
+    "title": "Orientation",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:882-882",
+    "description": "Spatial audio orientation.  [Scene demo]"
+  },
+  {
+    "id": "R21-019",
+    "title": "Visualizer",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:883-883",
+    "description": "Audio visualization.  [Scene demo]"
+  },
+  {
+    "id": "R21-020",
+    "title": "Timing",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:884-884",
+    "description": "Audio timing.  [Scene demo]"
+  },
+  {
+    "id": "R21-021",
+    "title": "Sandbox",
+    "group": "21 / Particles, physics, audio & simulation",
+    "source": "R:885-885",
+    "description": "Audio experimentation.  [Scene demo]"
+  },
+  {
+    "id": "RX1",
+    "title": "Cinematic product landing page",
+    "group": "Composition",
+    "source": "R:887-888"
+  },
+  {
+    "id": "RX2",
+    "title": "SaaS marketing page",
+    "group": "Composition",
+    "source": "R:889-890"
+  },
+  {
+    "id": "RX3",
+    "title": "AI workspace",
+    "group": "Composition",
+    "source": "R:891-892"
+  },
+  {
+    "id": "RX4",
+    "title": "Creative portfolio",
+    "group": "Composition",
+    "source": "R:893-894"
+  },
+  {
+    "id": "RG",
+    "title": "Acceptance checklist",
+    "group": "Source review",
+    "source": "R:895-908"
+  }
+]

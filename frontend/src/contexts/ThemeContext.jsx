@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { HEX_PATTERN, onAccent } from '../utils/branding.js';
+import { HEX_PATTERN, accentInk, onAccent } from '../utils/branding.js';
 
 const ThemeContext = createContext(null);
 
@@ -41,6 +41,8 @@ export function ThemeProvider({ children }) {
     const primary = HEX_PATTERN.test(branding?.primaryColor) ? branding.primaryColor : DEFAULT_PRIMARY;
     const secondary = HEX_PATTERN.test(branding?.secondaryColor) ? branding.secondaryColor : DEFAULT_SECONDARY;
 
+    root.style.setProperty('--accent-light', accentInk(primary, false));
+    root.style.setProperty('--accent-dark', accentInk(primary, true));
     root.style.setProperty('--tenant-primary', primary);
     root.style.setProperty('--tenant-action-text', onAccent(primary));
     root.style.setProperty('--tenant-secondary', secondary);

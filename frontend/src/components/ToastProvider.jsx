@@ -1,3 +1,4 @@
+import React from 'react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 
@@ -12,7 +13,7 @@ const ToastContext = createContext({ notify: () => {} });
 let nextToastId = 0;
 const DEFAULT_DURATION = 4000;
 
-export function ToastProvider({ children }) {
+export function ToastProvider({ children, paused = false }) {
   const [toasts, setToasts] = useState([]);
   const focused = useRef(null);
   const dismiss = useCallback(id => {
@@ -36,7 +37,7 @@ export function ToastProvider({ children }) {
       {children}
       <div className="toast-stack">
         {toasts.map((toast) => (
-          <Notification key={toast.id} toast={toast} focused={focused} dismiss={dismiss} />
+          <Notification key={toast.id} suspended={paused} toast={toast} focused={focused} dismiss={dismiss} />
         ))}
       </div>
     </ToastContext.Provider>
@@ -47,11 +48,11 @@ export function useToast() {
   return useContext(ToastContext);
 }
 
-function Notification({ toast, focused, dismiss }) {
+function Notification({ toast, focused, dismiss, suspended }) {
   const [hovered, setHovered] = useState(false);
   const [inside, setInside] = useState(false);
   const remaining = useRef(toast.duration);
-  const paused = hovered || inside;
+  const paused = hovered || inside || suspended;
 
   useEffect(() => {
     if (paused) return;

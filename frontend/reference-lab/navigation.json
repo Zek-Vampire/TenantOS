@@ -1,0 +1,191 @@
+[
+  {
+    "id": "R04-001",
+    "effect": "Fluid selection motion.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-002",
+    "effect": "Viscous active indicator.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-003",
+    "effect": "Moving selection state.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-004",
+    "effect": "Overlay for focused content.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-005",
+    "effect": "Radial action menu.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-006",
+    "effect": "Expandable quick actions.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-007",
+    "effect": "Direction-dependent panel motion.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-008",
+    "effect": "Theme-aware tab control.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-009",
+    "effect": "Grouped navigation actions.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-010",
+    "effect": "Magnifying dock.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-011",
+    "effect": "Anchored floating content.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-012",
+    "effect": "Form inside a popover.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-013",
+    "effect": "Floating content surface.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-014",
+    "effect": "Drawer interaction.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-015",
+    "effect": "Side-mounted detail view.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-016",
+    "effect": "Shape-changing surface.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-017",
+    "effect": "Morphs a trigger into a full-screen view.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-018",
+    "effect": "Expanding action toolbar.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-019",
+    "effect": "Animated selection indicator.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-020",
+    "effect": "Curved active navigation marker.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-021",
+    "effect": "Animated disclosure.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-022",
+    "effect": "Confirmation overlay.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-023",
+    "effect": "Magnifying navigation.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-024",
+    "effect": "Video overlay.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-025",
+    "effect": "Spring-based dock magnification.  [Source file]",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-026",
+    "effect": "Spring-driven tab variants.  [Source file]",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  },
+  {
+    "id": "R04-027",
+    "effect": "Transforming navigation layout.",
+    "trigger": "Activate with keyboard or pointer",
+    "duration": 230,
+    "fallback": "Immediate selection or disclosure"
+  }
+]

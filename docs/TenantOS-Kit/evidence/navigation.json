@@ -1,0 +1,110 @@
+{
+  "R04-001": {
+    "result": "ArrowRight selected members, Home restored first tab",
+    "checks": "Fluid selection motion. · 1280px and reduced-motion 320px"
+  },
+  "R04-002": {
+    "result": "ArrowRight selected members, Home restored first tab",
+    "checks": "Viscous active indicator. · 1280px and reduced-motion 320px"
+  },
+  "R04-003": {
+    "result": "ArrowRight selected members, Home restored first tab",
+    "checks": "Moving selection state. · 1280px and reduced-motion 320px"
+  },
+  "R04-004": {
+    "result": "Opened and dismissed via Escape, focus returned",
+    "checks": "Overlay for focused content. · 1280px and reduced-motion 320px"
+  },
+  "R04-005": {
+    "result": "Expanded from keyboard and closed",
+    "checks": "Radial action menu. · 1280px and reduced-motion 320px"
+  },
+  "R04-006": {
+    "result": "Expanded from keyboard and closed",
+    "checks": "Expandable quick actions. · 1280px and reduced-motion 320px"
+  },
+  "R04-007": {
+    "result": "ArrowRight selected members, Home restored first tab",
+    "checks": "Direction-dependent panel motion. · 1280px and reduced-motion 320px"
+  },
+  "R04-008": {
+    "result": "ArrowRight selected members, Home restored first tab",
+    "checks": "Theme-aware tab control. · 1280px and reduced-motion 320px"
+  },
+  "R04-009": {
+    "result": "Pointer hover and keyboard selection",
+    "checks": "Grouped navigation actions. · 1280px and reduced-motion 320px"
+  },
+  "R04-010": {
+    "result": "Pointer hover and keyboard selection",
+    "checks": "Magnifying dock. · 1280px and reduced-motion 320px"
+  },
+  "R04-011": {
+    "result": "Expanded from keyboard and closed",
+    "checks": "Anchored floating content. · 1280px and reduced-motion 320px"
+  },
+  "R04-012": {
+    "result": "Expanded from keyboard and closed",
+    "checks": "Form inside a popover. · 1280px and reduced-motion 320px"
+  },
+  "R04-013": {
+    "result": "Expanded from keyboard and closed",
+    "checks": "Floating content surface. · 1280px and reduced-motion 320px"
+  },
+  "R04-014": {
+    "result": "Opened and dismissed via Escape, focus returned",
+    "checks": "Drawer interaction. · 1280px and reduced-motion 320px"
+  },
+  "R04-015": {
+    "result": "Opened and dismissed via Escape, focus returned",
+    "checks": "Side-mounted detail view. · 1280px and reduced-motion 320px"
+  },
+  "R04-016": {
+    "result": "Expanded from keyboard and closed",
+    "checks": "Shape-changing surface. · 1280px and reduced-motion 320px"
+  },
+  "R04-017": {
+    "result": "Opened and dismissed via Escape, focus returned",
+    "checks": "Morphs a trigger into a full-screen view. · 1280px and reduced-motion 320px"
+  },
+  "R04-018": {
+    "result": "Expanded from keyboard and closed",
+    "checks": "Expanding action toolbar. · 1280px and reduced-motion 320px"
+  },
+  "R04-019": {
+    "result": "ArrowRight selected members, Home restored first tab",
+    "checks": "Animated selection indicator. · 1280px and reduced-motion 320px"
+  },
+  "R04-020": {
+    "result": "Pointer hover and keyboard selection",
+    "checks": "Curved active navigation marker. · 1280px and reduced-motion 320px"
+  },
+  "R04-021": {
+    "result": "Expanded from keyboard and closed",
+    "checks": "Animated disclosure. · 1280px and reduced-motion 320px"
+  },
+  "R04-022": {
+    "result": "Opened and dismissed via Escape, focus returned",
+    "checks": "Confirmation overlay. · 1280px and reduced-motion 320px"
+  },
+  "R04-023": {
+    "result": "Pointer hover and keyboard selection",
+    "checks": "Magnifying navigation. · 1280px and reduced-motion 320px"
+  },
+  "R04-024": {
+    "result": "Opened and dismissed via Escape, focus returned",
+    "checks": "Video overlay. · 1280px and reduced-motion 320px"
+  },
+  "R04-025": {
+    "result": "Pointer hover and keyboard selection",
+    "checks": "Spring-based dock magnification.  [Source file] · 1280px and reduced-motion 320px"
+  },
+  "R04-026": {
+    "result": "ArrowRight selected members, Home restored first tab",
+    "checks": "Spring-driven tab variants.  [Source file] · 1280px and reduced-motion 320px"
+  },
+  "R04-027": {
+    "result": "Expanded from keyboard and closed",
+    "checks": "Transforming navigation layout. · 1280px and reduced-motion 320px"
+  }
+}

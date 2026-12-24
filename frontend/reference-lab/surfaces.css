@@ -1,0 +1,78 @@
+.tiles{display:grid;width:min(100%,740px);grid-template-columns:repeat(auto-fit,minmax(min(148px,100%),1fr));gap:12px}
+.tiles button,.cover{display:flex;text-align:left;align-items:flex-start;flex-direction:column;gap:10px;padding:20px;border-radius:16px;overflow:hidden;transition:transform 240ms ease,background-color 240ms ease,box-shadow 240ms ease}
+.tiles button[aria-pressed=true],.tiles button:hover{background:var(--canvas);transform:translateY(-4px)}
+.tiles svg,.cover svg{width:100%;border-radius:8px}
+.tiles strong,.cover strong{font-size:20px;line-height:1.15}
+.layout2 button{background:linear-gradient(130deg,var(--canvas),var(--paper) 65%,#35998877)}
+.layout3{max-width:540px}
+.layout5 code{color:var(--accent);white-space:normal;overflow-wrap:anywhere}
+.layout6 button{border-radius:26px}
+.layout9{display:block;columns:3 155px}
+.layout9 button{width:100%;margin-bottom:12px;break-inside:avoid}
+.layout9 button:nth-child(3n){padding-block:36px}
+.layout10{display:flex;flex-wrap:wrap}
+.layout10 button{flex:1 1 120px}
+.layout10 button[aria-pressed=true]{flex:3 1 200px}
+.layout11 button{animation:arrive 340ms calc(var(--order)*45ms) backwards}
+@keyframes arrive{from{opacity:0;transform:translateY(28px) rotate(5deg)}}
+.layout11 button:hover svg{transform:scale(1.15)}
+.tiles svg{transition:transform 240ms}
+@container(min-width:520px){
+ .layout7 button:first-child,.layout8 button:nth-child(3){grid-column:span 2;grid-row:span 2}
+ .layout1 button:first-child,.layout1 button:last-child{grid-column:span 2}
+ .layout4,.layout6,.layout8{grid-template-columns:1fr 1fr}
+}
+.deck{width:min(100%,570px);position:relative;display:grid;place-items:center;perspective:800px;min-height:240px;padding:18px;--tilt:10deg;--pitch:-4deg}
+.cover{position:relative;grid-area:1/1;width:min(100%,270px);min-height:144px;justify-content:space-between;isolation:isolate}
+.selected .cover{border-color:var(--accent)}
+.surface2 .cover,.surface3 .cover{width:42%;transform:translateX(calc((var(--i) - 1)*8%)) rotate(calc((var(--i) - 1)*6deg))}
+.surface2.selected .cover{transform:translateX(calc((var(--i) - 1)*65%)) rotate(calc((var(--i) - 1)*16deg))}
+.surface3.selected .cover{transform:translateY(calc((var(--i) - 1)*23%)) scale(calc(.8 + var(--i)*.09))}
+.surface6.selected .cover{animation:flip 400ms ease}
+@keyframes flip{50%{transform:rotateY(90deg)}}
+.surface7 .cover:hover,.surface7.selected .cover{box-shadow:0 0 36px #15bea5}
+.surface8 .cover{background:radial-gradient(#1f5548 1px,transparent 1px) 0 0/5px 5px,#091d1c}
+.surface8 .cover :is(small,strong){color:#79f7ad;font-family:monospace;letter-spacing:.12em}
+.surface9.selected strong{animation:arrive 240ms}
+.surface10 .cover{border-radius:0;border-width:0 0 2px}
+.surface11 .cover{clip-path:polygon(0 0,74% 0,74% 24%,100% 24%,100% 100%,0 100%);background:var(--canvas)}
+.surface12 .cover{background:repeating-linear-gradient(45deg,#45968122 0 2px,transparent 2px 6px),var(--paper)}
+.surface13.selected .cover{transform:translateY(-12px)}
+.surface14 .cover:after{content:'';position:absolute;inset:0 0 auto auto;border:20px solid var(--line);border-top-color:var(--paper);border-right-color:var(--paper);transition:border-width 240ms}
+.surface14.selected .cover:after{border-width:32px}
+.surface15.selected .cover{box-shadow:0 17px 30px -6px #0a214e77}
+.surface16 .cover,.surface17 .cover{border-radius:35% 10% 44% 12%;background:var(--canvas);padding:36px}
+.surface17 .cover{width:178px;padding:28px}
+.surface18 .cover{box-shadow:0 0 0 5px var(--canvas),0 0 0 6px var(--accent)}
+.surface19 .cover:after{position:absolute;content:'';inset:0;border:4px solid var(--accent);animation:perimeter 2.4s infinite linear;border-radius:inherit}
+.surface20.selected .cover{min-height:225px}
+:is(.surface21,.surface28,.surface30):is(:hover,.selected) .cover{transform:rotateY(var(--tilt)) rotateX(var(--pitch))}
+.surface22 .cover{background:radial-gradient(circle at var(--px,50%) var(--py,50%),#c3a4ff66,transparent 70%),var(--paper)}
+.surface23 .cover{border:4px solid transparent;background:linear-gradient(var(--paper),var(--paper)) padding-box,linear-gradient(45deg,#20fabc,#ca43ff) border-box}
+.surface24 .cover:after{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 37%,#ffffff88,transparent 63%);transform:translateX(-120%);transition:transform 500ms}
+.surface24:is(:hover,.selected) .cover:after{transform:translateX(120%)}
+.surface25,.surface26{max-width:270px;padding:0}
+.surface25 .cover,.surface27{background:radial-gradient(circle at var(--px,50%) var(--py,50%),#18b8b666,transparent 100px),var(--canvas)}
+.surface26 .cover{border:3px solid transparent;background:linear-gradient(var(--paper),var(--paper)) padding-box,radial-gradient(circle at var(--px,50%) var(--py,50%),#22b99f,var(--line) 100px) border-box}
+.surface27{display:flex;gap:6px;flex-wrap:wrap}
+.surface27 .cover{background:transparent;flex:1 1 125px}
+.surface28,.surface29{background:linear-gradient(60deg,#14677f,#e7b194,#116956);border-radius:16px}
+.surface28 .cover,.surface29 .cover{background:color-mix(in srgb,var(--paper) 85%,transparent);backdrop-filter:blur(12px)}
+.surface29 .cover{backdrop-filter:blur(22px);border-radius:32px}
+.surface31{display:block;height:330px;overflow:auto;--depth:0}
+.surface31 .cover{position:sticky;top:calc(var(--i)*18px);margin:0 auto 80px;transform:rotateX(calc(12deg*var(--depth))) translateZ(calc((var(--i) - 2)*40px*var(--depth)))}
+@container(max-width:400px){.surface2 .cover,.surface3 .cover{width:65%}.surface2.selected .cover{transform:translateY(calc((var(--i) - 1)*25%))}}
+.reduce .deck *,.reduce .tiles *{transform:none!important;animation:none!important}
+@media(prefers-reduced-motion:reduce){.deck *,.tiles *{transform:none!important;animation:none!important}}
+
+.deck .cover:focus-visible{z-index:2}
+.reduce :is(.surface2,.surface3),.paused :is(.surface2,.surface3){display:flex;flex-wrap:wrap;gap:8px}
+.reduce :is(.surface2,.surface3) .cover,.paused :is(.surface2,.surface3) .cover{transform:none;flex:1 1 130px}
+@media(prefers-reduced-motion:reduce){
+ :is(.surface2,.surface3){display:flex;flex-wrap:wrap;gap:8px}
+ :is(.surface2,.surface3) .cover{flex:1 1 130px}
+}
+
+.surface30 .cover{transform-style:preserve-3d}
+.surface30:is(:hover,.selected) strong{transform:translateZ(38px);text-shadow:0 8px 6px #07234761}
+.surface30:is(:hover,.selected) .cover{background:radial-gradient(circle at var(--px,50%) var(--py,50%),#48b3b855,transparent 65%),var(--paper)}

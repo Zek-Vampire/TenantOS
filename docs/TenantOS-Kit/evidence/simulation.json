@@ -1,0 +1,609 @@
+{
+  "R21-001": {
+    "effect": "Drifting stars",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    }
+  },
+  "R21-002": {
+    "effect": "Swirling point background",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    }
+  },
+  "R21-003": {
+    "effect": "Falling bead collisions",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "14"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "0.2",
+        "calls": "14"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "14"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "0.2",
+        "calls": "14"
+      }
+    }
+  },
+  "R21-004": {
+    "effect": "Flock neighbor steering",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "steps": "0",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "steps": "16",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "steps": "0",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "steps": "16",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    }
+  },
+  "R21-005": {
+    "effect": "Pinned cloth constraints",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "steps": "0",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "steps": "16",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "steps": "0",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "steps": "16",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    }
+  },
+  "R21-006": {
+    "effect": "GPU vortex integration",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "steps": "0",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "steps": "16",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "steps": "0",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "steps": "16",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    }
+  },
+  "R21-007": {
+    "effect": "Particle density pressure",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "steps": "0",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "steps": "16",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "steps": "0",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "steps": "16",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    }
+  },
+  "R21-008": {
+    "effect": "Rain and ground reset",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "steps": "0",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "steps": "16",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "steps": "0",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "steps": "16",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    }
+  },
+  "R21-009": {
+    "effect": "Wind biased falling snow",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "steps": "0",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "steps": "16",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "steps": "0",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "steps": "16",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    }
+  },
+  "R21-010": {
+    "effect": "Finite difference ripples",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "steps": "0",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "steps": "16",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "steps": "0",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "steps": "16",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    }
+  },
+  "R21-011": {
+    "effect": "Audio samples to GPU spectrum",
+    "no-preference": {
+      "before": "Ready",
+      "end": {
+        "engine": "three.js r180",
+        "green": "46",
+        "frames": "2",
+        "elapsed": "0.050666666666666665",
+        "pipeline": "GPU DFT",
+        "baseline": 46,
+        "calibration": 199
+      }
+    },
+    "reduce": {
+      "before": "Ready",
+      "end": {
+        "engine": "three.js r180",
+        "green": "46",
+        "frames": "2",
+        "elapsed": "0.42133333333333334",
+        "pipeline": "GPU DFT",
+        "baseline": 46,
+        "calibration": 199
+      }
+    }
+  },
+  "R21-012": {
+    "effect": "Points in orbit",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    }
+  },
+  "R21-013": {
+    "effect": "Superposed ocean swells",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "0.2",
+        "calls": "1"
+      }
+    }
+  },
+  "R21-014": {
+    "effect": "Instanced rigid bodies",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "body": "{\"x\":-1.375,\"y\":0,\"z\":-0.20000000298023224}",
+        "frame": "0",
+        "calls": "2"
+      },
+      "end": {
+        "engine": "ready",
+        "body": "{\"x\":-1.375,\"y\":-1.2364681959152222,\"z\":-0.20000000298023224}",
+        "frame": "0.2",
+        "calls": "2"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "body": "{\"x\":-1.375,\"y\":0,\"z\":-0.20000000298023224}",
+        "frame": "0",
+        "calls": "2"
+      },
+      "end": {
+        "engine": "ready",
+        "body": "{\"x\":-1.375,\"y\":-1.2364681959152222,\"z\":-0.20000000298023224}",
+        "frame": "0.2",
+        "calls": "2"
+      }
+    }
+  },
+  "R21-015": {
+    "effect": "Spherical joint pendulum",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "body": "{\"x\":1.399999976158142,\"y\":0.4000000059604645,\"z\":-0.20000000298023224}",
+        "frame": "0",
+        "calls": "3"
+      },
+      "end": {
+        "engine": "ready",
+        "body": "{\"x\":0.6936149597167969,\"y\":-0.17451299726963043,\"z\":-0.20000000298023224}",
+        "frame": "0.2",
+        "calls": "3"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "body": "{\"x\":1.399999976158142,\"y\":0.4000000059604645,\"z\":-0.20000000298023224}",
+        "frame": "0",
+        "calls": "3"
+      },
+      "end": {
+        "engine": "ready",
+        "body": "{\"x\":0.6936149597167969,\"y\":-0.17451299726963043,\"z\":-0.20000000298023224}",
+        "frame": "0.2",
+        "calls": "3"
+      }
+    }
+  },
+  "R21-016": {
+    "effect": "Heightfield collision",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "body": "{\"x\":-1.375,\"y\":0,\"z\":-0.20000000298023224}",
+        "frame": "0",
+        "calls": "2"
+      },
+      "end": {
+        "engine": "ready",
+        "body": "{\"x\":-1.2962098121643066,\"y\":-0.40712061524391174,\"z\":-0.20000000298023224}",
+        "frame": "0.2",
+        "calls": "2"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "body": "{\"x\":-1.375,\"y\":0,\"z\":-0.20000000298023224}",
+        "frame": "0",
+        "calls": "2"
+      },
+      "end": {
+        "engine": "ready",
+        "body": "{\"x\":-1.2962098121643066,\"y\":-0.40712061524391174,\"z\":-0.20000000298023224}",
+        "frame": "0.2",
+        "calls": "2"
+      }
+    }
+  },
+  "R21-017": {
+    "effect": "Vehicle suspension and drive",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "steering": "0",
+        "body": "{\"x\":-1,\"y\":-0.4399999976158142,\"z\":-0.20000000298023224}",
+        "frame": "0",
+        "calls": "6"
+      },
+      "end": {
+        "engine": "ready",
+        "steering": "0.5235987901687622",
+        "body": "{\"x\":-1.050483226776123,\"y\":-1.2249672412872314,\"z\":-0.17937277257442474}",
+        "frame": "0.2",
+        "calls": "6"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "steering": "0",
+        "body": "{\"x\":-1,\"y\":-0.4399999976158142,\"z\":-0.20000000298023224}",
+        "frame": "0",
+        "calls": "6"
+      },
+      "end": {
+        "engine": "ready",
+        "steering": "0.5235987901687622",
+        "body": "{\"x\":-1.050483226776123,\"y\":-1.2249672412872314,\"z\":-0.17937277257442474}",
+        "frame": "0.2",
+        "calls": "6"
+      }
+    }
+  },
+  "R21-018": {
+    "effect": "Spatial panning",
+    "no-preference": {
+      "before": "Ready",
+      "end": {
+        "frames": "2",
+        "elapsed": "0.06133333333333333",
+        "pipeline": "Web Audio",
+        "direction": [
+          1,
+          6.123234262925839e-17
+        ],
+        "baseline": 41,
+        "calibration": 223
+      }
+    },
+    "reduce": {
+      "before": "Ready",
+      "end": {
+        "frames": "2",
+        "elapsed": "0.4106666666666667",
+        "pipeline": "Web Audio",
+        "direction": [
+          1,
+          6.123234262925839e-17
+        ],
+        "baseline": 41,
+        "calibration": 223
+      }
+    }
+  },
+  "R21-019": {
+    "effect": "Frequency analysis",
+    "no-preference": {
+      "before": "Ready",
+      "end": {
+        "frames": "2",
+        "elapsed": "0.06133333333333333",
+        "pipeline": "Web Audio",
+        "baseline": 41,
+        "calibration": 223
+      }
+    },
+    "reduce": {
+      "before": "Ready",
+      "end": {
+        "frames": "2",
+        "elapsed": "0.4106666666666667",
+        "pipeline": "Web Audio",
+        "baseline": 41,
+        "calibration": 223
+      }
+    }
+  },
+  "R21-020": {
+    "effect": "Scheduled audio start",
+    "no-preference": {
+      "before": "Ready",
+      "end": {
+        "frames": "2",
+        "elapsed": "-0.44866666666666666",
+        "pipeline": "Web Audio",
+        "baseline": 41,
+        "calibration": 223
+      }
+    },
+    "reduce": {
+      "before": "Ready",
+      "end": {
+        "frames": "2",
+        "elapsed": "-0.08866666666666667",
+        "pipeline": "Web Audio",
+        "baseline": 41,
+        "calibration": 223
+      }
+    }
+  },
+  "R21-021": {
+    "effect": "Filter experimentation",
+    "no-preference": {
+      "before": "Ready",
+      "end": {
+        "frames": "2",
+        "elapsed": "0.050666666666666665",
+        "pipeline": "Web Audio",
+        "baseline": 41,
+        "calibration": 223
+      }
+    },
+    "reduce": {
+      "before": "Ready",
+      "end": {
+        "frames": "2",
+        "elapsed": "0.4106666666666667",
+        "pipeline": "Web Audio",
+        "baseline": 41,
+        "calibration": 223
+      }
+    }
+  }
+}

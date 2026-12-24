@@ -343,8 +343,10 @@ describe('AuthContext Phase 3A session lifecycle', () => {
   it('rejects malformed identities without creating a demo session', async () => {
     mocks.login.mockResolvedValueOnce({ user: { role: 'Admin' } });
     renderAuth({ demo: true });
-    await expect(auth.login({ email: ADA.email })).rejects.toMatchObject({
-      code: 'INVALID_AUTH_RESPONSE',
+    await act(async () => {
+      await expect(auth.login({ email: ADA.email })).rejects.toMatchObject({
+        code: 'INVALID_AUTH_RESPONSE',
+      });
     });
     expect(demoAccountStore.get('acme')).toBeNull();
   });
@@ -352,8 +354,10 @@ describe('AuthContext Phase 3A session lifecycle', () => {
   it('blocks login until the workspace is verified', async () => {
     tenantState.status = 'loading';
     renderAuth({ demo: true });
-    await expect(auth.login({ email: ADA.email })).rejects.toMatchObject({
-      code: 'TENANT_NOT_RESOLVED',
+    await act(async () => {
+      await expect(auth.login({ email: ADA.email })).rejects.toMatchObject({
+        code: 'TENANT_NOT_RESOLVED',
+      });
     });
     expect(mocks.login).not.toHaveBeenCalled();
   });

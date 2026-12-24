@@ -1,0 +1,233 @@
+[
+  {
+    "effect": "Sparkles rotate",
+    "icon": "✦",
+    "label": "Compose",
+    "trigger": "Hover, focus or activate",
+    "duration": 200
+  },
+  {
+    "effect": "Blue search action",
+    "icon": "⌕",
+    "label": "Search",
+    "trigger": "Hover, focus or activate",
+    "duration": 212
+  },
+  {
+    "effect": "White search action",
+    "icon": "⌕",
+    "label": "Find",
+    "trigger": "Hover, focus or activate",
+    "duration": 224
+  },
+  {
+    "effect": "Follow state",
+    "icon": "＋",
+    "label": "Follow",
+    "trigger": "Hover, focus or activate",
+    "duration": 236
+  },
+  {
+    "effect": "Arrow advances",
+    "icon": "→",
+    "label": "Get started",
+    "trigger": "Hover, focus or activate",
+    "duration": 248
+  },
+  {
+    "effect": "Raised game key",
+    "icon": "★",
+    "label": "Play",
+    "trigger": "Hover, focus or activate",
+    "duration": 260
+  },
+  {
+    "effect": "Wave from contact",
+    "icon": "◉",
+    "label": "Launch",
+    "trigger": "Tap or Enter",
+    "duration": 272
+  },
+  {
+    "effect": "Diagonal shine",
+    "icon": "✧",
+    "label": "Polish",
+    "trigger": "Hover, focus or activate",
+    "duration": 284
+  },
+  {
+    "effect": "Sliding arrow",
+    "icon": "→",
+    "label": "Continue",
+    "trigger": "Hover, focus or activate",
+    "duration": 296
+  },
+  {
+    "effect": "Pending then complete",
+    "icon": "◌",
+    "label": "Save",
+    "trigger": "Hover, focus or activate",
+    "duration": 550
+  },
+  {
+    "effect": "Swipe right or Enter",
+    "icon": "»",
+    "label": "Swipe",
+    "trigger": "Hover, focus or activate",
+    "duration": 320
+  },
+  {
+    "effect": "Sliding thumb",
+    "icon": "●",
+    "label": "Alerts",
+    "trigger": "Hover, focus or activate",
+    "duration": 332
+  },
+  {
+    "effect": "Lift briefcase",
+    "icon": "▣",
+    "label": "Work",
+    "trigger": "Hover, focus or activate",
+    "duration": 344
+  },
+  {
+    "effect": "Raised soft shadow",
+    "icon": "◆",
+    "label": "Press",
+    "trigger": "Hover, focus or activate",
+    "duration": 356
+  },
+  {
+    "effect": "Dotted grip",
+    "icon": "▪",
+    "label": "Grip",
+    "trigger": "Hover, focus or activate",
+    "duration": 368
+  },
+  {
+    "effect": "Flowing gradient",
+    "icon": "↝",
+    "label": "Flow",
+    "trigger": "Hover, focus or activate",
+    "duration": 380
+  },
+  {
+    "effect": "Perimeter beam",
+    "icon": "◇",
+    "label": "Trace",
+    "trigger": "Hover, focus or activate",
+    "duration": 392
+  },
+  {
+    "effect": "Brushed metal",
+    "icon": "⊙",
+    "label": "Steel",
+    "trigger": "Hover, focus or activate",
+    "duration": 404
+  },
+  {
+    "effect": "Star drift",
+    "icon": "✦",
+    "label": "Explore",
+    "trigger": "Hover, focus or activate",
+    "duration": 416
+  },
+  {
+    "effect": "Morph outline",
+    "icon": "❋",
+    "label": "Grow",
+    "trigger": "Hover, focus or activate",
+    "duration": 428
+  },
+  {
+    "effect": "Theme halo",
+    "icon": "◎",
+    "label": "Focus",
+    "trigger": "Hover, focus or activate",
+    "duration": 440
+  },
+  {
+    "effect": "Copy local sample",
+    "icon": "▤",
+    "label": "Copy",
+    "trigger": "Hover, focus or activate",
+    "duration": 452
+  },
+  {
+    "effect": "Bouncing mark",
+    "icon": "↑",
+    "label": "Jump",
+    "trigger": "Hover, focus or activate",
+    "duration": 464
+  },
+  {
+    "effect": "Ember sweep",
+    "icon": "♨",
+    "label": "Ignite",
+    "trigger": "Hover, focus or activate",
+    "duration": 476
+  },
+  {
+    "effect": "Pill highlight",
+    "icon": "•",
+    "label": "Gloss",
+    "trigger": "Hover, focus or activate",
+    "duration": 488
+  },
+  {
+    "effect": "Pointer spotlight",
+    "icon": "↗",
+    "label": "Discover",
+    "trigger": "Pointer move or focus",
+    "duration": 500
+  },
+  {
+    "effect": "Expanding pulse",
+    "icon": "●",
+    "label": "Ping",
+    "trigger": "Hover, focus or activate",
+    "duration": 512
+  },
+  {
+    "effect": "Spectrum shift",
+    "icon": "∗",
+    "label": "Color",
+    "trigger": "Hover, focus or activate",
+    "duration": 524
+  },
+  {
+    "effect": "Double wave",
+    "icon": "◉",
+    "label": "Echo",
+    "trigger": "Tap or Enter",
+    "duration": 536
+  },
+  {
+    "effect": "Moving band",
+    "icon": "✦",
+    "label": "Shimmer",
+    "trigger": "Hover, focus or activate",
+    "duration": 548
+  },
+  {
+    "effect": "Specular glint",
+    "icon": "◈",
+    "label": "Reflect",
+    "trigger": "Hover, focus or activate",
+    "duration": 560
+  },
+  {
+    "effect": "Local ring",
+    "icon": "○",
+    "label": "Ripple",
+    "trigger": "Tap or Enter",
+    "duration": 572
+  },
+  {
+    "effect": "Pointer attraction",
+    "icon": "✢",
+    "label": "Pull",
+    "trigger": "Pointer move or focus",
+    "duration": 584
+  }
+]

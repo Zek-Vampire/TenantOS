@@ -1,0 +1,296 @@
+[
+  {
+    "id": "R02-001",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Multi-tile feature grid.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R02-002",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Gradient-accented feature layout.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R02-003",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Compact three-tile layout.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R02-004",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Illustrated feature grid.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R02-005",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Code-focused marketing feature.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R02-006",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Social proof grid.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R02-007",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Modular feature tiles.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R02-008",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Feature overview tiles.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R02-009",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Variable-height layout.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R02-010",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Product capability display.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R02-011",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Grid hover and entrance motion.  [Port if needed]",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-001",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Comment-oriented card.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-002",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Cards spread apart.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-003",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Layered card arrangement.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-004",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Project summary.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-005",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Collaboration content.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-006",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Two-sided reveal.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-007",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Luminous surface.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-008",
+    "trigger": "Tap or keyboard activation",
+    "effect": "LED-inspired display.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-009",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Changing card copy.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-010",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Restrained content container.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-011",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Cutout-shaped surface.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-012",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Textured panel.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-013",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Shifting card interaction.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-014",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Folded visual surface.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-015",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Depth through shadows.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-016",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Organic visual treatment.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-017",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Compact organic surface.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-018",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Theme-aware card.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-019",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Animated edge.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-020",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Expands to more detail.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-021",
+    "trigger": "Pointer position or keyboard selection",
+    "effect": "Pointer-driven perspective.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-022",
+    "trigger": "Pointer position or keyboard selection",
+    "effect": "Interactive highlight.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-023",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Luminous perimeter.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-024",
+    "trigger": "Pointer position or keyboard selection",
+    "effect": "Specular hover response.",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-025",
+    "trigger": "Pointer position or keyboard selection",
+    "effect": "Pointer-following radial illumination.  [Source file]",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-026",
+    "trigger": "Pointer position or keyboard selection",
+    "effect": "Light confined to edge.  [Source file]",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-027",
+    "trigger": "Pointer position or keyboard selection",
+    "effect": "Shared light across cards.  [Source file]",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-028",
+    "trigger": "Pointer position or keyboard selection",
+    "effect": "Translucent surface with tilt.  [Source file]",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-029",
+    "trigger": "Tap or keyboard activation",
+    "effect": "Frosted surface.  [Source file]",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-030",
+    "trigger": "Pointer position or keyboard selection",
+    "effect": "Perspective hover.  [Source file]",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  },
+  {
+    "id": "R03-031",
+    "trigger": "Scroll or keyboard",
+    "effect": "Scroll-driven spatial stack.  [Port if needed]",
+    "duration": 240,
+    "fallback": "Static selected panel plus semantic detail"
+  }
+]

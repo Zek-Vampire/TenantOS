@@ -26,6 +26,20 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
     setRoleId(roles?.find(role => role.id === 'role-viewer')?.id || '');
   }, [open, roles]);
 
+  useEffect(() => {
+    if (open && !saving && error) {
+      containerRef.current?.querySelector('[aria-invalid="true"]')?.focus();
+    }
+  }, [open, saving, error, fieldErrors]);
+
+  function clearIssue(field) {
+    if (!fieldErrors[field]) return;
+    const next = { ...fieldErrors };
+    delete next[field];
+    setFieldErrors(next);
+    if (!Object.keys(next).length) setError(null);
+  }
+
   if (!open) return null;
 
   const selectedRole = roles?.find((role) => role.id === roleId) || null;
@@ -109,7 +123,11 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
                 ref={emailRef}
                 type="email"
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                disabled={saving}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  clearIssue('email');
+                }}
                 placeholder={`name@${slug}.${baseDomain}`}
                 aria-invalid={Boolean(fieldErrors.email)}
                 aria-describedby={fieldErrors.email ? 'invite-email-error' : undefined}
@@ -130,9 +148,14 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
             <select
               id="invite-role"
               value={roleId}
-              onChange={(event) => setRoleId(event.target.value)}
+              disabled={saving}
+              required
+              onChange={(event) => {
+                setRoleId(event.target.value);
+                clearIssue('roleId');
+              }}
               aria-invalid={Boolean(fieldErrors.roleId)}
-              aria-describedby={fieldErrors.roleId ? 'invite-role-error' : undefined}
+              aria-describedby={fieldErrors.roleId ? 'invite-role-error' : selectedRole?.description ? 'invite-role-hint' : undefined}
             >
               {roles?.map((role) => (
                 <option key={role.id} value={role.id}>
@@ -145,7 +168,7 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
                 {fieldErrors.roleId}
               </span>
             ) : selectedRole?.description ? (
-              <span className="field__hint">{selectedRole.description}</span>
+              <span className="field__hint" id="invite-role-hint">{selectedRole.description}</span>
             ) : null}
           </div>
 

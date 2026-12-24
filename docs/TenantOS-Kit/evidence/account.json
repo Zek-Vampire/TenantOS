@@ -1,0 +1,30 @@
+{
+  "FA1": {
+    "result": "Signed in locally.",
+    "checks": "normal desktop and reduced mobile, keyboard submit and reset"
+  },
+  "FA2": {
+    "result": "Registration simulated.",
+    "checks": "normal desktop and reduced mobile, keyboard submit and reset"
+  },
+  "FA3": {
+    "result": "If eligible, you will receive instructions.",
+    "checks": "normal desktop and reduced mobile, keyboard submit and reset"
+  },
+  "FA4": {
+    "result": "Verification simulated.",
+    "checks": "normal desktop and reduced mobile, keyboard submit and reset"
+  },
+  "FA5": {
+    "result": "Session restored. Review your draft.",
+    "checks": "normal desktop and reduced mobile, keyboard submit and reset"
+  },
+  "FA6": {
+    "result": "Profile update simulated.",
+    "checks": "normal desktop and reduced mobile, keyboard submit and reset"
+  },
+  "F11.1": {
+    "result": "Submitted locally.",
+    "checks": "normal desktop and reduced mobile, keyboard submit and reset"
+  }
+}

@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { orderMembers } from '../orderMembers';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
+import FilterChips from '../../../components/FilterChips.jsx';
+import { Button, Badge } from '../../../components/Primitives.jsx';
+import { useSearchParams } from 'react-router-dom';
+import ConfirmDialog from '../../../components/ConfirmDialog.jsx';
+import { useCallback, useRef, useState } from 'react';
 import { useAuthContext } from '../../../contexts/AuthContext.jsx';
 import Icon from '../../../components/Icon.jsx';
 import InviteUserDialog from '../components/InviteUserDialog.jsx';
@@ -7,18 +13,32 @@ import { useToast } from '../../../components/ToastProvider.jsx';
 import { useApiResource } from '../../../hooks/useApiResource.js';
 import { usePermission } from '../../../hooks/usePermission.js';
 import { useTenant } from '../../../hooks/useTenant.js';
-import { formatDate } from '../../../utils/format.js';
+import { formatDate, formatMemberCount } from '../../../utils/format.js';
 import { rolesService } from '../../roles/services/roles.service.js';
 import { usersService } from '../services/users.service.js';
 
-const STATUS_BADGE = { active: 'badge--active', invited: 'badge--pending', suspended: 'badge--danger' };
+const STATUS_BADGE = { active: 'success', invited: 'warning', suspended: 'danger' };
 
 function initialsFor(name = '') {
   const parts = name.trim().split(/\s+/).filter(Boolean).slice(0, 2);
   return parts.map((part) => part[0].toUpperCase()).join('') || '?';
 }
 
-export default function UsersPage() {
+// Only the status is shareable. Keep names and email searches out of history.
+export function UsersRoute() {
+  const [params, navigate] = useSearchParams();
+  const requested = params.get('status');
+  const status = Object.hasOwn(STATUS_BADGE, requested) ? requested : '';
+  function changeStatus(next) {
+    const updated = new URLSearchParams(params);
+    if (next) updated.set('status', next);
+    else updated.delete('status');
+    navigate(updated);
+  }
+  return <UsersPage filter={status} onFilter={changeStatus} />;
+}
+
+export default function UsersPage({ filter, onFilter } = {}) {
   const { slug, usingMocks } = useTenant();
   const { user: currentUser } = useAuthContext();
   const canUpdate = usePermission('users.update') && usingMocks;
@@ -27,19 +47,19 @@ export default function UsersPage() {
   const canAssign = usePermission('roles.assign');
   const canRemove = usePermission('users.remove');
 
+  const [pending, setPending] = useState(null);
   const searchRef = useRef(null);
+  const [order, setOrder] = useState('');
   const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const search = useDebouncedValue(searchInput.trim(), searchInput.trim() ? 300 : 0);
+  const [localFilter, setLocalFilter] = useState('');
+  const statusFilter = filter ?? localFilter;
+  const setStatusFilter = onFilter ?? setLocalFilter;
   const [dialogOpen, setDialogOpen] = useState(false);
   const [rowError, setRowError] = useState(null);
   const [busyId, setBusyId] = useState(null);
 
-  useEffect(() => {
-    if (searchInput.trim() === search) return;
-    const timer = setTimeout(() => setSearch(searchInput.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [searchInput, search]);
+
 
   const loader = useCallback(
     async (signal) => {
@@ -52,7 +72,30 @@ export default function UsersPage() {
     [slug, search, statusFilter, canAssign, canInvite]
   );
 
-  const { data, status, error, reload } = useApiResource(loader, [slug, search, statusFilter]);
+  const { data, status, error, reload } = useApiResource(loader, [slug, search, statusFilter, canAssign, canInvite]);
+
+  const member = pending && pending.slug === slug && pending.actor === currentUser?.email
+    ? data?.users.items.find(item => item.id === pending.id && item.email === pending.email &&
+      item.status === pending.status && item.email !== currentUser?.email)
+    : null;
+  const removing = pending?.action === 'remove';
+
+  function requestConfirmation(user, action) {
+    setPending({ id: user.id, email: user.email, status: user.status, slug, actor: currentUser?.email, action });
+  }
+
+  function confirmChange() {
+    setPending(null);
+    if (!member || busyId || status !== 'ready') return;
+    searchRef.current?.focus();
+    if (removing && canRemove) {
+      return updateMember(member, () => usersService.removeUser(member.id, slug), 'Membership removed.');
+    }
+    if (!removing && canUpdate && member.status === 'active') {
+      return updateMember(member, () => usersService.updateMembership(member.id, 'suspended', slug),
+        'Membership suspended.');
+    }
+  }
 
   async function updateMember(user, operation, message) {
     if (busyId || user.email === currentUser?.email) return;
@@ -76,24 +119,19 @@ export default function UsersPage() {
   }
 
   function toggleMembership(user) {
-    const suspend = user.status === 'active';
-    if (!canUpdate || (suspend && !window.confirm('Suspend workspace access for ' + user.email + '?'))) return;
-    return updateMember(user,
-      () => usersService.updateMembership(user.id, suspend ? 'suspended' : 'active', slug),
-      suspend ? 'Membership suspended.' : 'Membership activated.');
-  }
-
-  function removeUser(user) {
-    if (!canRemove || !window.confirm('Remove ' + user.email + ' from this workspace only?')) return;
-    return updateMember(user, () => usersService.removeUser(user.id, slug), 'Membership removed.');
+    if (!canUpdate) return;
+    if (user.status === 'active') return requestConfirmation(user, 'suspend');
+    if (user.status === 'suspended') {
+      return updateMember(user, () => usersService.updateMembership(user.id, 'active', slug),
+        'Membership activated.');
+    }
   }
 
   const filtered = Boolean(search || statusFilter);
   const settled = status === 'ready' && search === searchInput.trim();
   function clearFilters() {
     setSearchInput('');
-    setSearch('');
-    setStatusFilter('');
+    if (statusFilter) setStatusFilter('');
     searchRef.current?.focus();
   }
 
@@ -108,10 +146,10 @@ export default function UsersPage() {
           <p className="page__subtitle">Invite people and give each one a role.</p>
         </div>
         {canInvite ? (
-          <button type="button" className="btn btn--primary" onClick={() => setDialogOpen(true)}>
+          <Button onClick={() => setDialogOpen(true)}>
             <Icon name="plus" size={16} />
             Invite user
-          </button>
+          </Button>
         ) : null}
       </div>
 
@@ -148,11 +186,34 @@ export default function UsersPage() {
               <option value="suspended">Suspended</option>
             </select>
           </div>
-          {Boolean(searchInput || statusFilter || search) && (
-            <button type="button" className="btn" onClick={clearFilters}>Clear filters</button>
+          <div className="select-field">
+            <span className="select-field__icon" aria-hidden="true">⇅</span>
+            <select aria-label="Sort members" value={order} onChange={event => setOrder(event.target.value)}>
+              <option value="">Default order</option>
+              <option value="ascending">Name A–Z</option>
+              <option value="descending">Name Z–A</option>
+            </select>
+          </div>
+          {statusFilter && searchInput.trim() ? (
+            <FilterChips
+              filters={[
+                { id: 'status', label: 'Status · ' + statusFilter },
+                { id: 'search', label: 'Search · ' + searchInput.trim() },
+              ]}
+              onRemove={id => {
+                if (id === 'status') setStatusFilter('');
+                else {
+                  setSearchInput('');
+                }
+                searchRef.current?.focus();
+              }}
+              onClear={clearFilters}
+            />
+          ) : Boolean(searchInput || statusFilter || search) && (
+            <Button variant="secondary" onClick={clearFilters}>Clear filters</Button>
           )}
           <span className="table-toolbar__meta" role="status" aria-atomic="true">
-            {settled && data ? memberCount + (memberCount === 1 ? ' member' : ' members') : ''}
+            {settled && data ? formatMemberCount(memberCount) : ''}
           </span>
         </div>
 
@@ -175,7 +236,7 @@ export default function UsersPage() {
                 <table className="table">
                   <thead>
                     <tr>
-                      <th scope="col">User</th>
+                      <th scope="col" aria-sort={order || undefined}>User</th>
                       <th scope="col">Role</th>
                       <th scope="col">Status</th>
                       <th scope="col">Last active</th>
@@ -185,7 +246,7 @@ export default function UsersPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {data.users.items.map((user) => (
+                    {orderMembers(data.users.items, order).map((user) => (
                       <tr key={user.id}>
                         <td data-label="User">
                           <div className="user-cell">
@@ -218,10 +279,7 @@ export default function UsersPage() {
                           )}
                         </td>
                         <td data-label="Status">
-                          <span className={`badge ${STATUS_BADGE[user.status] || ''}`}>
-                            <span className="badge__dot" aria-hidden="true" />
-                            {user.status}
-                          </span>
+                          <Badge tone={STATUS_BADGE[user.status]} dot>{user.status}</Badge>
                         </td>
                         <td className="table__muted" data-label="Last active">
                           {user.lastActiveAt ? formatDate(user.lastActiveAt) : 'Never'}
@@ -238,7 +296,7 @@ export default function UsersPage() {
                               type="button"
                               className="icon-btn icon-btn--danger"
                               disabled={Boolean(busyId)}
-                              onClick={() => removeUser(user)}
+                              onClick={() => requestConfirmation(user, 'remove')}
                               aria-label={`Remove ${user.email}`}
                               title="Remove from workspace"
                             >
@@ -255,6 +313,20 @@ export default function UsersPage() {
           </StateFeedback>
         </div>
       </div>
+
+      {member && status === 'ready' && (removing ? canRemove : canUpdate) && (
+        <ConfirmDialog
+          title={removing ? 'Remove member?' : 'Suspend access?'}
+          action={removing ? 'Remove member' : 'Suspend access'}
+          onCancel={() => setPending(null)}
+          onConfirm={confirmChange}
+        >
+          <p><strong>{member.email}</strong> · {slug}</p>
+          <p>{removing
+            ? 'This removes membership in this workspace only. Returning requires a new invitation.'
+            : 'This member loses access to this workspace until you activate their membership again.'}</p>
+        </ConfirmDialog>
+      )}
 
       <InviteUserDialog
         open={canInvite && dialogOpen}

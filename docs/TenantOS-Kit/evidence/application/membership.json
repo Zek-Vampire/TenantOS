@@ -1,0 +1,20 @@
+[
+  {
+    "slug": "acme",
+    "compact": false,
+    "email": "manager@acme.tenantos.local",
+    "escapeRestored": true,
+    "suspended": true,
+    "reactivated": true,
+    "removed": true
+  },
+  {
+    "slug": "globex",
+    "compact": true,
+    "email": "manager@globex.tenantos.local",
+    "escapeRestored": true,
+    "suspended": true,
+    "reactivated": true,
+    "removed": true
+  }
+]

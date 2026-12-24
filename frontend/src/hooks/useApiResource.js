@@ -5,6 +5,17 @@ function isCancellation(error) {
 }
 
 /**
+ * @template T
+ * @typedef {{status:'loading',data:T|null,error:null} |
+ *           {status:'ready',data:T,error:null} |
+ *           {status:'error',data:T|null,error:unknown}} LoadState
+ */
+
+/**
+ * @template T
+ * @param {(signal: AbortSignal) => Promise<T>} loader
+ * @param {unknown[]} deps
+ * @returns {LoadState<T> & {reload: () => void}}
  * Small fetch helper for pages: gives status, data, error and a reload().
  * `loader` must be stable (wrap it in useCallback in the page). The loader
  * receives an AbortSignal for the current request.
@@ -17,9 +28,8 @@ function isCancellation(error) {
  * - Intentional cancellation does not become an error state.
  */
 export function useApiResource(loader, deps = []) {
-  const [data, setData] = useState(null);
-  const [status, setStatus] = useState('loading');
-  const [error, setError] = useState(null);
+  /** @type {[LoadState<T>, import('react').Dispatch<import('react').SetStateAction<LoadState<T>>>]} */
+  const [state, setState] = useState({ status: 'loading', data: null, error: null });
   const [nonce, setNonce] = useState(0);
   const loaderRef = useRef(loader);
   loaderRef.current = loader;
@@ -30,25 +40,21 @@ export function useApiResource(loader, deps = []) {
     const controller = new AbortController();
     let active = true;
 
-    if (previousDepsKey.current !== depsKey) {
-      previousDepsKey.current = depsKey;
-      setData(null);
-    }
-
-    setStatus('loading');
-    setError(null);
+    const changed = previousDepsKey.current !== depsKey;
+    previousDepsKey.current = depsKey;
+    setState(previous => ({
+      status: 'loading', data: changed ? null : previous.data, error: null,
+    }));
 
     Promise.resolve()
       .then(() => loaderRef.current(controller.signal))
       .then((result) => {
         if (!active) return;
-        setData(result);
-        setStatus('ready');
+        setState({ status: 'ready', data: result, error: null });
       })
       .catch((err) => {
         if (!active || isCancellation(err)) return;
-        setError(err);
-        setStatus('error');
+        setState(previous => ({ status: 'error', data: previous.data, error: err }));
       });
 
     return () => {
@@ -64,5 +70,5 @@ export function useApiResource(loader, deps = []) {
   if (previousDepsKey.current !== depsKey) {
     return { data: null, status: 'loading', error: null, reload };
   }
-  return { data, status, error, reload };
+  return { ...state, reload };
 }

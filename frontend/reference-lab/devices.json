@@ -1,0 +1,92 @@
+[
+  {
+    "id": "R18-001",
+    "effect": "Desktop tab browser",
+    "trigger": "Controls below device",
+    "timing": "220ms",
+    "fallback": "Static hardware, keyboard state",
+    "link": "https://www.cult-ui.com/docs/components/browser-window",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R18-002",
+    "effect": "Wide phone with camera bar",
+    "trigger": "Controls below device",
+    "timing": "220ms",
+    "fallback": "Static hardware, keyboard state",
+    "link": "https://www.cult-ui.com/docs/components/apple-iphone-17-pro-max",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R18-003",
+    "effect": "Pressable shortcut keyboard",
+    "trigger": "Controls below device",
+    "timing": "220ms",
+    "fallback": "Static hardware, keyboard state",
+    "link": "https://www.cult-ui.com/docs/components/apple-keyboard",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R18-004",
+    "effect": "Watch compass crown",
+    "trigger": "Controls below device",
+    "timing": "220ms",
+    "fallback": "Static hardware, keyboard state",
+    "link": "https://www.cult-ui.com/docs/components/apple-watch-ultra",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R18-005",
+    "effect": "CRT screen",
+    "trigger": "Controls below device",
+    "timing": "220ms",
+    "fallback": "Static hardware, keyboard state",
+    "link": "https://www.cult-ui.com/docs/components/mac-screen",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R18-006",
+    "effect": "Thin monitor dock",
+    "trigger": "Controls below device",
+    "timing": "220ms",
+    "fallback": "Static hardware, keyboard state",
+    "link": "https://www.cult-ui.com/docs/components/apple-pro-display-xdr",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R18-007",
+    "effect": "Punch-hole phone",
+    "trigger": "Controls below device",
+    "timing": "220ms",
+    "fallback": "Static hardware, keyboard state",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/android/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R18-008",
+    "effect": "Compact browser address field",
+    "trigger": "Controls below device",
+    "timing": "220ms",
+    "fallback": "Static hardware, keyboard state",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/safari/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R18-009",
+    "effect": "Notched phone",
+    "trigger": "Controls below device",
+    "timing": "220ms",
+    "fallback": "Static hardware, keyboard state",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/iphone/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R18-010",
+    "effect": "Interactive local 3D scene",
+    "trigger": "Controls below device",
+    "timing": "220ms",
+    "fallback": "Static hardware, keyboard state",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/README.md#all-components",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  }
+]

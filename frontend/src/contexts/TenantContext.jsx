@@ -1,3 +1,4 @@
+import { pageTitle } from '../utils/pageTitles.js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, apiSources, USE_MOCKS } from '../services/apiClient.js';
 import { endpoints } from '../services/endpoints.js';
@@ -282,7 +283,7 @@ export function TenantProvider({ children, hostname, search }) {
     const branding = workspaceConfig.branding;
     applyTenantPalette(branding);
     const name = branding?.displayName || tenant?.name;
-    document.title = name ? `${name} · TenantOS` : 'TenantOS';
+    document.title = name ? pageTitle(window.location.pathname, name) : 'TenantOS';
   }, [tenant, workspaceConfig, applyTenantPalette]);
 
   /** Apply confirmed branding to the current workspace. */

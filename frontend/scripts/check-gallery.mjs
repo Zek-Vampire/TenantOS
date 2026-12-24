@@ -5,16 +5,16 @@ import { chromium } from 'playwright';
 const root = new URL('../../docs/ui-screenshots/', import.meta.url);
 const manifest = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'));
 assert.deepEqual(manifest.failures, []);
-assert.ok(manifest.pages.length >= 24);
+assert.ok(manifest.pages.length >= 29);
 const files = [];
-for (const dir of ['desktop', 'mobile']) {
+for (const dir of ['desktop', 'tablet', 'mobile']) {
   const names = await readdir(new URL(dir + '/', root));
   const actual = names.filter(name => name.endsWith('.png')).map(name => dir + '/' + name);
   const expected = manifest.pages.map(view => view[dir]).filter(Boolean);
   assert.deepEqual(actual.sort(), expected.sort());
   files.push(...actual);
 }
-assert.ok(files.length >= 47);
+assert.ok(files.length >= 85);
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();

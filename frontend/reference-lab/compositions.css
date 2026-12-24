@@ -1,0 +1,32 @@
+.composition{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;width:100%;max-width:780px;overflow-wrap:anywhere}
+.composition h2{font-size:clamp(24px,6cqw,48px);letter-spacing:-.04em;line-height:1.1;margin:8px 0}
+.composition :is(form,textarea,input,progress,label){min-width:0;max-width:100%}
+.composition input[type=file]{width:100%;padding:4px}
+.cinema{height:400px;overflow:auto;background:radial-gradient(ellipse at top,#246066,#0b2130 75%);color:white;border-radius:14px}
+.cinema:after{content:"";display:block;height:500px}
+.product-shot{position:sticky;top:0;text-align:center;padding:14px}
+.product-shot small{color:#b3eade}
+.product-shot canvas,.product-shot figure{max-height:240px;max-width:100%;object-fit:contain}
+.composition button{transition:transform .14s}
+.composition button:active{transform:scale(.97)}
+.scene-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px}
+.scene-grid section{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--canvas)}
+.scene-grid section:first-child{grid-column:1/-1}
+.composition dialog{max-width:92vw;border-radius:16px}
+.headline,.scene-grid h3{animation:headline-in .24s ease-out}
+.scene-grid svg path{stroke-dasharray:12 8;animation:link-in 1.6s ease-out both}
+.brand-strip{overflow:hidden}
+.brand-strip div{width:max-content;display:flex}
+.brand-strip span{min-width:400px;word-spacing:12px}
+.brand-strip.moving div{animation:partner-loop 9s linear infinite}
+@keyframes partner-loop{to{transform:translateX(-50%)}}
+@keyframes link-in{from{stroke-dashoffset:100}}
+@keyframes headline-in{from{transform:translateY(8px);opacity:.55}}
+.guide-log{height:172px;overflow:auto;background:var(--canvas);padding:14px;border-radius:14px}
+.guide-log p{white-space:pre-wrap}
+.portfolio-story{height:240px;overflow:auto}
+.portfolio-story figure{margin:0;height:240px}
+.portfolio-story svg{width:100%;height:184px;background:#112537}
+.portfolio-story figcaption{letter-spacing:.08em}
+.composition nav{display:flex;flex-wrap:wrap;gap:6px}
+.composition.static *{transition:none!important;animation:none!important}

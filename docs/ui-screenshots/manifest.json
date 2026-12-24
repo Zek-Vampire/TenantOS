@@ -1,6 +1,6 @@
 {
   "application": "TenantOS",
-  "generatedAt": "2026-12-22T14:58:43.083Z",
+  "generatedAt": "2026-12-24T11:33:09.528Z",
   "baseUrl": "http://localhost:4173",
   "mockMode": true,
   "tenants": [
@@ -16,6 +16,11 @@
       "label": "Desktop",
       "width": 1440,
       "height": 1000
+    },
+    "tablet": {
+      "label": "Tablet",
+      "width": 768,
+      "height": 1024
     },
     "mobile": {
       "label": "Mobile",
@@ -33,8 +38,9 @@
       "route": "localhost/",
       "url": "http://localhost:4173/",
       "desktop": "desktop/workspace-launcher.png",
+      "tablet": "tablet/workspace-launcher.png",
       "mobile": "mobile/workspace-launcher.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "tenant-login",
@@ -45,8 +51,9 @@
       "route": "acme.localhost/login",
       "url": "http://acme.localhost:4173/login",
       "desktop": "desktop/tenant-login.png",
+      "tablet": "tablet/tenant-login.png",
       "mobile": "mobile/tenant-login.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "dashboard",
@@ -57,8 +64,9 @@
       "route": "acme.localhost/dashboard",
       "url": "http://acme.localhost:4173/dashboard",
       "desktop": "desktop/dashboard.png",
+      "tablet": "tablet/dashboard.png",
       "mobile": "mobile/dashboard.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "users",
@@ -69,8 +77,9 @@
       "route": "acme.localhost/users",
       "url": "http://acme.localhost:4173/users",
       "desktop": "desktop/users.png",
+      "tablet": "tablet/users.png",
       "mobile": "mobile/users.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "usage-data",
@@ -81,8 +90,9 @@
       "route": "acme.localhost/dashboard",
       "url": "http://acme.localhost:4173/dashboard",
       "desktop": "desktop/usage-data.png",
+      "tablet": "tablet/usage-data.png",
       "mobile": "mobile/usage-data.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "users-empty",
@@ -93,8 +103,9 @@
       "route": "acme.localhost/users",
       "url": "http://acme.localhost:4173/users",
       "desktop": "desktop/users-empty.png",
+      "tablet": "tablet/users-empty.png",
       "mobile": "mobile/users-empty.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "invite-user",
@@ -105,8 +116,9 @@
       "route": "acme.localhost/users",
       "url": "http://acme.localhost:4173/users",
       "desktop": "desktop/invite-user.png",
+      "tablet": "tablet/invite-user.png",
       "mobile": "mobile/invite-user.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "roles",
@@ -117,8 +129,9 @@
       "route": "acme.localhost/roles",
       "url": "http://acme.localhost:4173/roles",
       "desktop": "desktop/roles.png",
+      "tablet": "tablet/roles.png",
       "mobile": "mobile/roles.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "role-editor",
@@ -129,8 +142,9 @@
       "route": "acme.localhost/roles",
       "url": "http://acme.localhost:4173/roles",
       "desktop": "desktop/role-editor.png",
+      "tablet": "tablet/role-editor.png",
       "mobile": "mobile/role-editor.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "permissions",
@@ -141,8 +155,9 @@
       "route": "acme.localhost/roles",
       "url": "http://acme.localhost:4173/roles",
       "desktop": "desktop/permissions.png",
+      "tablet": "tablet/permissions.png",
       "mobile": "mobile/permissions.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "billing",
@@ -153,8 +168,9 @@
       "route": "acme.localhost/billing",
       "url": "http://acme.localhost:4173/billing",
       "desktop": "desktop/billing.png",
+      "tablet": "tablet/billing.png",
       "mobile": "mobile/billing.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "branding",
@@ -165,20 +181,22 @@
       "route": "acme.localhost/settings",
       "url": "http://acme.localhost:4173/settings",
       "desktop": "desktop/branding.png",
+      "tablet": "tablet/branding.png",
       "mobile": "mobile/branding.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "feature-flags",
       "name": "Feature flags",
-      "description": "Feature flag switches with live save state.",
+      "description": "Feature flag panel with switches and live save state.",
       "tenant": "acme",
       "theme": "light",
       "route": "acme.localhost/settings",
       "url": "http://acme.localhost:4173/settings",
       "desktop": "desktop/feature-flags.png",
+      "tablet": "tablet/feature-flags.png",
       "mobile": "mobile/feature-flags.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "not-found",
@@ -189,8 +207,9 @@
       "route": "acme.localhost/this-page-does-not-exist",
       "url": "http://acme.localhost:4173/this-page-does-not-exist",
       "desktop": "desktop/additional-pages.png",
+      "tablet": "tablet/additional-pages.png",
       "mobile": "mobile/additional-pages.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "mobile-nav",
@@ -201,8 +220,35 @@
       "route": "acme.localhost/dashboard",
       "url": "http://acme.localhost:4173/dashboard",
       "desktop": null,
+      "tablet": null,
       "mobile": "mobile/mobile-nav.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
+    },
+    {
+      "id": "users-loading",
+      "name": "Loading members",
+      "description": "Loading a delayed members page.",
+      "tenant": "acme",
+      "theme": "light",
+      "route": "acme.localhost/users",
+      "url": "http://acme.localhost:4173/users",
+      "desktop": "desktop/users-loading.png",
+      "tablet": "tablet/users-loading.png",
+      "mobile": "mobile/users-loading.png",
+      "capturedAt": "2026-12-24T11:33:09.528Z"
+    },
+    {
+      "id": "users-recovery",
+      "name": "Page recovery",
+      "description": "Reload action after the members page fails to load.",
+      "tenant": "acme",
+      "theme": "light",
+      "route": "acme.localhost/users",
+      "url": "http://acme.localhost:4173/users",
+      "desktop": "desktop/users-recovery.png",
+      "tablet": "tablet/users-recovery.png",
+      "mobile": "mobile/users-recovery.png",
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "login-validation",
@@ -213,8 +259,9 @@
       "route": "acme.localhost/login",
       "url": "http://acme.localhost:4173/login",
       "desktop": "desktop/login-validation.png",
+      "tablet": "tablet/login-validation.png",
       "mobile": "mobile/login-validation.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "billing-denied",
@@ -225,8 +272,9 @@
       "route": "acme.localhost/billing",
       "url": "http://acme.localhost:4173/billing",
       "desktop": "desktop/billing-denied.png",
+      "tablet": "tablet/billing-denied.png",
       "mobile": "mobile/billing-denied.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "workspace-launcher-dark",
@@ -237,8 +285,9 @@
       "route": "localhost/",
       "url": "http://localhost:4173/",
       "desktop": "desktop/workspace-launcher-dark.png",
+      "tablet": "tablet/workspace-launcher-dark.png",
       "mobile": "mobile/workspace-launcher-dark.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "tenant-login-dark",
@@ -249,8 +298,9 @@
       "route": "acme.localhost/login",
       "url": "http://acme.localhost:4173/login",
       "desktop": "desktop/tenant-login-dark.png",
+      "tablet": "tablet/tenant-login-dark.png",
       "mobile": "mobile/tenant-login-dark.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "dashboard-dark",
@@ -261,8 +311,9 @@
       "route": "acme.localhost/dashboard",
       "url": "http://acme.localhost:4173/dashboard",
       "desktop": "desktop/dashboard-dark.png",
+      "tablet": "tablet/dashboard-dark.png",
       "mobile": "mobile/dashboard-dark.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "users-dark",
@@ -273,8 +324,9 @@
       "route": "acme.localhost/users",
       "url": "http://acme.localhost:4173/users",
       "desktop": "desktop/users-dark.png",
+      "tablet": "tablet/users-dark.png",
       "mobile": "mobile/users-dark.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "roles-dark",
@@ -285,8 +337,9 @@
       "route": "acme.localhost/roles",
       "url": "http://acme.localhost:4173/roles",
       "desktop": "desktop/roles-dark.png",
+      "tablet": "tablet/roles-dark.png",
       "mobile": "mobile/roles-dark.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "billing-dark",
@@ -297,8 +350,9 @@
       "route": "acme.localhost/billing",
       "url": "http://acme.localhost:4173/billing",
       "desktop": "desktop/billing-dark.png",
+      "tablet": "tablet/billing-dark.png",
       "mobile": "mobile/billing-dark.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "branding-dark",
@@ -309,8 +363,9 @@
       "route": "acme.localhost/settings",
       "url": "http://acme.localhost:4173/settings",
       "desktop": "desktop/branding-dark.png",
+      "tablet": "tablet/branding-dark.png",
       "mobile": "mobile/branding-dark.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "globex-login",
@@ -321,8 +376,9 @@
       "route": "globex.localhost/login",
       "url": "http://globex.localhost:4173/login",
       "desktop": "desktop/globex-login.png",
+      "tablet": "tablet/globex-login.png",
       "mobile": "mobile/globex-login.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "globex-dashboard",
@@ -333,8 +389,9 @@
       "route": "globex.localhost/dashboard",
       "url": "http://globex.localhost:4173/dashboard",
       "desktop": "desktop/globex-dashboard.png",
+      "tablet": "tablet/globex-dashboard.png",
       "mobile": "mobile/globex-dashboard.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     },
     {
       "id": "globex-branding",
@@ -345,8 +402,9 @@
       "route": "globex.localhost/settings",
       "url": "http://globex.localhost:4173/settings",
       "desktop": "desktop/globex-branding.png",
+      "tablet": "tablet/globex-branding.png",
       "mobile": "mobile/globex-branding.png",
-      "capturedAt": "2026-12-22T14:58:43.084Z"
+      "capturedAt": "2026-12-24T11:33:09.528Z"
     }
   ],
   "responsiveChecks": [

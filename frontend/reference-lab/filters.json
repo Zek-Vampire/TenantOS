@@ -1,0 +1,170 @@
+[
+  {
+    "id": "R07-001",
+    "effect": "Lens-like blur effect.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-002",
+    "effect": "Refractive appearance.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-003",
+    "effect": "Softened edges.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-004",
+    "effect": "Dithered image surface.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-005",
+    "effect": "Ribbed glass appearance.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-006",
+    "effect": "Procedural noise.  [Source file]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-007",
+    "effect": "Flowing reflective-style material.  [Source file]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-008",
+    "effect": "Procedural waves.  [Source file]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-009",
+    "effect": "Animated energy-like color.  [Source file]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-010",
+    "effect": "Refractive glass treatment.  [Source file]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-011",
+    "effect": "Gradual edge blur.  [Source file]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-012",
+    "effect": "Radial prismatic motion.  [Pack index]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-013",
+    "effect": "Soft spectral glow.  [Pack index]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-014",
+    "effect": "Slow layered noise.  [Pack index]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-015",
+    "effect": "Wet-ink diffusion.  [Pack index]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-016",
+    "effect": "Refraction rings.  [Pack index]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-017",
+    "effect": "Pink-violet breathing.  [Pack index]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-018",
+    "effect": "Rotating spectrum bands.  [Pack index]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-019",
+    "effect": "Dusk color drift.  [Pack index]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-020",
+    "effect": "Subtle paper texture.  [Pack index]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-021",
+    "effect": "Warm wave displacement.  [Pack index]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-022",
+    "effect": "Woven texture.  [Pack index]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-023",
+    "effect": "Color fringing.  [Pack index]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R07-024",
+    "effect": "Cellular pattern.  [Pack index]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  }
+]

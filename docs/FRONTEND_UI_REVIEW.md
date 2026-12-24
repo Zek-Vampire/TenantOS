@@ -1,3 +1,9 @@
+## Current frontend verification · Nitesh
+
+The offline gallery now covers 85 captures across 29 views at 1440, 768 and 390 pixels. See TenantOS-Kit/evidence/gallery-review.jpg and comparison.jpg. The 53 paths shared with HEAD are compared over their common bounds in comparison.json, with dimensions recorded separately. Added states include delayed route loading, page recovery and an expanded permission delta. The feature-flags view now shows the feature flag panel itself at all three widths, and the R13-002 and FX10-05 mobile evidence captures show their distinct states. The browser matrix covers 480 route layouts across two tenants and themes, five pages, eight widths and three engines. No document overflow was measured. Separate reflow tests include 200% root type at 640 × 450. This approximates enlarged reading and does not certify native browser zoom. Keyboard focus and offline recovery passed. Screen-reader speech and physical devices remain untested.
+
+## Earlier project records
+
 # TenantOS UI review
 
 ## A · Discovery — PASS

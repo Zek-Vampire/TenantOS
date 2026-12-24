@@ -1,5 +1,5 @@
 import { MemoryRouter } from 'react-router-dom';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({ can: vi.fn(), isAuthenticated: true, isLoading: false }));
@@ -51,7 +51,7 @@ const USAGE = {
 
 function renderGated(permission) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <ProtectedRoute permission={permission}>
         <BillingPage />
       </ProtectedRoute>
@@ -99,7 +99,7 @@ describe('BillingPage permission gating', () => {
     renderGated('billing.read');
     expect(await screen.findByText('Growth')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain('Usage unavailable');
-    screen.getByRole('button', { name: 'Retry' }).click();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('Synced')).toBeTruthy();
   });
 

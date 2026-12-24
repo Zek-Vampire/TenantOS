@@ -1,0 +1,146 @@
+[
+  {
+    "id": "R10-001",
+    "effect": "Open twin shutters over image",
+    "trigger": "Button and keyboard",
+    "timing": "240ms",
+    "fallback": "Static state change",
+    "link": "https://www.animata.design/docs/image/disclose-image",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R10-002",
+    "effect": "Three images rise in sequence",
+    "trigger": "Reveal",
+    "timing": "240ms plus 80ms stagger",
+    "fallback": "Static state change",
+    "link": "https://www.animata.design/docs/image/images-reveal",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R10-003",
+    "effect": "Skew follows horizontal position",
+    "trigger": "Pointer or arrows",
+    "timing": "100ms",
+    "fallback": "Static state change",
+    "link": "https://www.animata.design/docs/image/skew-image",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R10-004",
+    "effect": "Cover swings flat",
+    "trigger": "Button and keyboard",
+    "timing": "240ms",
+    "fallback": "Static state change",
+    "link": "https://www.animata.design/docs/image/tilted-cover",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R10-005",
+    "effect": "Trailing print follows pointer",
+    "trigger": "Pointer or arrows",
+    "timing": "180ms",
+    "fallback": "Static state change",
+    "link": "https://www.animata.design/docs/image/trailing-image",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R10-006",
+    "effect": "Spatial carousel turns one face",
+    "trigger": "Button and keyboard",
+    "timing": "240ms",
+    "fallback": "Static state change",
+    "link": "https://www.cult-ui.com/docs/components/3d-carousel",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R10-007",
+    "effect": "Silent thumbnail preview",
+    "trigger": "Hover or button",
+    "timing": "Media time",
+    "fallback": "Explicit button only",
+    "link": "https://www.cult-ui.com/docs/components/hover-video-player",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R10-008",
+    "effect": "Poster opens offline player dialog",
+    "trigger": "Activate poster",
+    "timing": "240ms",
+    "fallback": "Static state change",
+    "link": "https://www.cult-ui.com/docs/components/youtube-video-player",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R10-009",
+    "effect": "Tips advance with loading progress",
+    "trigger": "Automatic or Next",
+    "timing": "4s",
+    "fallback": "Manual navigation",
+    "link": "https://www.cult-ui.com/docs/components/loading-carousel",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R10-010",
+    "effect": "Fixed ratio resolves from skeleton",
+    "trigger": "Load",
+    "timing": "Decode then 240ms",
+    "fallback": "Static state change",
+    "link": "https://glintui.vercel.app/components/aspect-ratio",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R10-011",
+    "effect": "Magnifier follows selection",
+    "trigger": "Pointer or arrows",
+    "timing": "Immediate",
+    "fallback": "Static state change",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/lens/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R10-012",
+    "effect": "Sample pixels on a small canvas",
+    "trigger": "Toggle",
+    "timing": "Immediate",
+    "fallback": "Static state change",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/pixel-image/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R10-013",
+    "effect": "Masked blur ramps vertically",
+    "trigger": "Button and keyboard",
+    "timing": "240ms",
+    "fallback": "Static state change",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/progressive-blur/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R10-014",
+    "effect": "Alternate iris and slide reveals",
+    "trigger": "Button and keyboard",
+    "timing": "240ms",
+    "fallback": "Static state change",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/README.md#all-components",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R10-015",
+    "effect": "Nearest print moves toward cursor",
+    "trigger": "Pointer or arrows",
+    "timing": "120ms",
+    "fallback": "Static state change",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/README.md#all-components",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R10-016",
+    "effect": "Flip prints across two piles",
+    "trigger": "Next",
+    "timing": "500ms",
+    "fallback": "Static state change",
+    "link": "https://github.com/codrops/StackSlider",
+    "review": "Public description reviewed. Original local interpretation."
+  }
+]

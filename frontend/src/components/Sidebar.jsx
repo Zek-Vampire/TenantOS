@@ -10,13 +10,7 @@ import { useApiSources } from '../hooks/useApiSources.js';
 import { buildLauncherUrl } from '../utils/hostname.js';
 import { displayName, displayRole, userInitials } from '../utils/publicUser.js';
 
-const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: 'grid' },
-  { to: '/users', label: 'Users', icon: 'users' },
-  { to: '/roles', label: 'Roles', icon: 'shield' },
-  { to: '/settings', label: 'Branding', icon: 'palette' },
-  { to: '/billing', label: 'Billing', icon: 'creditCard' },
-];
+import { NAV_ITEMS } from '../utils/navigation.js';
 
 export default function Sidebar({ drawerRef, collapsed = false, onToggleCollapse, onCloseMobile }) {
   const { tenant, branding, plan, slug, baseDomain, workspaceHost, tenantSearch } = useTenant();

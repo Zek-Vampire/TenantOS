@@ -1,3 +1,7 @@
+import { Link, useNavigate } from 'react-router-dom';
+import QuickJump from './QuickJump.jsx';
+import { NAV_ITEMS } from '../utils/navigation.js';
+import { routePermissions } from '../utils/authorization.js';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Icon from './Icon.jsx';
@@ -7,38 +11,39 @@ import { useTenant } from '../hooks/useTenant.js';
 import { useToast } from './ToastProvider.jsx';
 import { displayName, displayRole, userInitials } from '../utils/publicUser.js';
 
-const TITLES = {
-  '/dashboard': 'Dashboard',
-  '/users': 'Users',
-  '/roles': 'Roles & permissions',
-  '/settings': 'Branding & features',
-  '/billing': 'Billing & usage',
-};
+import { TITLES } from '../utils/pageTitles.js';
 
 export default function Topbar({ mobileOpen, onOpenMenu }) {
   const { pathname } = useLocation();
   const toast = useToast();
-  const { user, logout, login, demoAccounts, authStatus } = useAuthContext();
+  const navigate = useNavigate();
+  const { user, logout, login, demoAccounts, authStatus, can } = useAuthContext();
   const { theme, toggleTheme } = useThemeContext();
-  const { tenant, branding } = useTenant();
+  const { tenant, branding, tenantSearch } = useTenant();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
+  const triggerRef = useRef(null);
+  const actionRef = useRef(null);
 
   const title = TITLES[pathname] || 'TenantOS';
   const workspaceName = branding?.displayName || tenant?.name || 'Workspace';
 
   useEffect(() => {
     if (!menuOpen) return undefined;
+    actionRef.current?.focus();
     function onPointerDown(event) {
       if (menuRef.current && !menuRef.current.contains(event.target)) setMenuOpen(false);
     }
     function onKeyDown(event) {
-      if (event.key === 'Escape') setMenuOpen(false);
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setMenuOpen(false);
+      triggerRef.current?.focus();
     }
-    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
     return () => {
-      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [menuOpen]);
@@ -58,7 +63,10 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
         </button>
         <div className="app-topbar__titles">
           <nav className="breadcrumbs" aria-label="Breadcrumb">
-            <span className="breadcrumbs__item">{workspaceName}</span>
+            {pathname === '/dashboard' ? <span className="breadcrumbs__item">{workspaceName}</span> :
+              <Link className="breadcrumbs__item" to={{ pathname: '/dashboard', search: tenantSearch }}>
+                {workspaceName}
+              </Link>}
             <Icon name="chevronRight" size={12} className="breadcrumbs__sep" />
             <span className="breadcrumbs__item is-current" aria-current="page">
               {title}
@@ -69,6 +77,14 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
       </div>
 
       <div className="app-topbar__actions">
+        {user && <QuickJump
+          key={pathname}
+          disabled={mobileOpen}
+          commands={NAV_ITEMS.filter(item => can(routePermissions[item.to])).map(item => ({
+            id: item.to, label: TITLES[item.to], keywords: item.label,
+          }))}
+          onSelect={command => navigate({ pathname: command.id, search: tenantSearch })}
+        />}
         {user && demoAccounts.length ? (
           <label className="demo-switch">
             <span className="demo-switch__label">View as</span>
@@ -99,11 +115,22 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
         </button>
 
         {user ? (
-          <div className="user-menu" ref={menuRef}>
+          <div className="user-menu" ref={menuRef} onBlur={event => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+          }}>
             <button
               type="button"
               className="user-menu__trigger"
               onClick={() => setMenuOpen((open) => !open)}
+              ref={triggerRef}
+              aria-controls={menuOpen ? 'account-actions' : undefined}
+              onKeyDown={event => {
+                if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
+                  event.preventDefault();
+                  setMenuOpen(true);
+                  actionRef.current?.focus();
+                }
+              }}
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               aria-label={`Account menu for ${displayName(user)}`}
@@ -119,7 +146,7 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
             </button>
 
             {menuOpen ? (
-              <div className="user-menu__panel" role="menu" aria-label="Account">
+              <div className="user-menu__panel">
                 <div className="user-menu__header">
                   <span className="user-avatar user-avatar--lg" aria-hidden="true">
                     {userInitials(user)}
@@ -133,18 +160,29 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
                   <span className="badge badge--brand">{displayRole(user)}</span>
                 </div>
                 <div className="user-menu__divider" />
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="user-menu__item user-menu__item--danger"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    logout();
-                  }}
-                >
-                  <Icon name="logout" size={16} />
-                  Sign out
-                </button>
+                <div id="account-actions" role="menu" aria-label="Account">
+                  <button
+                    ref={actionRef}
+                    type="button"
+                    role="menuitem"
+                    onKeyDown={event => {
+                      if (['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) event.preventDefault();
+                      if (event.key === 'Tab' && event.shiftKey) {
+                        event.preventDefault();
+                        setMenuOpen(false);
+                        triggerRef.current?.focus();
+                      }
+                    }}
+                    className="user-menu__item user-menu__item--danger"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      logout();
+                    }}
+                  >
+                    <Icon name="logout" size={16} />
+                    Sign out
+                  </button>
+                </div>
               </div>
             ) : null}
           </div>

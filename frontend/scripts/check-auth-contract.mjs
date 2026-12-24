@@ -21,6 +21,7 @@ try {
   const user = { id:'fixture', email:'test@example.test', role:'member' };
   const errors = [];
   const calls = [];
+  const failures = new Map();
   let scenario = 'invalid';
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/*', async route => {
@@ -39,9 +40,17 @@ try {
     }
     calls.push(path);
     const ok = data => route.fulfill({json:{success:true,data}});
-    const fail = (status,code,headers) => route.fulfill({
-      status, headers, json:{success:false,error:{code,message:'private fixture detail'}},
-    });
+    const fail = (status, code, headers) => {
+      // Only count known fixture routes and status codes. No request data or user identifiers.
+      const operation = ['login', 'refresh', 'me', 'logout'].find(key => path === '/api/v1/auth/' + key);
+      if (operation) {
+        const key = operation + ' ' + status;
+        failures.set(key, (failures.get(key) || 0) + 1);
+      }
+      return route.fulfill({
+        status, headers, json:{success:false,error:{code,message:'private fixture detail'}},
+      });
+    };
     if (path === '/api/v1/tenant') return ok({slug:'acme', name:'Acme', status:'active'});
     if (path === '/api/v1/auth/refresh') {
       if (req.method() !== 'POST' || req.postData() !== '{}' || req.headers().authorization) errors.push('Invalid refresh');
@@ -129,6 +138,13 @@ try {
     await page.getByText(title, {exact:true}).first().waitFor();
   }
   assert.deepEqual(errors, []);
+  if (process.argv.includes('--diagnostics')) {
+    const { writeFile } = await import('node:fs/promises');
+    for (const key of ['login 401','login 429','me 401']) assert.ok(failures.has(key), key);
+    const evidence = { release:output.find(asset => asset.isEntry)?.fileName, counts:Object.fromEntries(failures) };
+    await writeFile(new URL('../../docs/TenantOS-Kit/evidence/application/auth-failures.json',import.meta.url),
+      JSON.stringify(evidence,null,2));
+  }
   console.log('Intercepted login, retry, profile, denial, expiry, logout, workspace errors passed');
 } finally {
   await browser.close();

@@ -1,0 +1,110 @@
+[
+  {
+    "id": "R17-001",
+    "effect": "Filter and insert saved prompts",
+    "trigger": "Activate native controls",
+    "timing": "220ms",
+    "fallback": "Static state and native output",
+    "link": "https://www.cult-ui.com/docs/components/prompt-library",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R17-002",
+    "effect": "Create and toggle instructions",
+    "trigger": "Activate native controls",
+    "timing": "220ms",
+    "fallback": "Static state and native output",
+    "link": "https://www.cult-ui.com/docs/components/ai-instructions",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R17-003",
+    "effect": "GPU avatar warp",
+    "trigger": "Activate native controls",
+    "timing": "220ms",
+    "fallback": "Static state and native output",
+    "link": "https://www.cult-ui.com/docs/components/ai-blob-warp",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R17-004",
+    "effect": "Commit validated local suggestion",
+    "trigger": "Activate native controls",
+    "timing": "220ms",
+    "fallback": "Static state and native output",
+    "link": "https://www.cult-ui.com/docs/components/agent-suggest-card-stack",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R17-005",
+    "effect": "SVG speech tail",
+    "trigger": "Activate native controls",
+    "timing": "220ms",
+    "fallback": "Static state and native output",
+    "link": "https://www.cult-ui.com/docs/components/speech-bubble",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R17-006",
+    "effect": "Package command switch and copy",
+    "trigger": "Activate native controls",
+    "timing": "220ms",
+    "fallback": "Static state and native output",
+    "link": "https://www.cult-ui.com/docs/components/code-block",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R17-007",
+    "effect": "Computed local terminal",
+    "trigger": "Activate native controls",
+    "timing": "220ms",
+    "fallback": "Static state and native output",
+    "link": "https://www.cult-ui.com/docs/components/terminal-animation",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R17-008",
+    "effect": "Sticky chat history",
+    "trigger": "Activate native controls",
+    "timing": "220ms",
+    "fallback": "Static state and native output",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/chat/animated-chat.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R17-009",
+    "effect": "Enter message",
+    "trigger": "Activate native controls",
+    "timing": "220ms",
+    "fallback": "Static state and native output",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/chat/animated-chat.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R17-010",
+    "effect": "Read local file stream",
+    "trigger": "Activate native controls",
+    "timing": "220ms",
+    "fallback": "Static state and native output",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/chat/animated-chat.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R17-011",
+    "effect": "Message reaction",
+    "trigger": "Activate native controls",
+    "timing": "220ms",
+    "fallback": "Static state and native output",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/chat/animated-chat.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R17-012",
+    "effect": "Local analysis card",
+    "trigger": "Activate native controls",
+    "timing": "220ms",
+    "fallback": "Static state and native output",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/chat/animated-chat.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  }
+]

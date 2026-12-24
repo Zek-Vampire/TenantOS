@@ -1,0 +1,18 @@
+[
+  {
+    "release": "/assets/index-BWF8EDZt.js",
+    "chunk": "/assets/UsersPage-CC-fDbyk.js",
+    "route": "/users",
+    "aborted": 1,
+    "recovered": "/users",
+    "expectedConsoleErrors": 2
+  },
+  {
+    "release": "/assets/index-BWF8EDZt.js",
+    "chunk": "/assets/UsersPage-CC-fDbyk.js",
+    "route": "/users",
+    "aborted": 1,
+    "recovered": "/dashboard",
+    "expectedConsoleErrors": 2
+  }
+]

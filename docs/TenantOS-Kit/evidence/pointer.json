@@ -1,0 +1,233 @@
+{
+  "R11-001": {
+    "effect": "Crosshair with coordinates",
+    "no-preference": {
+      "before": "50%",
+      "end": "40%"
+    },
+    "reduce": {
+      "before": "50%",
+      "end": "50%"
+    }
+  },
+  "R11-002": {
+    "effect": "Compass rotates toward pointer",
+    "no-preference": {
+      "before": "rotate(0rad)",
+      "end": "rotate(-2.19105rad)"
+    },
+    "reduce": {
+      "before": "rotate(0rad)",
+      "end": "rotate(0rad)"
+    }
+  },
+  "R11-003": {
+    "effect": "Icon click launches ring",
+    "no-preference": {
+      "before": 0,
+      "end": 1
+    },
+    "reduce": {
+      "before": 0,
+      "end": 0
+    }
+  },
+  "R11-004": {
+    "effect": "Trailing dot train",
+    "no-preference": {
+      "before": "50%",
+      "end": "44%"
+    },
+    "reduce": {
+      "before": "50%",
+      "end": "50%"
+    }
+  },
+  "R11-005": {
+    "effect": "Lightning travels along frame",
+    "no-preference": {
+      "before": "-300",
+      "end": "-174"
+    },
+    "reduce": {
+      "before": "-300",
+      "end": "-300"
+    }
+  },
+  "R11-006": {
+    "effect": "Damped pendulum strap",
+    "no-preference": {
+      "before": "rotate(0rad)",
+      "end": "rotate(-0.488465rad)"
+    },
+    "reduce": {
+      "before": "none",
+      "end": "none"
+    }
+  },
+  "R11-007": {
+    "effect": "Elastic selection bead",
+    "no-preference": {
+      "before": "translateX(0%)",
+      "end": "translateX(100%)"
+    },
+    "reduce": {
+      "before": "translateX(0%)",
+      "end": "translateX(100%)"
+    }
+  },
+  "R11-008": {
+    "effect": "Paper buckles and disappears",
+    "no-preference": {
+      "before": "paper ",
+      "end": "paper crumpled"
+    },
+    "reduce": {
+      "before": "paper ",
+      "end": "paper crumpled"
+    }
+  },
+  "R11-009": {
+    "effect": "Tab drop stretches to active label",
+    "no-preference": {
+      "before": "0%",
+      "end": "50%"
+    },
+    "reduce": {
+      "before": "0%",
+      "end": "50%"
+    }
+  },
+  "R11-010": {
+    "effect": "Outlined pointer with offset",
+    "no-preference": {
+      "before": "50%",
+      "end": "38%"
+    },
+    "reduce": {
+      "before": "50%",
+      "end": "50%"
+    }
+  },
+  "R11-011": {
+    "effect": "Eased cursor tracking",
+    "no-preference": {
+      "before": "50%",
+      "end": "44%"
+    },
+    "reduce": {
+      "before": "50%",
+      "end": "50%"
+    }
+  },
+  "R11-012": {
+    "effect": "Spark follows interaction",
+    "no-preference": {
+      "before": 0,
+      "end": 1
+    },
+    "reduce": {
+      "before": 0,
+      "end": 0
+    }
+  },
+  "R11-013": {
+    "effect": "Confetti cannon",
+    "no-preference": {
+      "before": 0,
+      "end": 24
+    },
+    "reduce": {
+      "before": 0,
+      "end": 0
+    }
+  },
+  "R11-014": {
+    "effect": "Magnetic tile",
+    "no-preference": {
+      "before": "translate(0px, 0px)",
+      "end": "translate(-3.6px, -12.6px)"
+    },
+    "reduce": {
+      "before": "translate(0px, 0px)",
+      "end": "translate(0px, 0px)"
+    }
+  },
+  "R11-015": {
+    "effect": "Circular mask follows pointer",
+    "no-preference": {
+      "before": "circle(55px at 50% 50%)",
+      "end": "circle(55px at 37% 29%)"
+    },
+    "reduce": {
+      "before": "circle(55px at 50% 50%)",
+      "end": "circle(55px at 50% 50%)"
+    }
+  },
+  "R11-016": {
+    "effect": "Local star burst",
+    "no-preference": {
+      "before": 0,
+      "end": 24
+    },
+    "reduce": {
+      "before": 0,
+      "end": 0
+    }
+  },
+  "R11-017": {
+    "effect": "Viewport confetti shower",
+    "no-preference": {
+      "before": 0,
+      "end": 72
+    },
+    "reduce": {
+      "before": 0,
+      "end": 0
+    }
+  },
+  "R11-018": {
+    "effect": "Switch pointer shapes",
+    "no-preference": {
+      "before": "◆",
+      "end": "⊙"
+    },
+    "reduce": {
+      "before": "◆",
+      "end": "⊙"
+    }
+  },
+  "R11-019": {
+    "effect": "Gooey merged trailing blobs",
+    "no-preference": {
+      "before": "50%",
+      "end": "38%"
+    },
+    "reduce": {
+      "before": "50%",
+      "end": "50%"
+    }
+  },
+  "R11-020": {
+    "effect": "Near and far layers",
+    "no-preference": {
+      "before": "translate(0px, 0px)",
+      "end": "translate(-4.8px, -16.8px)"
+    },
+    "reduce": {
+      "before": "translate(0px, 0px)",
+      "end": "translate(0px, 0px)"
+    }
+  },
+  "R11-021": {
+    "effect": "Hover exposes details",
+    "no-preference": {
+      "before": "0",
+      "end": "1"
+    },
+    "reduce": {
+      "before": "0",
+      "end": "1"
+    }
+  }
+}

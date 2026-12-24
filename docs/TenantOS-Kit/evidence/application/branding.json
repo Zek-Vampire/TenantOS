@@ -1,0 +1,16 @@
+[
+  {
+    "slug": "acme",
+    "errors": 3,
+    "correction": true,
+    "reset": true,
+    "successFocused": true
+  },
+  {
+    "slug": "globex",
+    "errors": 3,
+    "correction": true,
+    "reset": true,
+    "successFocused": true
+  }
+]

@@ -1,0 +1,28 @@
+{
+  "initial": {
+    "bytes": 1560991,
+    "heavy": [
+      "/Heroes.jsx",
+      "/Field.jsx",
+      "/filters.js",
+      "/filters.json"
+    ],
+    "elapsed": 3721.5
+  },
+  "metrics": [
+    {
+      "name": "LayoutCount",
+      "value": 16
+    },
+    {
+      "name": "ScriptDuration",
+      "value": 1.337604
+    },
+    {
+      "name": "TaskDuration",
+      "value": 3.674547
+    }
+  ],
+  "failedMedia": "static fallback operable",
+  "throttle": "4x CPU, 50ms, 900000 bytes/s"
+}

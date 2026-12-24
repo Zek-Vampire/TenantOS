@@ -1,5 +1,7 @@
-import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import NetworkNotice from '../components/NetworkNotice.jsx';
+import { pageTitle } from '../utils/pageTitles.js';
+import { lazy, Suspense, useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { routePermissions } from '../utils/authorization.js';
 import AppShell from '../components/AppShell.jsx';
 import NotFoundPage from '../components/NotFoundPage.jsx';
@@ -11,7 +13,8 @@ import WorkspaceLauncherPage from '../features/workspaces/pages/WorkspaceLaunche
 import { useTenant } from '../hooks/useTenant.js';
 
 // Heavy feature pages load on first visit, so login and tenant resolution stay small.
-const UsersPage = lazy(() => import('../features/users/pages/UsersPage.jsx'));
+const UsersPage = lazy(() => import('../features/users/pages/UsersPage.jsx')
+  .then(module => ({ default: module.UsersRoute })));
 const RolesPage = lazy(() => import('../features/roles/pages/RolesPage.jsx'));
 const BrandingSettingsPage = lazy(() => import('../features/branding/pages/BrandingSettingsPage.jsx'));
 const BillingPage = lazy(() => import('../features/billing/pages/BillingPage.jsx'));
@@ -44,7 +47,12 @@ function TenantStatePage({ error, onRetry }) {
 }
 
 export default function AppRoutes() {
-  const { slug, status, error, reloadTenant, tenantSearch } = useTenant();
+  const { slug, status, error, reloadTenant, tenantSearch, branding, tenant, usingMocks } = useTenant();
+  const { pathname } = useLocation();
+  const workspace = branding?.displayName || tenant?.name;
+  useEffect(() => {
+    document.title = status === 'ready' ? pageTitle(pathname, workspace) : 'TenantOS';
+  }, [pathname, status, workspace]);
 
   // Bare base domain or an unsupported preview host: show the workspace list.
   if (!slug) {
@@ -76,7 +84,7 @@ export default function AppRoutes() {
         <Route
           element={
             <ProtectedRoute>
-              <AppShell />
+              <AppShell notice={<NetworkNotice demo={usingMocks} />} />
             </ProtectedRoute>
           }
         >

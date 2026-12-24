@@ -1,3 +1,4 @@
+import React from 'react';
 import Icon from './Icon.jsx';
 
 /**
@@ -20,7 +21,7 @@ export default function StateFeedback({
   if (status === 'loading') {
     if (skeleton) {
       return (
-        <div className="skeleton" role="status" aria-live="polite" aria-label={loadingLabel}>
+        <div className="skeleton" aria-busy="true" role="status" aria-live="polite" aria-label={loadingLabel}>
           <div aria-hidden="true" className="skeleton__bar skeleton__bar--title" />
           <div aria-hidden="true" className="skeleton__grid">
             <div aria-hidden="true" className="skeleton__bar" />

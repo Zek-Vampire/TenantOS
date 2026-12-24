@@ -1,3 +1,9 @@
+## Current gallery
+
+Open index.html directly. There are 85 PNGs across desktop, tablet and mobile. From frontend run npm run ui:screenshots, node scripts/check-gallery.mjs and npm run build in order. The final build restores normal configuration.
+
+## Prior notes
+
 # TenantOS UI Screenshots
 
 This folder holds the latest screenshots of the TenantOS frontend and a

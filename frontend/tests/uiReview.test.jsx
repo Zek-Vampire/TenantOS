@@ -12,7 +12,11 @@ vi.mock('../src/contexts/AuthContext.jsx', () => ({useAuthContext: () => ({})}))
 afterEach(() => vi.useRealTimers());
 
 it('skips navigation without routing', () => {
-  render(<MemoryRouter><AppShell /></MemoryRouter>);
+  render(
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <AppShell />
+    </MemoryRouter>
+  );
   fireEvent.click(screen.getByText('Skip to content'));
   expect(document.activeElement).toBe(screen.getByRole('main'));
 });

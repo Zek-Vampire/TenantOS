@@ -1,0 +1,2 @@
+.simulation{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:480px;margin:auto}.simulation :is(input,canvas){max-width:100%;margin:0;display:block}.simulation button{min-height:44px}
+.simulation label{min-width:0;overflow-wrap:anywhere}.simulation input{width:100%;box-sizing:border-box}.simulation canvas{height:auto}

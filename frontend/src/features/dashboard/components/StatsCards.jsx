@@ -50,7 +50,7 @@ export default function StatsCards({ stats, usage }) {
             <div className="meter__track stat__meter">
               <div
                 className={`meter__fill${card.progress >= 90 ? ' is-high' : ''}`}
-                style={{ width: `${card.progress}%` }}
+                style={{ transform: `scaleX(${card.progress / 100})` }}
               />
             </div>
           ) : null}

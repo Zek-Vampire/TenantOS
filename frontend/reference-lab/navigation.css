@@ -1,0 +1,41 @@
+.navigation{position:relative;display:grid;place-items:center;gap:18px;max-width:100%;padding:12px}
+.navigation .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;position:relative;isolation:isolate;background:var(--canvas);border-radius:22px}
+.navigation [role=tab]{background:none;color:var(--ink);border:0;padding-inline:6px;min-width:0;overflow-wrap:anywhere;transition:transform 230ms}
+.navigation [role=tab][aria-selected=true]{color:var(--paper)}
+.navigation .row:before{content:'';position:absolute;width:calc(100% / 3);inset:8px auto 8px 0;border-radius:20px;background:var(--accent);transform:translateX(calc(var(--tab)*100%));transition:transform 230ms ease;z-index:-1}
+.nav1 .row:before{transition-timing-function:cubic-bezier(.2,.8,.3,1.2)}
+.nav2 .row:before{filter:drop-shadow(0 0 7px var(--accent));transition-timing-function:cubic-bezier(.85,-.1,.25,1.35)}
+.nav3 [aria-selected=true]{transform:translateY(-5px)}
+.nav7 [role=tabpanel]:not([hidden]){animation:direction 230ms ease}
+.nav7 .row:has(:last-child[aria-selected=true])~section{--from:25px}
+@keyframes direction{from{opacity:0;transform:translateX(var(--from,-25px))}}
+.nav8 .row{box-shadow:0 0 16px color-mix(in srgb,var(--accent) 40%,transparent)}
+.nav19 .row:before{border-radius:4px}
+.nav26 .row:before{transition-timing-function:cubic-bezier(.25,1.65,.4,.95)}
+.navigation dialog[open],#choices{animation:show-panel 230ms ease-out}
+@keyframes show-panel{from{opacity:.1;transform:translateY(14px) scale(.94)}}
+.nav14 dialog{margin:auto auto 0;width:100%;border-radius:24px 24px 0 0}
+.nav15 dialog{margin:0 0 0 auto;height:100dvh;max-height:none;animation-name:side-in}
+@keyframes side-in{from{transform:translateX(100%)}}
+.nav17 dialog{inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border-radius:0;animation-name:grow}
+@keyframes grow{from{clip-path:circle(5%);border-radius:50%}to{clip-path:circle(100%)}}
+#choices,.links{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:8px;background:var(--canvas);border-radius:16px}
+.links button,#choices button{transition:transform 230ms}
+.nav5 #choices{margin-top:28px;border-radius:50%}
+.nav5 #choices button:nth-child(2){transform:translateY(-36px)}
+.nav6 #choices,.nav20 .links{flex-direction:column}
+.nav11 #choices,.nav12 #choices,.nav13 #choices{box-shadow:0 14px 25px #15233830;border:1px solid var(--line)}
+.nav11 #choices:before,.nav12 #choices:before{content:'';position:absolute;top:-7px;width:14px;height:14px;transform:rotate(45deg);background:var(--canvas)}
+.nav11 #choices,.nav12 #choices{position:relative}
+.nav16 #choices{animation-name:grow}
+.nav18 #choices{animation-name:side-in}
+.nav27:has(#choices){background:var(--canvas);border-radius:40px;transition:border-radius 230ms}
+.nav9 .links{background:linear-gradient(110deg,#1559ad,#4ae8bb)}
+:is(.nav10,.nav23,.nav25) button:is(:hover,:focus-visible){transform:translateY(-12px) scale(1.25)}
+.nav25 button{transition-timing-function:cubic-bezier(.2,1.7,.4,1)}
+.nav20 button[aria-pressed=true]{border-radius:24px 0 0 24px;border-inline-start:6px solid var(--accent)}
+.film{width:100%;height:150px;background:radial-gradient(circle at 35% 35%,#fecc55 8%,transparent 9%),linear-gradient(25deg,#094939 34%,#269281 35% 45%,#b4e6e3 46%);background-size:150% 100%;animation:pan 4s alternate infinite linear paused}
+.film.play{animation-play-state:running}
+@keyframes pan{to{background-position:100% 0}}
+.reduce .navigation button,.reduce .navigation .row:before{transition:none!important}
+@media(prefers-reduced-motion:reduce){.navigation button,.navigation .row:before{transition:none!important}}

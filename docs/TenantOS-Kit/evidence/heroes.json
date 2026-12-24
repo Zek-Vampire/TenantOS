@@ -1,0 +1,66 @@
+{
+  "R08-001": {
+    "result": "R08-001 changed via Enter and reset successfully",
+    "checks": "Headline highlights on hover or focus · rendered property or content changed, remount, overflow and console at desktop and reduced 320px"
+  },
+  "R08-002": {
+    "result": "R08-002 changed via Enter and reset successfully",
+    "checks": "Feature ledger expands · rendered property or content changed, remount, overflow and console at desktop and reduced 320px"
+  },
+  "R08-003": {
+    "result": "R08-003 changed via Enter and reset successfully",
+    "checks": "Circle morphs to diamond · rendered property or content changed, remount, overflow and console at desktop and reduced 320px"
+  },
+  "R08-004": {
+    "result": "R08-004 changed via Enter and reset successfully",
+    "checks": "Team tiles assemble · rendered property or content changed, remount, overflow and console at desktop and reduced 320px"
+  },
+  "R08-005": {
+    "result": "R08-005 changed via Enter and reset successfully",
+    "checks": "Dither shader shifts coastline · rendered property or content changed, remount, overflow and console at desktop and reduced 320px"
+  },
+  "R08-006": {
+    "result": "R08-006 changed via Enter and reset successfully",
+    "checks": "Colored panels fan out · rendered property or content changed, remount, overflow and console at desktop and reduced 320px"
+  },
+  "R08-007": {
+    "result": "R08-007 changed via Enter and reset successfully",
+    "checks": "Activity cells light by day · rendered property or content changed, remount, overflow and console at desktop and reduced 320px"
+  },
+  "R08-008": {
+    "result": "R08-008 changed via Enter and reset successfully",
+    "checks": "Metal contours flow · rendered property or content changed, remount, overflow and console at desktop and reduced 320px"
+  },
+  "R08-009": {
+    "result": "R08-009 changed via Enter and reset successfully",
+    "checks": "Static radial wash with details · rendered property or content changed, remount, overflow and console at desktop and reduced 320px"
+  },
+  "R08-010": {
+    "result": "R08-010 changed via Enter and reset successfully",
+    "checks": "Local video playback · rendered property or content changed, remount, overflow and console at desktop and reduced 320px"
+  },
+  "R08-011": {
+    "result": "R08-011 changed via Enter and reset successfully",
+    "checks": "Analytics bars grow · rendered property or content changed, remount, overflow and console at desktop and reduced 320px"
+  },
+  "R08-012": {
+    "result": "R08-012 changed via Enter and reset successfully",
+    "checks": "Pinned heading across feature scroll · rendered property or content changed, remount, overflow and console at desktop and reduced 320px"
+  },
+  "R08-013": {
+    "result": "R08-013 changed via Enter and reset successfully",
+    "checks": "Slide feature cards · rendered property or content changed, remount, overflow and console at desktop and reduced 320px"
+  },
+  "R08-014": {
+    "result": "R08-014 changed via Enter and reset successfully",
+    "checks": "Shift partner marks · rendered property or content changed, remount, overflow and console at desktop and reduced 320px"
+  },
+  "R08-015": {
+    "result": "R08-015 changed via Enter and reset successfully",
+    "checks": "Switch centered and split hero · rendered property or content changed, remount, overflow and console at desktop and reduced 320px"
+  },
+  "R08-016": {
+    "result": "R08-016 changed via Enter and reset successfully",
+    "checks": "Reorder editorial campaign and proof · rendered property or content changed, remount, overflow and console at desktop and reduced 320px"
+  }
+}

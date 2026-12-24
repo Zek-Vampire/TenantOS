@@ -61,6 +61,36 @@ describe('BrandingSettingsPage validation (branding.validator.js rules)', () => 
     service.getFeatureFlags.mockResolvedValue({ items: [] });
   });
 
+  it('lists all invalid fields and keeps unrelated corrections visible', async () => {
+    await renderPage();
+    const name = screen.getByLabelText('Workspace name');
+    const hex = screen.getByLabelText('Primary color hex');
+    fireEvent.change(name, { target: { value: ' ' } });
+    fireEvent.change(hex, { target: { value: 'invalid' } });
+    submit();
+    expect(document.activeElement).toBe(name);
+    expect(screen.getByRole('alert').textContent).toContain('2 highlighted fields');
+    fireEvent.change(name, { target: { value: 'Updated' } });
+    expect(document.getElementById(hex.getAttribute('aria-describedby')).textContent).toContain('#4f46e5');
+    submit();
+    expect(document.activeElement).toBe(hex);
+    expect(service.updateBranding).not.toHaveBeenCalled();
+  });
+
+  it('retains a rejected draft and focuses the server field', async () => {
+    service.updateBranding.mockRejectedValueOnce(Object.assign(new Error('Unavailable name'), {
+      fieldErrors: { displayName: 'Please choose a different name.' },
+    }));
+    await renderPage();
+    const name = screen.getByLabelText('Workspace name');
+    fireEvent.change(name, { target: { value: 'Existing name' } });
+    submit();
+    await screen.findByText('Please choose a different name.');
+    expect(document.activeElement).toBe(name);
+    expect(name.value).toBe('Existing name');
+    expect(name.getAttribute('aria-describedby')).toBe('brand-name-note');
+  });
+
   it('blocks an empty workspace name before the request', async () => {
     await renderPage();
 
