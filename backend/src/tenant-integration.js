@@ -39,6 +39,20 @@ function buildContainer({ master, provider, masterName, auth, normalizeFrontendO
     async getActiveTenant(slug) {
       return verifiedIdentity(await services.tenantService.getActiveTenant(slug));
     },
+    async resolveOriginSlug(tenantId) {
+      if (typeof tenantId !== 'string' || !/^[a-f0-9]{24}$/.test(tenantId)) throw invalidTenant();
+      let row;
+      try {
+        // The repository ID projection omits slug. Read only the binding
+        // from the same master provider, never a client header or body.
+        row = await master.Tenant.findById(tenantId).select('_id slug').lean();
+      } catch {
+        throw new ServiceError({ code: 'TENANT_REPOSITORY_FAILURE', statusCode: 503,
+          message: 'Tenant lookup failed', publicMessage: 'Unable to update tenant' });
+      }
+      if (String(row?._id) !== tenantId || !Object.hasOwn(row, 'slug')) throw invalidTenant();
+      return row.slug;
+    },
     allowsBrowserOrigin: services.tenantService.allowsBrowserOrigin,
     updateFrontendOrigin: services.tenantService.updateFrontendOrigin,
     getPublicTenantContext: services.tenantService.getPublicTenantContext,
@@ -198,14 +212,17 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
   };
 }
 
-// The HTTP layer supplies both identifiers from the verified registry record.
-// An ID-only projection cannot reconstruct a trusted public tenant or slug.
+// Godson supplies the registry ID. Resolve the slug privately, then the service
+// rechecks the active slug-to-ID binding immediately before the write.
 function createTenantIntegration({ tenantService } = {}) {
   if (typeof tenantService?.updateFrontendOrigin !== 'function') {
     throw new ServiceError({ code: 'SERVICE_CONFIGURATION_ERROR', message: 'Missing origin service' });
   }
   return Object.freeze({
     async updateFrontendOrigin({ tenantId, slug, frontendOrigin } = {}) {
+      if (slug === undefined && typeof tenantService.resolveOriginSlug === 'function') {
+        slug = await tenantService.resolveOriginSlug(tenantId);
+      }
       if (typeof tenantId !== 'string' || !tenantId || typeof slug !== 'string' || !slug) {
         throw new ServiceError({ code: 'FORBIDDEN', statusCode: 403,
           message: 'Verified tenant required', publicMessage: 'Forbidden' });

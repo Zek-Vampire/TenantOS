@@ -91,7 +91,6 @@ test('registry adapter loads the official provider and services and preserves br
   });
   const identity = await tenantService.getActiveTenant('acme');
   assert.ok(Object.isFrozen(identity));
-  assert.deepEqual(identity, { id: String(_id), frontendOrigin: 'https://acme.example', slug: 'acme', name: 'Acme', status: 'active' });
   assert.equal(reads.mock.callCount(), 1);
   for (const [slug, code, statusCode] of [
     ['missing', 'TENANT_NOT_FOUND', 404],
@@ -112,6 +111,7 @@ test('registry adapter loads the official provider and services and preserves br
     });
     return true;
   });
+  assert.deepEqual(identity, { id: String(_id), frontendOrigin: 'https://acme.example', slug: 'acme', name: 'Acme', status: 'active' });
 });
 
 test('concurrent requests reuse one connection and reject changed assignments', async () => {
@@ -168,6 +168,8 @@ test('real Express lifecycle remains unready on simulated MongoDB failure', asyn
     ...createDatabaseHooks({
       ...database,
       async connectMasterDatabase() { throw new Error('private-detail'); },
+      // Pair the simulated open with its own close. Real shutdown is process-final.
+      async closeMasterDatabase() {},
     }, config),
   });
   assert.deepEqual(await lifecycle.initializeDatabase(), { ready: false, reason: 'connection-failed' });
@@ -346,7 +348,8 @@ test('real lifecycle reports tenant close failure and still closes master after 
   const integrated = require('../src/start').withCleanupStatus(lifecycle, hooks);
   const shutdown = integrated.shutdown();
   assert.equal(integrated.shutdown(), shutdown);
-  assert.deepEqual(await shutdown, { ok: false, cleanupFailures: ['tenant'] });
+  assert.deepEqual(await shutdown, { ok: false, cleanupFailures: ['tenant'],
+    httpShutdownFailed: false, tenantCleanupFailed: true, masterCleanupFailed: false });
   assert.equal(integrated.shutdown(), shutdown);
   assert.deepEqual(calls, ['stop', 'tenant', 'master']);
   assert.match(errors.join(' '), /Tenant connection cleanup failed/);

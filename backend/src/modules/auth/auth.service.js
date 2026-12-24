@@ -159,6 +159,7 @@ function createAuthService(deps = {}) {
     const sessions = await repositories.sessions(tenantId);
     requireMethods(sessions, ['revokeAllForUser']);
     activeSession(await sessions.findById({ sessionId }), { sessionId, userId });
+    await current(tenantId, userId);
     await sessions.revokeAllForUser({ userId });
     // A zero count can be legitimate after a competing logout. Never acknowledge
     // a bulk write if the caller's own session is still usable.

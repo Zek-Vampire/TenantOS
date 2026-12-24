@@ -1,10 +1,8 @@
 # Phase 5 authentication integration
 
-Siddharth baseline ec2fcb4. Remote interfaces inspected at Godson 7cc7324,
-Rojin 677f857 and Nitesh 4131b65. This is a split checkout. The older browser
-patch assumes a different composition, lacks registration protection and
-does not reconcile the current PATCH route. Rojin already retains failed
-shutdown promises. Do not apply either historical patch to these heads.
+See [current verification](COMPREHENSIVE_INTEGRATION_STATUS.md) and
+[recovery receipts](AUTH_RECOVERY_INTEGRATION.md). These supersede the
+older proposals below. Do not apply historical patches.
 
 ## 5.1 · Godson handoff
 
@@ -16,22 +14,17 @@ disabled and the protected worker separate.
 
 Siddharth's tenant-integration module exports createDatabaseHooks and
 createTenantIntegration. The latter accepts { tenantService } and exposes
-updateFrontendOrigin({ tenantId, slug, frontendOrigin }). Both identifiers
-must come from req.tenant. The current Godson route passes only the ID and
-will fail closed until it supplies the slug. The ID-only database update
-projection lacks name and slug. The service checks active status and ID by
-slug and uses the verified public fields with the confirmed updated origin.
-Rojin must include active status in the atomic write predicate to close
-the suspension race. No origin clearing is supported. Agree the public
-envelope before release. Godson currently wraps data.tenant while the older
-Siddharth live test expects data directly. Preserve the test until resolved.
+updateFrontendOrigin({ tenantId, slug, frontendOrigin }). The ID comes from req.tenant.
+When slug is omitted the canonical container resolves it from the master
+Tenant model and verifies the active binding before writing. The response
+uses data.tenant. Rojin still needs an atomic active-status predicate.
+No origin clearing is supported.
 
 Use the injected lifecycle container or expose the same tenant service
 capabilities in Godson's runtime wrapper. Preserve getActiveTenant, public
 context, updateFrontendOrigin and allowsBrowserOrigin(slug, origin, tenantId).
 Inject the canonical database normalizeFrontendOrigin and explicit isDevelopment.
-Preserve optional frontendOrigin in the frozen verified identity. Godson's
-current middleware strips it. Never copy private assignments to a request.
+Preserve optional frontendOrigin in the frozen verified identity. Godson's alternate adapter still strips it. Never copy private assignments to a request.
 
 Run tenantCors after raw Host parsing for tenant paths, including OPTIONS.
 Replace the global credentialed grant on those paths. Preflight must not
@@ -81,10 +74,9 @@ never trigger another revocation or a false claim of cookie removal.
 
 Retention is separate. Rojin's session.model.js, session.repository.js and
 tenant-database-provider.js use one 30-day constant and backfill only missing
-deadlines. Use expiry + 30 days for unrevoked rows, and the later of expiry
-+ 30 days and revocation + 90 days for revoked rows. Use UTC, protect active
-rows, reconcile already-populated early deadlines before TTL deletion, and
-test idempotent migration. The adapter never calculates or returns retention.
+deadlines. Use revokedAt + 30 days when present, otherwise
+expiresAt + 30 days. Repair incorrect populated deadlines before TTL deletion.
+See [all approved clocks](PERSISTENCE_CONTRACTS.md).
 
 Require MongoDB tests for both rotation/logout orderings, simultaneous refresh,
 single and bulk logout, multiple competing rotations and bulk calls, login
@@ -118,7 +110,7 @@ a tenant. Neither verification nor reset creates membership or grants roles.
   intended email and credential state. Already verified addresses receive
   no verification mail.
 - repository.issueIfCurrent({ tenantId, purpose, email, identityId, version,
-  digest, expiresAt }) atomically checks eligibility, supersedes prior
+  digest, expiresAt, retentionUntil }) atomically checks eligibility, supersedes prior
   credentials and stores the digest only. Return true on commit or false
   for stale work. Use unique digest and identity/purpose lookup indexes.
 - delivery.send({ tenantId, purpose, email, expiresAt, token }) returns true
@@ -128,13 +120,13 @@ a tenant. Neither verification nor reset creates membership or grants roles.
   issuance. No provider or public route selected.
 - resetPassword({ tenantId, token, password }) and verifyEmail({ tenantId,
   token }) call repository.findPending({ tenantId, purpose, digest }) for
-  { tenantId, purpose, identityId, version, expiresAt, consumedAt, invalidatedAt }
+  { tenantId, purpose, identityId, version, expiresAt, consumedAt, invalidatedAt, retentionUntil }
   or null. Dates are absolute, unused state requires both markers null.
 - consumeAndResetGlobally({ tenantId, purpose, digest, identityId, version,
   passwordHash }) or consumeAndVerifyEmail(same fields except passwordHash)
   must recheck matching digest, purpose, tenant, version, current eligibility,
   unused state and expiration at commit. Return null on lost race or invalid
-  credential. Return { tenantId, identityId, purpose, consumed: true } plus
+  credential. Return { tenantId, identityId, purpose, consumed: true, consumedAt, retentionUntil } plus
   globalSessionsInvalidated: true or emailVerified: true only on committed
   success. Operational errors must throw. Do not infer success from a count.
 - Password hashing precedes the conditional commit. Persist the hash,

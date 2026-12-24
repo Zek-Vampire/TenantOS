@@ -43,9 +43,10 @@ function fixture() {
         revokeAllForUser: hooks.missing ? undefined : async args => {
           if (hooks.bulk) return hooks.bulk(args);
           await hooks.beforeBulk?.();
+          const cutoff = new Date();
           const targets = rows.filter(row => row.tenantId === args.tenantId && row.userId === args.userId &&
-            !row.revokedAt && row.expiresAt > new Date());
-          for (const row of targets) row.revokedAt = new Date();
+            !row.revokedAt && row.expiresAt > cutoff);
+          for (const row of targets) row.revokedAt = cutoff;
           return { ...args, revokedCount: targets.length };
         },
       };
@@ -55,7 +56,7 @@ function fixture() {
   const check = (grant, tenantId = 'acme') => auth.authenticateAccessToken({ tenantId, accessToken: grant.accessToken });
   const rotate = (grant, tenantId = 'acme') => auth.refreshSession({ tenantId, refreshToken: grant.refreshToken });
   const context = { tenantId: 'acme', userId: 'u', sessionId: '1' };
-  return { auth, login, check, rotate, context, rows, hooks };
+  return { auth, login, check, rotate, context, rows, hooks, account };
 }
 
 test('logout-all includes self and other active sessions, preserves historical and foreign sessions', async () => {
@@ -75,6 +76,7 @@ test('logout-all includes self and other active sessions, preserves historical a
   assert.equal(clears, 0);
   assert.deepEqual(await handoff.logoutAll('acme', principal), { loggedOut: true });
   assert.equal(clears, 1);
+  assert.deepEqual(rows[0].revokedAt, rows[1].revokedAt);
   for (const grant of [a, b]) {
     await assert.rejects(check(grant));
     await assert.rejects(rotate(grant));
@@ -158,4 +160,12 @@ test('cookie clear failure cannot roll back bulk revocation and a write failure 
   assert.deepEqual(await handoff.logoutAll('acme', principal), { loggedOut: true, cookieCleared: false });
   assert.equal(clears, 1);
   await assert.rejects(check(grant));
+});
+
+test('logout-all rechecks identity status before invoking the bulk repository', async () => {
+  const { auth, login, context, account, rows } = fixture();
+  await login();
+  account.status = 'suspended';
+  await assert.rejects(auth.logoutAllSessions(context), { code: 'AUTH_USER_INACTIVE' });
+  assert.equal(rows[0].revokedAt, null);
 });

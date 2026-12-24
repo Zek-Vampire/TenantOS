@@ -145,7 +145,8 @@ test('live hybrid authentication through canonical startup', async t => {
 
   await t.test('registration gate leaves no identity or membership', async () => {
     await assert.rejects(auth.registerUser(credentials), { code: 'AUTH_CONFIGURATION_ERROR' });
-    const denied = await call('register', { body });
+    assert.equal((await call('register', { body })).status, 403);
+    const denied = await call('register', { body, origin: 'https://acme.tenantos.example' });
     assert.equal(denied.status, 500);
     assert.deepEqual(denied.json, { success: false, error: {
       code: 'AUTH_CONFIGURATION_ERROR', message: 'Authentication unavailable',
@@ -167,7 +168,11 @@ test('live hybrid authentication through canonical startup', async t => {
     assert.equal(await Session.countDocuments(), 0);
   });
   await memberships.create({ ...owner, role: 'member' });
-  await t.test('tenant origin PATCH uses the current membership and verified Host only', async () => {
+  await t.test('tenant origin PATCH uses the current membership and verified Host only', async t => {
+    t.after(async () => {
+      await Tenant.updateOne({ _id: tenantId }, { status: 'active', frontendOrigin: initial });
+      await Membership.updateOne({ userId }, { role: 'member', status: 'active' });
+    });
     const { accessToken: token } = await login();
     const patch = (frontendOrigin, options = {}) => call('tenant/frontend-origin', {
       token, body: { frontendOrigin }, ...options,
@@ -179,7 +184,12 @@ test('live hybrid authentication through canonical startup', async t => {
     await Membership.updateOne({ userId }, { role: 'admin' });
     assert.equal((await patch(target, { host: 'globex' })).status, 401);
     assert.equal((await patch(target, { host: 'unknown' })).status, 404);
-    assert.equal((await patch(target, { body: { frontendOrigin: target, tenantId: tenants.globex.tenantId } })).status, 400);
+    await t.test('rejects extra targeting fields', async () => {
+      assert.equal((await patch(initial, { body: { frontendOrigin: initial, tenantId: tenants.globex.tenantId } })).status, 400);
+    });
+    await Membership.updateOne({ userId }, { status: 'suspended' });
+    assert.equal((await patch(target)).status, 401);
+    await Membership.updateOne({ userId }, { status: 'active' });
     for (const value of ['http://localhost:5173', 'http://example.org', 'https://*.example',
       'https://user@example.org', 'https://a.example/path', 'https://a.example?q=1', null]) {
       assert.equal((await patch(value)).status, 400);
@@ -193,10 +203,10 @@ test('live hybrid authentication through canonical startup', async t => {
     assert.equal(await container.tenantService.allowsBrowserOrigin('acme', initial), false);
     assert.equal(await container.tenantService.allowsBrowserOrigin('acme', 'https://new.example:8443'), true);
     assert.equal(await container.tenantService.allowsBrowserOrigin('globex', 'https://new.example:8443'), false);
-    assert.deepEqual(updated.json, { success: true, data: {
+    assert.deepEqual(updated.json, { success: true, data: { tenant: {
       name: 'acme', slug: 'acme', status: 'active', frontendOrigin: 'https://new.example:8443',
-    } });
-    assert.equal((await call('tenant/config')).json.data.frontendOrigin, updated.json.data.frontendOrigin);
+    } } });
+    assert.equal((await call('tenant/config')).json.data.frontendOrigin, updated.json.data.tenant.frontendOrigin);
     assert.equal((await Tenant.findById(tenants.globex.tenantId)).frontendOrigin, 'https://globex.tenantos.example');
     await Membership.updateOne({ userId }, { role: 'owner' });
     assert.equal((await patch(initial)).status, 200);
@@ -273,6 +283,13 @@ test('live hybrid authentication through canonical startup', async t => {
     return pair;
   }
 
+  await t.test('login requires an exact serialized Origin before credential validation', async () => {
+    const responses = [];
+    for (const origin of ['https://acme.tenantos.example/', 'https://acme.tenantos.example:443']) {
+      responses.push((await call('login', { origin, body: { ...body, password: key() } })).status);
+    }
+    assert.deepEqual(responses, [403, 403]);
+  });
   await t.test('HTTP rotation requires Origin, rejects replay and logout revokes both credentials', async () => {
     const origin = 'https://acme.tenantos.example';
     const initial = await call('login', { origin: 'https://acme.tenantos.example', body });

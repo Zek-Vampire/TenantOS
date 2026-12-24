@@ -7,6 +7,8 @@ const { hasFields, input, normalizeEmail } = require('./validation');
 const { createPasswordService, validPassword } = require('./password');
 const { createRecoveryTokens, RESET, VERIFY, validPurpose } = require('./recovery-token');
 
+const { recoveryDeadline } = require('./retention');
+
 const accepted = Object.freeze({ accepted: true });
 const invalid = () => failure('RECOVERY_INVALID');
 
@@ -58,9 +60,12 @@ function createRecoveryService({ config, repository, delivery, queue, limiter } 
     }
     if (scope.purpose === VERIFY && account.verified) return;
     const credential = tokens.issue(scope);
+    const retentionUntil = await call(() => recoveryDeadline({
+      expiresAt: credential.expiresAt, consumedAt: null, invalidatedAt: null,
+    }));
     const saved = await call(() => repository.issueIfCurrent({
       ...scope, identityId: account.identityId, version: account.version,
-      digest: credential.digest, expiresAt: new Date(credential.expiresAt),
+      digest: credential.digest, retentionUntil, expiresAt: new Date(credential.expiresAt),
     }));
     if (saved === false) return;
     if (saved !== true || credential.expiresAt.getTime() <= Date.now()) throw failure('REPOSITORY_FAILURE');
@@ -77,10 +82,14 @@ function createRecoveryService({ config, repository, delivery, queue, limiter } 
     if (await call(() => limiter.allow({ tenantId, purpose, action: 'complete' })) !== true) throw invalid();
     const key = { tenantId, purpose, digest: tokens.digest({ tenantId, purpose, token }) };
     const row = await call(() => repository.findPending({ ...key }));
-    if (!hasFields(row, ['tenantId', 'purpose', 'identityId', 'version', 'expiresAt', 'consumedAt', 'invalidatedAt']) ||
+    if (!hasFields(row, ['tenantId', 'purpose', 'identityId', 'version', 'expiresAt', 'consumedAt', 'invalidatedAt', 'retentionUntil']) ||
         row.tenantId !== tenantId || row.purpose !== purpose || !validId(row.identityId) ||
         !validId(row.version) || row.consumedAt !== null || row.invalidatedAt !== null ||
         !(row.expiresAt instanceof Date) || !(row.expiresAt.getTime() > Date.now())) throw invalid();
+    const expiryRetention = await call(() => recoveryDeadline(row));
+    if (!(row.retentionUntil instanceof Date) || row.retentionUntil.getTime() !== expiryRetention.getTime()) {
+      throw failure('REPOSITORY_FAILURE');
+    }
     const expected = { ...key, identityId: row.identityId, version: row.version };
     const deadline = row.expiresAt.getTime();
     // Prepare the hash before the conditional commit. Never consume and then
@@ -91,13 +100,18 @@ function createRecoveryService({ config, repository, delivery, queue, limiter } 
       ? repository.consumeAndResetGlobally({ ...expected, passwordHash })
       : repository.consumeAndVerifyEmail(expected));
     if (result === null) throw invalid();
-    if (!hasFields(result, ['tenantId', 'identityId', 'purpose', 'consumed',
+    if (!hasFields(result, ['tenantId', 'identityId', 'purpose', 'consumed', 'consumedAt', 'retentionUntil',
       ...(reset ? ['globalSessionsInvalidated'] : ['emailVerified'])]) ||
         result.tenantId !== tenantId || result.identityId !== expected.identityId ||
         result.purpose !== purpose || result.consumed !== true ||
         (reset ? result.globalSessionsInvalidated !== true : result.emailVerified !== true)) {
       throw failure('REPOSITORY_FAILURE');
     }
+    const consumedRetention = await call(() => recoveryDeadline({
+      expiresAt: new Date(deadline), consumedAt: result.consumedAt, invalidatedAt: null,
+    }));
+    if (!(result.consumedAt instanceof Date) || !(result.retentionUntil instanceof Date) ||
+        result.retentionUntil.getTime() !== consumedRetention.getTime()) throw failure('REPOSITORY_FAILURE');
     return reset ? { passwordReset: true } : { emailVerified: true };
   }
 

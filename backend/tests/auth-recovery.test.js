@@ -25,8 +25,10 @@ function fixture() {
     if (row.digest !== args.digest || row.consumedAt || row.version !== account.version ||
         row.purpose !== args.purpose || row.tenantId !== args.tenantId || row.expiresAt <= new Date()) return null;
     row.consumedAt = new Date();
+    row.retentionUntil = new Date(+row.consumedAt + 90 * 86400000);
     state.writes++;
-    const receipt = { identityId: row.identityId, tenantId, purpose: row.purpose, consumed: true };
+    const receipt = { identityId: row.identityId, tenantId, purpose: row.purpose, consumed: true,
+      consumedAt: row.consumedAt, retentionUntil: row.retentionUntil };
     if (args.purpose === RESET) {
       state.hash = args.passwordHash;
       return { ...receipt, globalSessionsInvalidated: state.invalidated !== false };
@@ -46,7 +48,8 @@ function fixture() {
     },
     consumeAndResetGlobally: consume, consumeAndVerifyEmail: consume,
   };
-  const delivery = { send(message) { messages.push(message); return true; } };
+  // Non-production capture adapter. Acknowledges only the local inbox write.
+  const delivery = { send(message) { messages.push(message); return messages.at(-1) === message; } };
   const queue = { enqueue(job) { jobs.push(job); return true; } };
   const service = createRecoveryService({ config: config(), repository, delivery, queue,
     limiter: { allow: () => state.allowed } });
@@ -174,4 +177,18 @@ test('a stale issuance decision cannot send mail and a malformed limiter result 
   state.account.tenantId = 'globex';
   await assert.rejects(service.dispatch(scope), unavailable);
   assert.equal(messages.length, 0);
+});
+
+test('wrong recovery retention fails closed before and after the conditional write', async () => {
+  const { issue, service, state, repository } = fixture();
+  const input = await issue();
+  state.row.retentionUntil = state.row.expiresAt;
+  await assert.rejects(service.verifyEmail(input), unavailable);
+  assert.equal(state.writes, 0);
+  const next = await issue();
+  const consume = repository.consumeAndVerifyEmail;
+  repository.consumeAndVerifyEmail = args => ({ ...consume(args), retentionUntil: new Date() });
+  await assert.rejects(service.verifyEmail(next), unavailable);
+  await assert.rejects(service.verifyEmail(next), invalid);
+  assert.equal(state.writes, 1);
 });
