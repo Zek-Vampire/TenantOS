@@ -56,8 +56,9 @@ test('registry middleware attaches exactly the four approved fields and freezes 
     slug: 'acme',
     name: 'Acme Technologies',
     status: 'active',
+    frontendOrigin: undefined,
   });
-  assert.deepEqual(Object.keys(req.tenant).sort(), ['id', 'name', 'slug', 'status']);
+  assert.deepEqual(Object.keys(req.tenant).sort(), ['frontendOrigin', 'id', 'name', 'slug', 'status']);
   assert.equal(Object.isFrozen(req.tenant), true);
   assert.equal('_internal' in req.tenant, false);
   assert.equal('credentials' in req.tenant, false);

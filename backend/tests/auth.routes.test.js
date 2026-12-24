@@ -23,6 +23,7 @@ const verifiedTenant = Object.freeze({
   slug: 'acme',
   name: 'Acme Technologies',
   status: 'active',
+  frontendOrigin: 'http://tenantos.local:5173',
 });
 
 const USER_ID = 'user-acme-001';
@@ -305,6 +306,7 @@ const validTenantService = {
       slug: 'acme',
       name: 'Acme Technologies',
       status: 'active',
+      frontendOrigin: 'http://tenantos.local:5173',
     });
   },
 };
@@ -642,6 +644,7 @@ test('POST /api/v1/auth/register returns 201 for valid registration', async () =
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/register', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'newuser@example.com', password: 'correct-password' },
     });
 
@@ -659,6 +662,7 @@ test('POST /api/v1/auth/register returns 409 for existing account', async () => 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/register', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'existing@example.com', password: 'password123' },
     });
 
@@ -762,6 +766,7 @@ test('POST /api/v1/auth/register returns 500 without auth service', async () => 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/register', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'newuser@example.com', password: 'password123' },
     });
 
@@ -940,6 +945,7 @@ test('POST /api/v1/auth/register error does not leak internal diagnostic text', 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/auth/register', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'existing@example.com', password: 'password123' },
     });
 
@@ -993,6 +999,7 @@ test('POST /api/v1/auth/register returns 429 when rate limit exceeded', async ()
     for (let i = 0; i < 20; i++) {
       const response = await request(port, '/api/v1/auth/register', {
         method: 'POST',
+        headers: { Origin: 'http://tenantos.local:5173' },
         body: { email: 'newuser@example.com', password: 'correct-password' },
       });
       assert.equal(response.status, 201);
@@ -1001,6 +1008,7 @@ test('POST /api/v1/auth/register returns 429 when rate limit exceeded', async ()
     // 21st request should be rate limited
     const response = await request(port, '/api/v1/auth/register', {
       method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
       body: { email: 'newuser@example.com', password: 'correct-password' },
     });
 
@@ -1925,6 +1933,495 @@ test('POST /api/v1/auth/logout accepts exact trusted Origin', async () => {
     assert.deepEqual(response.body.data, { loggedOut: true });
   });
 });
+
+// ============================================================================
+// Tenant-specific Origin validation tests
+// ============================================================================
+
+// A tenant service whose registered frontendOrigin differs from the test's
+// expected Origin, enabling cross-tenant Origin rejection tests.
+function tenantServiceWithOrigin(origin) {
+  return {
+    async getActiveTenant(slug) {
+      if (slug !== 'acme') return null;
+      return Object.freeze({
+        id: 'tenant-acme-001',
+        slug: 'acme',
+        name: 'Acme Technologies',
+        status: 'active',
+        frontendOrigin: origin,
+      });
+    },
+  };
+}
+
+// A tenant service with no frontendOrigin registered.
+function tenantServiceWithoutOrigin() {
+  return {
+    async getActiveTenant(slug) {
+      if (slug !== 'acme') return null;
+      return Object.freeze({
+        id: 'tenant-acme-001',
+        slug: 'acme',
+        name: 'Acme Technologies',
+        status: 'active',
+      });
+    },
+  };
+}
+
+// A tenant service with an invalid frontendOrigin on the record.
+function tenantServiceWithInvalidOrigin() {
+  return {
+    async getActiveTenant(slug) {
+      if (slug !== 'acme') return null;
+      return Object.freeze({
+        id: 'tenant-acme-001',
+        slug: 'acme',
+        name: 'Acme Technologies',
+        status: 'active',
+        frontendOrigin: 'not-a-valid-origin',
+      });
+    },
+  };
+}
+
+test('POST /api/v1/auth/login accepts Origin matching tenant frontendOrigin', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
+      body: { email: 'user@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+  });
+});
+
+test('POST /api/v1/auth/login rejects wrong Origin for tenant', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      headers: { Origin: 'https://evil.example.com' },
+      body: { email: 'user@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
+  });
+});
+
+test('POST /api/v1/auth/login rejects missing Origin header', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      headers: {},
+      body: { email: 'user@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
+  });
+});
+
+test('POST /api/v1/auth/login rejects malformed Origin header', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      headers: { Origin: 'not-a-valid-origin' },
+      body: { email: 'user@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
+  });
+});
+
+test('POST /api/v1/auth/login rejects Origin: null', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      headers: { Origin: 'null' },
+      body: { email: 'user@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
+  });
+});
+
+test('POST /api/v1/auth/register requires Origin matching tenant frontendOrigin', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/register', {
+      method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
+      body: { email: 'newuser@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 201);
+    assert.equal(response.body.success, true);
+  });
+});
+
+test('POST /api/v1/auth/register rejects wrong Origin', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/register', {
+      method: 'POST',
+      headers: { Origin: 'https://evil.example.com' },
+      body: { email: 'newuser@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
+  });
+});
+
+test('POST /api/v1/auth/register rejects missing Origin', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/register', {
+      method: 'POST',
+      headers: {},
+      body: { email: 'newuser@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
+  });
+});
+
+test('POST /api/v1/auth/refresh rejects Origin that does not match tenant frontendOrigin', async () => {
+  const refreshAuthService = makeRefreshAuthService();
+  installContainer(refreshAuthService, tenantServiceWithOrigin('https://other.example.com'));
+
+  const { refreshToken } = refreshAuthService._getRefreshService().generate();
+  refreshAuthService._createSession(USER_ID, SESSION_ID, new Date(Date.now() + 7 * 86400000), refreshAuthService._getRefreshService().digest(refreshToken));
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/refresh', {
+      method: 'POST',
+      headers: {
+        Cookie: `${REFRESH_COOKIE_NAME}=${refreshToken}`,
+        Origin: 'http://tenantos.local:5173',
+      },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
+  });
+});
+
+test('POST /api/v1/auth/refresh accepts Origin matching tenant frontendOrigin', async () => {
+  const refreshAuthService = makeRefreshAuthService();
+  installContainer(refreshAuthService, validTenantService);
+
+  const { refreshToken } = refreshAuthService._getRefreshService().generate();
+  refreshAuthService._createSession(USER_ID, SESSION_ID, new Date(Date.now() + 7 * 86400000), refreshAuthService._getRefreshService().digest(refreshToken));
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/refresh', {
+      method: 'POST',
+      headers: {
+        Cookie: `${REFRESH_COOKIE_NAME}=${refreshToken}`,
+        Origin: 'http://tenantos.local:5173',
+      },
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+  });
+});
+
+test('POST /api/v1/auth/logout rejects Origin that does not match tenant frontendOrigin', async () => {
+  const refreshAuthService = makeRefreshAuthService();
+  installContainer(refreshAuthService, tenantServiceWithOrigin('https://other.example.com'));
+
+  const accessToken = makeAccessToken();
+  const { refreshToken } = refreshAuthService._getRefreshService().generate();
+  refreshAuthService._createSession(USER_ID, SESSION_ID, new Date(Date.now() + 7 * 86400000), refreshAuthService._getRefreshService().digest(refreshToken));
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/logout', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        Cookie: `${REFRESH_COOKIE_NAME}=${refreshToken}`,
+        Origin: 'http://tenantos.local:5173',
+      },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
+  });
+});
+
+test('POST /api/v1/auth/* rejects request when tenant has no frontendOrigin registered', async () => {
+  installContainer(validAuthService(), tenantServiceWithoutOrigin());
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
+      body: { email: 'user@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
+  });
+});
+
+test('POST /api/v1/auth/* rejects request when tenant frontendOrigin is invalid', async () => {
+  installContainer(validAuthService(), tenantServiceWithInvalidOrigin());
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
+      body: { email: 'user@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
+  });
+});
+
+test('POST /api/v1/auth/login ignores body-supplied tenantId and frontendOrigin', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      headers: {
+        Origin: 'http://tenantos.local:5173',
+      },
+      body: {
+        email: 'user@example.com',
+        password: 'correct-password',
+        tenantId: 'tenant-other-999',
+        frontendOrigin: 'https://evil.example.com',
+      },
+    });
+
+    // The validator rejects unknown fields (rejectUnknownFields: true).
+    // Even if it passed, Origin validation uses req.tenant.frontendOrigin,
+    // not body-supplied values.
+    assert.equal(response.status, 400);
+    assert.equal(response.body.error.code, 'VALIDATION_ERROR');
+  });
+});
+
+test('POST /api/v1/auth/login cannot bypass Origin with X-Client-Type: api', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      headers: {
+        'X-Client-Type': 'api',
+        Origin: 'https://evil.example.com',
+      },
+      body: { email: 'user@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
+  });
+});
+
+// ============================================================================
+// Tenant-aware CORS tests
+// ============================================================================
+
+// Tenant B service with a different frontendOrigin for cross-tenant tests.
+function tenantBService() {
+  return {
+    async getActiveTenant(slug) {
+      if (slug !== 'tenant-b') return null;
+      return Object.freeze({
+        id: 'tenant-b-002',
+        slug: 'tenant-b',
+        name: 'Tenant B',
+        status: 'active',
+        frontendOrigin: 'https://tenant-b.example.com',
+      });
+    },
+  };
+}
+
+test('CORS: sets Access-Control-Allow-Origin for valid tenant A origin', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'http://tenantos.local:5173',
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'content-type, authorization',
+      },
+    });
+
+    assert.equal(response.status, 204);
+    assert.equal(response.headers['access-control-allow-origin'], 'http://tenantos.local:5173');
+    assert.equal(response.headers['access-control-allow-credentials'], 'true');
+    assert.ok(response.headers.vary.includes('Origin'));
+    assert.ok(response.headers['access-control-allow-methods'].includes('POST'));
+    assert.ok(response.headers['access-control-allow-headers'].includes('content-type'));
+  });
+});
+
+test('CORS: sets Access-Control-Allow-Origin for valid tenant B origin', async () => {
+  installContainer(validAuthService(), tenantBService());
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'OPTIONS',
+      headers: {
+        Host: 'tenant-b.tenantos.local',
+        Origin: 'https://tenant-b.example.com',
+        'Access-Control-Request-Method': 'POST',
+      },
+    });
+
+    assert.equal(response.status, 204);
+    assert.equal(response.headers['access-control-allow-origin'], 'https://tenant-b.example.com');
+    assert.equal(response.headers['access-control-allow-credentials'], 'true');
+    assert.ok(response.headers.vary.includes('Origin'));
+  });
+});
+
+test('CORS: rejects Tenant A origin when tenant is Tenant B', async () => {
+  installContainer(validAuthService(), tenantBService());
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'OPTIONS',
+      headers: {
+        Host: 'tenant-b.tenantos.local',
+        Origin: 'http://tenantos.local:5173',
+        'Access-Control-Request-Method': 'POST',
+      },
+    });
+
+    // Tenant A origin does not match tenant B's frontendOrigin.
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+    assert.equal(response.headers['access-control-allow-credentials'], undefined);
+  });
+});
+
+test('CORS: rejects invalid Origin header', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'not-a-valid-origin',
+        'Access-Control-Request-Method': 'POST',
+      },
+    });
+
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+    assert.equal(response.headers['access-control-allow-credentials'], undefined);
+  });
+});
+
+test('CORS: rejects missing Origin header', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'OPTIONS',
+      headers: {
+        'Access-Control-Request-Method': 'POST',
+      },
+    });
+
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+    assert.equal(response.headers['access-control-allow-credentials'], undefined);
+  });
+});
+
+test('CORS: does not overwrite global CORS headers for CLIENT_URL origin', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'http://tenantos.local:5173',
+        'Access-Control-Request-Method': 'POST',
+      },
+    });
+
+    // Both global CORS and tenant-aware CORS agree; header is set once.
+    assert.equal(response.headers['access-control-allow-origin'], 'http://tenantos.local:5173');
+    assert.equal(response.headers['access-control-allow-credentials'], 'true');
+  });
+});
+
+test('CORS: actual POST request with valid tenant origin gets CORS headers', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
+      body: { email: 'user@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['access-control-allow-origin'], 'http://tenantos.local:5173');
+    assert.equal(response.headers['access-control-allow-credentials'], 'true');
+  });
+});
+
+test('CORS: actual POST request with invalid tenant origin gets no CORS headers', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      headers: { Origin: 'https://evil.example.com' },
+      body: { email: 'user@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+  });
+});
+
+test('CORS: Vary header includes Origin for tenant-specific responses', async () => {
+  installContainer(validAuthService(), validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/login', {
+      method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
+      body: { email: 'user@example.com', password: 'correct-password' },
+    });
+
+    assert.equal(response.status, 200);
+    assert.ok(response.headers.vary.includes('Origin'));
+  });
+});
+
 
 // ============================================================================
 // Issue 1: Session expiry sliding on refresh (regression tests)

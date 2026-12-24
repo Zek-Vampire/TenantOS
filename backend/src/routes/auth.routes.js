@@ -12,7 +12,7 @@ const { rateLimiters } = require('../middleware/rate-limit.middleware');
 const { appRuntime } = require('../runtime/app-runtime');
 const { tenantResolution, registryTenantResolution } = require('../middleware/tenant-resolution.middleware');
 const config = require('../config/env');
-const { isAllowedOrigin } = require('../utils/origin-policy');
+const { parseOrigin } = require('../utils/origin-policy');
 const { ServiceError } = require('../utils/service-error');
 
 function createAuthRouter(rateLimiter = rateLimiters.auth) {
@@ -43,11 +43,40 @@ function createAuthRouter(rateLimiter = rateLimiters.auth) {
     expires: new Date(0),
   });
 
-  // CSRF/origin validation for cookie-authenticated state-changing requests.
-  function validateOrigin(req, res, next) {
+  // Tenant-specific Origin validation for cookie-authenticated state-changing requests.
+  // Uses the verified tenant's registered frontendOrigin, never the global CLIENT_URL.
+  function validateTenantOrigin(req, res, next) {
     const origin = req.headers.origin;
+    const tenant = req.tenant;
 
-    if (!origin) {
+    // Fail closed if no verified tenant context.
+    if (!tenant || typeof tenant !== 'object' || Array.isArray(tenant)) {
+      return next(
+        new ServiceError({
+          code: 'FORBIDDEN',
+          message: 'Verified tenant context is required',
+          statusCode: 403,
+          publicMessage: 'Forbidden',
+        })
+      );
+    }
+
+    const frontendOrigin = tenant.frontendOrigin;
+
+    // Fail closed if the tenant has no registered frontend origin.
+    if (!frontendOrigin || typeof frontendOrigin !== 'string') {
+      return next(
+        new ServiceError({
+          code: 'FORBIDDEN',
+          message: 'Tenant frontend origin is not configured',
+          statusCode: 403,
+          publicMessage: 'Forbidden',
+        })
+      );
+    }
+
+    // Missing Origin header must not be treated as a trusted non-browser request.
+    if (!origin || typeof origin !== 'string') {
       return next(
         new ServiceError({
           code: 'FORBIDDEN',
@@ -58,12 +87,32 @@ function createAuthRouter(rateLimiter = rateLimiters.auth) {
       );
     }
 
-    const allowed = isAllowedOrigin(origin, {
-      clientUrl: config.clientUrl,
-      allowLocalDevelopmentHosts: config.isDevelopment,
-    });
+    const parsedRequestOrigin = parseOrigin(origin);
+    if (!parsedRequestOrigin) {
+      return next(
+        new ServiceError({
+          code: 'FORBIDDEN',
+          message: 'Origin not allowed',
+          statusCode: 403,
+          publicMessage: 'Forbidden',
+        })
+      );
+    }
 
-    if (!allowed) {
+    const parsedTenantOrigin = parseOrigin(frontendOrigin);
+    if (!parsedTenantOrigin) {
+      return next(
+        new ServiceError({
+          code: 'FORBIDDEN',
+          message: 'Tenant frontend origin is invalid',
+          statusCode: 403,
+          publicMessage: 'Forbidden',
+        })
+      );
+    }
+
+    // Exact normalized origin equality: scheme + host + port must match exactly.
+    if (parsedRequestOrigin.origin !== parsedTenantOrigin.origin) {
       return next(
         new ServiceError({
           code: 'FORBIDDEN',
@@ -102,10 +151,56 @@ function createAuthRouter(rateLimiter = rateLimiters.auth) {
     res.clearCookie(REFRESH_COOKIE_NAME, clearRefreshCookieOptions());
   };
 
+  // Tenant-aware CORS: sets Access-Control-Allow-Origin for a verified tenant's
+  // registered frontendOrigin, never using the global CLIENT_URL as a fallback.
+  // Mounted after registryTenantResolution so req.tenant is available.
+  function tenantAwareCors(req, res, next) {
+    const origin = req.headers.origin;
+    const tenant = req.tenant;
+
+    // No verified tenant or no registered frontend origin: leave CORS headers
+    // untouched (global CORS may have handled CLIENT_URL already).
+    if (!tenant || !tenant.frontendOrigin) {
+      return next();
+    }
+
+    const parsedRequestOrigin = origin ? parseOrigin(origin) : null;
+    const parsedTenantOrigin = parseOrigin(tenant.frontendOrigin);
+
+    if (!parsedRequestOrigin || !parsedTenantOrigin) {
+      return next();
+    }
+
+    // Exact normalized origin equality: scheme + host + port must match.
+    if (parsedRequestOrigin.origin !== parsedTenantOrigin.origin) {
+      return next();
+    }
+
+    // Match found — set tenant-specific CORS headers only if not already set
+    // by global CORS for CLIENT_URL. Never overwrite.
+    if (!res.get('access-control-allow-origin')) {
+      res.set('access-control-allow-origin', parsedRequestOrigin.origin);
+    }
+    if (!res.get('access-control-allow-credentials')) {
+      res.set('access-control-allow-credentials', 'true');
+    }
+    res.vary('Origin');
+
+    // OPTIONS preflight: respond immediately with allowed methods and headers.
+    if (req.method === 'OPTIONS') {
+      res.set('access-control-allow-methods', 'POST, OPTIONS');
+      res.set('access-control-allow-headers', 'content-type, authorization');
+      return res.status(204).end();
+    }
+
+    next();
+  }
+
   const authRouter = Router();
   authRouter.use(rateLimiter);
   authRouter.use(tenantResolution);
   authRouter.use(registryTenantResolution);
+  authRouter.use(tenantAwareCors);
 
   authRouter.get('/me', authenticate, async (req, res) => {
     const container = appRuntime.getTenantContainer();
@@ -126,7 +221,7 @@ function createAuthRouter(rateLimiter = rateLimiters.auth) {
     });
   });
 
-  authRouter.post('/login', validateLogin, validateOrigin, async (req, res) => {
+  authRouter.post('/login', validateLogin, validateTenantOrigin, async (req, res) => {
     const container = appRuntime.getTenantContainer();
     const authService = container.authService;
 
@@ -154,7 +249,7 @@ function createAuthRouter(rateLimiter = rateLimiters.auth) {
     });
   });
 
-  authRouter.post('/register', validateRegister, async (req, res) => {
+  authRouter.post('/register', validateRegister, validateTenantOrigin, async (req, res) => {
     const container = appRuntime.getTenantContainer();
     const authService = container.authService;
 
@@ -180,7 +275,7 @@ function createAuthRouter(rateLimiter = rateLimiters.auth) {
   authRouter.post(
     '/refresh',
     validateRefresh,
-    validateOrigin,
+    validateTenantOrigin,
     async (req, res) => {
       const container = appRuntime.getTenantContainer();
       const authService = container.authService;
@@ -242,7 +337,7 @@ function createAuthRouter(rateLimiter = rateLimiters.auth) {
     '/logout',
     validateLogout,
     authenticate,
-    validateOrigin,
+    validateTenantOrigin,
     async (req, res) => {
       const container = appRuntime.getTenantContainer();
       const authService = container.authService;

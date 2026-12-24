@@ -111,7 +111,16 @@ const buildVerifiedIdentity = (record, requestedSlug) => {
     });
   }
 
-  return Object.freeze({ id, slug, name, status });
+  // frontendOrigin is optional: a tenant may not have registered one yet.
+  // When present, it must be a nonempty string. It is never accepted from the
+  // request body — it comes only from the verified registry record.
+  const frontendOrigin =
+    typeof record.frontendOrigin === 'string' &&
+    record.frontendOrigin.trim().length > 0
+      ? record.frontendOrigin.trim()
+      : undefined;
+
+  return Object.freeze({ id, slug, name, status, frontendOrigin });
 };
 
 /**
