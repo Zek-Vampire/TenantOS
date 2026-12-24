@@ -4,8 +4,14 @@ const mongoose = require('mongoose');
 
 let masterConnection = null;
 let connectionPromise = null;
+let closePromise = null;
+let isClosing = false;
 
 async function connectMasterDatabase({ uri, dbName }) {
+  if (isClosing) {
+    throw new Error('Master database is shutting down');
+  }
+
   if (typeof uri !== 'string' || !uri.trim()) {
     throw new Error('MongoDB connection URI is required');
   }
@@ -45,6 +51,10 @@ async function connectMasterDatabase({ uri, dbName }) {
 }
 
 function getMasterConnection() {
+  if (isClosing) {
+    throw new Error('Master database is shutting down');
+  }
+
   if (!masterConnection || masterConnection.readyState !== 1) {
     throw new Error('Master database is not connected');
   }
@@ -52,16 +62,52 @@ function getMasterConnection() {
   return masterConnection;
 }
 
-async function closeMasterDatabase() {
-  if (connectionPromise) {
-    await connectionPromise.catch(() => {});
+function createSafeCleanupError(error) {
+  const safeError = new Error(
+    'Master database connection cleanup failed'
+  );
+
+  safeError.name =
+    typeof error?.name === 'string' ? error.name : 'Error';
+
+  if (
+    error &&
+    (typeof error.code === 'string' ||
+      typeof error.code === 'number')
+  ) {
+    safeError.code = error.code;
   }
 
-  if (masterConnection) {
-    const connection = masterConnection;
-    masterConnection = null;
-    await connection.close();
+  return safeError;
+}
+
+function closeMasterDatabase() {
+  if (closePromise) {
+    return closePromise;
   }
+
+  isClosing = true;
+
+  closePromise = (async () => {
+    if (connectionPromise) {
+      await connectionPromise.catch(() => {});
+    }
+
+    if (masterConnection) {
+      const connection = masterConnection;
+
+      try {
+        await connection.close();
+        masterConnection = null;
+      } catch (error) {
+        // Preserve the connection reference and failed close promise.
+        // A later shutdown call must not retry this cleanup.
+        throw createSafeCleanupError(error);
+      }
+    }
+  })();
+
+  return closePromise;
 }
 
 module.exports = {

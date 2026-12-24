@@ -17,13 +17,8 @@ function createTenantConnectionManager({
     throw new TypeError('A valid connection creator is required');
   }
 
-  if (
-    !Number.isInteger(maxCachedConnections) ||
-    maxCachedConnections < 1
-  ) {
-    throw new TypeError(
-      'maxCachedConnections must be a positive integer'
-    );
+  if (!Number.isInteger(maxCachedConnections) || maxCachedConnections < 1) {
+    throw new TypeError('maxCachedConnections must be a positive integer');
   }
 
   if (!Number.isInteger(maxPoolSize) || maxPoolSize < 1) {
@@ -40,29 +35,32 @@ function createTenantConnectionManager({
 
   const connections = new Map();
   const pendingConnections = new Map();
+
+  // A connection remains tracked here until its close succeeds.
   const closingConnections = new Set();
+
+  // Retain settled promises to prevent retrying a failed close.
   const closePromises = new WeakMap();
 
-  // Lifecycle contract:
-  // - acceptingNewConnections is true until stopAcceptingNewConnections() or
-  //   closeAllTenantConnections(). While false, cache misses cannot create a
-  //   connection. Healthy cached connections stay usable.
-  // - isClosing is set by closeAllTenantConnections(). It blocks every lookup
-  //   and makes any pending connection attempt close its new connection.
-  // - stopAcceptingNewConnections() is idempotent and does not close
-  //   established connections.
-  // - LRU eviction is disabled. getTenantConnection() returns a raw connection
-  //   with no release signal, so the manager cannot know whether a connection
-  //   is still used by an in-flight request. Capacity exhaustion rejects new
-  //   tenant connections instead of closing an established connection.
-  // - Every established connection stays in connections until its close
-  //   completes. Every close operation, including closes of stale or aborted
-  //   pending connections, stays in closingConnections until it succeeds.
+  // Individual tenant cleanup coordination.
+  const closingTenantConnections = new Set();
+  const tenantClosePromises = new Map();
+
+  // Safe, inspectable cleanup failure records.
+  const failedClosures = new Map();
+  const failedClosureErrors = new Map();
+
+  // Phase 3A lifecycle contract:
+  // stopAcceptingNewConnections() prevents cache misses, but healthy cached
+  // connections remain available while in-flight HTTP requests drain.
+  // closeAllTenantConnections() blocks every lookup and closes connections.
+  // Capacity exhaustion rejects new connections instead of evicting a
+  // potentially active connection.
   let acceptingNewConnections = true;
   let isClosing = false;
   let closeAllPromise = null;
 
-  function validateTenant(tenant) {
+  function validateTenant(tenant, expectedStatus) {
     if (!tenant || typeof tenant !== 'object') {
       throw new TypeError('A verified tenant record is required');
     }
@@ -71,8 +69,14 @@ function createTenantConnectionManager({
       throw new Error('A valid tenant ID is required');
     }
 
-    if (tenant.status !== 'active') {
-      throw new Error('Only active tenants can access their database');
+    if (tenant.status !== expectedStatus) {
+      if (expectedStatus === 'active') {
+        throw new Error('Only active tenants can access their database');
+      }
+
+      throw new Error(
+        'Only provisioning tenants can use the provisioning database connection'
+      );
     }
 
     const dbName = tenant._internal?.database;
@@ -87,56 +91,134 @@ function createTenantConnectionManager({
     };
   }
 
-  function closeConnection(connection) {
-    const existing = closePromises.get(connection);
+  function createSafeCleanupError(error) {
+    const safeError = new Error(
+      'Tenant database connection cleanup failed'
+    );
 
-    if (existing) {
-      return existing;
+    safeError.name =
+      typeof error?.name === 'string' ? error.name : 'Error';
+
+    if (
+      error &&
+      (typeof error.code === 'string' ||
+        typeof error.code === 'number')
+    ) {
+      safeError.code = error.code;
     }
 
-    const tracked = { connection, promise: null };
+    return safeError;
+  }
 
-    const promise = Promise.resolve()
+  function createClosureErrorDetails(error) {
+    const details = {
+      name: typeof error?.name === 'string' ? error.name : 'Error',
+      message: 'Tenant database connection cleanup failed',
+    };
+
+    if (
+      error &&
+      (typeof error.code === 'string' ||
+        typeof error.code === 'number')
+    ) {
+      details.code = error.code;
+    }
+
+    return details;
+  }
+
+  function recordClosureFailure(tenantId, dbName, error) {
+    const safeError = createSafeCleanupError(error);
+
+    failedClosures.set(tenantId, {
+      tenantId,
+      dbName,
+      error: createClosureErrorDetails(safeError),
+    });
+
+    failedClosureErrors.set(tenantId, safeError);
+
+    return safeError;
+  }
+
+  function closeConnection(connection) {
+    const existingClose = closePromises.get(connection);
+
+    if (existingClose) {
+      return existingClose;
+    }
+
+    const tracked = {
+      connection,
+      promise: null,
+    };
+
+    const closePromise = Promise.resolve()
       .then(() => connection.close())
       .then(() => {
         closingConnections.delete(tracked);
+      })
+      .catch((error) => {
+        throw error;
       });
 
-    tracked.promise = promise;
+    tracked.promise = closePromise;
     closingConnections.add(tracked);
-    closePromises.set(connection, promise);
+    closePromises.set(connection, closePromise);
 
-    // Failures stay tracked in closingConnections and are reported by
-    // closeAllTenantConnections() or the caller that awaits this promise.
-    promise.catch(() => {});
+    // Keep failed operations tracked for global shutdown reporting.
+    // This handler prevents an unhandled rejection when another caller
+    // owns the awaited promise.
+    closePromise.catch(() => {});
 
-    return promise;
+    return closePromise;
   }
 
-  function closeEntry(tenantId, entry) {
-    if (!entry.closePromise) {
-      entry.closePromise = closeConnection(entry.connection);
-      entry.closePromise.then(
-        () => {
-          if (connections.get(tenantId) === entry) {
-            connections.delete(tenantId);
-          }
-        },
-        () => {
-          // Keep failed entries tracked for closeAll reporting.
-        }
-      );
+  async function closeEntry(tenantId, entry) {
+    if (entry.closePromise) {
+      return entry.closePromise;
     }
 
-    return entry.closePromise;
+    const closePromise = (async () => {
+      try {
+        await closeConnection(entry.connection);
+
+        failedClosures.delete(tenantId);
+        failedClosureErrors.delete(tenantId);
+
+        if (connections.get(tenantId) === entry) {
+          connections.delete(tenantId);
+        }
+      } catch (error) {
+        throw recordClosureFailure(tenantId, entry.dbName, error);
+      }
+    })();
+
+    entry.closePromise = closePromise;
+
+    // The entry retains its rejected promise after failure. It cannot be
+    // closed a second time, and its failure remains available to shutdown.
+    closePromise.catch(() => {});
+
+    return closePromise;
   }
 
-  async function getTenantConnection(tenant) {
+  async function getConnectionForStatus(tenant, expectedStatus) {
     if (isClosing) {
       throw new Error('Tenant connection manager is shutting down');
     }
 
-    const { tenantId, dbName } = validateTenant(tenant);
+    const { tenantId, dbName } = validateTenant(tenant, expectedStatus);
+
+    if (failedClosures.has(tenantId)) {
+      throw new Error(
+        'Tenant database connection cleanup previously failed'
+      );
+    }
+
+    if (closingTenantConnections.has(tenantId)) {
+      throw new Error('Tenant connection is closing');
+    }
 
     const cached = connections.get(tenantId);
 
@@ -145,18 +227,16 @@ function createTenantConnectionManager({
         throw new Error('Tenant database configuration mismatch');
       }
 
-      if (cached.connection.readyState === 1 && !cached.closePromise) {
+      if (
+        cached.connection.readyState === 1 &&
+        !cached.closePromise
+      ) {
         return cached.connection;
       }
 
-      // Keep the old connection tracked by its close operation while a fresh
-      // connection is created for this tenant.
-      connections.delete(tenantId);
-      closeEntry(tenantId, cached);
-    }
-
-    if (!acceptingNewConnections) {
-      throw new Error('Tenant connection manager is shutting down');
+      // A stale connection must finish cleanup before a replacement is
+      // opened. A failed cleanup is recorded and blocks further access.
+      await closeEntry(tenantId, cached);
     }
 
     const pending = pendingConnections.get(tenantId);
@@ -169,6 +249,10 @@ function createTenantConnectionManager({
       return pending.promise;
     }
 
+    if (!acceptingNewConnections) {
+      throw new Error('Tenant connection manager is shutting down');
+    }
+
     const activeCount =
       connections.size + pendingConnections.size;
 
@@ -178,7 +262,7 @@ function createTenantConnectionManager({
 
     const connectionPromise = Promise.resolve()
       .then(async () => {
-        if (isClosing || !acceptingNewConnections) {
+        if (!acceptingNewConnections || isClosing) {
           throw new Error('Tenant connection manager is shutting down');
         }
 
@@ -186,13 +270,25 @@ function createTenantConnectionManager({
           ...connectionOptions,
           maxPoolSize,
           dbName,
+          autoIndex: false,
         }).asPromise();
 
-        if (isClosing || !acceptingNewConnections) {
-          await closeConnection(connection);
+        if (!acceptingNewConnections || isClosing) {
+          const pendingEntry = {
+            dbName,
+            connection,
+            closePromise: null,
+          };
+
+          await closeEntry(tenantId, pendingEntry);
+
           throw new Error('Tenant connection manager is shutting down');
         }
 
+        // An individual tenant close may have started while this
+        // connection was being created. Allow this already-started request
+        // to finish. closeTenantConnection() is waiting for this promise
+        // and will close the connection as soon as it is cached.
         connections.set(tenantId, {
           dbName,
           connection,
@@ -217,24 +313,70 @@ function createTenantConnectionManager({
     return connectionPromise;
   }
 
-  async function closeTenantConnection(tenantId) {
-    const pending = pendingConnections.get(tenantId);
+  function getTenantConnection(tenant) {
+    return getConnectionForStatus(tenant, 'active');
+  }
 
-    if (pending) {
-      await pending.promise.catch(() => {});
+  function getTenantConnectionForProvisioning(tenant) {
+    return getConnectionForStatus(tenant, 'provisioning');
+  }
+
+  function closeTenantConnection(tenantId) {
+    const existingClose = tenantClosePromises.get(tenantId);
+
+    if (existingClose) {
+      return existingClose;
     }
 
-    const entry = connections.get(tenantId);
+    closingTenantConnections.add(tenantId);
 
-    if (!entry) {
-      return;
-    }
+    const closePromise = (async () => {
+      const pending = pendingConnections.get(tenantId);
 
-    await closeEntry(tenantId, entry);
+      if (pending) {
+        // A connection-establishment failure is not a cleanup failure.
+        // Any cleanup failure is recorded separately by closeEntry().
+        await pending.promise.catch(() => {});
+      }
+
+      const failedError = failedClosureErrors.get(tenantId);
+
+      if (failedError) {
+        throw failedError;
+      }
+
+      const entry = connections.get(tenantId);
+
+      if (!entry) {
+        return;
+      }
+
+      await closeEntry(tenantId, entry);
+    })();
+
+    tenantClosePromises.set(tenantId, closePromise);
+
+    closePromise.finally(() => {
+      closingTenantConnections.delete(tenantId);
+
+      if (tenantClosePromises.get(tenantId) === closePromise) {
+        tenantClosePromises.delete(tenantId);
+      }
+    }).catch(() => {});
+
+    return closePromise;
   }
 
   function stopAcceptingNewConnections() {
     acceptingNewConnections = false;
+  }
+
+  function getFailedTenantConnectionClosures() {
+    return [...failedClosures.values()].map((failure) => ({
+      tenantId: failure.tenantId,
+      dbName: failure.dbName,
+      error: { ...failure.error },
+    }));
   }
 
   function closeAllTenantConnections() {
@@ -246,25 +388,34 @@ function createTenantConnectionManager({
     isClosing = true;
 
     closeAllPromise = (async () => {
+      // Wait for connection attempts that started before shutdown.
       const pending = [...pendingConnections.values()];
 
       await Promise.allSettled(
         pending.map(({ promise }) => promise)
       );
 
-      for (const [tenantId, entry] of [...connections.entries()]) {
-        closeEntry(tenantId, entry);
-      }
+      // Close all established entries. closeEntry() and closeConnection()
+      // deduplicate operations already started by individual tenant closure.
+      const cached = [...connections.entries()];
 
-      const closing = [...closingConnections];
-
-      const results = await Promise.allSettled(
-        closing.map(({ promise }) => promise)
+      await Promise.allSettled(
+        cached.map(([tenantId, entry]) => closeEntry(tenantId, entry))
       );
 
-      const failures = results
-        .filter((result) => result.status === 'rejected')
-        .map((result) => result.reason);
+      // Individual closes may have started before global shutdown and may
+      // still be settling. Wait for them and all tracked close operations.
+      const individualCloses = [...tenantClosePromises.values()];
+      const trackedCloses = [...closingConnections].map(
+        ({ promise }) => promise
+      );
+
+      await Promise.allSettled([
+        ...individualCloses,
+        ...trackedCloses,
+      ]);
+
+      const failures = [...new Set(failedClosureErrors.values())];
 
       if (failures.length > 0) {
         throw new AggregateError(
@@ -274,14 +425,18 @@ function createTenantConnectionManager({
       }
     })();
 
+    // Keep the same promise after success or failure. Global shutdown is
+    // never retried implicitly.
     return closeAllPromise;
   }
 
   return {
     getTenantConnection,
+    getTenantConnectionForProvisioning,
     closeTenantConnection,
     stopAcceptingNewConnections,
     closeAllTenantConnections,
+    getFailedTenantConnectionClosures,
   };
 }
 

@@ -386,7 +386,15 @@ test('closeAll reports connection close failures and does not close twice', asyn
     () => closeAll,
     (error) => {
       assert.ok(error instanceof AggregateError);
-      assert.deepEqual(error.errors, [closeError]);
+      assert.equal(error.errors.length, 1);
+      assert.equal(
+        error.errors[0].message,
+        'Tenant database connection cleanup failed'
+      );
+      assert.equal(
+        error.errors[0].message.includes('tenant close failed'),
+        false
+      );
       return true;
     }
   );
