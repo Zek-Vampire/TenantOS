@@ -103,6 +103,7 @@ function withProductionConfig(fn) {
 function withTestConfig(fn) {
   const originalNodeEnv = process.env.NODE_ENV;
   const originalClientUrl = process.env.CLIENT_URL;
+  const originalPort = process.env.PORT;
 
   process.env.NODE_ENV = 'test';
   process.env.PORT = '5000';
@@ -130,8 +131,89 @@ function withTestConfig(fn) {
     } else {
       process.env.CLIENT_URL = originalClientUrl;
     }
+    if (originalPort === undefined) {
+      delete process.env.PORT;
+    } else {
+      process.env.PORT = originalPort;
+    }
+
+    delete require.cache[configPath];
+    delete require.cache[errorMiddlewarePath];
+    require('../src/config/env');
+    require('../src/middleware/error.middleware');
+  }
+}
+
+// --- Staging-mode test helper ----------------------------------------------
+
+// Mirrors withProductionConfig: staging must sanitize errors like production
+// (generic 500, no stack, no secrets). Staging requires the same AUTH_* values
+// as production to load a valid config.
+function withStagingConfig(fn) {
+  const originalNodeEnv = process.env.NODE_ENV;
+  const originalClientUrl = process.env.CLIENT_URL;
+  const originalPort = process.env.PORT;
+  const originalAuthEnv = {};
+
+  const authKeys = [
+    'AUTH_JWT_SECRET',
+    'AUTH_REFRESH_TOKEN_PEPPER',
+    'AUTH_JWT_ISSUER',
+    'AUTH_JWT_AUDIENCE',
+    'AUTH_ACCESS_TOKEN_TTL',
+    'AUTH_REFRESH_TOKEN_TTL_DAYS',
+  ];
+
+  const strongSecret = crypto.randomBytes(32).toString('base64url');
+  const strongPepper = crypto.randomBytes(32).toString('base64url');
+
+  for (const key of authKeys) {
+    originalAuthEnv[key] = process.env[key];
+    if (key === 'AUTH_JWT_SECRET') process.env[key] = strongSecret;
+    else if (key === 'AUTH_REFRESH_TOKEN_PEPPER') process.env[key] = strongPepper;
+    else if (key === 'AUTH_ACCESS_TOKEN_TTL') process.env[key] = '15m';
+    else if (key === 'AUTH_REFRESH_TOKEN_TTL_DAYS') process.env[key] = '7';
+    else process.env[key] = 'tenantos';
+  }
+
+  process.env.NODE_ENV = 'staging';
+  process.env.PORT = '5000';
+  process.env.CLIENT_URL = 'https://tenantos.local:5173';
+
+  const configPath = require.resolve('../src/config/env');
+  const errorMiddlewarePath = require.resolve('../src/middleware/error.middleware');
+
+  delete require.cache[configPath];
+  delete require.cache[errorMiddlewarePath];
+
+  const stagingConfig = require('../src/config/env');
+  const stagingErrorHandler = require('../src/middleware/error.middleware');
+
+  try {
+    return fn(stagingConfig, stagingErrorHandler);
+  } finally {
     if (originalNodeEnv === undefined) {
       delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = originalNodeEnv;
+    }
+    if (originalClientUrl === undefined) {
+      delete process.env.CLIENT_URL;
+    } else {
+      process.env.CLIENT_URL = originalClientUrl;
+    }
+    if (originalPort === undefined) {
+      delete process.env.PORT;
+    } else {
+      process.env.PORT = originalPort;
+    }
+
+    for (const key of authKeys) {
+      if (originalAuthEnv[key] === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = originalAuthEnv[key];
+      }
     }
 
     delete require.cache[configPath];
@@ -169,6 +251,23 @@ function makeProductionApp(routes) {
     }
 
     mini.use(productionErrorHandler);
+    handler = mini;
+  });
+
+  return handler;
+}
+
+function makeStagingApp(routes) {
+  let handler;
+  withStagingConfig((stagingConfig, stagingErrorHandler) => {
+    const mini = express();
+    mini.use(express.json({ limit: '1kb' }));
+
+    for (const [routePath, routeHandler] of Object.entries(routes)) {
+      mini.all(routePath, routeHandler);
+    }
+
+    mini.use(stagingErrorHandler);
     handler = mini;
   });
 
@@ -511,8 +610,12 @@ test('error propagation: unexpected repository error returns error message in de
 
   assert.equal(response.status, 500);
   assert.equal(errorBody(response).code, 'INTERNAL_ERROR');
-  // Development keeps the original message for debugging.
-  assert.equal(errorBody(response).message, error.message);
+  // Development keeps debugging detail but redacts sensitive values before the
+  // client sees the message.
+  assert.notEqual(errorBody(response).message, error.message);
+  assert.equal(errorBody(response).message.includes(FAKE_URI), false);
+  assert.equal(errorBody(response).message.includes(SECRET_PASSWORD), false);
+  assert.equal(errorBody(response).message.includes('repository exploded'), true);
 });
 
 test('error propagation: unexpected repository error keeps stack in development mode', async () => {
@@ -634,6 +737,42 @@ test('error propagation: unexpected repository error returns generic 500 in test
 test('error propagation: unexpected repository error does not leak stack in test mode', async () => {
   const error = unexpectedRepoError();
   const mini = makeTestApp({
+    '/tenant': () => {
+      throw error;
+    },
+  });
+
+  const response = await call(mini, '/tenant');
+
+  assert.equal(response.status, 500);
+  assert.equal(Object.hasOwn(errorBody(response), 'stack'), false);
+  assert.equal(errorBody(response).message.includes(SECRET_PASSWORD), false);
+  assert.equal(errorBody(response).message.includes('mongodb://'), false);
+});
+
+// --- Staging mode: unexpected repository error safe 500 ---------------------
+
+test('error propagation: unexpected repository error returns generic 500 in staging mode', async () => {
+  const error = unexpectedRepoError();
+  const mini = makeStagingApp({
+    '/tenant': () => {
+      throw error;
+    },
+  });
+
+  const response = await callQuiet(mini, '/tenant');
+
+  assert.equal(response.status, 500);
+  assert.equal(errorBody(response).code, 'INTERNAL_ERROR');
+  assert.equal(errorBody(response).message, 'Internal server error');
+  assert.equal(errorBody(response).message.includes(FAKE_URI), false);
+  assert.equal(errorBody(response).message.includes(SECRET_PASSWORD), false);
+  assert.equal(errorBody(response).message.includes('repository exploded'), false);
+});
+
+test('error propagation: unexpected repository error does not leak stack in staging mode', async () => {
+  const error = unexpectedRepoError();
+  const mini = makeStagingApp({
     '/tenant': () => {
       throw error;
     },

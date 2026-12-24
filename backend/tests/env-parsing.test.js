@@ -31,6 +31,11 @@ const BLANK_RATE_LIMIT_ENV = {
 
 function runConfigProbe(extraEnv) {
   const code = `const c = require(${JSON.stringify(ENV_PATH)}); console.log(JSON.stringify({
+  env: c.env,
+  isDevelopment: c.isDevelopment,
+  isTest: c.isTest,
+  isStaging: c.isStaging,
+  isProduction: c.isProduction,
   port: c.port,
   global: c.rateLimit.global,
   auth: c.rateLimit.auth,
@@ -149,5 +154,36 @@ test('env parsing: non-decimal PORT formats are rejected', () => {
     assert.notEqual(result.status, 0, `PORT=${value} must be rejected`);
     assert.match(output, /PORT/);
     assert.match(output, /Invalid environment configuration/);
+  }
+});
+
+test('env parsing: invalid NODE_ENV values are rejected', () => {
+  for (const value of ['qa', 'staging1', 'PRODUCTION', 'prod', 'staging-dev']) {
+    const result = runConfigProbe({ NODE_ENV: value });
+    const output = `${result.stdout}\n${result.stderr}`;
+
+    assert.notEqual(result.status, 0, `NODE_ENV=${JSON.stringify(value)} must be rejected`);
+    assert.match(output, /NODE_ENV/);
+    assert.match(output, /Invalid environment configuration/);
+  }
+});
+
+test('env parsing: staging is a valid environment with safe flags', () => {
+  const outcome = readOutcome(runConfigProbe({ NODE_ENV: 'staging' }));
+
+  assert.equal(outcome.ok, true, outcome.output);
+  assert.equal(outcome.config.env, 'staging');
+  assert.equal(outcome.config.isStaging, true);
+  assert.equal(outcome.config.isProduction, false);
+  assert.equal(outcome.config.isDevelopment, false);
+  assert.equal(outcome.config.isTest, false);
+});
+
+test('env parsing: an explicitly supplied NODE_ENV is respected and not overridden', () => {
+  for (const value of ['test', 'staging', 'production']) {
+    const outcome = readOutcome(runConfigProbe({ NODE_ENV: value }));
+
+    assert.equal(outcome.ok, true, outcome.output);
+    assert.equal(outcome.config.env, value);
   }
 });

@@ -122,9 +122,12 @@ const resolveMessage = (err, statusCode) => {
 
   if (statusCode >= 500) {
     if (config.isDevelopment) {
-      return isObject(err) && typeof err.message === 'string' && err.message.trim()
+      const message = isObject(err) && typeof err.message === 'string' && err.message.trim()
         ? err.message
         : INTERNAL_MESSAGE;
+      // Development keeps debugging detail, but credentials, URIs, paths and
+      // other sensitive values must be redacted before reaching a client.
+      return redact(message);
     }
 
     return INTERNAL_MESSAGE;

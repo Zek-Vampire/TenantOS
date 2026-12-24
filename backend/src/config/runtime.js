@@ -3,8 +3,8 @@
 // Read only shared runtime fields. Hostname policy belongs to Express.
 function loadRuntimeConfig(source = process.env) {
   const { NODE_ENV: env = 'development', PORT, CLIENT_URL } = source;
-  if (!['development', 'test', 'production'].includes(env)) {
-    throw new Error('NODE_ENV must be development, test or production');
+  if (!['development', 'test', 'production', 'staging'].includes(env)) {
+    throw new Error('NODE_ENV must be development, test, production or staging');
   }
 
   const isProduction = env === 'production';

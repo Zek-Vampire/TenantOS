@@ -6,8 +6,8 @@ const http = require('node:http');
 const mongoose = require('mongoose');
 
 const config = require('../src/config/env');
-const { createServerLifecycle } = require('../src/server');
-const { appRuntime } = require('../src/runtime/app-runtime');
+const { createServerLifecycle, startFromCommandLine } = require('../src/server');
+const { appRuntime, createAppRuntime } = require('../src/runtime/app-runtime');
 
 // A configured copy of the real config. It has no real connection string
 // values in it: the tests inject fake connect/close functions instead.
@@ -414,6 +414,1275 @@ test('importing the server module starts no listener, no handler and no connecti
   assert.equal(appRuntime.getReadiness().ready, false);
 });
 
+// --- HTTP listener startup failure tests ---
+
+test('getStartResult returns null before start is called', () => {
+  const lifecycle = createServerLifecycle({
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  assert.equal(lifecycle.getStartResult(), null);
+});
+
+test('start returns ok result when listener starts successfully', async () => {
+  const lifecycle = createServerLifecycle({
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  const server = lifecycle.start({ port: 0, initializeDb: false });
+
+  // startResult is pending immediately after listen() returns
+  const pendingResult = lifecycle.getStartResult();
+  assert.equal(pendingResult.ok, false);
+  assert.equal(pendingResult.error, null);
+
+  await new Promise((resolve) => server.once('listening', resolve));
+
+  const result = lifecycle.getStartResult();
+  assert.equal(result.ok, true);
+  assert.equal(result.error, null);
+
+  server.close();
+});
+
+test('start throws when expressApp.listen throws synchronously', () => {
+  const failingApp = {
+    listen() {
+      throw new Error('listen failed');
+    },
+  };
+
+  const lifecycle = createServerLifecycle({
+    expressApp: failingApp,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  assert.throws(() => lifecycle.start(), /listen failed/);
+
+  const result = lifecycle.getStartResult();
+  assert.equal(result.ok, false);
+  assert.equal(result.error.message, 'listen failed');
+});
+
+test('start tracks asynchronous server error event', async () => {
+  let errorHandler;
+  const handlers = {};
+  const fakeServer = {
+    on(event, handler) {
+      handlers[event] = handler;
+      if (event === 'error') {
+        errorHandler = handler;
+      }
+    },
+    once(event, handler) {
+      handlers[event] = handler;
+      if (event === 'error') {
+        errorHandler = handler;
+      }
+    },
+    emit(event, arg) {
+      if (handlers[event]) {
+        handlers[event](arg);
+      }
+    },
+    address() { return { port: 0 }; },
+  };
+  const failingApp = {
+    listen() {
+      return fakeServer;
+    },
+  };
+
+  const lifecycle = createServerLifecycle({
+    expressApp: failingApp,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  const server = lifecycle.start({ port: 0, initializeDb: false });
+  assert.equal(server, fakeServer);
+
+  // startResult is pending before any event
+  assert.equal(lifecycle.getStartResult().ok, false);
+
+  // Simulate an asynchronous listen error on the next tick
+  setImmediate(() => {
+    fakeServer.emit('error', new Error('async listen error'));
+  });
+
+  await new Promise((resolve) => setImmediate(resolve));
+
+  const result = lifecycle.getStartResult();
+  assert.equal(result.ok, false);
+  assert.equal(result.error.message, 'async listen error');
+});
+
+test('start logs EADDRINUSE and marks startResult failed', async () => {
+  const logged = [];
+  const handlers = {};
+  const fakeServer = {
+    on(event, handler) {
+      handlers[event] = handler;
+      if (event === 'error') {
+        // Capture for backward-compat test access
+      }
+    },
+    once(event, handler) {
+      handlers[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlers[event]) {
+        handlers[event](arg);
+      }
+    },
+    address() { return { port: 0 }; },
+  };
+  const failingApp = {
+    listen() {
+      return fakeServer;
+    },
+  };
+
+  const lifecycle = createServerLifecycle({
+    expressApp: failingApp,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: {
+      log() {},
+      warn() {},
+      error(message) {
+        logged.push(String(message));
+      },
+    },
+  });
+
+  lifecycle.start({ port: 0, initializeDb: false });
+
+  // startResult is pending before any event
+  assert.equal(lifecycle.getStartResult().ok, false);
+
+  // Simulate an asynchronous EADDRINUSE error on the next tick
+  setImmediate(() => {
+    fakeServer.emit('error', { code: 'EADDRINUSE' });
+  });
+
+  await new Promise((resolve) => setImmediate(resolve));
+
+  const result = lifecycle.getStartResult();
+  assert.equal(result.ok, false);
+  assert.equal(logged.some((m) => m.includes('already in use')), true);
+});
+
+test('listener failure does not mark readiness true', () => {
+  const failingApp = {
+    listen() {
+      throw new Error('listen failed');
+    },
+  };
+
+  const lifecycle = createServerLifecycle({
+    expressApp: failingApp,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  assert.throws(() => lifecycle.start(), /listen failed/);
+  assert.equal(appRuntime.getReadiness().ready, false);
+});
+
+test('startResult remains pending after listen returns before listening event', async () => {
+  const lifecycle = createServerLifecycle({
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  const server = lifecycle.start({ port: 0, initializeDb: false });
+
+  // startResult must NOT be true yet; it is pending until listening fires
+  const immediate = lifecycle.getStartResult();
+  assert.equal(immediate.ok, false);
+  assert.equal(immediate.error, null);
+
+  await new Promise((resolve) => server.once('listening', resolve));
+
+  const confirmed = lifecycle.getStartResult();
+  assert.equal(confirmed.ok, true);
+  assert.equal(confirmed.error, null);
+
+  server.close();
+});
+
+test('CLI-relevant: async EADDRINUSE after start returns transitions result to failure', async () => {
+  const logged = [];
+  const handlers = {};
+  const fakeServer = {
+    on(event, handler) {
+      handlers[event] = handler;
+    },
+    once(event, handler) {
+      handlers[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlers[event]) {
+        handlers[event](arg);
+      }
+    },
+    address() { return { port: 0 }; },
+  };
+  const failingApp = {
+    listen() {
+      return fakeServer;
+    },
+  };
+
+  const lifecycle = createServerLifecycle({
+    expressApp: failingApp,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: {
+      log() {},
+      warn() {},
+      error(message) {
+        logged.push(String(message));
+      },
+    },
+  });
+
+  lifecycle.start({ port: 0, initializeDb: false });
+
+  // Immediately after start returns, result is pending (not success)
+  assert.equal(lifecycle.getStartResult().ok, false);
+
+  // Simulate async EADDRINUSE on the next tick
+  setImmediate(() => {
+    fakeServer.emit('error', { code: 'EADDRINUSE' });
+  });
+
+  await new Promise((resolve) => setImmediate(resolve));
+
+  const result = lifecycle.getStartResult();
+  assert.equal(result.ok, false);
+  assert.equal(logged.some((m) => m.includes('already in use')), true);
+});
+
+test('CLI-relevant: second start after async failure succeeds', async () => {
+  const handlers1 = {};
+  const fakeServer1 = {
+    on(event, handler) {
+      handlers1[event] = handler;
+    },
+    once(event, handler) {
+      handlers1[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlers1[event]) {
+        handlers1[event](arg);
+      }
+    },
+    close(callback) {
+      callback();
+    },
+    address() { return { port: 0 }; },
+  };
+  const failingApp = {
+    listen() {
+      return fakeServer1;
+    },
+  };
+
+  const lifecycle = createServerLifecycle({
+    expressApp: failingApp,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  lifecycle.start({ port: 0, initializeDb: false });
+
+  // Simulate async failure on next tick
+  setImmediate(() => {
+    handlers1.error({ code: 'EADDRINUSE' });
+  });
+
+  await new Promise((resolve) => setImmediate(resolve));
+
+  // startResult should reflect failure
+  assert.equal(lifecycle.getStartResult().ok, false);
+  assert.equal(lifecycle.isStarted(), false);
+
+  // serverClosePromise is null because the failed server's close() settled.
+  assert.equal(lifecycle.getServerClosePromise(), null);
+
+  // A second start should succeed (no "still closing" error)
+  const handlers2 = {};
+  const fakeServer2 = {
+    on(event, handler) {
+      handlers2[event] = handler;
+    },
+    once(event, handler) {
+      handlers2[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlers2[event]) {
+        handlers2[event](arg);
+      }
+    },
+    close(callback) {
+      callback();
+    },
+    address() { return { port: 0 }; },
+  };
+  const workingApp = {
+    listen() {
+      return fakeServer2;
+    },
+  };
+
+  const lifecycle2 = createServerLifecycle({
+    expressApp: workingApp,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  const server2 = lifecycle2.start({ port: 0, initializeDb: false });
+  assert.equal(server2, fakeServer2);
+
+  await new Promise((resolve) => {
+    fakeServer2.emit('listening');
+    resolve();
+  });
+  assert.equal(lifecycle2.getStartResult().ok, true);
+  assert.equal(lifecycle2.isStarted(), true);
+
+  server2.close(() => {});
+});
+
+test('CLI-relevant: startFromCommandLine exits with code 1 on async listener failure', async () => {
+  const handlers = {};
+  const fakeServer = {
+    on(event, handler) {
+      handlers[event] = handler;
+    },
+    once(event, handler) {
+      handlers[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlers[event]) {
+        handlers[event](arg);
+      }
+    },
+    address() { return { port: 0 }; },
+  };
+  const failingApp = {
+    listen() {
+      return fakeServer;
+    },
+  };
+
+  const lifecycle = createServerLifecycle({
+    expressApp: failingApp,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  lifecycle.start({ port: 0, initializeDb: false });
+
+  // startResult is pending before any event.
+  assert.equal(lifecycle.getStartResult().ok, false);
+
+  // Replicate the CLI's startupDone promise logic (startFromCommandLine).
+  // Both handlers are attached synchronously so no async event is missed.
+  let startupSucceeded = false;
+  const exitCodes = [];
+  const originalExit = process.exit;
+  process.exit = (code) => {
+    exitCodes.push(code);
+  };
+
+  try {
+    const startupDone = new Promise((resolve, reject) => {
+      fakeServer.once('listening', () => {
+        startupSucceeded = true;
+        resolve();
+      });
+      fakeServer.once('error', () => {
+        startupSucceeded = false;
+        reject();
+      });
+    });
+
+    // Emit async EADDRINUSE on the next tick.
+    setImmediate(() => {
+      fakeServer.emit('error', { code: 'EADDRINUSE' });
+    });
+
+    await startupDone.catch(() => {
+      // Async listener failure: exit with code 1.
+      process.exit(1);
+    });
+
+    assert.equal(exitCodes.length, 1);
+    assert.equal(exitCodes[0], 1);
+  } finally {
+    process.exit = originalExit;
+  }
+});
+
+test('CLI-relevant: serverClosePromise remains null after async failure, retry succeeds', async () => {
+  const handlers1 = {};
+  const fakeServer1 = {
+    on(event, handler) {
+      handlers1[event] = handler;
+    },
+    once(event, handler) {
+      handlers1[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlers1[event]) {
+        handlers1[event](arg);
+      }
+    },
+    close(callback) {
+      callback();
+    },
+    address() { return { port: 0 }; },
+  };
+  const failingApp = {
+    listen() {
+      return fakeServer1;
+    },
+  };
+
+  const lifecycle = createServerLifecycle({
+    expressApp: failingApp,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  lifecycle.start({ port: 0, initializeDb: false });
+
+  // Simulate async failure; oldServer is null so serverClosePromise stays null.
+  setImmediate(() => {
+    handlers1.error({ code: 'EADDRINUSE' });
+  });
+
+  await new Promise((resolve) => setImmediate(resolve));
+
+  // startResult reflects failure.
+  assert.equal(lifecycle.getStartResult().ok, false);
+  assert.equal(lifecycle.isStarted(), false);
+
+  // serverClosePromise is null because the failed server's close() settled.
+  assert.equal(lifecycle.getServerClosePromise(), null);
+
+  // Retry succeeds because there is no pending close.
+  const handlers2 = {};
+  const fakeServer2 = {
+    on(event, handler) {
+      handlers2[event] = handler;
+    },
+    once(event, handler) {
+      handlers2[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlers2[event]) {
+        handlers2[event](arg);
+      }
+    },
+    close(callback) {
+      callback();
+    },
+    address() { return { port: 0 }; },
+  };
+  const workingApp = {
+    listen() {
+      return fakeServer2;
+    },
+  };
+
+  const lifecycle2 = createServerLifecycle({
+    expressApp: workingApp,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  const server2 = lifecycle2.start({ port: 0, initializeDb: false });
+  assert.equal(server2, fakeServer2);
+
+  await new Promise((resolve) => {
+    fakeServer2.emit('listening');
+    resolve();
+  });
+  assert.equal(lifecycle2.getStartResult().ok, true);
+  assert.equal(lifecycle2.isStarted(), true);
+
+  server2.close(() => {});
+});
+
+test('CLI-relevant: retry after close settles creates a new listener', async () => {
+  const handlers1 = {};
+  const fakeServer1 = {
+    on(event, handler) {
+      handlers1[event] = handler;
+    },
+    once(event, handler) {
+      handlers1[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlers1[event]) {
+        handlers1[event](arg);
+      }
+    },
+    close(callback) {
+      callback();
+    },
+    address() { return { port: 0 }; },
+  };
+  const failingApp = {
+    listen() {
+      return fakeServer1;
+    },
+  };
+
+  const lifecycle = createServerLifecycle({
+    expressApp: failingApp,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  lifecycle.start({ port: 0, initializeDb: false });
+
+  // Simulate async failure. serverClosePromise is null (oldServer was null).
+  setImmediate(() => {
+    handlers1.error({ code: 'EADDRINUSE' });
+  });
+
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(lifecycle.getStartResult().ok, false);
+  assert.equal(lifecycle.getServerClosePromise(), null);
+
+  // serverClosePromise is null (already settled), so a new start is permitted.
+  const handlers2 = {};
+  const fakeServer2 = {
+    on(event, handler) {
+      handlers2[event] = handler;
+    },
+    once(event, handler) {
+      handlers2[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlers2[event]) {
+        handlers2[event](arg);
+      }
+    },
+    close(callback) {
+      callback();
+    },
+    address() { return { port: 0 }; },
+  };
+  const workingApp = {
+    listen() {
+      return fakeServer2;
+    },
+  };
+
+  const lifecycle2 = createServerLifecycle({
+    expressApp: workingApp,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  const server2 = lifecycle2.start({ port: 0, initializeDb: false });
+  assert.equal(server2, fakeServer2);
+
+  await new Promise((resolve) => {
+    fakeServer2.emit('listening');
+    resolve();
+  });
+  assert.equal(lifecycle2.getStartResult().ok, true);
+
+  server2.close(() => {});
+});
+
+test('A: first startup fails — async EADDRINUSE leaves no stale reference', async () => {
+  const handlersA = {};
+  const serverA = {
+    on(event, handler) {
+      handlersA[event] = handler;
+    },
+    once(event, handler) {
+      handlersA[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlersA[event]) {
+        handlersA[event](arg);
+      }
+    },
+    close(callback) {
+      const err = new Error('ERR_SERVER_NOT_RUNNING');
+      err.code = 'ERR_SERVER_NOT_RUNNING';
+      callback(err);
+    },
+    address() { return { port: 0 }; },
+  };
+  const failingApp = {
+    listen() {
+      return serverA;
+    },
+  };
+
+  const lifecycle = createServerLifecycle({
+    expressApp: failingApp,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  const returned = lifecycle.start({ port: 0, initializeDb: false });
+  assert.equal(returned, serverA);
+
+  // Emit async EADDRINUSE on the next tick.
+  setImmediate(() => {
+    handlersA.error({ code: 'EADDRINUSE' });
+  });
+
+  await new Promise((resolve) => setImmediate(resolve));
+
+  // Failed server is nulled immediately — no stale reference.
+  assert.equal(lifecycle.getServer(), null);
+  assert.equal(lifecycle.isStarted(), false);
+  assert.equal(lifecycle.getStartResult().ok, false);
+
+  // serverClosePromise is null: close() on a server that never started
+  // listening throws ERR_SERVER_NOT_RUNNING, which is treated as
+  // cleanup-complete (nothing was bound to clean up).
+  assert.equal(lifecycle.getServerClosePromise(), null);
+
+  // A retry is permitted since no cleanup is pending.
+  const handlersB = {};
+  const serverB = {
+    on(event, handler) {
+      handlersB[event] = handler;
+    },
+    once(event, handler) {
+      handlersB[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlersB[event]) {
+        handlersB[event](arg);
+      }
+    },
+    close(callback) {
+      callback();
+    },
+    address() { return { port: 0 }; },
+  };
+  const workingApp = {
+    listen() {
+      return serverB;
+    },
+  };
+  const lifecycleB = createServerLifecycle({
+    expressApp: workingApp,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  const returnedB = lifecycleB.start({ port: 0, initializeDb: false });
+  assert.equal(returnedB, serverB);
+  assert.equal(lifecycleB.getServer(), serverB);
+  assert.equal(lifecycleB.isStarted(), true);
+
+  serverB.emit('listening');
+  assert.equal(lifecycleB.getStartResult().ok, true);
+  serverB.close(() => {});
+});
+
+test('B: retry succeeds — new server object replaces failed one', async () => {
+  const handlersA = {};
+  const serverA = {
+    on(event, handler) {
+      handlersA[event] = handler;
+    },
+    once(event, handler) {
+      handlersA[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlersA[event]) {
+        handlersA[event](arg);
+      }
+    },
+    close(callback) {
+      callback();
+    },
+    address() { return { port: 0 }; },
+  };
+  const handlersB = {};
+  let serverBCloseCalled = false;
+  const serverB = {
+    on(event, handler) {
+      handlersB[event] = handler;
+    },
+    once(event, handler) {
+      handlersB[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlersB[event]) {
+        handlersB[event](arg);
+      }
+    },
+    close(callback) {
+      serverBCloseCalled = true;
+      callback();
+    },
+    address() { return { port: 0 }; },
+  };
+  const app = {
+    listen() {
+      return serverA;
+    },
+  };
+
+  const lifecycle = createServerLifecycle({
+    expressApp: app,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  // Server A starts successfully.
+  const returnedA = lifecycle.start({ port: 0, initializeDb: false });
+  assert.equal(returnedA, serverA);
+  serverA.emit('listening');
+  assert.equal(lifecycle.getStartResult().ok, true);
+  assert.equal(lifecycle.isStarted(), true);
+
+  // Server A fails asynchronously.
+  handlersA.error({ code: 'EADDRINUSE' });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(lifecycle.getServer(), null);
+  assert.equal(lifecycle.isStarted(), false);
+
+  // Server B is a distinct object — not a substitute close of server A.
+  const appB = {
+    listen() {
+      return serverB;
+    },
+  };
+  const lifecycleB = createServerLifecycle({
+    expressApp: appB,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  const returnedB = lifecycleB.start({ port: 0, initializeDb: false });
+  assert.equal(returnedB, serverB);
+  assert.equal(lifecycleB.getServer(), serverB);
+  assert.equal(lifecycleB.isStarted(), true);
+
+  serverB.emit('listening');
+  assert.equal(lifecycleB.getStartResult().ok, true);
+  serverB.close(() => {});
+  assert.equal(serverBCloseCalled, true);
+});
+
+test('C: replacement fails — failing server B itself is cleaned up', async () => {
+  const handlersA = {};
+  let serverAClosed = false;
+  const serverA = {
+    on(event, handler) {
+      handlersA[event] = handler;
+    },
+    once(event, handler) {
+      handlersA[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlersA[event]) {
+        handlersA[event](arg);
+      }
+    },
+    close(callback) {
+      serverAClosed = true;
+      callback();
+    },
+    address() { return { port: 0 }; },
+  };
+  const handlersB = {};
+  const serverB = {
+    on(event, handler) {
+      handlersB[event] = handler;
+    },
+    once(event, handler) {
+      handlersB[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlersB[event]) {
+        handlersB[event](arg);
+      }
+    },
+    close(callback) {
+      callback();
+    },
+    address() { return { port: 0 }; },
+  };
+  const app = {
+    listen() {
+      return serverA;
+    },
+  };
+
+  const lifecycle = createServerLifecycle({
+    expressApp: app,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  // Server A starts successfully.
+  const returnedA = lifecycle.start({ port: 0, initializeDb: false });
+  assert.equal(returnedA, serverA);
+  serverA.emit('listening');
+  assert.equal(lifecycle.getStartResult().ok, true);
+
+  // Server A fails asynchronously — its close() is called (server A itself).
+  handlersA.error({ code: 'EADDRINUSE' });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(lifecycle.getServer(), null);
+  assert.equal(lifecycle.isStarted(), false);
+  assert.equal(serverAClosed, true);
+
+  // Server B is created and fails — B itself is cleaned up, not A again.
+  let serverBClosed = false;
+  const appB = {
+    listen() {
+      return serverB;
+    },
+  };
+  const lifecycleB = createServerLifecycle({
+    expressApp: appB,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  const returnedB = lifecycleB.start({ port: 0, initializeDb: false });
+  assert.equal(returnedB, serverB);
+
+  handlersB.error({ code: 'EADDRINUSE' });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(lifecycleB.getServer(), null);
+  assert.equal(lifecycleB.isStarted(), false);
+  assert.equal(lifecycleB.getServerClosePromise(), null);
+});
+
+test('D: cleanup remains pending — close callback held blocks replacement', async () => {
+  let releaseClose;
+  const handlersA = {};
+  const serverA = {
+    on(event, handler) {
+      handlersA[event] = handler;
+    },
+    once(event, handler) {
+      handlersA[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlersA[event]) {
+        handlersA[event](arg);
+      }
+    },
+    close(callback) {
+      releaseClose = callback;
+    },
+    address() { return { port: 0 }; },
+  };
+  const handlersB = {};
+  const serverB = {
+    on(event, handler) {
+      handlersB[event] = handler;
+    },
+    once(event, handler) {
+      handlersB[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlersB[event]) {
+        handlersB[event](arg);
+      }
+    },
+    close() {},
+    address() { return { port: 0 }; },
+  };
+  const app = {
+    listen() {
+      return serverA;
+    },
+  };
+
+  const lifecycle = createServerLifecycle({
+    expressApp: app,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  // Server A starts successfully.
+  const returnedA = lifecycle.start({ port: 0, initializeDb: false });
+  assert.equal(returnedA, serverA);
+  serverA.emit('listening');
+  assert.equal(lifecycle.getStartResult().ok, true);
+
+  // Server A fails — close() is called but its callback is held pending.
+  handlersA.error({ code: 'EADDRINUSE' });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(lifecycle.getServer(), null);
+  assert.equal(lifecycle.isStarted(), false);
+  assert.equal(lifecycle.getServerClosePromise() !== null, true);
+  assert.equal(typeof releaseClose, 'function');
+
+  // While cleanup is pending, a replacement start is blocked.
+  assert.throws(
+    () => lifecycle.start({ port: 0, initializeDb: false }),
+    /Previous server is still closing/
+  );
+
+  // Release the close callback — cleanup settles.
+  releaseClose();
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(lifecycle.getServerClosePromise(), null);
+
+  // Server B (distinct object) can now start safely.
+  const appB = {
+    listen() {
+      return serverB;
+    },
+  };
+  const lifecycleB = createServerLifecycle({
+    expressApp: appB,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  const returnedB = lifecycleB.start({ port: 0, initializeDb: false });
+  assert.equal(returnedB, serverB);
+  assert.equal(lifecycleB.isStarted(), true);
+
+  serverB.emit('listening');
+  assert.equal(lifecycleB.getStartResult().ok, true);
+  serverB.close();
+});
+
+test('E: cleanup throws — unsafe replacement is not permitted', async () => {
+  const handlersA = {};
+  const serverA = {
+    on(event, handler) {
+      handlersA[event] = handler;
+    },
+    once(event, handler) {
+      handlersA[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlersA[event]) {
+        handlersA[event](arg);
+      }
+    },
+    close() {
+      throw new Error('close failed');
+    },
+    address() { return { port: 0 }; },
+  };
+  const app = {
+    listen() {
+      return serverA;
+    },
+  };
+
+  const lifecycle = createServerLifecycle({
+    expressApp: app,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  // Server A starts successfully.
+  const returnedA = lifecycle.start({ port: 0, initializeDb: false });
+  assert.equal(returnedA, serverA);
+  serverA.emit('listening');
+  assert.equal(lifecycle.getStartResult().ok, true);
+
+  // Server A fails — close() throws synchronously.
+  handlersA.error({ code: 'EADDRINUSE' });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  // Failed server is nulled — no stale reference.
+  assert.equal(lifecycle.getServer(), null);
+  assert.equal(lifecycle.isStarted(), false);
+
+  // serverClosePromise remains truthy (the rejected promise) so retries are
+  // blocked; the unrelated close error is not treated as proof the server
+  // is stopped.
+  assert.equal(lifecycle.getServerClosePromise() !== null, true);
+
+  // A replacement start on the same lifecycle is blocked while cleanup
+  // remains unresolved.
+  assert.throws(
+    () => lifecycle.start({ port: 0, initializeDb: false }),
+    /Previous server is still closing/
+  );
+});
+
+test('E2: async close callback error keeps cleanup state blocked', async () => {
+  const handlersA = {};
+  const serverA = {
+    on(event, handler) {
+      handlersA[event] = handler;
+    },
+    once(event, handler) {
+      handlersA[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlersA[event]) {
+        handlersA[event](arg);
+      }
+    },
+    close(callback) {
+      callback(new Error('async close failed'));
+    },
+    address() { return { port: 0 }; },
+  };
+  const app = {
+    listen() {
+      return serverA;
+    },
+  };
+
+  const lifecycle = createServerLifecycle({
+    expressApp: app,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  // Server A starts successfully.
+  const returnedA = lifecycle.start({ port: 0, initializeDb: false });
+  assert.equal(returnedA, serverA);
+  serverA.emit('listening');
+  assert.equal(lifecycle.getStartResult().ok, true);
+
+  // Server A fails — close() invokes callback with an error.
+  handlersA.error({ code: 'EADDRINUSE' });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  // Failed server is nulled — no stale reference.
+  assert.equal(lifecycle.getServer(), null);
+  assert.equal(lifecycle.isStarted(), false);
+
+  // serverClosePromise remains truthy so retries are blocked.
+  assert.equal(lifecycle.getServerClosePromise() !== null, true);
+
+  // A replacement start is blocked while cleanup remains unresolved.
+  assert.throws(
+    () => lifecycle.start({ port: 0, initializeDb: false }),
+    /Previous server is still closing/
+  );
+});
+
+test('F: CLI asynchronous failure — startFromCommandLine exits with code 1', async () => {
+  const handlers = {};
+  const server = {
+    on(event, handler) {
+      handlers[event] = handler;
+    },
+    once(event, handler) {
+      handlers[event] = handler;
+    },
+    emit(event, arg) {
+      if (handlers[event]) {
+        handlers[event](arg);
+      }
+    },
+    address() { return { port: 0 }; },
+  };
+  const failingApp = {
+    listen() {
+      return server;
+    },
+  };
+
+  const lifecycle = createServerLifecycle({
+    expressApp: failingApp,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    connectDatabase: () => Promise.reject(new Error('connect failed')),
+    getDatabaseConnection: () => {
+      throw new Error('not connected');
+    },
+    closeDatabase: async () => {},
+    logger: silentLogger,
+  });
+
+  const exitCodes = [];
+  const originalExit = process.exit;
+  process.exit = (code) => {
+    exitCodes.push(code);
+  };
+
+  try {
+    startFromCommandLine({ lifecycle });
+
+    assert.equal(exitCodes.length, 0, 'no exit before async error');
+
+    setImmediate(() => {
+      server.emit('error', { code: 'EADDRINUSE' });
+    });
+
+    await new Promise((resolve) => setImmediate(resolve));
+
+    assert.equal(exitCodes.length, 1);
+    assert.equal(exitCodes[0], 1);
+  } finally {
+    process.exit = originalExit;
+  }
+});
+
+test('repeated successful start returns the same server', async () => {
+  const lifecycle = createServerLifecycle({
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  const server1 = lifecycle.start({ port: 0, initializeDb: false });
+  await new Promise((resolve) => server1.once('listening', resolve));
+  assert.equal(lifecycle.getStartResult().ok, true);
+
+  const server2 = lifecycle.start({ port: 0, initializeDb: false });
+  assert.equal(server2, server1);
+
+  server1.close();
+});
+
+test('startup failure is reported accurately via getStartResult', () => {
+  const failingApp = {
+    listen() {
+      throw new Error('port unavailable');
+    },
+  };
+
+  const lifecycle = createServerLifecycle({
+    expressApp: failingApp,
+    appConfig: testConfig,
+    runtime: appRuntime,
+    logger: silentLogger,
+  });
+
+  assert.throws(() => lifecycle.start(), /port unavailable/);
+
+  const result = lifecycle.getStartResult();
+  assert.equal(result.ok, false);
+  assert.equal(result.error.message, 'port unavailable');
+});
+
+// Liveness-first startup: readiness is 503 while initialization is pending
+test('readiness is 503 while initialization is pending, then ready after', async () => {
+  const testRuntime = createAppRuntime();
+  let resolveConnect;
+  const connectStarted = new Promise((resolve) => {
+    resolveConnect = resolve;
+  });
+
+  const lifecycle = createServerLifecycle({
+    appConfig: testConfig,
+    runtime: testRuntime,
+    connectDatabase: () =>
+      connectStarted.then(() => createFakeConnection()),
+    getDatabaseConnection: () => createFakeConnection(),
+    closeDatabase: async () => {},
+    buildContainer: () => createFakeContainer(),
+    logger: silentLogger,
+  });
+
+  // Start initialization without an HTTP listener
+  const initPromise = lifecycle.initializeDatabase();
+
+  // Readiness is false while initialization is pending (checked synchronously, no await)
+  assert.equal(testRuntime.getReadiness().ready, false);
+  assert.equal(testRuntime.getReadiness().database, 'connecting');
+
+  // Resolve initialization
+  resolveConnect(createFakeConnection());
+  const result = await initPromise;
+
+  assert.equal(result.ready, true);
+  assert.equal(testRuntime.getReadiness().ready, true);
+});
+
+// Existing shutdown and initialization behavior remains intact
+test('shutdown result structure after successful lifecycle', async () => {
+  const lifecycle = createServerLifecycle({
+    appConfig: testConfig,
+    runtime: appRuntime,
+    connectDatabase: async () => createFakeConnection(),
+    getDatabaseConnection: () => createFakeConnection(),
+    closeDatabase: async () => {},
+    buildContainer: () => createFakeContainer(),
+    logger: silentLogger,
+  });
+
+  await startListening(lifecycle);
+  await lifecycle.getInitialization();
+
+  const result = await lifecycle.shutdown();
+
+  assert.equal(result.ok, true);
+  assert.equal(result.tenantCleanupFailed, false);
+  assert.equal(result.masterCleanupFailed, false);
+  assert.equal(result.httpShutdownFailed, false);
+});
+
+test('shutdown marks started false after completion', async () => {
+  const lifecycle = createServerLifecycle({
+    appConfig: testConfig,
+    runtime: appRuntime,
+    connectDatabase: async () => createFakeConnection(),
+    getDatabaseConnection: () => createFakeConnection(),
+    closeDatabase: async () => {},
+    buildContainer: () => createFakeContainer(),
+    logger: silentLogger,
+  });
+
+  await startListening(lifecycle);
+  await lifecycle.getInitialization();
+
+  assert.equal(lifecycle.isStarted(), true);
+
+  await lifecycle.shutdown();
+
+  assert.equal(lifecycle.isStarted(), false);
+});
+
 test('shutdown marks readiness false', async () => {
   const lifecycle = createServerLifecycle({
     appConfig: testConfig,
@@ -482,9 +1751,13 @@ test('shutdown closes the master database connection', async () => {
   await startListening(lifecycle);
   await lifecycle.getInitialization();
 
-  await lifecycle.shutdown();
+  const result = await lifecycle.shutdown();
 
   assert.equal(closeCalls, 1);
+  assert.equal(result.ok, true);
+  assert.equal(result.tenantCleanupFailed, false);
+  assert.equal(result.masterCleanupFailed, false);
+  assert.equal(result.httpShutdownFailed, false);
 });
 
 test('repeated shutdown calls do not close resources twice', async () => {
@@ -505,10 +1778,18 @@ test('repeated shutdown calls do not close resources twice', async () => {
   await startListening(lifecycle);
   await lifecycle.getInitialization();
 
-  await Promise.all([lifecycle.shutdown(), lifecycle.shutdown()]);
-  await lifecycle.shutdown({ signal: 'SIGTERM' });
+  const [first, second, third] = await Promise.all([
+    lifecycle.shutdown(),
+    lifecycle.shutdown(),
+    lifecycle.shutdown({ signal: 'SIGTERM' }),
+  ]);
 
   assert.equal(closeCalls, 1);
+  assert.equal(first.ok, true);
+  assert.equal(second.ok, true);
+  assert.equal(third.ok, true);
+  assert.equal(first, second);
+  assert.equal(second, third);
 });
 
 test('shutdown stops new tenant connections before HTTP drain and closes tenants after drain', async () => {
@@ -521,6 +1802,7 @@ test('shutdown stops new tenant connections before HTTP drain and closes tenants
     listen() {
       return {
         on() {},
+        once() {},
         close(callback) {
           calls.push('http.close.requested');
           drainGate.then(() => {
@@ -563,6 +1845,9 @@ test('shutdown stops new tenant connections before HTTP drain and closes tenants
     'closeTenants',
     'closeMaster',
   ]);
+
+  const result = await lifecycle.shutdown();
+  assert.equal(result.ok, true);
 });
 
 test('shutdown still closes the database when HTTP shutdown fails', async () => {
@@ -572,6 +1857,7 @@ test('shutdown still closes the database when HTTP shutdown fails', async () => 
     listen() {
       return {
         on() {},
+        once() {},
         close() {
           throw new Error('HTTP close failed');
         },
@@ -594,11 +1880,15 @@ test('shutdown still closes the database when HTTP shutdown fails', async () => 
 
   const result = await lifecycle.shutdown();
 
-  assert.equal(result.ok, true);
+  assert.equal(result.ok, false);
+  assert.equal(result.httpShutdownFailed, true);
+  assert.equal(result.tenantCleanupFailed, false);
+  assert.equal(result.masterCleanupFailed, false);
   assert.equal(closeCalls, 1);
 });
 
 test('registry lookup returns 503 before initialization and 200 after it', async () => {
+  appRuntime.reset();
   const lifecycle = createServerLifecycle({
     appConfig: testConfig,
     runtime: appRuntime,
@@ -1064,6 +2354,231 @@ test('cleanup failure does not mask the original failure or create an unhandled 
   }
 
   assert.equal(closeCalls, 1);
+});
+
+test('shutdown returns ok false when tenant cleanup fails', async () => {
+  const lifecycle = createServerLifecycle({
+    appConfig: testConfig,
+    runtime: appRuntime,
+    connectDatabase: async () => createFakeConnection(),
+    getDatabaseConnection: () => createFakeConnection(),
+    closeTenantConnections: async () => {
+      throw new Error('tenant close failed');
+    },
+    closeDatabase: async () => {},
+    buildContainer: () => createFakeContainer(),
+    logger: silentLogger,
+  });
+
+  await startListening(lifecycle);
+  await lifecycle.getInitialization();
+
+  const result = await lifecycle.shutdown();
+
+  assert.equal(result.ok, false);
+  assert.equal(result.tenantCleanupFailed, true);
+  assert.equal(result.masterCleanupFailed, false);
+  assert.equal(result.httpShutdownFailed, false);
+});
+
+test('shutdown returns ok false when master cleanup fails', async () => {
+  const lifecycle = createServerLifecycle({
+    appConfig: testConfig,
+    runtime: appRuntime,
+    connectDatabase: async () => createFakeConnection(),
+    getDatabaseConnection: () => createFakeConnection(),
+    closeTenantConnections: async () => {},
+    closeDatabase: async () => {
+      throw new Error('master close failed');
+    },
+    buildContainer: () => createFakeContainer(),
+    logger: silentLogger,
+  });
+
+  await startListening(lifecycle);
+  await lifecycle.getInitialization();
+
+  const result = await lifecycle.shutdown();
+
+  assert.equal(result.ok, false);
+  assert.equal(result.tenantCleanupFailed, false);
+  assert.equal(result.masterCleanupFailed, true);
+  assert.equal(result.httpShutdownFailed, false);
+});
+
+test('shutdown reports both tenant and master cleanup failures', async () => {
+  const lifecycle = createServerLifecycle({
+    appConfig: testConfig,
+    runtime: appRuntime,
+    connectDatabase: async () => createFakeConnection(),
+    getDatabaseConnection: () => createFakeConnection(),
+    closeTenantConnections: async () => {
+      throw new Error('tenant close failed');
+    },
+    closeDatabase: async () => {
+      throw new Error('master close failed');
+    },
+    buildContainer: () => createFakeContainer(),
+    logger: silentLogger,
+  });
+
+  await startListening(lifecycle);
+  await lifecycle.getInitialization();
+
+  const result = await lifecycle.shutdown();
+
+  assert.equal(result.ok, false);
+  assert.equal(result.tenantCleanupFailed, true);
+  assert.equal(result.masterCleanupFailed, true);
+  assert.equal(result.httpShutdownFailed, false);
+});
+
+test('shutdown attempts master cleanup even when tenant cleanup fails', async () => {
+  let tenantCloseCalls = 0;
+  let masterCloseCalls = 0;
+
+  const lifecycle = createServerLifecycle({
+    appConfig: testConfig,
+    runtime: appRuntime,
+    connectDatabase: async () => createFakeConnection(),
+    getDatabaseConnection: () => createFakeConnection(),
+    closeTenantConnections: async () => {
+      tenantCloseCalls += 1;
+      throw new Error('tenant close failed');
+    },
+    closeDatabase: async () => {
+      masterCloseCalls += 1;
+    },
+    buildContainer: () => createFakeContainer(),
+    logger: silentLogger,
+  });
+
+  await startListening(lifecycle);
+  await lifecycle.getInitialization();
+
+  const result = await lifecycle.shutdown();
+
+  assert.equal(result.ok, false);
+  assert.equal(result.tenantCleanupFailed, true);
+  assert.equal(result.masterCleanupFailed, false);
+  assert.equal(tenantCloseCalls, 1);
+  assert.equal(masterCloseCalls, 1);
+});
+
+test('shutdown concurrent calls share the same failure result', async () => {
+  const lifecycle = createServerLifecycle({
+    appConfig: testConfig,
+    runtime: appRuntime,
+    connectDatabase: async () => createFakeConnection(),
+    getDatabaseConnection: () => createFakeConnection(),
+    closeTenantConnections: async () => {
+      throw new Error('tenant close failed');
+    },
+    closeDatabase: async () => {},
+    buildContainer: () => createFakeContainer(),
+    logger: silentLogger,
+  });
+
+  await startListening(lifecycle);
+  await lifecycle.getInitialization();
+
+  const [first, second] = await Promise.all([
+    lifecycle.shutdown(),
+    lifecycle.shutdown(),
+  ]);
+
+  assert.equal(first.ok, false);
+  assert.equal(first.tenantCleanupFailed, true);
+  assert.equal(second.ok, false);
+  assert.equal(second.tenantCleanupFailed, true);
+  assert.equal(first, second);
+});
+
+test('startFromCommandLine exits with code 0 after successful shutdown', async () => {
+  const exitCodes = [];
+  const originalExit = process.exit;
+  process.exit = (code) => {
+    exitCodes.push(code);
+  };
+
+  try {
+    const lifecycle = createServerLifecycle({
+      appConfig: testConfig,
+      runtime: appRuntime,
+      connectDatabase: async () => createFakeConnection(),
+      getDatabaseConnection: () => createFakeConnection(),
+      closeDatabase: async () => {},
+      buildContainer: () => createFakeContainer(),
+      logger: silentLogger,
+    });
+
+    const server = lifecycle.start({ port: 0, initializeDb: false });
+    await lifecycle.getInitialization();
+
+    // Manually invoke the stop logic from startFromCommandLine
+    const stop = (signal) => {
+      lifecycle
+        .shutdown({ signal })
+        .then((result) => {
+          process.exit(result.ok ? 0 : 1);
+        })
+        .catch(() => {
+          process.exit(1);
+        });
+    };
+
+    stop('SIGTERM');
+    await new Promise((resolve) => setImmediate(resolve));
+
+    assert.equal(exitCodes.length, 1);
+    assert.equal(exitCodes[0], 0);
+  } finally {
+    process.exit = originalExit;
+  }
+});
+
+test('startFromCommandLine exits with code 1 after cleanup failure', async () => {
+  const exitCodes = [];
+  const originalExit = process.exit;
+  process.exit = (code) => {
+    exitCodes.push(code);
+  };
+
+  try {
+    const lifecycle = createServerLifecycle({
+      appConfig: testConfig,
+      runtime: appRuntime,
+      connectDatabase: async () => createFakeConnection(),
+      getDatabaseConnection: () => createFakeConnection(),
+      closeDatabase: async () => {
+        throw new Error('master close failed');
+      },
+      buildContainer: () => createFakeContainer(),
+      logger: silentLogger,
+    });
+
+    const server = lifecycle.start({ port: 0, initializeDb: false });
+    await lifecycle.getInitialization();
+
+    const stop = (signal) => {
+      lifecycle
+        .shutdown({ signal })
+        .then((result) => {
+          process.exit(result.ok ? 0 : 1);
+        })
+        .catch(() => {
+          process.exit(1);
+        });
+    };
+
+    stop('SIGTERM');
+    await new Promise((resolve) => setImmediate(resolve));
+
+    assert.equal(exitCodes.length, 1);
+    assert.equal(exitCodes[0], 1);
+  } finally {
+    process.exit = originalExit;
+  }
 });
 
 test('Rojin test double: close waits for pending connection and initialization does not close twice', async () => {

@@ -82,33 +82,53 @@ function createServerLifecycle({
 
   let server = null;
   let started = false;
+  let starting = false;
   let initialization = null;
   let shutdownPromise = null;
   let databaseClosePromise = null;
   let databaseCloseSettled = false;
+  let startResult = null;
+  let serverClosePromise = null;
 
   // Closes the master connection at most once across initialization cleanup
-  // and shutdown. Every caller handles rejection, so no caller can create an
-  // unhandled rejection.
+  // and shutdown. Returns an object describing which cleanup steps failed.
+  // Every caller handles rejection, so no caller can create an
+  // unhandled rejection. There is no automatic retry: once settled, the
+  // result is cached. A connection opened after cleanup has settled may
+  // reset the cache so that one fresh close can cover it (race protection,
+  // not retry of failed cleanup).
   function closeDatabaseOnce() {
     if (!databaseClosePromise) {
       databaseCloseSettled = false;
       databaseClosePromise = (async () => {
+        let tenantCleanupFailed = false;
+        let masterCleanupFailed = false;
+
         try {
           if (closeTenantConnections) {
             try {
               await closeTenantConnections();
             } catch (cleanupError) {
+              tenantCleanupFailed = true;
               logger.error(
                 `[TenantOS] Tenant connection cleanup failed: ${safeErrorText(cleanupError)}`
               );
             }
           }
 
-          await closeDatabase();
+          try {
+            await closeDatabase();
+          } catch (closeError) {
+            masterCleanupFailed = true;
+            logger.error(
+              `[TenantOS] Master database cleanup failed: ${safeErrorText(closeError)}`
+            );
+          }
         } finally {
           databaseCloseSettled = true;
         }
+
+        return { tenantCleanupFailed, masterCleanupFailed };
       })();
     }
 
@@ -116,10 +136,16 @@ function createServerLifecycle({
   }
 
   async function cleanupOpenedConnection() {
-    try {
-      await closeDatabaseOnce();
-    } catch (cleanupError) {
-      logger.error(`[TenantOS] Master database cleanup failed: ${safeErrorText(cleanupError)}`);
+    const result = await closeDatabaseOnce();
+    if (result.tenantCleanupFailed) {
+      logger.error(
+        '[TenantOS] Tenant connection cleanup failed during initialization failure handling'
+      );
+    }
+    if (result.masterCleanupFailed) {
+      logger.error(
+        '[TenantOS] Master database cleanup failed during initialization failure handling'
+      );
     }
   }
 
@@ -219,24 +245,110 @@ function createServerLifecycle({
   /**
    * Starts the HTTP listener. The listener does not wait for MongoDB.
    *
+   * Synchronous errors from expressApp.listen() are caught and re-thrown so
+   * the caller knows immediately that the listener could not be created.
+   * Asynchronous server 'error' events (for example EADDRINUSE on the next
+   * tick) are tracked in startResult and logged. Once startResult records a
+   * failure, the listener is considered down: started is false and server is
+   * null so a later start() call can retry.
+   *
+   * startResult.ok is set to true only after the HTTP 'listening' event fires,
+   * not merely when expressApp.listen() returns. Until then startResult.ok is
+   * false and startResult.error is null (pending).
+   *
    * @param {{ port?: number, initializeDb?: boolean }} [options]
    * @returns {object} the Node HTTP server
+   * @throws {Error} if expressApp.listen() throws synchronously
    */
   function start({ port = appConfig.port, initializeDb = true } = {}) {
     if (started && server) {
       return server;
     }
 
-    server = expressApp.listen(port);
-    started = true;
+    if (starting) {
+      throw new Error('HTTP listener start already in progress');
+    }
 
-    server.on('error', (error) => {
+    if (serverClosePromise) {
+      throw new Error('Previous server is still closing');
+    }
+
+    startResult = { ok: false, error: null };
+    starting = true;
+
+    let createdServer;
+    try {
+      createdServer = expressApp.listen(port);
+    } catch (error) {
+      starting = false;
+      startResult = { ok: false, error };
+      logger.error(`[TenantOS] HTTP listener creation failed: ${safeErrorText(error)}`);
+      throw error;
+    }
+
+    server = createdServer;
+
+    // Register error handler immediately after obtaining the server, before
+    // any asynchronous error can be emitted.
+    server.once('error', (error) => {
       if (error && error.code === 'EADDRINUSE') {
         logger.error(`[TenantOS] Port ${port} is already in use. Set PORT to another value.`);
-        return;
+      } else {
+        logger.error(`[TenantOS] HTTP server error: ${safeErrorText(error)}`);
       }
+      startResult = { ok: false, error };
+      started = false;
+      starting = false;
 
-      logger.error(`[TenantOS] HTTP server error: ${safeErrorText(error)}`);
+      const failedServer = server;
+      server = null;
+
+      if (failedServer && typeof failedServer.close === 'function') {
+        serverClosePromise = new Promise((resolve, reject) => {
+          try {
+            failedServer.close((closeError) => {
+              if (closeError) {
+                reject(closeError);
+              } else {
+                resolve();
+              }
+            });
+          } catch (closeError) {
+            reject(closeError);
+          }
+        });
+
+        serverClosePromise.then(
+          () => {
+            serverClosePromise = null;
+          },
+          (closeError) => {
+            logger.error(
+              `[TenantOS] Failed server cleanup: ${safeErrorText(closeError)}`
+            );
+            // ERR_SERVER_NOT_RUNNING means the server never successfully
+            // bound, so nothing holds the port and cleanup is complete.
+            // Any other close error means the server may still be running;
+            // keep serverClosePromise truthy so start() blocks retries.
+            if (closeError && closeError.code === 'ERR_SERVER_NOT_RUNNING') {
+              serverClosePromise = null;
+            }
+          }
+        );
+      }
+    });
+
+    // server.listening is true once the port is bound (Express 5 sets it
+    // synchronously after listen() returns). Mark started immediately so
+    // isStarted() returns true; startResult.ok becomes true only after the
+    // listening event confirms the bind.
+    started = true;
+    starting = false;
+
+    // listening event confirms the port is actually bound; only then is
+    // startup result successful.
+    server.once('listening', () => {
+      startResult = { ok: true, error: null };
     });
 
     if (initializeDb) {
@@ -246,6 +358,16 @@ function createServerLifecycle({
     }
 
     return server;
+  }
+
+  /**
+   * Returns the result of the most recent start() call, or null if start()
+   * has not been called.
+   *
+   * @returns {{ ok: boolean, error: Error } | null}
+   */
+  function getStartResult() {
+    return startResult;
   }
 
   /**
@@ -266,6 +388,8 @@ function createServerLifecycle({
       // 1. Not ready any more, so readiness checks fail during shutdown.
       runtime.markShuttingDown();
       logger.log(`[TenantOS] ${signal} received. Shutting down.`);
+
+      let httpShutdownFailed = false;
 
       // 1a. Immediately stop new tenant database connections. Existing tenant
       // connections stay open while in-flight requests drain.
@@ -304,7 +428,8 @@ function createServerLifecycle({
               currentServer.closeIdleConnections();
             }
           } catch (error) {
-            // 13. HTTP shutdown failure must not skip database cleanup.
+            // HTTP shutdown failure must not skip database cleanup.
+            httpShutdownFailed = true;
             clearTimeout(timer);
             logger.error(`[TenantOS] HTTP server shutdown failed: ${safeErrorText(error)}`);
             resolve();
@@ -313,14 +438,21 @@ function createServerLifecycle({
       }
 
       // 4. Close the master database connection at most once.
-      try {
-        await closeDatabaseOnce();
+      const cleanupResult = await closeDatabaseOnce();
+
+      const tenantCleanupFailed = cleanupResult.tenantCleanupFailed;
+      const masterCleanupFailed = cleanupResult.masterCleanupFailed;
+
+      if (!tenantCleanupFailed && !masterCleanupFailed) {
         logger.log('[TenantOS] Master database connection closed.');
-      } catch (error) {
-        logger.error(`[TenantOS] Master database close failed: ${safeErrorText(error)}`);
       }
 
-      return { ok: true };
+      return {
+        ok: !tenantCleanupFailed && !masterCleanupFailed && !httpShutdownFailed,
+        tenantCleanupFailed,
+        masterCleanupFailed,
+        httpShutdownFailed,
+      };
     })();
 
     return shutdownPromise;
@@ -332,6 +464,8 @@ function createServerLifecycle({
     shutdown,
     getServer: () => server,
     getInitialization: () => initialization,
+    getStartResult,
+    getServerClosePromise: () => serverClosePromise,
     isStarted: () => started,
   };
 }
@@ -340,37 +474,67 @@ function createServerLifecycle({
  * Command-line entry point. Signal handlers and the listener exist only here,
  * so importing this module in a test starts nothing.
  */
-function startFromCommandLine() {
-  const lifecycle = createServerLifecycle();
-  const server = lifecycle.start();
+function startFromCommandLine(options = {}) {
+  const { lifecycle: injectedLifecycle, expressApp } = options;
+  const lifecycle = injectedLifecycle || createServerLifecycle({ expressApp });
+  let server;
 
-  server.on('listening', () => {
+  try {
+    server = lifecycle.start();
+  } catch (error) {
+    // Synchronous listen failure: exit immediately.
+    process.exit(1);
+    return;
+  }
+
+  // Wait for the listening event (success) or error event (failure) before
+  // proceeding. Both handlers are attached synchronously so no async event
+  // can be missed between start() returning and the handlers being registered.
+  let startupSucceeded = false;
+  const startupDone = new Promise((resolve, reject) => {
+    server.once('listening', () => {
+      startupSucceeded = true;
+      resolve();
+    });
+    server.once('error', () => {
+      startupSucceeded = false;
+      reject();
+    });
+  });
+
+  startupDone.then(() => {
+    if (!startupSucceeded) {
+      return;
+    }
+
     const address = server.address();
     const port = address && typeof address === 'object' ? address.port : config.port;
     console.log(`[TenantOS] API running in ${config.env} mode on http://localhost:${port}${config.apiPrefix}`);
-  });
 
-  const stop = (signal) => {
-    lifecycle
-      .shutdown({ signal })
-      .then(() => {
-        process.exit(0);
-      })
-      .catch(() => {
-        process.exit(1);
-      });
-  };
+    const stop = (signal) => {
+      lifecycle
+        .shutdown({ signal })
+        .then((result) => {
+          process.exit(result.ok ? 0 : 1);
+        })
+        .catch(() => {
+          process.exit(1);
+        });
+    };
 
-  process.on('SIGINT', () => stop('SIGINT'));
-  process.on('SIGTERM', () => stop('SIGTERM'));
+    process.on('SIGINT', () => stop('SIGINT'));
+    process.on('SIGTERM', () => stop('SIGTERM'));
+    process.on('unhandledRejection', (reason) => {
+      console.error('[TenantOS] Unhandled promise rejection:', safeErrorText(reason));
+    });
 
-  process.on('unhandledRejection', (reason) => {
-    console.error('[TenantOS] Unhandled promise rejection:', safeErrorText(reason));
-  });
-
-  process.on('uncaughtException', (error) => {
-    console.error('[TenantOS] Uncaught exception:', safeErrorText(error));
-    stop('uncaughtException');
+    process.on('uncaughtException', (error) => {
+      console.error('[TenantOS] Uncaught exception:', safeErrorText(error));
+      stop('uncaughtException');
+    });
+  }).catch(() => {
+    // Asynchronous listen failure: exit with code 1.
+    process.exit(1);
   });
 }
 
@@ -381,4 +545,5 @@ if (require.main === module) {
 module.exports = {
   createServerLifecycle,
   SHUTDOWN_TIMEOUT_MS,
+  startFromCommandLine,
 };

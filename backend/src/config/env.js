@@ -10,12 +10,23 @@ const { loadAuthConfig } = require('./runtime');
 // Outside production the .env file wins over stray shell variables (for example a
 // global PORT set by another tool). In production the real process environment wins,
 // so a stale .env on the server cannot override deployed settings.
+// An explicitly supplied process NODE_ENV must never be overridden by .env: capture
+// it before loading and restore it afterwards, while leaving every other key's
+// override behaviour unchanged.
+const rawNodeEnv = process.env.NODE_ENV;
+const explicitNodeEnv =
+  typeof rawNodeEnv === 'string' && rawNodeEnv.trim() !== '' ? rawNodeEnv : undefined;
+
 const overrideEnvFile = (process.env.NODE_ENV || '').trim() !== 'production';
 dotenv.config({
   path: path.resolve(__dirname, '..', '..', '.env'),
   override: overrideEnvFile,
   quiet: true,
 });
+
+if (explicitNodeEnv !== undefined) {
+  process.env.NODE_ENV = explicitNodeEnv;
+}
 
 const errors = [];
 
@@ -117,7 +128,7 @@ const readSubdomainList = (name, fallback) => {
 
 const NODE_ENV = readString('NODE_ENV', {
   fallback: 'development',
-  allowed: ['development', 'test', 'production'],
+  allowed: ['development', 'test', 'production', 'staging'],
 });
 
 const PORT = readPort('PORT', 5000);
@@ -271,6 +282,7 @@ const configValues = {
   isDevelopment: NODE_ENV === 'development',
   isProduction: NODE_ENV === 'production',
   isTest: NODE_ENV === 'test',
+  isStaging: NODE_ENV === 'staging',
   port: PORT,
   clientUrl: CLIENT_URL,
   rootDomain: ROOT_DOMAIN,

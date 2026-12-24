@@ -6,12 +6,20 @@ const {
   registryTenantResolution,
 } = require('../middleware/tenant-resolution.middleware');
 const { rateLimiters } = require('../middleware/rate-limit.middleware');
+const { appRuntime } = require('../runtime/app-runtime');
+const { authenticate } = require('../middleware/auth.middleware');
+const { requireRole } = require('../middleware/authorization.middleware');
+const { createTenantIntegration } = require('../tenant-integration');
+const { OWNER, ADMIN } = require('../modules/auth/roles');
+const { ServiceError } = require('../utils/service-error');
 
 const router = Router();
 
 // Mounted once for every route in this router. Do not add it again per route.
 router.use(rateLimiters.tenant);
 router.use(requireTenant);
+
+const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 
 // GET /api/v1/tenant/context
 //
@@ -49,5 +57,81 @@ router.get('/', registryTenantResolution, (req, res) => {
     },
   });
 });
+
+// Ensures the authenticated principal belongs to the same tenant resolved from
+// the hostname. Never reads tenant id or role from the request body.
+const matchAuthenticatedTenant = (req, res, next) => {
+  const auth = req && req.auth;
+  const tenant = req && req.tenant;
+
+  if (
+    auth === null ||
+    typeof auth !== 'object' ||
+    Array.isArray(auth) ||
+    !hasOwn(auth, 'tenantId') ||
+    typeof auth.tenantId !== 'string' ||
+    auth.tenantId.trim().length === 0
+  ) {
+    return next(
+      new ServiceError({
+        code: 'UNAUTHORIZED',
+        message: 'Missing or invalid authenticated principal tenant',
+        statusCode: 401,
+        publicMessage: 'Authentication required',
+      })
+    );
+  }
+
+  if (
+    !tenant ||
+    typeof tenant.id !== 'string' ||
+    tenant.id.trim().length === 0 ||
+    auth.tenantId !== tenant.id
+  ) {
+    return next(
+      new ServiceError({
+        code: 'FORBIDDEN',
+        message: 'Authenticated tenant does not match the request tenant',
+        statusCode: 403,
+        publicMessage: 'Forbidden',
+      })
+    );
+  }
+
+  next();
+};
+
+// PATCH /api/v1/tenant/frontend-origin
+//
+// Updates the verified tenant's frontend origin. The tenant id comes only from
+// req.tenant (resolved from the Host header and verified by the registry). The
+// request body may carry frontendOrigin only; tenant ids and roles are never
+// accepted from the body. Middleware order:
+//   registryTenantResolution -> authenticate -> matchAuthenticatedTenant ->
+//   requireRole(Owner, Admin) -> handler
+router.patch(
+  '/frontend-origin',
+  registryTenantResolution,
+  authenticate,
+  matchAuthenticatedTenant,
+  requireRole(OWNER, ADMIN),
+  async (req, res) => {
+    const container = appRuntime.getTenantContainer();
+    const integration = createTenantIntegration({
+      tenantService: container.tenantService,
+    });
+
+    const { frontendOrigin } = req.body || {};
+    const updated = await integration.updateFrontendOrigin({
+      tenantId: req.tenant.id,
+      frontendOrigin,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: { tenant: updated },
+    });
+  }
+);
 
 module.exports = router;

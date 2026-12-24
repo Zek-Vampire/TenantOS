@@ -450,6 +450,7 @@ test('shutdown blocks new tenant connections immediately and closes tenants only
   let drainRequested = false;
   const fakeServer = {
     on() {},
+    once() {},
     close(callback) {
       drainRequested = true;
       drainGate.then(() => callback());
