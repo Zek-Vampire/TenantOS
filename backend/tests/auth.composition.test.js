@@ -305,5 +305,5 @@ test('composeAuth: service exposes frozen auth methods', async () => {
   const service = composeAuth(makeValidStorage(), VALID_CONFIG);
 
   assert.equal(Object.isFrozen(service), true);
-  assert.equal(Object.keys(service).length, 8);
+  assert.equal(Object.keys(service).length, 9);
 });

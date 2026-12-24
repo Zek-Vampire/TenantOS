@@ -141,6 +141,25 @@ function createAuthService(deps = {}) {
     return { loggedOut: true };
   }
 
+  // Internal call after verified Host and Bearer middleware. Never accept a target from HTTP input.
+  async function logoutAllSessions(value) {
+    const { tenantId, userId, sessionId } = input(value, ['tenantId', 'userId', 'sessionId'], [], 'SESSION_INVALID');
+    if (!validId(userId) || !validId(sessionId)) throw failure('SESSION_INVALID');
+    const sessions = await repositories.sessions(tenantId);
+    requireMethods(sessions, ['revokeAllForUser']);
+    activeSession(await sessions.findById({ sessionId }), { sessionId, userId });
+    await current(tenantId, userId);
+    await sessions.revokeAllForUser({ userId });
+    // A zero count can be legitimate after a competing logout. Never acknowledge
+    // a bulk write if the caller's own session is still usable.
+    const after = await sessions.findById({ sessionId });
+    if (after?.sessionId !== sessionId || after.userId !== userId ||
+        (after.revokedAt === null && after.expiresAt.getTime() > Date.now())) {
+      throw failure('REPOSITORY_FAILURE');
+    }
+    return { loggedOut: true };
+  }
+
   function verifyAccessToken(value) {
     const { token } = input(value, ['token'], [], 'TOKEN_INVALID');
     const claims = Object.freeze(tokenService.verify(token));
@@ -160,6 +179,8 @@ function createAuthService(deps = {}) {
     const session = activeSession(await sessions.findById({ sessionId }), { sessionId, userId });
     if (tokenContext.exp * 1000 > session.expiresAt.getTime()) throw failure('SESSION_INVALID');
     const { role } = await current(tenantId, userId);
+    // Identity and membership reads may overlap revocation. Recheck before release.
+    activeSession(await sessions.findById({ sessionId }), { sessionId, userId });
     return { userId, sessionId, tenantId, role, tokenId };
   }
 
@@ -169,7 +190,7 @@ function createAuthService(deps = {}) {
   }
 
   return Object.freeze({
-    registerUser, login, refreshSession, logoutSession, verifyAccessToken, getPrincipal,
+    registerUser, login, refreshSession, logoutSession, logoutAllSessions, verifyAccessToken, getPrincipal,
     async getCurrentUser(value) {
       const { tenantId, userId } = input(value, ['tenantId', 'userId']);
       return current(tenantId, userId);
