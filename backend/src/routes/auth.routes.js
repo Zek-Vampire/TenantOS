@@ -7,6 +7,7 @@ const {
   validateRegister,
   validateRefresh,
   validateLogout,
+  validateLogoutAll,
 } = require('../validators/auth.validators');
 const { rateLimiters } = require('../middleware/rate-limit.middleware');
 const { appRuntime } = require('../runtime/app-runtime');
@@ -343,6 +344,32 @@ function createAuthRouter(rateLimiter = rateLimiters.auth) {
       const authService = container.authService;
 
       await authService.logoutSession({
+        tenantId: req.auth.tenantId,
+        userId: req.auth.userId,
+        sessionId: req.auth.sessionId,
+      });
+
+      clearRefreshCookie(res);
+
+      res.status(200).json({
+        success: true,
+        data: {
+          loggedOut: true,
+        },
+      });
+    }
+  );
+
+  authRouter.post(
+    '/logout-all',
+    authenticate,
+    validateTenantOrigin,
+    validateLogoutAll,
+    async (req, res) => {
+      const container = appRuntime.getTenantContainer();
+      const authService = container.authService;
+
+      await authService.logoutAllSessions({
         tenantId: req.auth.tenantId,
         userId: req.auth.userId,
         sessionId: req.auth.sessionId,

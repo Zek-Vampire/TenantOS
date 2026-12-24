@@ -58,6 +58,7 @@ const loginBodySchema = Object.freeze({
 
 const refreshBodySchema = Object.freeze({});
 const logoutBodySchema = Object.freeze({});
+const logoutAllBodySchema = Object.freeze({});
 
 // Prebuilt Express body-validation middleware. Each route uses the matching
 // validator once. Successful requests get a frozen req.validated.body that
@@ -66,6 +67,7 @@ const validateRegister = validateBody(registerBodySchema);
 const validateLogin = validateBody(loginBodySchema);
 const validateRefresh = validateBody(refreshBodySchema);
 const validateLogout = validateBody(logoutBodySchema);
+const validateLogoutAll = validateBody(logoutAllBodySchema);
 
 module.exports = {
   EMAIL_PATTERN,
@@ -73,8 +75,10 @@ module.exports = {
   loginBodySchema,
   refreshBodySchema,
   logoutBodySchema,
+  logoutAllBodySchema,
   validateRegister,
   validateLogin,
   validateRefresh,
   validateLogout,
+  validateLogoutAll,
 };

@@ -1758,6 +1758,243 @@ test('POST /api/v1/auth/logout is idempotent - second logout does not succeed', 
 });
 
 // ============================================================================
+// Logout-all tests
+// ============================================================================
+
+function makeLogoutAllAuthService() {
+  const sessions = new Map();
+
+  return {
+    async logoutAllSessions({ tenantId, userId, sessionId }) {
+      let found = false;
+      for (const session of sessions.values()) {
+        if (session.sessionId === sessionId && session.userId === userId && session.tenantId === tenantId) {
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        throw new ServiceError({
+          code: 'SESSION_INVALID',
+          message: 'Session not found',
+          statusCode: 401,
+          publicMessage: 'Authentication required',
+        });
+      }
+      for (const session of sessions.values()) {
+        if (session.userId === userId && session.tenantId === tenantId) {
+          session.revokedAt = new Date();
+        }
+      }
+      return { loggedOut: true };
+    },
+
+    async authenticateAccessToken({ accessToken, tenantId }) {
+      const claims = jwt.verify(accessToken, SECRET, { algorithms: ['HS256'] });
+      if (claims.tenantId !== tenantId) {
+        throw new ServiceError({
+          code: 'AUTH_TENANT_MISMATCH',
+          message: 'Tenant mismatch',
+          statusCode: 401,
+          publicMessage: 'Authentication required',
+        });
+      }
+      return Object.freeze({
+        userId: claims.sub,
+        sessionId: claims.sid,
+        tenantId: claims.tenantId,
+        role: 'member',
+        tokenId: claims.jti,
+      });
+    },
+
+    _createSession(userId, sessionId, expiresAt, refreshTokenHash) {
+      sessions.set(refreshTokenHash, { userId, sessionId, tenantId: verifiedTenant.id, expiresAt, revokedAt: null });
+    },
+
+    _getRefreshService() {
+      return {
+        digest: () => 'mock-hash',
+        generate: () => ({ refreshToken: 'mock-token', refreshTokenHash: 'mock-hash' }),
+      };
+    },
+  };
+}
+
+test('POST /api/v1/auth/logout-all revokes all sessions and clears cookie', async () => {
+  const logoutAllAuthService = makeLogoutAllAuthService();
+  installContainer(logoutAllAuthService, validTenantService);
+
+  const accessToken = makeAccessToken();
+  const { refreshToken } = logoutAllAuthService._getRefreshService().generate();
+  logoutAllAuthService._createSession(USER_ID, SESSION_ID, new Date(Date.now() + 7 * 86400000), logoutAllAuthService._getRefreshService().digest(refreshToken));
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/logout-all', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        Cookie: `${REFRESH_COOKIE_NAME}=${refreshToken}`,
+        Origin: 'http://tenantos.local:5173',
+      },
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+    assert.deepEqual(response.body.data, { loggedOut: true });
+
+    const setCookie = response.headers['set-cookie'];
+    assert.ok(setCookie, 'Set-Cookie header should be present');
+    const clearedCookie = setCookie.find((c) => c.startsWith(`${REFRESH_COOKIE_NAME}=`));
+    assert.ok(clearedCookie, 'Refresh cookie should be cleared');
+  });
+});
+
+test('POST /api/v1/auth/logout-all rejects missing access token', async () => {
+  const logoutAllAuthService = makeLogoutAllAuthService();
+  installContainer(logoutAllAuthService, validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/logout-all', {
+      method: 'POST',
+      headers: { Origin: 'http://tenantos.local:5173' },
+    });
+
+    assert.equal(response.status, 401);
+    assert.equal(response.body.error.code, 'UNAUTHORIZED');
+  });
+});
+
+test('POST /api/v1/auth/logout-all rejects invalid access token', async () => {
+  const logoutAllAuthService = makeLogoutAllAuthService();
+  installContainer(logoutAllAuthService, validTenantService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/logout-all', {
+      method: 'POST',
+      headers: {
+        authorization: 'Bearer invalid-token',
+        Origin: 'http://tenantos.local:5173',
+      },
+    });
+
+    assert.equal(response.status, 401);
+    assert.equal(response.body.error.code, 'UNAUTHORIZED');
+  });
+});
+
+test('POST /api/v1/auth/logout-all rejects missing Origin header', async () => {
+  const logoutAllAuthService = makeLogoutAllAuthService();
+  installContainer(logoutAllAuthService, validTenantService);
+
+  const accessToken = makeAccessToken();
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/logout-all', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
+  });
+});
+
+test('POST /api/v1/auth/logout-all rejects incorrect tenant Origin', async () => {
+  const logoutAllAuthService = makeLogoutAllAuthService();
+  installContainer(logoutAllAuthService, validTenantService);
+
+  const accessToken = makeAccessToken();
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/logout-all', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        Origin: 'https://evil.example.com',
+      },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'FORBIDDEN');
+  });
+});
+
+test('POST /api/v1/auth/logout-all accepts valid tenant Origin', async () => {
+  const logoutAllAuthService = makeLogoutAllAuthService();
+  installContainer(logoutAllAuthService, validTenantService);
+
+  const accessToken = makeAccessToken();
+  const { refreshToken } = logoutAllAuthService._getRefreshService().generate();
+  logoutAllAuthService._createSession(USER_ID, SESSION_ID, new Date(Date.now() + 7 * 86400000), logoutAllAuthService._getRefreshService().digest(refreshToken));
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/logout-all', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        Cookie: `${REFRESH_COOKIE_NAME}=${refreshToken}`,
+        Origin: 'http://tenantos.local:5173',
+      },
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+    assert.deepEqual(response.body.data, { loggedOut: true });
+  });
+});
+
+test('POST /api/v1/auth/logout-all rejects unknown body fields', async () => {
+  const logoutAllAuthService = makeLogoutAllAuthService();
+  installContainer(logoutAllAuthService, validTenantService);
+
+  const accessToken = makeAccessToken();
+  const { refreshToken } = logoutAllAuthService._getRefreshService().generate();
+  logoutAllAuthService._createSession(USER_ID, SESSION_ID, new Date(Date.now() + 7 * 86400000), logoutAllAuthService._getRefreshService().digest(refreshToken));
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/logout-all', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        Origin: 'http://tenantos.local:5173',
+      },
+      body: { userId: 'user-other-999', tenantId: 'tenant-other-999', role: 'admin' },
+    });
+
+    assert.equal(response.status, 400);
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'VALIDATION_ERROR');
+  });
+});
+
+test('POST /api/v1/auth/logout-all ignores client-supplied identity fields', async () => {
+  const logoutAllAuthService = makeLogoutAllAuthService();
+  installContainer(logoutAllAuthService, validTenantService);
+
+  const accessToken = makeAccessToken();
+  const { refreshToken } = logoutAllAuthService._getRefreshService().generate();
+  logoutAllAuthService._createSession(USER_ID, SESSION_ID, new Date(Date.now() + 7 * 86400000), logoutAllAuthService._getRefreshService().digest(refreshToken));
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/auth/logout-all', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        Cookie: `${REFRESH_COOKIE_NAME}=${refreshToken}`,
+        Origin: 'http://tenantos.local:5173',
+        'X-User-Id': 'user-other-999',
+        'X-Tenant-Id': 'tenant-other-999',
+      },
+    });
+
+    // Should succeed using verified identity, ignoring client-supplied headers
+    assert.equal(response.status, 200);
+    assert.equal(response.body.data.loggedOut, true);
+  });
+});
+
+// ============================================================================
 // CSRF / Origin policy security tests
 // ============================================================================
 
