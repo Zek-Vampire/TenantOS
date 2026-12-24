@@ -1,4 +1,3 @@
-
 'use strict';
 
 const mongoose = require('mongoose');
@@ -69,9 +68,7 @@ function createSafeCleanupError(error) {
   );
 
   safeError.name =
-    typeof error?.name === 'string'
-      ? error.name
-      : 'Error';
+    typeof error?.name === 'string' ? error.name : 'Error';
 
   if (
     error &&
@@ -103,6 +100,8 @@ function closeMasterDatabase() {
         await connection.close();
         masterConnection = null;
       } catch (error) {
+        // Preserve the connection reference and failed close promise.
+        // A later shutdown call must not retry this cleanup.
         throw createSafeCleanupError(error);
       }
     }
