@@ -9,6 +9,7 @@ const { rateLimiters } = require('../middleware/rate-limit.middleware');
 const { appRuntime } = require('../runtime/app-runtime');
 const { authenticate } = require('../middleware/auth.middleware');
 const { requireRole } = require('../middleware/authorization.middleware');
+const { validateBody } = require('../validators/validation');
 const { createTenantIntegration } = require('../tenant-integration');
 const { OWNER, ADMIN } = require('../modules/auth/roles');
 const { ServiceError } = require('../utils/service-error');
@@ -20,6 +21,10 @@ router.use(rateLimiters.tenant);
 router.use(requireTenant);
 
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+
+const frontendOriginBodySchema = {
+  frontendOrigin: {},
+};
 
 // GET /api/v1/tenant/context
 //
@@ -115,13 +120,14 @@ router.patch(
   authenticate,
   matchAuthenticatedTenant,
   requireRole(OWNER, ADMIN),
+  validateBody(frontendOriginBodySchema),
   async (req, res) => {
     const container = appRuntime.getTenantContainer();
     const integration = createTenantIntegration({
       tenantService: container.tenantService,
     });
 
-    const { frontendOrigin } = req.body || {};
+    const { frontendOrigin } = req.validated.body;
     const updated = await integration.updateFrontendOrigin({
       tenantId: req.tenant.id,
       frontendOrigin,

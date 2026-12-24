@@ -589,6 +589,72 @@ master database, and does not prove that the tenant is registered. It
 provides candidate hostname context only. Prefer `GET /api/v1/tenant` for
 registry-backed tenant display data.
 
+### 2.5 `PATCH /api/v1/tenant/frontend-origin`
+
+Purpose: updates the verified tenant's frontend origin. Only `Owner` and `Admin`
+may call this endpoint; `Member` and unauthenticated callers are rejected.
+
+- Method: `PATCH`
+- Authentication: **required** (valid Bearer access token)
+- Tenant hostname: **required** (for example `acme.tenantos.local`)
+- Rate limiters: global, then tenant
+- Role gate: `OWNER`, `ADMIN` (via `requireRole` middleware)
+- Tenant identification: request `Host` header only. `X-Tenant-Slug`, query
+  parameters, and request body fields are ignored. The tenant id is taken from
+  the verified `req.tenant` established by hostname resolution and registry
+  lookup. Client-supplied `tenantId` or `role` in the request body are ignored.
+- Request body: optional `frontendOrigin` field only. Unknown fields are
+  rejected with HTTP 400 `VALIDATION_ERROR`. An empty string or omitted field
+  clears the origin.
+- Rate limiters: global, then tenant
+
+Success response: HTTP 200
+
+```json
+{
+  "success": true,
+  "data": {
+    "tenant": {
+      "slug": "acme",
+      "name": "Acme Technologies",
+      "status": "active",
+      "frontendOrigin": "https://acme.example.com"
+    }
+  }
+}
+```
+
+The `frontendOrigin` field is present only when a non-empty origin has been
+configured. When the origin is cleared (empty string or omitted field), the
+field is omitted from the response.
+
+Frontend-origin validation rules:
+
+- Must be a valid URL
+- Must use `http` or `https` scheme
+- Must not include credentials (`user:pass@`)
+- Must not include a path, query string, or fragment
+- Port must not be `0`
+
+Hostname, rate-limit, authentication, authorization, and validation errors:
+
+| Condition | HTTP | `error.code` | Message |
+|-----------|------|--------------|---------|
+| Root domain or no tenant context | 400 | `TENANT_REQUIRED` | `This endpoint requires a tenant subdomain` |
+| Reserved subdomain (`api`, `www`, `admin`, `app`) | 403 | `RESERVED_SUBDOMAIN` | `This subdomain is reserved and cannot be used as a tenant` |
+| Nested subdomain / malformed host / IP | 400 | `INVALID_HOSTNAME` | Fixed hostname error message |
+| Host outside `ROOT_DOMAIN` | 400 | `UNSUPPORTED_DOMAIN` | `The request hostname does not belong to the configured root domain` |
+| Missing host | 400 | `MISSING_HOSTNAME` | `The request has no hostname` |
+| Missing or invalid Bearer token | 401 | `UNAUTHORIZED` | `Authentication required` |
+| Member role (not Owner or Admin) | 403 | `FORBIDDEN` | `Forbidden` |
+| Unknown tenant slug | 404 | `TENANT_NOT_FOUND` | `Tenant not found` |
+| Tenant exists but status is not `active` | 403 | `TENANT_INACTIVE` | `Tenant is not active` |
+| Request body contains unknown fields | 400 | `VALIDATION_ERROR` | `Request contains an unexpected field` |
+| Invalid frontend origin | 400 | `VALIDATION_ERROR` or `INVALID_FRONTEND_ORIGIN` | Fixed validation message |
+| Database/container not ready | 503 | `TENANT_CONTAINER_UNAVAILABLE` | `Tenant service is not ready` |
+| Repository update failure | 503 | `TENANT_REPOSITORY_FAILURE` | `Unable to update tenant` |
+| Rate limit exceeded | 429 | `TOO_MANY_REQUESTS` | `Too many requests, please try again later` |
+
 ---
 
 ## 3. Method behavior

@@ -477,14 +477,68 @@ test('PATCH frontend-origin: uses the verified tenant id, not a body-supplied id
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant/frontend-origin', {
-      body: JSON.stringify({ tenantId: 'tenant-other-001', frontendOrigin: 'https://acme.example.com', role: 'admin' }),
+      body: JSON.stringify({ frontendOrigin: 'https://acme.example.com' }),
     });
 
     assert.equal(response.status, 200);
-    // The service was invoked with the verified tenant id, never the body-supplied one.
+    // The service was invoked with the verified tenant id, never a body-supplied one.
     assert.equal(tenantService.updateCalls.length, 1);
     assert.equal(tenantService.updateCalls[0].tenantId, TENANT_ID);
-    assert.notEqual(tenantService.updateCalls[0].tenantId, 'tenant-other-001');
     assert.equal(response.body.data.tenant.frontendOrigin, 'https://acme.example.com');
+  });
+});
+
+// --- request body validation ---
+
+test('PATCH frontend-origin: rejects unknown body fields', async () => {
+  const tenantService = createFakeTenantService();
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/tenant/frontend-origin', {
+      body: JSON.stringify({ frontendOrigin: 'https://acme.example.com', tenantId: 'tenant-other-001', role: 'admin' }),
+    });
+
+    assert.equal(response.status, 400);
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'VALIDATION_ERROR');
+    assert.equal(tenantService.updateCalls.length, 0);
+  });
+});
+
+test('PATCH frontend-origin: missing body clears origin', async () => {
+  const tenantService = createFakeTenantService();
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/tenant/frontend-origin', {
+      method: 'PATCH',
+      headers: {},
+      body: undefined,
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+    assert.equal(response.body.data.tenant.frontendOrigin, undefined);
+    assert.equal(tenantService.updateCalls[0].frontendOrigin, undefined);
+  });
+});
+
+test('PATCH frontend-origin: empty body clears origin', async () => {
+  const tenantService = createFakeTenantService();
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/tenant/frontend-origin', {
+      body: JSON.stringify({}),
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+    assert.equal(response.body.data.tenant.frontendOrigin, undefined);
+    assert.equal(tenantService.updateCalls[0].frontendOrigin, undefined);
   });
 });
