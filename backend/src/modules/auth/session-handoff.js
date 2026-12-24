@@ -35,6 +35,19 @@ function createSessionHandoff(authService, writeRefresh, clearRefresh) {
     return data;
   }
 
+  async function endSession(tenantId, principal, operation) {
+    if (!principal || principal.tenantId !== tenantId) throw failure('TENANT_MISMATCH');
+    const { userId, sessionId } = principal;
+    const result = await authService[operation]({ tenantId, userId, sessionId });
+    if (result?.loggedOut !== true) throw failure('REPOSITORY_FAILURE');
+    try {
+      await clearRefresh();
+    } catch {
+      return { loggedOut: true, cookieCleared: false };
+    }
+    return { loggedOut: true };
+  }
+
   return Object.freeze({
     async login(credentials) {
       return deliver(await authService.login(credentials), true);
@@ -42,17 +55,8 @@ function createSessionHandoff(authService, writeRefresh, clearRefresh) {
     async refresh(tenantId, refreshToken) {
       return deliver(await authService.refreshSession({ tenantId, refreshToken }), false);
     },
-    async logout(tenantId, principal) {
-      if (!principal || principal.tenantId !== tenantId) throw failure('TENANT_MISMATCH');
-      const { userId, sessionId } = principal;
-      const result = await authService.logoutSession({ tenantId, userId, sessionId });
-      try {
-        await clearRefresh();
-      } catch {
-        return { ...result, cookieCleared: false };
-      }
-      return result;
-    },
+    logout: (tenantId, principal) => endSession(tenantId, principal, 'logoutSession'),
+    logoutAll: (tenantId, principal) => endSession(tenantId, principal, 'logoutAllSessions'),
   });
 }
 

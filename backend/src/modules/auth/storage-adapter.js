@@ -3,11 +3,10 @@
 const { isDatabaseName } = require('../../config/runtime');
 const { failure, requireMethods, validId } = require('./errors');
 const { hasFields, input } = require('./validation');
-const { identityMethods, membershipMethods, sessionMethods } = require('./repositories');
+const { supportedMethods, identityMethods, membershipMethods, sessionMethods } = require('./repositories');
 
 function bind(repository, methods, tenantId) {
-  requireMethods(repository, methods);
-  return Object.fromEntries(methods.map(method => [method, args => {
+  return Object.fromEntries(supportedMethods(repository, methods).map(method => [method, args => {
     if (!hasFields(args, ['tenantId']) || args.tenantId !== tenantId) throw failure('TENANT_MISMATCH');
     return repository[method]({ ...args, tenantId });
   }]));

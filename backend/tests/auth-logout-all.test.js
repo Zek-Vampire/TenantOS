@@ -1,0 +1,161 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { randomBytes } = require('node:crypto');
+const { createAuthService } = require('../src/modules/auth/auth.service');
+const { createTokenService } = require('../src/modules/auth/access');
+const { createRefreshService } = require('../src/modules/auth/refresh');
+const { createSessionHandoff } = require('../src/modules/auth/session-handoff');
+
+// Controlled repository snapshots. Test the service, not MongoDB atomicity.
+function fixture() {
+  const rows = [];
+  const account = { id: 'u', email: 'shared@example.org', status: 'active', passwordHash: 'fixture' };
+  const hooks = {};
+  const auth = createAuthService({
+    identityRepository: { findByEmail: () => account, findById: () => account, create: assert.fail },
+    passwordService: { verify: () => true, hash: assert.fail },
+    tokenService: createTokenService({ secret: randomBytes(32), seconds: 900, audience: 'api', issuer: 'test' }),
+    refreshService: createRefreshService({ pepper: randomBytes(32), days: 1 }),
+    membershipRepositoryProvider: ({ tenantId }) => ({
+      findByUserId: ({ userId }) => ({ tenantId, userId, status: 'active', role: 'member' }), create: assert.fail,
+    }),
+    sessionRepositoryProvider({ tenantId }) {
+      const find = id => rows.find(row => row.tenantId === tenantId && row.sessionId === id);
+      return {
+        create(args) {
+          const row = { ...args, sessionId: String(rows.length + 1), revokedAt: null };
+          rows.push(row);
+          return row;
+        },
+        findById: ({ sessionId }) => find(sessionId) ?? null,
+        findByRefreshTokenHash: ({ refreshTokenHash }) =>
+          rows.find(row => row.tenantId === tenantId && row.refreshTokenHash === refreshTokenHash) ?? null,
+        async rotate({ sessionId, oldTokenHash, newTokenHash }) {
+          await hooks.beforeRotate?.();
+          const row = find(sessionId);
+          if (row.revokedAt || row.refreshTokenHash !== oldTokenHash || row.expiresAt <= new Date()) return null;
+          row.refreshTokenHash = newTokenHash;
+          return row;
+        },
+        revoke: assert.fail,
+        revokeAllForUser: hooks.missing ? undefined : async args => {
+          if (hooks.bulk) return hooks.bulk(args);
+          await hooks.beforeBulk?.();
+          const targets = rows.filter(row => row.tenantId === args.tenantId && row.userId === args.userId &&
+            !row.revokedAt && row.expiresAt > new Date());
+          for (const row of targets) row.revokedAt = new Date();
+          return { ...args, revokedCount: targets.length };
+        },
+      };
+    },
+  });
+  const login = (tenantId = 'acme') => auth.login({ tenantId, email: account.email, password: 'test-only' });
+  const check = (grant, tenantId = 'acme') => auth.authenticateAccessToken({ tenantId, accessToken: grant.accessToken });
+  const rotate = (grant, tenantId = 'acme') => auth.refreshSession({ tenantId, refreshToken: grant.refreshToken });
+  const context = { tenantId: 'acme', userId: 'u', sessionId: '1' };
+  return { auth, login, check, rotate, context, rows, hooks };
+}
+
+test('logout-all includes self and other active sessions, preserves historical and foreign sessions', async () => {
+  const { auth, login, check, rotate, rows } = fixture();
+  const a = await login();
+  const b = await login();
+  const other = await login('globex');
+  await assert.rejects(check(a, 'globex'));
+  await assert.rejects(rotate(a, 'globex'));
+  const old = new Date(1000);
+  rows.push({ ...rows[0], sessionId: '4', userId: 'another' },
+    { ...rows[0], sessionId: '5', revokedAt: old }, { ...rows[0], sessionId: '6', expiresAt: old });
+  let clears = 0;
+  const handoff = createSessionHandoff(auth, assert.fail, () => clears++);
+  const principal = await check(a);
+  await assert.rejects(handoff.logoutAll('globex', principal));
+  assert.equal(clears, 0);
+  assert.deepEqual(await handoff.logoutAll('acme', principal), { loggedOut: true });
+  assert.equal(clears, 1);
+  for (const grant of [a, b]) {
+    await assert.rejects(check(grant));
+    await assert.rejects(rotate(grant));
+  }
+  await check(other, 'globex');
+  await rotate(other, 'globex');
+  assert.deepEqual(rows.slice(3).map(row => row.revokedAt), [null, old, null]);
+});
+
+test('bulk support fails closed on missing capability, ownership errors, failed or unconfirmed writes', async () => {
+  const { auth, login, check, context, hooks } = fixture();
+  const grant = await login();
+  const end = patch => auth.logoutAllSessions({ ...context, ...patch });
+  for (const patch of [{ userId: 'other' }, { tenantId: 'globex' }, { sessionId: '2' }, { body: {} }, { query: {} }]) {
+    await assert.rejects(end(patch));
+  }
+  hooks.missing = true;
+  await assert.rejects(end(), { code: 'AUTH_CONFIGURATION_ERROR' });
+  hooks.missing = false;
+  hooks.bulk = () => { throw Error('private'); };
+  await assert.rejects(end(), e => e.code === 'AUTH_REPOSITORY_FAILURE' && !JSON.stringify(e).includes('private'));
+  hooks.bulk = args => ({ ...args, revokedCount: 0 });
+  await assert.rejects(end(), { code: 'AUTH_REPOSITORY_FAILURE' });
+  await check(grant);
+});
+
+test('refresh winners before bulk logout lose access and paused rotations cannot restore the session', async () => {
+  const { auth, login, check, rotate, hooks, context } = fixture();
+  const winner = await rotate(await login());
+  const started = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  hooks.beforeRotate = () => { started.resolve(); return release.promise; };
+  const pending = Promise.allSettled([rotate(winner), rotate(winner)]);
+  await started.promise;
+  await auth.logoutAllSessions(context);
+  release.resolve();
+  assert.ok((await pending).every(result => result.status === 'rejected'));
+  await assert.rejects(check(winner));
+  await assert.rejects(rotate(winner));
+});
+
+test('overlapping bulk calls can both confirm revocation, later login starts a new session', async () => {
+  const { auth, login, check, hooks, context } = fixture();
+  const first = await login();
+  const both = Promise.withResolvers();
+  let calls = 0;
+  hooks.beforeBulk = () => {
+    if (++calls === 2) both.resolve();
+    return both.promise;
+  };
+  const results = await Promise.all([auth.logoutAllSessions(context), auth.logoutAllSessions(context)]);
+  assert.deepEqual(results, [{ loggedOut: true }, { loggedOut: true }]);
+  await assert.rejects(check(first));
+  await check(await login());
+});
+
+test('a login committed before the double selects its bulk targets is included', async () => {
+  const { auth, login, check, hooks, context } = fixture();
+  await login();
+  const started = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  hooks.beforeBulk = () => { started.resolve(); return release.promise; };
+  const pending = auth.logoutAllSessions(context);
+  await started.promise;
+  const concurrent = await login();
+  release.resolve();
+  await pending;
+  await assert.rejects(check(concurrent), { code: 'AUTH_SESSION_REVOKED' });
+});
+
+test('cookie clear failure cannot roll back bulk revocation and a write failure never clears', async () => {
+  const { auth, login, check, hooks } = fixture();
+  const grant = await login();
+  const principal = await check(grant);
+  let clears = 0;
+  const handoff = createSessionHandoff(auth, assert.fail, () => { clears++; throw Error('private'); });
+  hooks.bulk = () => null;
+  await assert.rejects(handoff.logoutAll('acme', principal), { code: 'AUTH_REPOSITORY_FAILURE' });
+  assert.equal(clears, 0);
+  delete hooks.bulk;
+  assert.deepEqual(await handoff.logoutAll('acme', principal), { loggedOut: true, cookieCleared: false });
+  assert.equal(clears, 1);
+  await assert.rejects(check(grant));
+});

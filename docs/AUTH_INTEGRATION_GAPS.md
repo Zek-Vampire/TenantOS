@@ -1,4 +1,8 @@
-# Integration decisions on Siddharth
+# Historical integration decisions on Siddharth
+
+**For Phase 5 use the [current integration contracts](PHASE_5_AUTH.md).**
+The patch instructions below apply only to the older pinned assembly.
+Do not use them with the current Godson and Rojin revisions.
 
 [Published heads](WEEK_2_IMPLEMENTATION_FREEZE.md) · [Test evidence](AUTH_DAY_1_TEST_PLAN.md)
 

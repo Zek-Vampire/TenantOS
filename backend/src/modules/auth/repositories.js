@@ -5,6 +5,13 @@ const { failure, requireMethods, validId } = require('./errors');
 const { hasFields, normalizeEmail } = require('./validation');
 
 const sessionMethods = ['create', 'findById', 'findByRefreshTokenHash', 'rotate', 'revoke'];
+// Bulk support is optional so existing session operations remain available.
+function supportedMethods(repository, methods) {
+  requireMethods(repository, methods);
+  return methods === sessionMethods && typeof repository.revokeAllForUser === 'function'
+    ? [...methods, 'revokeAllForUser'] : methods;
+}
+
 const membershipMethods = ['findByUserId', 'create'];
 const identityMethods = ['findById', 'findByEmail', 'create'];
 
@@ -59,9 +66,17 @@ function createRepositories(deps) {
   async function scoped(tenantId, provider, methods) {
     if (!validId(tenantId)) throw failure('TENANT_MISMATCH');
     const repository = await readStorage(() => provider({ tenantId }));
-    requireMethods(repository, methods);
-    return Object.fromEntries(methods.map(method => [method, async args => {
+    return Object.fromEntries(supportedMethods(repository, methods).map(method => [method, async args => {
       if (Object.hasOwn(args, 'tenantId') && args.tenantId !== tenantId) throw failure('TENANT_MISMATCH');
+      if (method === 'revokeAllForUser') {
+        if (!hasFields(args, ['userId'], ['tenantId'], true) || !validOwner(args.userId)) invalid('scope');
+        const { userId } = args;
+        const result = await readStorage(() => repository.revokeAllForUser({ tenantId, userId }));
+        if (!hasFields(result, ['tenantId', 'userId', 'revokedCount'], [], true) ||
+            result.tenantId !== tenantId || result.userId !== userId ||
+            !Number.isSafeInteger(result.revokedCount) || result.revokedCount < 0) invalid('bulk revocation');
+        return result.revokedCount;
+      }
       const record = await readStorage(() => repository[method]({ ...args, tenantId }));
       return scopedRecord(record, tenantId, methods === membershipMethods);
     }]));
@@ -75,4 +90,4 @@ function createRepositories(deps) {
   };
 }
 
-module.exports = { createRepositories, identityMethods, membershipMethods, sessionMethods };
+module.exports = { createRepositories, supportedMethods, identityMethods, membershipMethods, sessionMethods };

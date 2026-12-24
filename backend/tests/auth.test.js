@@ -567,3 +567,40 @@ test('refresh storage failure never delivers credentials and a pre-write failure
   await adapter.refresh(tenantId, grant.refreshToken);
   assert.equal(writes, 1);
 });
+
+test('unsupported signed header extensions cannot alter the access token profile', () => {
+  const service = createTokenService(config.auth);
+  const grant = service.sign({ userId: 'user', tenantId, sessionId: 'session', expiresAt: new Date(Date.now() + 60000) });
+  const claims = service.verify(grant.accessToken);
+  for (const header of [{ kid: 'other' }, { b64: false }, { cty: 'JWT' }]) {
+    const token = require('jsonwebtoken').sign(claims, config.auth.secret, { header });
+    assert.throws(() => service.verify(token), { code: 'AUTH_TOKEN_INVALID' });
+  }
+});
+
+test('principal resolution rejects revocation during the identity read', async () => {
+  const { auth, storage, state } = fixture();
+  await auth.registerUser(credentials);
+  const { accessToken } = await auth.login(credentials);
+  storage.identityRepository.findById = async () => {
+    state.row.revokedAt = new Date();
+    return state.account;
+  };
+  await assert.rejects(auth.authenticateAccessToken({ tenantId, accessToken }), { code: 'AUTH_SESSION_REVOKED' });
+});
+
+test('HTTP cookie Date and private deadline agree across login and rotation without JSON exposure', async () => {
+  const { auth } = fixture();
+  await auth.registerUser(credentials);
+  const first = await auth.login(credentials);
+  const next = await auth.refreshSession({ tenantId, refreshToken: first.refreshToken });
+  for (const grant of [first, next]) {
+    assert.equal(grant.expiresAt.getTime(), first.refreshExpiresAt);
+    grant.expiresAt.setTime(0);
+    assert.equal(grant.expiresAt.getTime(), first.refreshExpiresAt);
+    assert.ok(grant.expiresAt.getTime() > Date.now());
+    const wire = JSON.stringify(grant);
+    assert.doesNotMatch(wire, /refreshToken|refreshExpiresAt|expiresAt|passwordHash/);
+    assert.ok(!wire.includes(grant.refreshToken));
+  }
+});

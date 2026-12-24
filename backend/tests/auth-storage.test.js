@@ -148,3 +148,42 @@ test('scoped repositories reject explicitly conflicting tenant IDs before dispat
   await assert.rejects(members.findByUserId({ tenantId: 'other', userId: 'u' }), { code: 'AUTH_TENANT_MISMATCH' });
   await assert.rejects(sessions.findById({ tenantId: 'other', sessionId: 's' }), { code: 'AUTH_TENANT_MISMATCH' });
 });
+
+test('optional bulk adapter binds the tenant and validates counts separately from session records', async () => {
+  const { createRepositories } = require('../src/modules/auth/repositories');
+  const source = fixture();
+  const storage = createAuthStorage(source);
+  const repositories = createRepositories(storage);
+  assert.equal((await repositories.sessions(tenantId)).revokeAllForUser, undefined);
+  let result;
+  let calls = 0;
+  source.sessions.revokeAllForUser = args => {
+    calls++;
+    assert.deepEqual(args, { tenantId, userId: 'u' });
+    return result;
+  };
+  const sessions = await repositories.sessions(tenantId);
+  const bulk = () => sessions.revokeAllForUser({ userId: 'u' });
+  await assert.rejects(sessions.revokeAllForUser({ userId: 'u', tenantId: 'other' }), { code: 'AUTH_TENANT_MISMATCH' });
+  assert.equal(calls, 0);
+  const valid = { tenantId, userId: 'u', revokedCount: 0 };
+  for (result of [null, {}, { ...valid, tenantId: 'other' }, { ...valid, userId: 'other' },
+    { ...valid, revokedCount: -1 }, { ...valid, revokedCount: 1.5 }, { ...valid, privateData: true }]) {
+    await assert.rejects(bulk(), { code: 'AUTH_REPOSITORY_FAILURE' });
+  }
+  result = valid;
+  assert.equal(await bulk(), 0);
+});
+
+test('session adapter leaves retention deadlines entirely to the database', async () => {
+  const { createRepositories } = require('../src/modules/auth/repositories');
+  const source = fixture();
+  const expiresAt = new Date(Date.now() + 100000);
+  const revokedAt = new Date();
+  source.sessions.revoke = args => {
+    assert.deepEqual(args, { tenantId, sessionId: 's' });
+    return { ...args, userId: 'u', expiresAt, revokedAt, retentionUntil: new Date(Date.now() + 90 * 86400000) };
+  };
+  const sessions = await createRepositories(createAuthStorage(source)).sessions(tenantId);
+  assert.deepEqual(await sessions.revoke({ sessionId: 's' }), { tenantId, sessionId: 's', userId: 'u', expiresAt, revokedAt });
+});

@@ -2,8 +2,9 @@
 
 ## Phase 3 frontend origin
 
-The existing tenant router mounts under /api/v1/tenant. Siddharth's start.js
-registers PATCH /api/v1/tenant/frontend-origin once beside GET /config.
+See the [Phase 5 handoff](PHASE_5_AUTH.md) for the current integration.
+Godson's tenant router owns PATCH /api/v1/tenant/frontend-origin.
+Siddharth's start.js registers GET /config only.
 The Host-derived registry lookup supplies the active tenant. Godson's
 authenticate verifies the Bearer token and principal tenant binding before
 requireRole(OWNER, ADMIN). The requester explicitly approved both exact
@@ -15,7 +16,7 @@ Send JSON with the single field below and a valid Bearer token.
 {"frontendOrigin":"https://Workspace.example:8443/"}
 ```
 
-Success returns HTTP 200.
+The original Siddharth handler returns HTTP 200. Godson's nested envelope still needs reconciliation.
 
 ```json
 {"success":true,"data":{"slug":"acme","name":"Acme","status":"active","frontendOrigin":"https://workspace.example:8443"}}

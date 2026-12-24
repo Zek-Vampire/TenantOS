@@ -198,4 +198,24 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
   };
 }
 
-module.exports = { createDatabaseHooks };
+// The HTTP layer supplies both identifiers from the verified registry record.
+// An ID-only projection cannot reconstruct a trusted public tenant or slug.
+function createTenantIntegration({ tenantService } = {}) {
+  if (typeof tenantService?.updateFrontendOrigin !== 'function') {
+    throw new ServiceError({ code: 'SERVICE_CONFIGURATION_ERROR', message: 'Missing origin service' });
+  }
+  return Object.freeze({
+    async updateFrontendOrigin({ tenantId, slug, frontendOrigin } = {}) {
+      if (typeof tenantId !== 'string' || !tenantId || typeof slug !== 'string' || !slug) {
+        throw new ServiceError({ code: 'FORBIDDEN', statusCode: 403,
+          message: 'Verified tenant required', publicMessage: 'Forbidden' });
+      }
+      const record = await tenantService.updateFrontendOrigin({ tenantId, slug, frontendOrigin });
+      if (record?.slug !== slug || record.status !== 'active' ||
+          typeof record.frontendOrigin !== 'string' || !record.frontendOrigin) throw invalidTenant();
+      return buildPublicTenantContext(record);
+    },
+  });
+}
+
+module.exports = { createDatabaseHooks, createTenantIntegration };

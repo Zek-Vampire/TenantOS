@@ -27,10 +27,6 @@ function start({ modelDefinitions, createAuthStorage, registrationPolicy, develo
   const { createServerLifecycle } = require('./server');
   const { appRuntime } = require('./runtime/app-runtime');
   const tenantRoutes = require('./routes/tenant.routes');
-  const { registryTenantResolution } = require('./middleware/tenant-resolution.middleware');
-  const { authenticate } = require('./middleware/auth.middleware');
-  const { requireRole } = require('./middleware/authorization.middleware');
-  const { OWNER, ADMIN } = require('./modules/auth/roles');
   const handlers = createTenantHandlers(appRuntime);
 
   // Production registration goes through the trusted worker only, even if
@@ -45,9 +41,7 @@ function start({ modelDefinitions, createAuthStorage, registrationPolicy, develo
   const lifecycle = withCleanupStatus(server, hooks);
   started = true;
   tenantRoutes.get('/config', handlers.publicConfig);
-  // authenticate verifies the five-field principal and its tenant binding.
-  tenantRoutes.patch('/frontend-origin', registryTenantResolution, authenticate,
-    requireRole(OWNER, ADMIN), handlers.updateFrontendOrigin);
+  // Godson's tenant router owns the single protected frontend-origin PATCH.
   lifecycle.start();
 
   // Importing server.js does not install its CLI signal handlers.

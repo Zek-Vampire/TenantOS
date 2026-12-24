@@ -1,6 +1,6 @@
 'use strict';
 
-const { allowedFrontendOrigin } = require('./frontend-origin');
+const { allowedFrontendOrigin, isSerializedOrigin } = require('./frontend-origin');
 
 const { ServiceError } = require('../../utils/service-error');
 
@@ -317,7 +317,7 @@ function createTenantService(params) {
   // The caller derives slug from the verified Host. Never accept a browser-
   // supplied tenant record or reuse a decision across requests.
   async function allowsBrowserOrigin(slug, origin, tenantId) {
-    if (typeof origin !== 'string' || !origin) return false;
+    if (!isSerializedOrigin(origin)) return false;
     const tenant = await getActiveTenant(slug);
     if (tenantId !== undefined && tenant.id !== tenantId) return false;
     return origin === allowedFrontendOrigin(tenant.frontendOrigin, normalizeFrontendOrigin, isDevelopment, slug);

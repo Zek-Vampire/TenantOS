@@ -32,7 +32,10 @@ function createTokenService({ secret, issuer, audience, seconds }) {
       const { header, payload: claims } = jwt.verify(token, secret, {
         algorithms: ['HS256'], issuer, audience, complete: true,
       });
-      if (header.typ !== 'JWT' || Object.hasOwn(header, 'crit')) throw failure('TOKEN_INVALID');
+      // This issuer emits exactly alg and typ. Reject unsupported header extensions.
+      if (header.alg !== 'HS256' || header.typ !== 'JWT' || Object.keys(header).length !== 2) {
+        throw failure('TOKEN_INVALID');
+      }
       const { sub, tenantId, sid, jti, iat, exp, iss, aud } = claims;
       if (Object.keys(claims).length !== 8 || ![sub, tenantId, sid, jti].every(validId) ||
           iss !== issuer || aud !== audience || !Number.isSafeInteger(iat) || iat < 0 ||
