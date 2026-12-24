@@ -89,7 +89,6 @@ const provisioningOperationSchema = new mongoose.Schema(
       type: String,
       required: true,
       immutable: true,
-      unique: true,
       default: randomUUID,
       trim: true,
     },
@@ -98,7 +97,6 @@ const provisioningOperationSchema = new mongoose.Schema(
       type: String,
       required: true,
       immutable: true,
-      unique: true,
       trim: true,
     },
 
