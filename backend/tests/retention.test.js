@@ -47,3 +47,10 @@ test('audit creation and terminal provisioning dates use 90 days, unfinished wor
     assert.throws(() => auditDeadline(bad));
   }
 });
+
+test('legacy missing revocation is optional and repeated calculation preserves exact UTC milliseconds', () => {
+  const expiresAt = new Date('2020-03-08T01:59:59.987-05:00');
+  const retentionUntil = sessionDeadline({ expiresAt });
+  assert.equal(+retentionUntil, +expiresAt + 30 * 86400000);
+  assert.deepEqual(sessionDeadline({ expiresAt, retentionUntil }), retentionUntil);
+});

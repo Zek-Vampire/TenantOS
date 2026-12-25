@@ -1,5 +1,6 @@
 'use strict';
 
+const { auditDeadline } = require('./retention');
 const { validPassword } = require('./password');
 const { createRepositories } = require('./repositories');
 const { failure, requireMethods, validId } = require('./errors');
@@ -42,6 +43,26 @@ function createAuthService(deps = {}) {
   requireMethods(tokenService, ['sign', 'verify']);
   requireMethods(refreshService, ['generate', 'digest', 'deadline']);
   const verified = new WeakSet();
+  if (deps.recordSecurityEvent !== undefined) requireMethods(deps, ['recordSecurityEvent']);
+
+  // Revocation has committed. Never retry it or leak sink errors on audit failure.
+  async function logoutReceipt(tenantId, actorId, revokedCount) {
+    const bulk = revokedCount !== undefined;
+    const receipt = { loggedOut: true };
+    if (bulk) Object.defineProperty(receipt, 'revokedCount', { value: revokedCount });
+    if (deps.recordSecurityEvent) {
+      const createdAt = new Date();
+      let recorded = false;
+      try {
+        recorded = await deps.recordSecurityEvent(Object.freeze({
+          tenantId, actorId, type: bulk ? 'session.logout-all' : 'session.logout',
+          revokedCount: bulk ? revokedCount : 1, createdAt, retentionUntil: auditDeadline(createdAt),
+        })) === true;
+      } catch { /* Only the internal acknowledgement exposes delivery uncertainty. */ }
+      Object.defineProperty(receipt, 'auditRecorded', { value: recorded });
+    }
+    return Object.freeze(receipt);
+  }
 
   async function current(tenantId, userId, identity) {
     if (!validId(tenantId) || !validId(userId)) throw failure('INVALID_CREDENTIALS');
@@ -149,7 +170,7 @@ function createAuthService(deps = {}) {
         !(result.revokedAt instanceof Date) || !Number.isFinite(result.revokedAt.getTime())) {
       throw failure('SESSION_INVALID');
     }
-    return { loggedOut: true };
+    return logoutReceipt(tenantId, userId);
   }
 
   // Internal call after verified Host and Bearer middleware. Never accept a target from HTTP input.
@@ -160,7 +181,7 @@ function createAuthService(deps = {}) {
     requireMethods(sessions, ['revokeAllForUser']);
     activeSession(await sessions.findById({ sessionId }), { sessionId, userId });
     await current(tenantId, userId);
-    await sessions.revokeAllForUser({ userId });
+    const revokedCount = await sessions.revokeAllForUser({ userId });
     // A zero count can be legitimate after a competing logout. Never acknowledge
     // a bulk write if the caller's own session is still usable.
     const after = await sessions.findById({ sessionId });
@@ -168,7 +189,7 @@ function createAuthService(deps = {}) {
         (after.revokedAt === null && after.expiresAt.getTime() > Date.now())) {
       throw failure('REPOSITORY_FAILURE');
     }
-    return { loggedOut: true };
+    return logoutReceipt(tenantId, userId, revokedCount);
   }
 
   function verifyAccessToken(value) {

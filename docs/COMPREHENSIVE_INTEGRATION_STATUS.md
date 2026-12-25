@@ -1,6 +1,6 @@
 # TenantOS integration status
 
-**Release blocked.** Node 26.13.1, disposable MongoDB 8.0, real Express, Vite and Playwright Chromium. Reviewed main 65ccd6f and Siddharth 678397f plus this working tree. Remote Godson fab8c54 and Rojin fa8c13e supersede local tracking refs f03fc6c and 677f857. Nitesh 9aa71ea matched. No historical patches applied.
+**Release blocked.** Node 26.13.1, disposable MongoDB 8.0, real Express, Vite and Playwright Chromium. Reviewed main 65ccd6f and Siddharth 72efa02 plus this working tree. Godson fab8c54, Rojin fa8c13e and Nitesh 9aa71ea matched remote HEADs. No historical patches applied.
 
 Godson added tenant-aware authentication Origin checks including register, route CORS and preservation of frontendOrigin in tenant resolution. Nitesh's current client passed the wire contract and two-workspace browser journey. The canonical entry point uses Siddharth's container with Rojin's providers. Godson's alternate wrapper still strips frontendOrigin. Godson's database copy is excluded to keep one authoritative Rojin implementation. Overlapping service modules, runtime configuration, service error and backend package files use Siddharth's versions. Godson owns the HTTP middleware, routers and server.
 
@@ -9,7 +9,7 @@ Godson added tenant-aware authentication Origin checks including register, route
 | Scenarios | Evidence and limits |
 |---|---|
 | 1–7 resolution, login, me, expiry, rotation, concurrency and logout | Live Acme and Globex browser pass. HTTP rotation race produced one winner and one rejection. Login origin serialization and global CORS remain blocked. |
-| 8 logout-all | Service rechecks active identity and membership, validates scoped bulk receipt and rereads current session. Live tenant bulk revocation, HTTP success envelope, cookie scope, rotation race, sibling survival, fresh login and independent handoff clear failure passed. Targeting queries still accepted. The route bypasses the handoff. |
+| 8 logout-all | Service rechecks active identity and membership, validates scoped bulk receipt and rereads current session. Live tenant bulk revocation, HTTP success envelope, cookie scope, rotation race, sibling survival, fresh login and independent handoff clear failure passed. Targeting queries still accepted. The route bypasses the handoff and returns 500 after clear failure despite committed revocation. A login after selection can survive while the write acknowledgement is pending. |
 | 9–10 password reset and verification | Controlled tests only. Pending expiry and consumed retention receipts checked. No global invalidation, delivery or MongoDB proof. |
 | 11–13 switching, isolation and role changes | Browser workspace switch, cross-tenant credential rejection and live membership reread passed. Multi-tab synchronization remains open. |
 | 14–16 origin setting and suspensions | Owner and admin writes, public data.tenant, config readback, member denial, suspended membership and tenant, invalid input and sibling isolation assertions ran. PATCH rejects extra body fields. ID lookup uses the master model's private _id/slug projection, then active slug-to-ID recheck. Atomic suspension race remains. |

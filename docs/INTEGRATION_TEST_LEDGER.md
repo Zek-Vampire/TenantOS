@@ -4,7 +4,7 @@ Results below overlap. Do not sum rows. Node counts failed parent tests as well 
 
 ## Verified snapshots
 
-- Siddharth 678397fd806ebb6ab5a81ffd8201deeb3b58e9e1 plus the working tree
+- Siddharth 72efa022addfa1997021956cdfb2eac2ba853697 plus the working tree
 - Rojin fa8c13e11ddbf80d6c97e3935992906cd03b1b76
 - Godson fab8c549e92f9403783ad3467e8211d569b2af1e
 - Nitesh 9aa71ea1c07f9495c5408578b7da1d11cf52ad32
@@ -13,8 +13,8 @@ Commands run from the indicated package. Backend means the isolated assembly exc
 
 | Package and command | P / F / S | Environment and limits |
 |---|---|---|
-| Siddharth backend · `node --test --test-isolation=none tests/*.test.js` | 284 / 0 / 0 | Service, adapters, handoff, storage doubles, real crypto, retention, worker approval and lifecycle |
-| backend · `CLIENT_URL=http://tenantos.local:5173 npm test` | 911 / 15 / 0 | Combined suites. 14 Godson PATCH cases use a fake missing verified slug resolution, old validators or clearing expectations. One runtime fixture regenerates session expiry per read. |
+| Siddharth backend · `node --test --test-isolation=none tests/*.test.js` | 290 / 0 / 0 | Service, adapters, handoff, storage doubles, real crypto, retention, worker approval and lifecycle |
+| backend · `CLIENT_URL=http://tenantos.local:5173 npm test` | 917 / 15 / 0 | Combined suites. 14 Godson PATCH cases use a fake missing verified slug resolution, old validators or clearing expectations. One runtime fixture regenerates session expiry per read. |
 | database · `node --test tests/database/*.js` | 510 / 0 / 0 | Database unit tests |
 | database · `node --test tests/integration/*.js` | 13 / 0 / 0 | Real MongoDB 8.0, including leases, reservations, terminal cleanup, session migrations and bulk races |
 | frontend · `NODE_OPTIONS=--no-experimental-webstorage npm test -- --maxWorkers=2 --minWorkers=1` | 308 / 0 / 0 | Vitest and jsdom with Node storage disabled |
@@ -24,10 +24,10 @@ Commands run from the indicated package. Backend means the isolated assembly exc
 | backend · `node integration/team-contracts.js` | 10 / 1 / 0 | Real Express and simulated database. Alternate registry adapter drops frontendOrigin. Lifecycle checks passed. |
 | backend · `node integration/retention-live.js` | 2 / 0 / 0 | Live provider reopened twice and real TTL deletion |
 | backend · `node integration/provisioning-live.js` | 3 / 1 / 0 | Real worker interruption, lease expiry, replay, invite and clean initialization passed. Legacy unnamed index upgrade failed code 85. |
-| backend · `node integration/auth-live.js` | 13 / 4 / 0 | Real HTTP and MongoDB. Three failed assertions plus failed parent. Global client preflight granted, noncanonical Origins reached login (401 vs 403), logout-all query returned 200 vs 400. |
+| backend · `node integration/auth-live.js` | 16 / 5 / 0 | Real HTTP and MongoDB. Four failed assertions plus failed parent. Global client preflight granted, noncanonical Origins reached login (401 vs 403), logout-all query returned 200 vs 400, cookie clear failure returned 500 vs 200 after confirmed revocation. |
 | backend · `node integration/browser-live.js` | 1 / 0 / 0 | Chromium and Vite with live API, both tenants, HttpOnly cookie, renewal, server expiry, bounded retry, concurrent wake, switch, logout and suspension. Single browser context, no cross-tab proof. |
 
-Compared with the preceding ledger, the backend gained two unit cases. Database coverage rose from 399 + 5 to 510 + 13. Combined failures rose from 14 to 15 because the method-list test was fixed and two clearing cases were added. PATCH body rejection is fixed. The new logout-all query check exposed an additional route gap. The expanded HTTP fixture initially reached its 50-request budget. It now configures a finite 100 requests in the isolated process. Rate limiting remains mounted. The old simulated collection ignored pipeline updates and now checks both stages. The fresh provisioning index conflict is resolved, while the new upgrade test exposes the existing-name conflict.
+Six additional backend tests passed compared with the preceding run. The same 15 combined failures remain. Four additional live HTTP cases exercised invalid credentials, persistence failure, cookie failure and concurrent creation. Only the cookie failure case failed among the additions. A simulated update error returned a sanitized 503 without cookie clearance. The login race used real MongoDB with a delayed acknowledgement. The test suite retains the rate limiter and uses a fixture budget of 100.
 
 ## Reproduction
 
@@ -78,4 +78,4 @@ done
 exit "$failed"
 ```
 
-Run in a dedicated shell. If the ping races startup, wait for readiness before testing. Never reuse an existing server on port 27018. Database integration cases drop fixture databases. The original run used read-only git archive for Nitesh and GitHub archives for Godson and Rojin. The dedicated container was stopped after testing.
+Run in a dedicated shell. If the ping races startup, wait for readiness before testing. Never reuse an existing server on port 27018. Database integration cases drop fixture databases. The verified run used read-only git archive for all three matching local tracking refs after checking remote tips. The dedicated container was stopped after testing.

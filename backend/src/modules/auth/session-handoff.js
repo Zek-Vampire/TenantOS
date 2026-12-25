@@ -41,7 +41,13 @@ function createSessionHandoff(authService, writeRefresh, clearRefresh) {
     const { userId, sessionId } = principal;
     if (!validId(userId) || !validId(sessionId)) throw failure('SESSION_INVALID');
     const result = await authService[operation]({ tenantId, userId, sessionId });
-    if (!hasFields(result, ['loggedOut'], [], true) || result.loggedOut !== true) throw failure('REPOSITORY_FAILURE');
+    const bulk = operation === 'logoutAllSessions';
+    const fields = bulk ? ['loggedOut', 'revokedCount'] : ['loggedOut'];
+    if (!hasFields(result, fields, ['auditRecorded'], true) || result.loggedOut !== true ||
+        (bulk && (!Number.isSafeInteger(result.revokedCount) || result.revokedCount < 0)) ||
+        (Object.hasOwn(result, 'auditRecorded') && typeof result.auditRecorded !== 'boolean')) {
+      throw failure('REPOSITORY_FAILURE');
+    }
     try {
       await clearRefresh();
     } catch {

@@ -473,4 +473,60 @@ test('live hybrid authentication through canonical startup', async t => {
     assert.equal(result.cookies, undefined);
     assert.equal((await call('me', { token })).status, 200);
   });
+  const origin = 'https://acme.tenantos.example';
+  const bulk = (token, options = {}) => call('logout-all', { token, origin, body: {}, ...options });
+  await t.test('logout-all rejects invalid, expired and foreign credentials before writes', async () => {
+    const { accessToken } = await login();
+    const claims = auth.verifyAccessToken({ token: accessToken });
+    const now = Math.floor(Date.now() / 1000);
+    const expired = require('jsonwebtoken').sign({ ...claims, iat: now - 61, exp: now - 1 },
+      process.env.AUTH_JWT_SECRET, { algorithm: 'HS256' });
+    for (const [response, status] of [
+      [await bulk('invalid'), 401], [await bulk(expired), 401],
+      [await bulk(accessToken, { host: 'unknown' }), 404],
+      [await bulk(accessToken, { host: 'globex', origin: 'https://globex.tenantos.example' }), 401],
+    ]) {
+      assert.equal(response.status, status);
+      assert.equal(response.cookies, undefined);
+      assert.equal(response.json.success, false);
+    }
+    assert.equal((await call('me', { token: accessToken })).status, 200);
+  });
+  await t.test('failed bulk persistence returns a safe error without clearing the cookie', async t => {
+    const { accessToken } = await login();
+    const write = t.mock.method(Session, 'updateMany', async () => { throw Error('private fixture'); });
+    const response = await bulk(accessToken);
+    assert.equal(write.mock.callCount(), 1);
+    assert.equal(response.cookies, undefined);
+    assert.equal(response.status, 503);
+    assert.equal(response.json.error.code, 'AUTH_REPOSITORY_FAILURE');
+    assert.ok(!JSON.stringify(response.json).includes('private fixture'));
+    assert.equal((await call('me', { token: accessToken })).status, 200);
+  });
+  await t.test('logout-all HTTP must preserve confirmed success on cookie clearance failure', async t => {
+    const { accessToken } = await login();
+    const clear = t.mock.method(app.response, 'clearCookie', () => { throw Error('clear failed'); });
+    const result = await bulk(accessToken);
+    assert.equal(clear.mock.callCount(), 1);
+    assert.equal((await call('me', { token: accessToken })).status, 401);
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.json, { success: true, data: { loggedOut: true } });
+  });
+  await t.test('login after MongoDB selection survives while logout-all awaits acknowledgement', async t => {
+    const { accessToken } = await login();
+    const principal = await auth.authenticateAccessToken({ tenantId, accessToken });
+    const eligible = await Session.countDocuments({ userId, revokedAt: null, expiresAt: { $gt: new Date() } });
+    assert.ok(eligible >= 1);
+    const write = Session.updateMany.bind(Session);
+    let late;
+    t.mock.method(Session, 'updateMany', async (...args) => {
+      const result = await write(...args);
+      late = await login();
+      return result;
+    });
+    const receipt = await auth.logoutAllSessions({ tenantId, userId, sessionId: principal.sessionId });
+    assert.equal(receipt.revokedCount, eligible);
+    assert.equal((await call('me', { token: accessToken })).status, 401);
+    assert.equal((await call('me', { token: late.accessToken })).status, 200);
+  });
 });

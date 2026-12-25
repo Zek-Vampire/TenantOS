@@ -9,17 +9,18 @@ const { createRefreshService } = require('../src/modules/auth/refresh');
 const { createSessionHandoff } = require('../src/modules/auth/session-handoff');
 
 // Controlled repository snapshots. Test the service, not MongoDB atomicity.
-function fixture() {
+function fixture(recordSecurityEvent) {
   const rows = [];
   const account = { id: 'u', email: 'shared@example.org', status: 'active', passwordHash: 'fixture' };
   const hooks = {};
   const auth = createAuthService({
+    recordSecurityEvent,
     identityRepository: { findByEmail: () => account, findById: () => account, create: assert.fail },
     passwordService: { verify: () => true, hash: assert.fail },
     tokenService: createTokenService({ secret: randomBytes(32), seconds: 900, audience: 'api', issuer: 'test' }),
     refreshService: createRefreshService({ pepper: randomBytes(32), days: 1 }),
     membershipRepositoryProvider: ({ tenantId }) => ({
-      findByUserId: ({ userId }) => ({ tenantId, userId, status: 'active', role: 'member' }), create: assert.fail,
+      findByUserId: ({ userId }) => ({ tenantId, userId, status: hooks.suspended ? 'suspended' : 'active', role: 'member' }), create: assert.fail,
     }),
     sessionRepositoryProvider({ tenantId }) {
       const find = id => rows.find(row => row.tenantId === tenantId && row.sessionId === id);
@@ -47,6 +48,7 @@ function fixture() {
           const targets = rows.filter(row => row.tenantId === args.tenantId && row.userId === args.userId &&
             !row.revokedAt && row.expiresAt > cutoff);
           for (const row of targets) row.revokedAt = cutoff;
+          await hooks.afterSelection?.();
           return { ...args, revokedCount: targets.length };
         },
       };
@@ -181,4 +183,53 @@ test('handoff rejects targeting extensions and ambiguous service receipts before
   assert.equal(writes, 0);
   await assert.rejects(handoff.logoutAll('acme', principal), { code: 'AUTH_REPOSITORY_FAILURE' });
   assert.equal(writes, 1);
+});
+
+test('confirmed bulk count stays internal and late insertion survives a completed selection', async () => {
+  const { login, check, hooks, auth, context } = fixture();
+  const old = await login();
+  await login();
+  let late;
+  hooks.afterSelection = async () => { late = await login(); };
+  const receipt = await auth.logoutAllSessions(context);
+  assert.equal(receipt.revokedCount, 2);
+  assert.equal(JSON.stringify(receipt), '{"loggedOut":true}');
+  await assert.rejects(check(old));
+  await check(late);
+});
+
+test('suspended membership prevents bulk selection and audit emission', async () => {
+  const { login, auth, context, hooks, rows } = fixture(assert.fail);
+  await login();
+  hooks.suspended = true;
+  await assert.rejects(auth.logoutAllSessions(context));
+  assert.equal(rows[0].revokedAt, null);
+});
+
+test('bulk audit uses only trusted metadata and failure cannot undo the write', async () => {
+  const events = [];
+  const { login, auth, context } = fixture(async event => {
+    events.push(event);
+    throw Error('private sink failure');
+  });
+  await login();
+  const receipt = await auth.logoutAllSessions(context);
+  assert.equal(receipt.auditRecorded, false);
+  assert.equal(events.length, 1);
+  const [event] = events;
+  assert.deepEqual(Object.keys(event).sort(), ['actorId', 'createdAt', 'retentionUntil', 'revokedCount', 'tenantId', 'type']);
+  assert.equal(event.actorId, context.userId);
+  assert.equal(event.tenantId, context.tenantId);
+  assert.equal(event.type, 'session.logout-all');
+  assert.equal(event.revokedCount, 1);
+  assert.equal(event.retentionUntil - event.createdAt, 90 * 86400000);
+});
+
+test('confirmed audit and revocation counts remain outside public handoff data', async () => {
+  const { auth, login, check } = fixture(() => true);
+  const principal = await check(await login());
+  const handoff = createSessionHandoff(auth, assert.fail, () => {});
+  const result = await handoff.logoutAll('acme', principal);
+  assert.deepEqual(Reflect.ownKeys(result), ['loggedOut']);
+  assert.equal(result.loggedOut, true);
 });

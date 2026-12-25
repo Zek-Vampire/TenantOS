@@ -210,3 +210,15 @@ test('verification rejects stale, future and overbroad consumption receipts', as
     await assert.rejects(service.verifyEmail(input), invalid);
   }
 });
+
+test('loss of eligibility between queue and dispatch never persists or delivers a credential', async () => {
+  for (const purpose of [RESET, VERIFY]) {
+    const { service, repository, messages, jobs } = fixture();
+    await service.request({ tenantId, purpose, email });
+    // The repository returns null for missing identity or inactive membership.
+    repository.resolveEligible = () => null;
+    repository.issueIfCurrent = assert.fail;
+    await service.dispatch(jobs.shift());
+    assert.equal(messages.length, 0);
+  }
+});
