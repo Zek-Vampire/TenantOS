@@ -1,7 +1,7 @@
 'use strict';
 
 const {
-  SESSION_RETENTION_MS,
+  buildSessionRetentionExpression,
 } = require('../models/session.model');
 
 function createTenantDatabaseProvider({
@@ -39,39 +39,30 @@ function createTenantDatabaseProvider({
 
     await Session.updateMany(
       {
-        retentionUntil: {
-          $in: [null],
-        },
-        expiresAt: {
-          $type: 'date',
+        $expr: {
+          $and: [
+            {
+              $eq: [{ $type: '$expiresAt' }, 'date'],
+            },
+            {
+              $in: [
+                { $type: '$revokedAt' },
+                ['date', 'null', 'missing'],
+              ],
+            },
+          ],
         },
       },
       [
         {
           $set: {
-            retentionUntil: {
-              $dateAdd: {
-                startDate: {
-                  $cond: [
-                    {
-                      $eq: [
-                        { $type: '$revokedAt' },
-                        'date',
-                      ],
-                    },
-                    '$revokedAt',
-                    '$expiresAt',
-                  ],
-                },
-                unit: 'millisecond',
-                amount: SESSION_RETENTION_MS,
-              },
-            },
+            retentionUntil: buildSessionRetentionExpression(),
           },
         },
       ],
       {
         updatePipeline: true,
+        timestamps: false,
       }
     );
   }

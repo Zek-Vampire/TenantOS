@@ -1,4 +1,4 @@
-﻿
+
 'use strict';
 
 const test = require('node:test');
@@ -6,6 +6,8 @@ const assert = require('node:assert/strict');
 
 const {
   SESSION_RETENTION_MS,
+  SESSION_REVOKED_RETENTION_MS,
+  buildSessionRetentionExpression,
 } = require('../../src/models/session.model');
 
 const {
@@ -56,7 +58,11 @@ function createFakeSessionModel() {
       return {
         lean: async () => ({
           ...session,
-          ...(update.$set || {}),
+          ...(
+            Array.isArray(update)
+              ? update[0].$set
+              : update.$set || {}
+          ),
         }),
       };
     },
@@ -360,16 +366,20 @@ test('revoke marks an active session as revoked', async () => {
 
   assert.deepEqual(call.options, {
     returnDocument: 'after',
-    runValidators: true,
+    updatePipeline: true,
   });
 
-  assert.ok(call.update.$set.revokedAt instanceof Date);
-  assert.ok(call.update.$set.retentionUntil instanceof Date);
+  assert.ok(call.update[0].$set.revokedAt instanceof Date);
+
+  assert.deepEqual(
+    call.update[1].$set.retentionUntil,
+    buildSessionRetentionExpression()
+  );
 
   assert.equal(
-    call.update.$set.retentionUntil.getTime() -
-      call.update.$set.revokedAt.getTime(),
-    SESSION_RETENTION_MS
+    call.update[1].$set.retentionUntil
+      .$max[1].$cond[1].$dateAdd.amount,
+    SESSION_REVOKED_RETENTION_MS
   );
 
   assert.equal(result.sessionId, SESSION_ID);
@@ -515,5 +525,130 @@ test('requires a trusted tenant ID', () => {
       Session,
     }),
     /trusted tenant ID/
+  );
+});
+
+test('revokeAllForUser returns the exact backend contract', async () => {
+  const { Session } = createFakeSessionModel();
+
+  let received;
+
+  Session.updateMany = async (filter, update, options) => {
+    received = { filter, update, options };
+    return {
+      acknowledged: true,
+      modifiedCount: 3,
+    };
+  };
+
+  const result = await createRepository(Session).revokeAllForUser({
+    tenantId: TENANT_ID,
+    userId: USER_ID,
+  });
+
+  assert.deepEqual(result, {
+    tenantId: TENANT_ID,
+    userId: USER_ID,
+    revokedCount: 3,
+  });
+
+  assert.deepEqual(received.filter, {
+    userId: USER_ID,
+    revokedAt: null,
+    expiresAt: {
+      $gt: received.update[0].$set.revokedAt,
+    },
+  });
+
+  assert.deepEqual(
+    received.update[1].$set.retentionUntil,
+    buildSessionRetentionExpression()
+  );
+
+  assert.deepEqual(received.options, {
+    updatePipeline: true,
+  });
+});
+
+test('revokeAllForUser returns zero when no active sessions remain', async () => {
+  const { Session } = createFakeSessionModel();
+
+  Session.updateMany = async () => ({
+    acknowledged: true,
+    modifiedCount: 0,
+  });
+
+  assert.deepEqual(
+    await createRepository(Session).revokeAllForUser({
+      tenantId: TENANT_ID,
+      userId: USER_ID,
+    }),
+    {
+      tenantId: TENANT_ID,
+      userId: USER_ID,
+      revokedCount: 0,
+    }
+  );
+});
+
+test('revokeAllForUser rejects invalid tenant and user scope before writing', async () => {
+  const { Session } = createFakeSessionModel();
+  let writes = 0;
+
+  Session.updateMany = async () => {
+    writes += 1;
+  };
+
+  const repository = createRepository(Session);
+
+  await assert.rejects(
+    repository.revokeAllForUser({
+      tenantId: 'another-tenant',
+      userId: USER_ID,
+    }),
+    /Tenant scope mismatch/
+  );
+
+  await assert.rejects(
+    repository.revokeAllForUser({
+      tenantId: TENANT_ID,
+      userId: '',
+    }),
+    /valid user ID/
+  );
+
+  assert.equal(writes, 0);
+});
+
+test('revokeAllForUser rejects an unacknowledged write', async () => {
+  const { Session } = createFakeSessionModel();
+
+  Session.updateMany = async () => ({
+    acknowledged: false,
+  });
+
+  await assert.rejects(
+    createRepository(Session).revokeAllForUser({
+      tenantId: TENANT_ID,
+      userId: USER_ID,
+    }),
+    /Invalid bulk session revocation result/
+  );
+});
+
+test('revokeAllForUser propagates database failures', async () => {
+  const { Session } = createFakeSessionModel();
+  const failure = new Error('Database unavailable');
+
+  Session.updateMany = async () => {
+    throw failure;
+  };
+
+  await assert.rejects(
+    createRepository(Session).revokeAllForUser({
+      tenantId: TENANT_ID,
+      userId: USER_ID,
+    }),
+    (error) => error === failure
   );
 });

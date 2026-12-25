@@ -16,6 +16,7 @@ const {
 
 const {
   SESSION_RETENTION_MS,
+  SESSION_REVOKED_RETENTION_MS,
 } = require('../../src/models/session.model');
 
 const TEST_URI = process.env.TENANTOS_TEST_MONGODB_URI;
@@ -90,6 +91,25 @@ test(
           revokedAt: null,
           retentionUntil: existingRetentionUntil,
         },
+        {
+          sessionId: 'legacy-short-retention',
+          userId: 'user-short-retention',
+          refreshTokenHash: 'd'.repeat(64),
+          expiresAt: expiredAt,
+          revokedAt,
+          retentionUntil: new Date(
+            revokedAt.getTime() + SESSION_RETENTION_MS
+          ),
+        },
+        {
+          sessionId: 'legacy-later-expiry',
+          userId: 'user-later-expiry',
+          refreshTokenHash: 'e'.repeat(64),
+          expiresAt: new Date(
+            now.getTime() + 120 * 24 * 60 * 60 * 1000
+          ),
+          revokedAt,
+        },
       ]);
 
       await seedConnection.close();
@@ -124,7 +144,7 @@ test(
         .sort({ sessionId: 1 })
         .lean();
 
-      assert.equal(migratedSessions.length, 3);
+      assert.equal(migratedSessions.length, 5);
 
       const expiredSession = migratedSessions.find(
         (session) =>
@@ -151,10 +171,13 @@ test(
         expiredAt.getTime() + SESSION_RETENTION_MS
       );
 
-      // Revoked sessions retain data for 30 days after revocation.
+      // Revoked sessions use the later applicable deadline.
       assert.equal(
         revokedSession.retentionUntil.getTime(),
-        revokedAt.getTime() + SESSION_RETENTION_MS
+        Math.max(
+          revokedSession.expiresAt.getTime() + SESSION_RETENTION_MS,
+          revokedAt.getTime() + SESSION_REVOKED_RETENTION_MS
+        )
       );
 
       // Existing retention deadlines must not be overwritten.
@@ -162,6 +185,32 @@ test(
         existingSession.retentionUntil.getTime(),
         existingRetentionUntil.getTime()
       );
+
+      const shortRetention = migratedSessions.find(
+        (session) =>
+          session.sessionId === 'legacy-short-retention'
+      );
+
+      const laterExpiry = migratedSessions.find(
+        (session) =>
+          session.sessionId === 'legacy-later-expiry'
+      );
+
+      assert.ok(shortRetention);
+      assert.ok(laterExpiry);
+
+      assert.equal(
+        shortRetention.retentionUntil.getTime(),
+        revokedAt.getTime() + SESSION_REVOKED_RETENTION_MS
+      );
+
+      assert.equal(
+        laterExpiry.retentionUntil.getTime(),
+        laterExpiry.expiresAt.getTime() + SESSION_RETENTION_MS
+      );
+
+      console.log('PASS: historical short deadlines extended');
+      console.log('PASS: later expiry deadline preserved');
 
       // Verify that the TTL index was created.
       const indexes = await Session.db.db

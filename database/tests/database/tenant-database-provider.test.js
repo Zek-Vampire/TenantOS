@@ -1,4 +1,4 @@
-﻿
+
 'use strict';
 
 const test = require('node:test');
@@ -11,6 +11,7 @@ const {
 
 const {
   SESSION_RETENTION_MS,
+  SESSION_REVOKED_RETENTION_MS,
 } = require('../../src/models/session.model');
 
 const {
@@ -203,29 +204,37 @@ test('migrates session retention before creating indexes', async () => {
   assert.deepEqual(events, ['migration', 'indexes']);
 
   assert.deepEqual(receivedFilter, {
-    retentionUntil: {
-      $in: [null],
-    },
-    expiresAt: {
-      $type: 'date',
+    $expr: {
+      $and: [
+        {
+          $eq: [{ $type: '$expiresAt' }, 'date'],
+        },
+        {
+          $in: [
+            { $type: '$revokedAt' },
+            ['date', 'null', 'missing'],
+          ],
+        },
+      ],
     },
   });
 
-  const dateAdd =
-    receivedPipeline[0].$set.retentionUntil.$dateAdd;
+  const deadlines =
+    receivedPipeline[0].$set.retentionUntil.$max;
 
-  assert.equal(dateAdd.unit, 'millisecond');
-  assert.equal(dateAdd.amount, SESSION_RETENTION_MS);
-
-  assert.deepEqual(dateAdd.startDate.$cond[0], {
-    $eq: [
-      { $type: '$revokedAt' },
-      'date',
-    ],
+  assert.deepEqual(deadlines[0].$dateAdd, {
+    startDate: '$expiresAt',
+    unit: 'millisecond',
+    amount: SESSION_RETENTION_MS,
   });
 
-  assert.equal(dateAdd.startDate.$cond[1], '$revokedAt');
-  assert.equal(dateAdd.startDate.$cond[2], '$expiresAt');
+  assert.deepEqual(deadlines[1].$cond[1].$dateAdd, {
+    startDate: '$revokedAt',
+    unit: 'millisecond',
+    amount: SESSION_REVOKED_RETENTION_MS,
+  });
+
+  assert.equal(deadlines[2].$cond[1], '$retentionUntil');
 });
 
 test('does not run migration when the Session model has no updateMany method', async () => {

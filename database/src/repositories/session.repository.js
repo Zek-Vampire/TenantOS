@@ -1,8 +1,9 @@
-﻿
+
 'use strict';
 
 const {
   SESSION_RETENTION_MS,
+  buildSessionRetentionExpression,
 } = require('../models/session.model');
 
 function createSessionRepository({ Session, tenantId } = {}) {
@@ -227,9 +228,6 @@ function createSessionRepository({ Session, tenantId } = {}) {
     validateSessionId(sessionId);
 
     const now = new Date();
-    const retentionUntil = new Date(
-      now.getTime() + SESSION_RETENTION_MS
-    );
 
     const session = await Session.findOneAndUpdate(
       {
@@ -239,19 +237,75 @@ function createSessionRepository({ Session, tenantId } = {}) {
           $gt: now,
         },
       },
-      {
-        $set: {
-          revokedAt: now,
-          retentionUntil,
-        },
-      },
+      buildRevocationPipeline(now),
       {
         returnDocument: 'after',
-        runValidators: true,
+        updatePipeline: true,
       }
     ).lean();
 
     return toSessionRecord(session);
+  }
+
+  function buildRevocationPipeline(now) {
+    return [
+      {
+        $set: {
+          revokedAt: now,
+        },
+      },
+      {
+        $set: {
+          retentionUntil: buildSessionRetentionExpression(),
+        },
+      },
+    ];
+  }
+
+  async function revokeAllForUser({
+    tenantId: requestedTenantId,
+    userId,
+  } = {}) {
+    validateTenantScope(requestedTenantId);
+    validateUserId(userId);
+
+    if (typeof Session.updateMany !== 'function') {
+      throw new TypeError(
+        'Session model does not support bulk revocation'
+      );
+    }
+
+    const now = new Date();
+
+    const result = await Session.updateMany(
+      {
+        userId,
+        revokedAt: null,
+        expiresAt: {
+          $gt: now,
+        },
+      },
+      buildRevocationPipeline(now),
+      {
+        updatePipeline: true,
+      }
+    );
+
+    if (
+      result?.acknowledged !== true ||
+      !Number.isSafeInteger(result.modifiedCount) ||
+      result.modifiedCount < 0
+    ) {
+      throw new Error(
+        'Invalid bulk session revocation result'
+      );
+    }
+
+    return {
+      tenantId,
+      userId,
+      revokedCount: result.modifiedCount,
+    };
   }
 
   return {
@@ -260,6 +314,7 @@ function createSessionRepository({ Session, tenantId } = {}) {
     findByRefreshTokenHash,
     rotate,
     revoke,
+    revokeAllForUser,
   };
 }
 
