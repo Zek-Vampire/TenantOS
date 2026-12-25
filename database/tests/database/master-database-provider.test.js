@@ -68,8 +68,14 @@ test('registers all master models on the same master connection', () => {
   assert.ok(provider.TenantBranding);
   assert.ok(provider.Identity);
   assert.ok(provider.ProvisioningOperation);
+  assert.ok(provider.ProvisioningIdempotency);
 
-  assert.equal(Object.keys(masterConnection.models).length, 4);
+  assert.strictEqual(
+    provider.ProvisioningIdempotency,
+    masterConnection.models.ProvisioningIdempotency
+  );
+
+  assert.equal(Object.keys(masterConnection.models).length, 5);
 });
 
 test('creates all master repositories', () => {
@@ -163,12 +169,17 @@ test('reuses existing models registered on the master connection', () => {
     secondProvider.TenantBranding
   );
   assert.strictEqual(firstProvider.Identity, secondProvider.Identity);
+
+  assert.strictEqual(
+    firstProvider.ProvisioningIdempotency,
+    secondProvider.ProvisioningIdempotency
+  );
   assert.strictEqual(
     firstProvider.ProvisioningOperation,
     secondProvider.ProvisioningOperation
   );
 
-  assert.equal(Object.keys(masterConnection.models).length, 4);
+  assert.equal(Object.keys(masterConnection.models).length, 5);
 });
 
 test('rejects a missing master connection', () => {
@@ -206,6 +217,55 @@ test('registers real Mongoose models on the master connection', async () => {
     assert.equal(provider.Tenant.modelName, 'Tenant');
     assert.equal(provider.TenantBranding.modelName, 'TenantBranding');
     assert.equal(provider.Identity.modelName, 'Identity');
+
+    assert.equal(
+      provider.ProvisioningIdempotency.modelName,
+      'ProvisioningIdempotency'
+    );
+
+    assert.strictEqual(
+      provider.ProvisioningIdempotency.db,
+      masterConnection
+    );
+
+    assert.strictEqual(
+      masterConnection.models.ProvisioningIdempotency,
+      provider.ProvisioningIdempotency
+    );
+
+    assert.equal(
+      typeof provider.ProvisioningIdempotency.findOne,
+      'function'
+    );
+
+    assert.equal(
+      typeof provider.ProvisioningIdempotency.create,
+      'function'
+    );
+
+    assert.ok(
+      provider.ProvisioningIdempotency.schema.indexes().some(
+        ([fields, options]) =>
+          fields.idempotencyKey === 1 &&
+          options.unique === true
+      )
+    );
+
+    assert.ok(
+      provider.ProvisioningIdempotency.schema.indexes().some(
+        ([fields, options]) =>
+          fields.operationId === 1 &&
+          options.unique === true
+      )
+    );
+
+    assert.equal(
+      provider.ProvisioningIdempotency.schema.indexes().some(
+        ([, options]) =>
+          options.expireAfterSeconds !== undefined
+      ),
+      false
+    );
     assert.equal(
       provider.ProvisioningOperation.modelName,
       'ProvisioningOperation'
@@ -274,4 +334,54 @@ test('registers real Mongoose models on the master connection', async () => {
   } finally {
     await masterConnection.close();
   }
+});
+
+
+test('exports the provisioning idempotency model factory', () => {
+  const database = require('../../src');
+
+  const {
+    createProvisioningIdempotencyModel,
+  } = require('../../src/models/provisioning-idempotency.model');
+
+  assert.strictEqual(
+    database.createProvisioningIdempotencyModel,
+    createProvisioningIdempotencyModel
+  );
+});
+
+
+test('creates the persistent idempotency repository', () => {
+  const masterConnection = createMasterConnection();
+
+  const provider = createMasterDatabaseProvider({
+    masterConnection,
+  });
+
+  assert.ok(provider.provisioningIdempotencyRepository);
+
+  for (const method of [
+    'reserve',
+    'findByIdempotencyKey',
+    'markActive',
+    'markTerminal',
+  ]) {
+    assert.equal(
+      typeof provider.provisioningIdempotencyRepository[method],
+      'function'
+    );
+  }
+});
+
+test('exports the provisioning idempotency repository factory', () => {
+  const database = require('../../src');
+
+  const {
+    createProvisioningIdempotencyRepository,
+  } = require('../../src/repositories/provisioning-idempotency.repository');
+
+  assert.strictEqual(
+    database.createProvisioningIdempotencyRepository,
+    createProvisioningIdempotencyRepository
+  );
 });

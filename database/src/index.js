@@ -44,6 +44,10 @@ const {
 } = require('./models/provisioning-operation.model');
 
 const {
+  createProvisioningIdempotencyModel,
+} = require('./models/provisioning-idempotency.model');
+
+const {
   membershipSchema,
   createMembershipModel,
 } = require('./models/membership.model');
@@ -82,6 +86,10 @@ const {
 } = require('./repositories/provisioning-operation.repository');
 
 const {
+  createProvisioningIdempotencyRepository,
+} = require('./repositories/provisioning-idempotency.repository');
+
+const {
   createMembershipRepository,
 } = require('./repositories/membership.repository');
 
@@ -116,6 +124,7 @@ module.exports = {
   createUserModel,
   createIdentityModel,
   createProvisioningOperationModel,
+  createProvisioningIdempotencyModel,
   createMembershipModel,
   createSessionModel,
 
@@ -128,6 +137,7 @@ module.exports = {
   createUserRepository,
   createIdentityRepository,
   createProvisioningOperationRepository,
+  createProvisioningIdempotencyRepository,
   createMembershipRepository,
   createSessionRepository,
 };

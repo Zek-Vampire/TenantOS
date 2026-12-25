@@ -33,6 +33,7 @@ function createRegistrationFixture({
   };
 
   let leaseNumber = 0;
+  let leaseAcquisitionAttempts = 0;
   let identityCreateCount = 0;
   let identityFindCount = 0;
   let identityOperationLookupCount = 0;
@@ -71,6 +72,7 @@ function createRegistrationFixture({
 
       if (
         operation.status === 'completed' ||
+        operation.status === 'terminal_failed' ||
         operation.leaseToken
       ) {
         return [];
@@ -80,8 +82,10 @@ function createRegistrationFixture({
     },
 
     async acquireLease({ leaseOwner }) {
+      leaseAcquisitionAttempts += 1;
       if (
         operation.status === 'completed' ||
+        operation.status === 'terminal_failed' ||
         operation.leaseToken
       ) {
         return null;
@@ -392,6 +396,10 @@ function createRegistrationFixture({
     operation,
     events,
 
+    getLeaseAcquisitionAttempts() {
+      return leaseAcquisitionAttempts;
+    },
+
     getCounts() {
       return {
         identityCreateCount,
@@ -419,6 +427,95 @@ function createNewTenantRequest(overrides = {}) {
     ...overrides,
   };
 }
+
+test('rejects terminal failure replay without repeating provisioning work', async () => {
+  const fixture = createRegistrationFixture();
+  const request = createNewTenantRequest();
+
+  await assert.rejects(
+    fixture.service.registerNewTenant(request),
+    { code: 'TEST_ASSIGNMENT_FAILURE' }
+  );
+
+  assert.equal(fixture.operation.status, 'failed');
+
+  const failedAt = new Date('2026-12-22T10:00:00.000Z');
+
+  const retentionUntil = new Date(
+    failedAt.getTime() + 90 * 24 * 60 * 60 * 1000
+  );
+
+  Object.assign(fixture.operation, {
+    status: 'terminal_failed',
+    failedAt,
+    retentionUntil,
+    leaseOwner: null,
+    leaseToken: null,
+  });
+
+  const previousOperation = structuredClone(fixture.operation);
+  const previousCounts = fixture.getCounts();
+  const previousEvents = [...fixture.events];
+  const previousLeaseAttempts =
+    fixture.getLeaseAcquisitionAttempts();
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    await assert.rejects(
+      fixture.service.registerNewTenant(request),
+      {
+        code: 'PROVISIONING_TERMINAL_FAILURE',
+        message: 'This registration operation has permanently failed',
+      }
+    );
+  }
+
+  assert.deepEqual(fixture.operation, previousOperation);
+  assert.deepEqual(fixture.getCounts(), previousCounts);
+  assert.deepEqual(fixture.events, previousEvents);
+
+  assert.equal(
+    fixture.getLeaseAcquisitionAttempts(),
+    previousLeaseAttempts
+  );
+
+  assert.deepEqual(fixture.operation.failedAt, failedAt);
+  assert.deepEqual(
+    fixture.operation.retentionUntil,
+    retentionUntil
+  );
+});
+
+test('explicit recovery does not process terminally failed registrations', async () => {
+  const fixture = createRegistrationFixture();
+
+  fixture.operation.status = 'terminal_failed';
+
+  let resolverCalls = 0;
+
+  const results =
+    await fixture.service.recoverPendingRegistrations({
+      async resolveRequest() {
+        resolverCalls += 1;
+        return createNewTenantRequest();
+      },
+    });
+
+  assert.deepEqual(results, []);
+  assert.equal(resolverCalls, 0);
+  assert.equal(fixture.getLeaseAcquisitionAttempts(), 0);
+  assert.equal(fixture.events.length, 0);
+  assert.equal(fixture.operation.status, 'terminal_failed');
+
+  assert.deepEqual(fixture.getCounts(), {
+    identityCreateCount: 0,
+    identityFindCount: 0,
+    identityOperationLookupCount: 0,
+    tenantCreateCount: 0,
+    tenantFindCount: 0,
+    tenantOperationLookupCount: 0,
+    assignmentCount: 0,
+  });
+});
 
 test('resumes after failure without repeating completed provisioning steps', async () => {
   const fixture = createRegistrationFixture();

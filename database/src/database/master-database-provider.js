@@ -18,6 +18,10 @@ const {
 } = require('../models/provisioning-operation.model');
 
 const {
+  createProvisioningIdempotencyModel,
+} = require('../models/provisioning-idempotency.model');
+
+const {
   createTenantRepository,
 } = require('../repositories/tenant.repository');
 
@@ -32,6 +36,10 @@ const {
 const {
   createProvisioningOperationRepository,
 } = require('../repositories/provisioning-operation.repository');
+
+const {
+  createProvisioningIdempotencyRepository,
+} = require('../repositories/provisioning-idempotency.repository');
 
 function createMasterDatabaseProvider({ masterConnection } = {}) {
   if (
@@ -48,6 +56,9 @@ function createMasterDatabaseProvider({ masterConnection } = {}) {
   const ProvisioningOperation =
     createProvisioningOperationModel(masterConnection);
 
+  const ProvisioningIdempotency =
+    createProvisioningIdempotencyModel(masterConnection);
+
   const tenantRepository = createTenantRepository({
     Tenant,
   });
@@ -60,9 +71,15 @@ function createMasterDatabaseProvider({ masterConnection } = {}) {
     Identity,
   });
 
+  const provisioningIdempotencyRepository =
+    createProvisioningIdempotencyRepository({
+      ProvisioningIdempotency,
+    });
+
   const provisioningOperationRepository =
     createProvisioningOperationRepository({
       ProvisioningOperation,
+      provisioningIdempotencyRepository,
     });
 
   return {
@@ -70,10 +87,12 @@ function createMasterDatabaseProvider({ masterConnection } = {}) {
     TenantBranding,
     Identity,
     ProvisioningOperation,
+    ProvisioningIdempotency,
     tenantRepository,
     tenantBrandingRepository,
     identityRepository,
     provisioningOperationRepository,
+    provisioningIdempotencyRepository,
   };
 }
 

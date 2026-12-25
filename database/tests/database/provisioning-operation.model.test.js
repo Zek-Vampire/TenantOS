@@ -46,6 +46,9 @@ test('defines the expected ProvisioningOperation fields', () => {
     'identityId',
     'tenantId',
     'failure',
+    'completedAt',
+    'failedAt',
+    'retentionUntil',
   ]) {
     assert.ok(paths[field], `Expected ${field} schema path`);
   }
@@ -72,7 +75,7 @@ test('defines the supported operation types and statuses', () => {
 
   assert.deepEqual(
     PROVISIONING_OPERATION_STATUSES,
-    ['pending', 'in_progress', 'failed', 'completed']
+    ['pending', 'in_progress', 'failed', 'completed', 'terminal_failed']
   );
 
   assert.deepEqual(
@@ -433,4 +436,131 @@ test('rejects an invalid master connection', () => {
       message: 'A valid master database connection is required',
     }
   );
+});
+
+
+test('defines the retention safety field', () => {
+  const {
+    provisioningOperationSchema,
+  } = require('../../src/models/provisioning-operation.model');
+
+  const field =
+    provisioningOperationSchema.path('retentionReady');
+
+  assert.ok(field);
+  assert.equal(field.instance, 'Boolean');
+  assert.equal(field.options.required, true);
+  assert.equal(field.options.default, false);
+});
+
+test('defaults provisioning retention eligibility to false', () => {
+  const mongoose = require('mongoose');
+
+  const {
+    createProvisioningOperationModel,
+  } = require('../../src/models/provisioning-operation.model');
+
+  const connection = mongoose.createConnection();
+
+  const Model =
+    createProvisioningOperationModel(connection);
+
+  const operation = new Model({
+    idempotencyKey: 'retention-default-test',
+    requestFingerprint: 'a'.repeat(64),
+    type: 'new_tenant',
+    steps: [
+      { name: 'create_identity' },
+    ],
+  });
+
+  assert.equal(operation.retentionReady, false);
+  assert.equal(operation.retentionUntil, undefined);
+  assert.equal(operation.completedAt, undefined);
+  assert.equal(operation.failedAt, undefined);
+
+  assert.equal(operation.validateSync(), undefined);
+});
+
+test('terminal status alone does not enable retention eligibility', () => {
+  const mongoose = require('mongoose');
+
+  const {
+    createProvisioningOperationModel,
+  } = require('../../src/models/provisioning-operation.model');
+
+  const connection = mongoose.createConnection();
+
+  const Model =
+    createProvisioningOperationModel(connection);
+
+  for (const status of ['completed', 'terminal_failed']) {
+    const operation = new Model({
+      idempotencyKey: `retention-${status}`,
+      requestFingerprint: 'a'.repeat(64),
+      type: 'new_tenant',
+      status,
+      retentionUntil: new Date('2027-03-25T00:00:00Z'),
+      steps: [
+        { name: 'create_identity' },
+      ],
+    });
+
+    assert.equal(operation.retentionReady, false);
+  }
+});
+
+test('recoverable failure remains ineligible for retention by default', () => {
+  const mongoose = require('mongoose');
+
+  const {
+    createProvisioningOperationModel,
+  } = require('../../src/models/provisioning-operation.model');
+
+  const connection = mongoose.createConnection();
+
+  const Model =
+    createProvisioningOperationModel(connection);
+
+  const operation = new Model({
+    idempotencyKey: 'retention-recoverable-failure',
+    requestFingerprint: 'a'.repeat(64),
+    type: 'new_tenant',
+    status: 'failed',
+    steps: [
+      {
+        name: 'create_identity',
+        status: 'failed',
+        attempts: 1,
+      },
+    ],
+  });
+
+  assert.equal(operation.retentionReady, false);
+  assert.equal(operation.retentionUntil, undefined);
+});
+
+test('requires a non-null retention safety field', () => {
+  const mongoose = require('mongoose');
+
+  const {
+    createProvisioningOperationModel,
+  } = require('../../src/models/provisioning-operation.model');
+
+  const connection = mongoose.createConnection();
+
+  const Model =
+    createProvisioningOperationModel(connection);
+
+  const operation = new Model({
+    idempotencyKey: 'retention-invalid-flag',
+    requestFingerprint: 'a'.repeat(64),
+    type: 'new_tenant',
+    retentionReady: null,
+  });
+
+  const error = operation.validateSync();
+
+  assert.ok(error);
+  assert.ok(error.errors.retentionReady);
 });

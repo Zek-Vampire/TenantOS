@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const {
   normalizeFrontendOrigin,
@@ -605,6 +605,13 @@ function createRegistrationService({
           ? { tenantId: input.tenantId }
           : {}),
       });
+
+    if (operation.status === 'terminal_failed') {
+      throw createRegistrationError(
+        'PROVISIONING_TERMINAL_FAILURE',
+        'This registration operation has permanently failed'
+      );
+    }
 
     if (operation.status === 'completed') {
       const identity = await loadIdentity(operation);

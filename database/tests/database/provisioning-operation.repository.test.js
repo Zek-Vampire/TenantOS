@@ -1074,6 +1074,159 @@ test('marks an in-progress step as failed and records the error', async () => {
   );
   assert.equal(result.failure.message, 'Identity creation failed');
   assert.equal(result.currentStep, undefined);
+  assert.equal(result.failedAt, undefined);
+  assert.equal(result.retentionUntil, undefined);
+});
+
+function createTerminalFailureFixture(overrides = {}) {
+  const operation = createStoredOperation({
+    status: 'failed',
+    steps: [
+      {
+        name: 'create_identity',
+        status: 'failed',
+        attempts: 1,
+      },
+    ],
+    leaseOwner: 'worker-1',
+    leaseToken: 'lease-token-1',
+    leaseExpiresAt: new Date(NOW.getTime() + 60_000),
+    ...overrides,
+  });
+
+  const { repository } = createRepository({
+    operations: [operation],
+  });
+
+  const input = {
+    ...validLeaseInput(),
+    error: {
+      code: 'PROVISIONING_TERMINAL_FAILURE',
+      message: 'Provisioning cannot continue',
+      occurredAt: NOW,
+    },
+  };
+
+  return { operation, repository, input };
+}
+
+test('records terminal failure and its 90-day retention deadline', async () => {
+  const { operation, repository, input } =
+    createTerminalFailureFixture();
+
+  const result = await repository.markTerminalFailed(input);
+
+  const expectedRetentionUntil = new Date(
+    NOW.getTime() + 90 * 24 * 60 * 60 * 1000
+  );
+
+  assert.equal(result.status, 'terminal_failed');
+  assert.deepEqual(result.failedAt, NOW);
+  assert.deepEqual(result.retentionUntil, expectedRetentionUntil);
+  assert.equal(result.completedAt, undefined);
+  assert.equal(result.currentStep, undefined);
+  assert.equal(result.leaseOwner, undefined);
+  assert.equal(result.leaseToken, undefined);
+  assert.equal(result.leaseExpiresAt, undefined);
+  assert.equal(
+    result.failure.code,
+    'PROVISIONING_TERMINAL_FAILURE'
+  );
+
+  const persisted = await repository.findByOperationId({
+    operationId: operation.operationId,
+  });
+
+  assert.equal(persisted.status, 'terminal_failed');
+  assert.deepEqual(persisted.failedAt, NOW);
+  assert.deepEqual(
+    persisted.retentionUntil,
+    expectedRetentionUntil
+  );
+});
+
+test('rejects terminal failure with the wrong lease owner', async () => {
+  const { repository, input } =
+    createTerminalFailureFixture();
+
+  const result = await repository.markTerminalFailed({
+    ...input,
+    leaseOwner: 'worker-2',
+  });
+
+  assert.equal(result, null);
+});
+
+test('rejects terminal failure with a stale lease token', async () => {
+  const { repository, input } =
+    createTerminalFailureFixture();
+
+  const result = await repository.markTerminalFailed({
+    ...input,
+    leaseToken: 'stale-token',
+  });
+
+  assert.equal(result, null);
+});
+
+test('rejects terminal failure after lease expiration', async () => {
+  const { repository, input } =
+    createTerminalFailureFixture();
+
+  const result = await repository.markTerminalFailed({
+    ...input,
+    now: new Date(NOW.getTime() + 60_000),
+  });
+
+  assert.equal(result, null);
+});
+
+test('does not terminally fail an operation still in progress', async () => {
+  const { repository, input } =
+    createTerminalFailureFixture({
+      status: 'in_progress',
+    });
+
+  assert.equal(
+    await repository.markTerminalFailed(input),
+    null
+  );
+});
+
+test('does not terminally fail a completed operation', async () => {
+  const { repository, input } =
+    createTerminalFailureFixture({
+      status: 'completed',
+    });
+
+  assert.equal(
+    await repository.markTerminalFailed(input),
+    null
+  );
+});
+
+test('does not reset the retention deadline on repeated terminal failure', async () => {
+  const { operation, repository, input } =
+    createTerminalFailureFixture();
+
+  const first = await repository.markTerminalFailed(input);
+
+  const repeated = await repository.markTerminalFailed({
+    ...input,
+    now: new Date(NOW.getTime() + 1000),
+  });
+
+  assert.equal(repeated, null);
+
+  const persisted = await repository.findByOperationId({
+    operationId: operation.operationId,
+  });
+
+  assert.deepEqual(persisted.failedAt, first.failedAt);
+  assert.deepEqual(
+    persisted.retentionUntil,
+    first.retentionUntil
+  );
 });
 
 test('does not update a step after the lease expires', async () => {
@@ -1109,6 +1262,103 @@ test('does not update an operation that is already completed', async () => {
   assert.equal(result, null);
 });
 
+test('excludes terminally failed operations from recovery', async () => {
+  const { repository, input } =
+    createTerminalFailureFixture();
+
+  const terminal = await repository.markTerminalFailed(input);
+
+  assert.equal(terminal.status, 'terminal_failed');
+
+  const results = await repository.findRecoverable({
+    now: NOW,
+  });
+
+  assert.equal(results.length, 0);
+});
+
+test('does not acquire a new lease for a terminally failed operation', async () => {
+  const { operation, repository, input } =
+    createTerminalFailureFixture();
+
+  const terminal = await repository.markTerminalFailed(input);
+
+  assert.equal(terminal.status, 'terminal_failed');
+
+  const result = await repository.acquireLease({
+    operationId: operation.operationId,
+    leaseOwner: 'worker-2',
+    now: new Date(NOW.getTime() + 1000),
+    leaseDurationMs: 10_000,
+  });
+
+  assert.equal(result, null);
+});
+
+test('does not renew a lease after terminal failure', async () => {
+  const { repository, input } =
+    createTerminalFailureFixture();
+
+  const terminal = await repository.markTerminalFailed(input);
+
+  assert.equal(terminal.status, 'terminal_failed');
+
+  const result = await repository.renewLease({
+    ...validLeaseInput(),
+    leaseDurationMs: 10_000,
+  });
+
+  assert.equal(result, null);
+});
+
+test('does not modify steps after terminal failure', async () => {
+  const { operation, repository, input } =
+    createTerminalFailureFixture();
+
+  const terminal = await repository.markTerminalFailed(input);
+
+  assert.equal(terminal.status, 'terminal_failed');
+
+  const result = await repository.markStepInProgress({
+    ...validLeaseInput(),
+    stepName: 'create_identity',
+  });
+
+  assert.equal(result, null);
+
+  const persisted = await repository.findByOperationId({
+    operationId: operation.operationId,
+  });
+
+  assert.equal(persisted.status, 'terminal_failed');
+  assert.equal(persisted.steps[0].status, 'failed');
+  assert.deepEqual(
+    persisted.retentionUntil,
+    terminal.retentionUntil
+  );
+});
+
+test('rejects terminal failure when the retention deadline overflows', async () => {
+  const { operation, repository, input } =
+    createTerminalFailureFixture();
+
+  await assert.rejects(
+    () => repository.markTerminalFailed({
+      ...input,
+      now: new Date(8_640_000_000_000_000),
+    }),
+    /Invalid provisioning retention deadline/
+  );
+
+  const persisted = await repository.findByOperationId({
+    operationId: operation.operationId,
+  });
+
+  assert.equal(persisted.status, 'failed');
+  assert.equal(persisted.retentionUntil, undefined);
+  assert.equal(persisted.failedAt, undefined);
+});
+
 // Overall completion
 
 test('marks an operation completed when every step is completed', async () => {
@@ -1140,6 +1390,42 @@ test('marks an operation completed when every step is completed', async () => {
   assert.equal(result.status, 'completed');
   assert.equal(result.leaseOwner, undefined);
   assert.equal(result.leaseExpiresAt, undefined);
+
+  const expectedRetentionUntil = new Date(
+    NOW.getTime() + 90 * 24 * 60 * 60 * 1000
+  );
+
+  assert.deepEqual(result.completedAt, NOW);
+  assert.deepEqual(
+    result.retentionUntil,
+    expectedRetentionUntil
+  );
+  assert.equal(result.failedAt, undefined);
+
+  const persisted = await repository.findByOperationId({
+    operationId: operation.operationId,
+  });
+
+  assert.deepEqual(persisted.completedAt, NOW);
+  assert.deepEqual(
+    persisted.retentionUntil,
+    expectedRetentionUntil
+  );
+
+  const repeatedCompletion =
+    await repository.markCompleted(validLeaseInput());
+
+  assert.equal(repeatedCompletion, null);
+
+  const unchanged = await repository.findByOperationId({
+    operationId: operation.operationId,
+  });
+
+  assert.deepEqual(unchanged.completedAt, NOW);
+  assert.deepEqual(
+    unchanged.retentionUntil,
+    expectedRetentionUntil
+  );
 });
 
 test('does not complete an operation while any step remains unfinished', async () => {

@@ -14,6 +14,7 @@ const PROVISIONING_OPERATION_STATUSES = [
   'in_progress',
   'failed',
   'completed',
+  'terminal_failed',
 ];
 
 const PROVISIONING_STEP_STATUSES = [
@@ -166,6 +167,26 @@ const provisioningOperationSchema = new mongoose.Schema(
     failure: {
       type: provisioningErrorSchema,
       default: undefined,
+    },
+
+    completedAt: {
+      type: Date,
+    },
+
+    failedAt: {
+      type: Date,
+    },
+
+    retentionUntil: {
+      type: Date,
+    },
+
+    // Only synchronized terminal operations may become
+    // eligible for automatic retention cleanup.
+    retentionReady: {
+      type: Boolean,
+      default: false,
+      required: true,
     },
   },
   {

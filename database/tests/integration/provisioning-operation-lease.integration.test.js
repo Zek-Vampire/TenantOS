@@ -12,6 +12,14 @@ const {
   createProvisioningOperationRepository,
 } = require('../../src/repositories/provisioning-operation.repository');
 
+const {
+  createProvisioningIdempotencyModel,
+} = require('../../src/models/provisioning-idempotency.model');
+
+const {
+  createProvisioningIdempotencyRepository,
+} = require('../../src/repositories/provisioning-idempotency.repository');
+
 const TEST_URI = process.env.TENANTOS_TEST_MONGODB_URI;
 const TEST_ENABLED = TEST_URI === 'mongodb://127.0.0.1:27018';
 
@@ -43,8 +51,17 @@ test(
 
       await ProvisioningOperation.init();
 
+      const ProvisioningIdempotency =
+        createProvisioningIdempotencyModel(connection);
+
+      const provisioningIdempotencyRepository =
+        createProvisioningIdempotencyRepository({
+          ProvisioningIdempotency,
+        });
+
       const repository = createProvisioningOperationRepository({
         ProvisioningOperation,
+        provisioningIdempotencyRepository,
       });
 
       const baseTime = new Date('2026-12-21T12:00:00.000Z');

@@ -19,6 +19,8 @@ const expectedFunctions = [
   'createTenantBrandingModel',
   'createUserModel',
   'createIdentityModel',
+  'createProvisioningIdempotencyModel',
+  'createProvisioningIdempotencyRepository',
   'createProvisioningOperationModel',
   'createMembershipModel',
   'createSessionModel',
