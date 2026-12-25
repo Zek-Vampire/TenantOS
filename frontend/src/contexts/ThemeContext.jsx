@@ -6,8 +6,8 @@ const ThemeContext = createContext(null);
 
 const STORAGE_KEY = 'tenantos.theme';
 
-export const DEFAULT_PRIMARY = '#4f46e5';
-export const DEFAULT_SECONDARY = '#0ea5e9';
+export const DEFAULT_PRIMARY = '#2563eb';
+export const DEFAULT_SECONDARY = '#38bdf8';
 
 function initialTheme() {
   try {
@@ -21,7 +21,7 @@ function initialTheme() {
 
 function syncThemeColor(theme) {
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', theme === 'dark' ? '#09090b' : '#f8fafc');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#070d19' : '#eef3fa');
 }
 
 export function ThemeProvider({ children }) {

@@ -7,6 +7,7 @@ import Icon from '../../../components/Icon.jsx';
 import StateFeedback from '../../../components/StateFeedback.jsx';
 import StatsCards from '../components/StatsCards.jsx';
 import UsageTrend from '../components/UsageTrend.jsx';
+import SetupChecklist from '../components/SetupChecklist.jsx';
 import { useAuthContext } from '../../../contexts/AuthContext.jsx';
 import { useApiResource } from '../../../hooks/useApiResource.js';
 import { usePermission } from '../../../hooks/usePermission.js';
@@ -78,6 +79,13 @@ function DemoDashboard() {
     canManageRoles && { to: '/roles', label: 'Roles & permissions', icon: 'shield' },
     canEditBranding && { to: '/settings', label: 'Branding & features', icon: 'palette' },
     canReadBilling && { to: '/billing', label: 'Billing & usage', icon: 'creditCard' },
+  ].filter(Boolean);
+
+  const setupTasks = [
+    canReadUsers && { id: 'invite', label: 'Invite a teammate', description: 'Add people and assign their role.', to: '/users', icon: 'userPlus' },
+    canManageRoles && { id: 'roles', label: 'Review access roles', description: 'Confirm access for each workspace area.', to: '/roles', icon: 'shield' },
+    canEditBranding && { id: 'brand', label: 'Apply workspace branding', description: 'Set the name, colours and logo preview.', to: '/settings', icon: 'palette' },
+    canReadBilling && { id: 'billing', label: 'Check plan and usage', description: 'Review quotas and metered API usage.', to: '/billing', icon: 'activity' },
   ].filter(Boolean);
 
   const loader = useCallback(
@@ -203,6 +211,7 @@ function DemoDashboard() {
               </div>
 
               <div className="stack">
+                <SetupChecklist slug={slug} tasks={setupTasks} tenantSearch={tenantSearch} />
                 <section className="card workspace-card">
                   <div className="workspace-card__head">
                     <div className="workspace-card__mark" aria-hidden="true">
@@ -222,6 +231,17 @@ function DemoDashboard() {
                       <span className="badge__dot" aria-hidden="true" />
                       {tenant?.status === 'active' ? 'Active' : tenant?.status || 'Active'}
                     </span>
+                  </div>
+
+                  <div className="tenant-health">
+                    <span className="tenant-health__icon" aria-hidden="true">
+                      <Icon name="shield" size={17} />
+                    </span>
+                    <span className="tenant-health__copy">
+                      <span className="tenant-health__title">Host-scoped workspace</span>
+                      <span className="tenant-health__detail">{workspaceHost || `${slug}.${baseDomain}`}</span>
+                    </span>
+                    <span className="tenant-health__tag">Isolated</span>
                   </div>
 
                   <dl className="detail-list">

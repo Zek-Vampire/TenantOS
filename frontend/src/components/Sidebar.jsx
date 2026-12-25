@@ -1,5 +1,6 @@
 import { safeLogo } from '../utils/branding.js';
-import { Link, NavLink } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { routePermissions } from '../utils/authorization.js';
 import BrandMark from './BrandMark.jsx';
 import Icon from './Icon.jsx';
@@ -16,6 +17,37 @@ export default function Sidebar({ drawerRef, collapsed = false, onToggleCollapse
   const { tenant, branding, plan, slug, baseDomain, workspaceHost, tenantSearch } = useTenant();
   const { user, logout } = useAuthContext();
   const sources = useApiSources(slug);
+  const { pathname } = useLocation();
+  const navRef = useRef(null);
+
+  // Move one indicator between active links instead of redrawing a marker per item.
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return undefined;
+    let live = true;
+    function measure() {
+      if (!live) return;
+      const active = nav.querySelector('.app-sidebar__link.is-active');
+      if (!active) {
+        nav.removeAttribute('data-indicator');
+        return;
+      }
+      const navBox = nav.getBoundingClientRect();
+      const linkBox = active.getBoundingClientRect();
+      const height = Math.min(24, Math.max(18, linkBox.height - 16));
+      nav.style.setProperty('--nav-indicator-y', `${linkBox.top - navBox.top + linkBox.height / 2}px`);
+      nav.style.setProperty('--nav-indicator-h', `${height}px`);
+      nav.setAttribute('data-indicator', 'on');
+    }
+    measure();
+    window.addEventListener('resize', measure);
+    document.fonts?.ready?.then(measure, () => {});
+    return () => {
+      live = false;
+      window.removeEventListener('resize', measure);
+    };
+  }, [pathname, collapsed]);
+
   const mocked = sources.filter((item) => item.source === 'mock');
   const mockTitle = mocked.map((item) => `${item.method} ${item.path}`).join('\n');
 
@@ -73,7 +105,8 @@ export default function Sidebar({ drawerRef, collapsed = false, onToggleCollapse
         </a>
       </div>
 
-      <nav className="sidebar__nav" aria-label="Main">
+      <nav ref={navRef} className="sidebar__nav" aria-label="Main">
+        <span className="sidebar__nav-indicator" aria-hidden="true" />
         <div className="sidebar__section-label sidebar__label">Workspace</div>
         {NAV_ITEMS.map((item) => (
           <SidebarItem

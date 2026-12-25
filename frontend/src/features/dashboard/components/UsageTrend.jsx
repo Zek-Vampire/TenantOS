@@ -1,6 +1,5 @@
-import React from 'react';
+import React, { useId, useRef, useState } from 'react';
 import UsageData, { measured } from '../../../components/UsageData.jsx';
-import { useRef, useState } from 'react';
 import { formatDate, formatNumber, percent } from '../../../utils/format.js';
 
 const WIDTH = 600;
@@ -14,6 +13,9 @@ export default function UsageTrend({ usage }) {
   const [range, setRange] = useState('all');
   const [hoverIndex, setHoverIndex] = useState(null);
   const svgRef = useRef(null);
+  const chartId = useId().replace(/:/g, '');
+  const lineGradient = `usage-line-${chartId}`;
+  const areaGradient = `usage-area-${chartId}`;
   const available = (Array.isArray(usage.daily) ? usage.daily : []).filter(day =>
     day?.date && formatDate(day.date) !== '—');
   const records = range === 'all' ? available : available.slice(-7);
@@ -43,7 +45,18 @@ export default function UsageTrend({ usage }) {
     HEIGHT - PAD_Y - (day.requests / max) * (HEIGHT - PAD_Y * 2),
   ]);
   const linePath = points
-    .map(([x, y], index) => `${index === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`)
+    .map(([x, y], index) => {
+      if (index === 0) return `M${x.toFixed(1)} ${y.toFixed(1)}`;
+      const before = points[index - 2] || points[index - 1];
+      const from = points[index - 1];
+      const after = points[index + 1] || [x, y];
+      const tension = 1 / 6;
+      const control1X = from[0] + (x - before[0]) * tension;
+      const control1Y = from[1] + (y - before[1]) * tension;
+      const control2X = x - (after[0] - from[0]) * tension;
+      const control2Y = y - (after[1] - from[1]) * tension;
+      return `C${control1X.toFixed(1)} ${control1Y.toFixed(1)} ${control2X.toFixed(1)} ${control2Y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
     .join(' ');
   const lastPoint = points[points.length - 1];
   const firstPoint = points[0];
@@ -101,11 +114,13 @@ export default function UsageTrend({ usage }) {
           setHoverIndex(Math.max(0, Math.min(days.length - 1, next)));
         }}>
         <svg
+          key={`${range}-${days[0].date}-${days.length}`}
           ref={svgRef}
-          className="chart"
+          className="chart chart--animated"
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           role="img"
           aria-label={`Daily API requests for ${days.length} recorded days. Peak ${formatNumber(peak.requests)} requests on ${formatDate(peak.date)}.`}
+          style={{ '--chart-line': `url(#${lineGradient})`, '--chart-area': `url(#${areaGradient})` }}
           onPointerDown={event => {
             if (event.pointerType === 'touch') event.currentTarget.parentElement.focus({ preventScroll: true });
             handlePointerMove(event);
@@ -116,6 +131,16 @@ export default function UsageTrend({ usage }) {
           }}
         >
           <title>Daily API requests</title>
+          <defs>
+            <linearGradient id={lineGradient} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="var(--tenant-primary)" />
+              <stop offset="100%" stopColor="var(--tenant-secondary)" />
+            </linearGradient>
+            <linearGradient id={areaGradient} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--tenant-primary)" stopOpacity="0.26" />
+              <stop offset="100%" stopColor="var(--tenant-primary)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
           {[0, 0.5, 1].map((fraction) => {
             const y = HEIGHT - PAD_Y - fraction * (HEIGHT - PAD_Y * 2);
             return (
@@ -134,7 +159,7 @@ export default function UsageTrend({ usage }) {
             );
           })}
           <path d={areaPath} className="chart__area" />
-          <path d={linePath} className="chart__line" />
+          <path d={linePath} pathLength="1" className="chart__line" />
           {activePoint ? (
             <line
               x1={activePoint[0]}

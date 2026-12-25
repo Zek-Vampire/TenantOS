@@ -31,7 +31,16 @@ function guarded(path, element) {
 }
 
 function PageLoading({ label = 'Loading page…' }) {
-  return <StateFeedback status="loading" skeleton loadingLabel={label} />;
+  return (
+    <div className="page">
+      <StateFeedback status="loading" skeleton loadingLabel={label} />
+    </div>
+  );
+}
+
+// Keep the app shell in place while a lazy route chunk loads.
+function LazyPage({ label, children }) {
+  return <Suspense fallback={<PageLoading label={label} />}>{children}</Suspense>;
 }
 
 function TenantStatePage({ error, onRetry }) {
@@ -93,10 +102,22 @@ export default function AppRoutes() {
             element={<Navigate to={{ pathname: '/dashboard', search: tenantSearch }} replace />}
           />
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/users" element={guarded('/users', <UsersPage />)} />
-          <Route path="/roles" element={guarded('/roles', <RolesPage />)} />
-          <Route path="/settings" element={guarded('/settings', <BrandingSettingsPage />)} />
-          <Route path="/billing" element={guarded('/billing', <BillingPage />)} />
+          <Route
+            path="/users"
+            element={guarded('/users', <LazyPage label="Loading users…"><UsersPage /></LazyPage>)}
+          />
+          <Route
+            path="/roles"
+            element={guarded('/roles', <LazyPage label="Loading roles…"><RolesPage /></LazyPage>)}
+          />
+          <Route
+            path="/settings"
+            element={guarded('/settings', <LazyPage label="Loading branding…"><BrandingSettingsPage /></LazyPage>)}
+          />
+          <Route
+            path="/billing"
+            element={guarded('/billing', <LazyPage label="Loading billing…"><BillingPage /></LazyPage>)}
+          />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

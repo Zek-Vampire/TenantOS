@@ -1,27 +1,45 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import Icon from './Icon.jsx';
 import './quickJump.css';
 
-/** Parent supplies only permitted destinations. Arrow keys move, Enter selects, Escape returns focus. */
-export default function QuickJump({ commands, onSelect, disabled = false }) {
+/**
+ * Parent supplies only permitted pages and actions. Arrow keys move, Enter
+ * selects, Escape returns focus. Search covers labels, keywords and groups.
+ */
+export default function QuickJump({ commands = [], onSelect, disabled = false }) {
   const dialog = useRef(null);
   const input = useRef(null);
   const uid = useId();
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
-  const matches = commands.filter(({ label, keywords = '' }) =>
-    (label + ' ' + keywords).toLowerCase().includes(query.trim().toLowerCase()));
-  const active = Math.min(cursor, matches.length - 1);
+  const [isOpen, setIsOpen] = useState(false);
+  const normalized = query.trim().toLowerCase();
+  const matches = commands.filter(({ label, keywords = '', group = '' }) =>
+    `${label} ${keywords} ${group}`.toLowerCase().includes(normalized));
+  const active = matches.length ? Math.min(cursor, matches.length - 1) : -1;
 
   function open() {
     if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
     setQuery('');
     setCursor(0);
-    dialog.current.showModal();
-    input.current.focus();
+    setIsOpen(true);
   }
 
+  // Mount palette content only while open so closed dialog text is not in the
+  // accessibility tree or in DOM text queries.
   useEffect(() => {
-    if (disabled) return;
+    if (!isOpen) return;
+    const node = dialog.current;
+    if (node && !node.open) node.showModal();
+    input.current?.focus();
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (disabled) {
+      if (dialog.current?.open) dialog.current.close();
+      setIsOpen(false);
+      return undefined;
+    }
     function shortcut(event) {
       if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') {
         event.preventDefault();
@@ -32,13 +50,18 @@ export default function QuickJump({ commands, onSelect, disabled = false }) {
     document.addEventListener('keydown', shortcut);
     return () => {
       document.removeEventListener('keydown', shortcut);
-      if (node.open) node.close();
+      if (node?.open) node.close();
     };
   }, [disabled]);
 
+  function close() {
+    if (dialog.current?.open) dialog.current.close();
+    setIsOpen(false);
+  }
+
   function select(command) {
     if (!command || disabled) return;
-    dialog.current.close();
+    close();
     onSelect(command);
   }
 
@@ -52,7 +75,7 @@ export default function QuickJump({ commands, onSelect, disabled = false }) {
     event.preventDefault();
     const next = (active + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length;
     setCursor(next);
-    document.getElementById(uid + next)?.scrollIntoView({ block: 'nearest' });
+    document.getElementById(uid + next)?.scrollIntoView?.({ block: 'nearest' });
   }
 
   return (
@@ -64,23 +87,47 @@ export default function QuickJump({ commands, onSelect, disabled = false }) {
         </svg>
         <span>Find a page</span><kbd>Ctrl K</kbd>
       </button>
-      <dialog className="jump-panel" ref={dialog} aria-label="Find a page">
-        <div className="jump-search">
-          <input ref={input} role="combobox" aria-label="Search pages" placeholder="Search pages"
-            aria-controls={uid} aria-expanded="true" aria-autocomplete="list"
-            aria-activedescendant={active >= 0 ? uid + active : undefined}
-            value={query} onKeyDown={move}
-            onChange={e => { setQuery(e.target.value); setCursor(0); }} />
-          <button className="btn" type="button" onClick={() => dialog.current.close()}>Close</button>
-        </div>
-        <div role="listbox" aria-label="Available pages" id={uid}>
-          {matches.map((command, index) => (
-            <div key={command.id} role="option" id={uid + index} aria-selected={active === index}
-              onClick={() => select(command)}>{command.label}</div>
-          ))}
-        </div>
-        {!matches.length && <p role="status">No matching pages. Try a different name.</p>}
-        <p>↑ ↓ to move · Enter to open · Esc to close</p>
+      <dialog className="jump-panel" ref={dialog} aria-label="Command palette"
+        onClose={() => setIsOpen(false)} onCancel={() => setIsOpen(false)}>
+        {isOpen ? (
+          <>
+            <div className="jump-search">
+              <Icon name="search" size={18} className="jump-search__icon" />
+              <input ref={input} role="combobox" aria-label="Search pages and actions"
+                placeholder="Search pages and actions"
+                aria-controls={uid} aria-expanded="true" aria-autocomplete="list"
+                aria-activedescendant={active >= 0 ? uid + active : undefined}
+                value={query} onKeyDown={move}
+                onChange={e => { setQuery(e.target.value); setCursor(0); }} />
+              <kbd className="jump-search__esc">Esc</kbd>
+            </div>
+            <div className="jump-results" role="listbox" aria-label="Available commands" id={uid}>
+              {matches.map((command, index) => (
+                <div key={command.id} role="option" id={uid + index} aria-selected={active === index}
+                  className={`jump-option${active === index ? ' is-active' : ''}${command.tone === 'danger' ? ' is-danger' : ''}`}
+                  onMouseEnter={() => setCursor(index)}
+                  onClick={() => select(command)}>
+                  <span className="jump-option__icon" aria-hidden="true">
+                    <Icon name={command.icon || 'arrowRight'} size={16} />
+                  </span>
+                  <span className="jump-option__copy">
+                    <span className="jump-option__label">{command.label}</span>
+                    {command.hint ? <span className="jump-option__hint">{command.hint}</span> : null}
+                  </span>
+                  <span className="jump-option__group">{command.group || 'Pages'}</span>
+                </div>
+              ))}
+            </div>
+            {!matches.length && (
+              <p className="jump-empty" role="status">No matching pages or actions. Try a different name.</p>
+            )}
+            <p className="jump-footer">
+              <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
+              <span><kbd>Enter</kbd> open</span>
+              <span><kbd>Esc</kbd> close</span>
+            </p>
+          </>
+        ) : null}
       </dialog>
     </>
   );

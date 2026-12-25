@@ -152,12 +152,14 @@ function WorkspaceSettings() {
 
   return (
     <div className="page">
-      <div>
-        <div className="eyebrow">Workspace settings</div>
-        <h2 className="page__title">Branding &amp; features</h2>
-        <p className="page__subtitle">
-          Make the workspace look like your brand. Turn optional features on or off.
-        </p>
+      <div className="page__header">
+        <div>
+          <div className="eyebrow">Workspace settings</div>
+          <h2 className="page__title">Branding &amp; features</h2>
+          <p className="page__subtitle">
+            Make the workspace look like your brand. Turn optional features on or off.
+          </p>
+        </div>
       </div>
 
       {feedback ? (

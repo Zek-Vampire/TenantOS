@@ -88,7 +88,9 @@ export default function AppShell({ notice }) {
           <main className="app-content" id="workspace-content" tabIndex={-1}>
             {notice}
             <PageBoundary key={location.pathname}>
-              <Outlet />
+              <div className="route-stage" key={location.pathname}>
+                <Outlet />
+              </div>
             </PageBoundary>
           </main>
         </div>

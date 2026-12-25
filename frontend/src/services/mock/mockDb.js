@@ -76,8 +76,8 @@ function seedTenant(slug) {
       createdAt: '2025-03-14T00:00:00.000Z',
       branding: {
         displayName: name,
-        primaryColor: isGlobex ? '#0f766e' : '#4f46e5',
-        secondaryColor: isGlobex ? '#14b8a6' : '#0ea5e9',
+        primaryColor: isGlobex ? '#0f766e' : '#2563eb',
+        secondaryColor: isGlobex ? '#14b8a6' : '#38bdf8',
         logoUrl: '',
         supportEmail: `support@${slug}.tenantos.local`,
       },

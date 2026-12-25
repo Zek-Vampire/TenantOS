@@ -14,8 +14,8 @@
     "theme": "dark",
     "brand": "#ffffff",
     "fill": "rgb(255, 255, 255)",
-    "mark": "rgb(9, 9, 11)",
-    "contrast": 19.895357656776593
+    "mark": "rgb(7, 17, 32)",
+    "contrast": 18.917715529225916
   },
   {
     "slug": "acme",
@@ -32,8 +32,8 @@
     "theme": "dark",
     "brand": "#ffffff",
     "fill": "rgb(255, 255, 255)",
-    "mark": "rgb(9, 9, 11)",
-    "contrast": 19.895357656776593
+    "mark": "rgb(7, 17, 32)",
+    "contrast": 18.917715529225916
   },
   {
     "slug": "globex",
@@ -50,8 +50,8 @@
     "theme": "dark",
     "brand": "#000000",
     "fill": "rgb(179, 179, 179)",
-    "mark": "rgb(9, 9, 11)",
-    "contrast": 9.48886881809077
+    "mark": "rgb(7, 17, 32)",
+    "contrast": 9.022593315061158
   },
   {
     "slug": "globex",
@@ -68,7 +68,7 @@
     "theme": "dark",
     "brand": "#000000",
     "fill": "rgb(179, 179, 179)",
-    "mark": "rgb(9, 9, 11)",
-    "contrast": 9.48886881809077
+    "mark": "rgb(7, 17, 32)",
+    "contrast": 9.022593315061158
   }
 ]

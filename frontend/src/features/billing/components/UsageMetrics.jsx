@@ -33,7 +33,7 @@ function BarList({ title, items, labelFor, max }) {
   return (
     <div className="bar-list">
       <div className="bar-list__title">{title}</div>
-      {items.map((item) => (
+      {items.map((item, index) => (
         <div className="bar" key={labelFor(item)}>
           <span className="bar__label" title={labelFor(item)}>
             {labelFor(item)}
@@ -41,7 +41,7 @@ function BarList({ title, items, labelFor, max }) {
           <span className="bar__track">
             <span
               className="bar__fill"
-              style={{ width: `${Math.max(0, Math.round((item.requests / top) * 100))}%` }}
+              style={{ width: `${Math.max(0, Math.round((item.requests / top) * 100))}%`, '--bar-index': index }}
             />
           </span>
           <span className="bar__value">{formatNumber(item.requests)}</span>
@@ -69,7 +69,7 @@ function DailyBars({ days }) {
         role="img"
         aria-label={`Daily API requests from ${first} to ${last}, ${formatNumber(total)} requests in total.`}
       >
-        {days.map((day) => (
+        {days.map((day, index) => (
           <div
             className="usage-bars__col"
             key={day.date}
@@ -78,7 +78,7 @@ function DailyBars({ days }) {
             <div className="usage-bars__track">
               <div
                 className="usage-bars__fill"
-                style={{ height: `${Math.max(0, Math.round((day.requests / max) * 100))}%` }}
+                style={{ height: `${Math.max(0, Math.round((day.requests / max) * 100))}%`, '--bar-index': index }}
               />
             </div>
             <span className="usage-bars__label" aria-hidden="true">

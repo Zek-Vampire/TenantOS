@@ -3,7 +3,7 @@
 # certificate paths and upstream API address. The wildcard server_name keeps
 # acme.tenantos.local/roles and acme.tenantos.local/billing on index.html.
 
-server {
+server {npm 
     listen 80;
     server_name tenantos.local *.tenantos.local;
 

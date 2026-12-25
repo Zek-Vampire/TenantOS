@@ -1,6 +1,6 @@
 {
   "application": "TenantOS",
-  "generatedAt": "2026-12-24T11:33:09.528Z",
+  "generatedAt": "2026-12-24T18:15:50.604Z",
   "baseUrl": "http://localhost:4173",
   "mockMode": true,
   "tenants": [
@@ -40,7 +40,7 @@
       "desktop": "desktop/workspace-launcher.png",
       "tablet": "tablet/workspace-launcher.png",
       "mobile": "mobile/workspace-launcher.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.604Z"
     },
     {
       "id": "tenant-login",
@@ -53,7 +53,7 @@
       "desktop": "desktop/tenant-login.png",
       "tablet": "tablet/tenant-login.png",
       "mobile": "mobile/tenant-login.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.604Z"
     },
     {
       "id": "dashboard",
@@ -66,7 +66,7 @@
       "desktop": "desktop/dashboard.png",
       "tablet": "tablet/dashboard.png",
       "mobile": "mobile/dashboard.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.604Z"
     },
     {
       "id": "users",
@@ -79,7 +79,7 @@
       "desktop": "desktop/users.png",
       "tablet": "tablet/users.png",
       "mobile": "mobile/users.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.604Z"
     },
     {
       "id": "usage-data",
@@ -92,7 +92,7 @@
       "desktop": "desktop/usage-data.png",
       "tablet": "tablet/usage-data.png",
       "mobile": "mobile/usage-data.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.604Z"
     },
     {
       "id": "users-empty",
@@ -105,7 +105,7 @@
       "desktop": "desktop/users-empty.png",
       "tablet": "tablet/users-empty.png",
       "mobile": "mobile/users-empty.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.604Z"
     },
     {
       "id": "invite-user",
@@ -118,7 +118,7 @@
       "desktop": "desktop/invite-user.png",
       "tablet": "tablet/invite-user.png",
       "mobile": "mobile/invite-user.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.604Z"
     },
     {
       "id": "roles",
@@ -131,7 +131,7 @@
       "desktop": "desktop/roles.png",
       "tablet": "tablet/roles.png",
       "mobile": "mobile/roles.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.604Z"
     },
     {
       "id": "role-editor",
@@ -144,7 +144,7 @@
       "desktop": "desktop/role-editor.png",
       "tablet": "tablet/role-editor.png",
       "mobile": "mobile/role-editor.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.604Z"
     },
     {
       "id": "permissions",
@@ -157,7 +157,7 @@
       "desktop": "desktop/permissions.png",
       "tablet": "tablet/permissions.png",
       "mobile": "mobile/permissions.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.604Z"
     },
     {
       "id": "billing",
@@ -170,7 +170,7 @@
       "desktop": "desktop/billing.png",
       "tablet": "tablet/billing.png",
       "mobile": "mobile/billing.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.604Z"
     },
     {
       "id": "branding",
@@ -183,7 +183,7 @@
       "desktop": "desktop/branding.png",
       "tablet": "tablet/branding.png",
       "mobile": "mobile/branding.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.604Z"
     },
     {
       "id": "feature-flags",
@@ -196,7 +196,7 @@
       "desktop": "desktop/feature-flags.png",
       "tablet": "tablet/feature-flags.png",
       "mobile": "mobile/feature-flags.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.604Z"
     },
     {
       "id": "not-found",
@@ -209,7 +209,7 @@
       "desktop": "desktop/additional-pages.png",
       "tablet": "tablet/additional-pages.png",
       "mobile": "mobile/additional-pages.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.604Z"
     },
     {
       "id": "mobile-nav",
@@ -222,7 +222,7 @@
       "desktop": null,
       "tablet": null,
       "mobile": "mobile/mobile-nav.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.604Z"
     },
     {
       "id": "users-loading",
@@ -235,7 +235,7 @@
       "desktop": "desktop/users-loading.png",
       "tablet": "tablet/users-loading.png",
       "mobile": "mobile/users-loading.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.605Z"
     },
     {
       "id": "users-recovery",
@@ -248,7 +248,7 @@
       "desktop": "desktop/users-recovery.png",
       "tablet": "tablet/users-recovery.png",
       "mobile": "mobile/users-recovery.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.605Z"
     },
     {
       "id": "login-validation",
@@ -261,7 +261,7 @@
       "desktop": "desktop/login-validation.png",
       "tablet": "tablet/login-validation.png",
       "mobile": "mobile/login-validation.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.605Z"
     },
     {
       "id": "billing-denied",
@@ -274,7 +274,7 @@
       "desktop": "desktop/billing-denied.png",
       "tablet": "tablet/billing-denied.png",
       "mobile": "mobile/billing-denied.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.605Z"
     },
     {
       "id": "workspace-launcher-dark",
@@ -287,7 +287,7 @@
       "desktop": "desktop/workspace-launcher-dark.png",
       "tablet": "tablet/workspace-launcher-dark.png",
       "mobile": "mobile/workspace-launcher-dark.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.605Z"
     },
     {
       "id": "tenant-login-dark",
@@ -300,7 +300,7 @@
       "desktop": "desktop/tenant-login-dark.png",
       "tablet": "tablet/tenant-login-dark.png",
       "mobile": "mobile/tenant-login-dark.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.605Z"
     },
     {
       "id": "dashboard-dark",
@@ -313,7 +313,7 @@
       "desktop": "desktop/dashboard-dark.png",
       "tablet": "tablet/dashboard-dark.png",
       "mobile": "mobile/dashboard-dark.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.605Z"
     },
     {
       "id": "users-dark",
@@ -326,7 +326,7 @@
       "desktop": "desktop/users-dark.png",
       "tablet": "tablet/users-dark.png",
       "mobile": "mobile/users-dark.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.605Z"
     },
     {
       "id": "roles-dark",
@@ -339,7 +339,7 @@
       "desktop": "desktop/roles-dark.png",
       "tablet": "tablet/roles-dark.png",
       "mobile": "mobile/roles-dark.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.605Z"
     },
     {
       "id": "billing-dark",
@@ -352,7 +352,7 @@
       "desktop": "desktop/billing-dark.png",
       "tablet": "tablet/billing-dark.png",
       "mobile": "mobile/billing-dark.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.605Z"
     },
     {
       "id": "branding-dark",
@@ -365,7 +365,7 @@
       "desktop": "desktop/branding-dark.png",
       "tablet": "tablet/branding-dark.png",
       "mobile": "mobile/branding-dark.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.605Z"
     },
     {
       "id": "globex-login",
@@ -378,7 +378,7 @@
       "desktop": "desktop/globex-login.png",
       "tablet": "tablet/globex-login.png",
       "mobile": "mobile/globex-login.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.605Z"
     },
     {
       "id": "globex-dashboard",
@@ -391,7 +391,7 @@
       "desktop": "desktop/globex-dashboard.png",
       "tablet": "tablet/globex-dashboard.png",
       "mobile": "mobile/globex-dashboard.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.605Z"
     },
     {
       "id": "globex-branding",
@@ -404,7 +404,7 @@
       "desktop": "desktop/globex-branding.png",
       "tablet": "tablet/globex-branding.png",
       "mobile": "mobile/globex-branding.png",
-      "capturedAt": "2026-12-24T11:33:09.528Z"
+      "capturedAt": "2026-12-24T18:15:50.605Z"
     }
   ],
   "responsiveChecks": [

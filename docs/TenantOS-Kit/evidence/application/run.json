@@ -3,52 +3,52 @@
     {
       "slug": "acme",
       "route": "dashboard",
-      "ms": 174
+      "ms": 211
     },
     {
       "slug": "acme",
       "route": "users",
-      "ms": 170
+      "ms": 192
     },
     {
       "slug": "acme",
       "route": "settings",
-      "ms": 174
+      "ms": 169
     },
     {
       "slug": "acme",
       "route": "roles",
-      "ms": 149
+      "ms": 123
     },
     {
       "slug": "acme",
       "route": "billing",
-      "ms": 168
+      "ms": 154
     },
     {
       "slug": "globex",
       "route": "dashboard",
-      "ms": 164
+      "ms": 182
     },
     {
       "slug": "globex",
       "route": "users",
-      "ms": 171
+      "ms": 158
     },
     {
       "slug": "globex",
       "route": "settings",
-      "ms": 178
+      "ms": 156
     },
     {
       "slug": "globex",
       "route": "roles",
-      "ms": 141
+      "ms": 120
     },
     {
       "slug": "globex",
       "route": "billing",
-      "ms": 164
+      "ms": 140
     }
   ],
   "errors": [],
@@ -63,12 +63,56 @@
           "href": "#workspace-content"
         },
         {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Acme",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
+        },
+        {
           "label": "Manage team",
           "href": "/users"
         },
         {
           "label": "Roles & permissions",
           "href": "/roles"
+        },
+        {
+          "label": "Open Invite a teammate",
+          "href": "/users"
+        },
+        {
+          "label": "Open Review access roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Open Apply workspace branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Open Check plan and usage",
+          "href": "/billing"
         },
         {
           "label": "Manage team",
@@ -98,12 +142,56 @@
           "href": "#workspace-content"
         },
         {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Acme",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
+        },
+        {
           "label": "Manage team",
           "href": "/users"
         },
         {
           "label": "Roles & permissions",
           "href": "/roles"
+        },
+        {
+          "label": "Open Invite a teammate",
+          "href": "/users"
+        },
+        {
+          "label": "Open Review access roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Open Apply workspace branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Open Check plan and usage",
+          "href": "/billing"
         },
         {
           "label": "Manage team",
@@ -133,12 +221,56 @@
           "href": "#workspace-content"
         },
         {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Acme",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
+        },
+        {
           "label": "Manage team",
           "href": "/users"
         },
         {
           "label": "Roles & permissions",
           "href": "/roles"
+        },
+        {
+          "label": "Open Invite a teammate",
+          "href": "/users"
+        },
+        {
+          "label": "Open Review access roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Open Apply workspace branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Open Check plan and usage",
+          "href": "/billing"
         },
         {
           "label": "Manage team",
@@ -204,6 +336,22 @@
           "href": "/roles"
         },
         {
+          "label": "Open Invite a teammate",
+          "href": "/users"
+        },
+        {
+          "label": "Open Review access roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Open Apply workspace branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Open Check plan and usage",
+          "href": "/billing"
+        },
+        {
           "label": "Manage team",
           "href": "/users"
         },
@@ -229,6 +377,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Acme",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         }
       ]
     },
@@ -240,6 +416,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Acme",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         }
       ]
     },
@@ -251,6 +455,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Acme",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         },
         {
           "label": "Acme",
@@ -309,6 +541,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Acme",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         }
       ]
     },
@@ -320,6 +580,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Acme",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         }
       ]
     },
@@ -331,6 +619,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Acme",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         },
         {
           "label": "Acme",
@@ -389,6 +705,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Acme",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         }
       ]
     },
@@ -400,6 +744,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Acme",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         }
       ]
     },
@@ -411,6 +783,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Acme",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         },
         {
           "label": "Acme",
@@ -469,6 +869,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Acme",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         }
       ]
     },
@@ -480,6 +908,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Acme",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         }
       ]
     },
@@ -491,6 +947,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Acme",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         },
         {
           "label": "Acme",
@@ -551,12 +1035,56 @@
           "href": "#workspace-content"
         },
         {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Globex",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
+        },
+        {
           "label": "Manage team",
           "href": "/users"
         },
         {
           "label": "Roles & permissions",
           "href": "/roles"
+        },
+        {
+          "label": "Open Invite a teammate",
+          "href": "/users"
+        },
+        {
+          "label": "Open Review access roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Open Apply workspace branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Open Check plan and usage",
+          "href": "/billing"
         },
         {
           "label": "Manage team",
@@ -586,12 +1114,56 @@
           "href": "#workspace-content"
         },
         {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Globex",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
+        },
+        {
           "label": "Manage team",
           "href": "/users"
         },
         {
           "label": "Roles & permissions",
           "href": "/roles"
+        },
+        {
+          "label": "Open Invite a teammate",
+          "href": "/users"
+        },
+        {
+          "label": "Open Review access roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Open Apply workspace branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Open Check plan and usage",
+          "href": "/billing"
         },
         {
           "label": "Manage team",
@@ -621,12 +1193,56 @@
           "href": "#workspace-content"
         },
         {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Globex",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
+        },
+        {
           "label": "Manage team",
           "href": "/users"
         },
         {
           "label": "Roles & permissions",
           "href": "/roles"
+        },
+        {
+          "label": "Open Invite a teammate",
+          "href": "/users"
+        },
+        {
+          "label": "Open Review access roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Open Apply workspace branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Open Check plan and usage",
+          "href": "/billing"
         },
         {
           "label": "Manage team",
@@ -692,6 +1308,22 @@
           "href": "/roles"
         },
         {
+          "label": "Open Invite a teammate",
+          "href": "/users"
+        },
+        {
+          "label": "Open Review access roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Open Apply workspace branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Open Check plan and usage",
+          "href": "/billing"
+        },
+        {
           "label": "Manage team",
           "href": "/users"
         },
@@ -717,6 +1349,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Globex",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         }
       ]
     },
@@ -728,6 +1388,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Globex",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         }
       ]
     },
@@ -739,6 +1427,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Globex",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         },
         {
           "label": "Globex",
@@ -797,6 +1513,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Globex",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         }
       ]
     },
@@ -808,6 +1552,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Globex",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         }
       ]
     },
@@ -819,6 +1591,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Globex",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         },
         {
           "label": "Globex",
@@ -877,6 +1677,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Globex",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         }
       ]
     },
@@ -888,6 +1716,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Globex",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         }
       ]
     },
@@ -899,6 +1755,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Globex",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         },
         {
           "label": "Globex",
@@ -957,6 +1841,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Globex",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         }
       ]
     },
@@ -968,6 +1880,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Globex",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         }
       ]
     },
@@ -979,6 +1919,34 @@
         {
           "label": "Skip to content",
           "href": "#workspace-content"
+        },
+        {
+          "label": "TenantOS dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Switch workspace. Current workspace: Globex",
+          "href": "http://localhost:3194"
+        },
+        {
+          "label": "Dashboard",
+          "href": "/dashboard"
+        },
+        {
+          "label": "Users",
+          "href": "/users"
+        },
+        {
+          "label": "Roles",
+          "href": "/roles"
+        },
+        {
+          "label": "Branding",
+          "href": "/settings"
+        },
+        {
+          "label": "Billing",
+          "href": "/billing"
         },
         {
           "label": "Globex",

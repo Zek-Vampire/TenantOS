@@ -22,13 +22,26 @@ export default function StateFeedback({
     if (skeleton) {
       return (
         <div className="skeleton" aria-busy="true" role="status" aria-live="polite" aria-label={loadingLabel}>
-          <div aria-hidden="true" className="skeleton__bar skeleton__bar--title" />
-          <div aria-hidden="true" className="skeleton__grid">
-            <div aria-hidden="true" className="skeleton__bar" />
-            <div aria-hidden="true" className="skeleton__bar" />
-            <div aria-hidden="true" className="skeleton__bar" />
+          <div aria-hidden="true" className="skeleton__head">
+            <div className="skeleton__bar skeleton__bar--title" />
+            <div className="skeleton__bar skeleton__bar--subtitle" />
           </div>
-          <div aria-hidden="true" className="skeleton__bar skeleton__bar--tall" />
+          <div aria-hidden="true" className="skeleton__grid">
+            <div className="skeleton__bar skeleton__bar--stat" />
+            <div className="skeleton__bar skeleton__bar--stat" />
+            <div className="skeleton__bar skeleton__bar--stat" />
+            <div className="skeleton__bar skeleton__bar--stat" />
+          </div>
+          <div aria-hidden="true" className="skeleton__panel">
+            <div className="skeleton__panel-head">
+              <div className="skeleton__bar skeleton__bar--label" />
+              <div className="skeleton__bar skeleton__bar--chip" />
+            </div>
+            <div className="skeleton__bar skeleton__bar--row" />
+            <div className="skeleton__bar skeleton__bar--row skeleton__bar--row-short" />
+            <div className="skeleton__bar skeleton__bar--row" />
+            <div className="skeleton__bar skeleton__bar--row skeleton__bar--row-short" />
+          </div>
         </div>
       );
     }

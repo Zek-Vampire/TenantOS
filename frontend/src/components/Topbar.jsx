@@ -12,6 +12,7 @@ import { useToast } from './ToastProvider.jsx';
 import { displayName, displayRole, userInitials } from '../utils/publicUser.js';
 
 import { TITLES } from '../utils/pageTitles.js';
+import { buildLauncherUrl } from '../utils/hostname.js';
 
 export default function Topbar({ mobileOpen, onOpenMenu }) {
   const { pathname } = useLocation();
@@ -19,7 +20,7 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
   const navigate = useNavigate();
   const { user, logout, login, demoAccounts, authStatus, can } = useAuthContext();
   const { theme, toggleTheme } = useThemeContext();
-  const { tenant, branding, tenantSearch } = useTenant();
+  const { tenant, branding, tenantSearch, usingMocks, workspaceHost, baseDomain, slug } = useTenant();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
   const triggerRef = useRef(null);
@@ -27,6 +28,46 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
 
   const title = TITLES[pathname] || 'TenantOS';
   const workspaceName = branding?.displayName || tenant?.name || 'Workspace';
+  const workspaceAddress = workspaceHost || (slug ? `${slug}.${baseDomain}` : baseDomain);
+
+  const quickCommands = [
+    ...NAV_ITEMS.filter(item => can(routePermissions[item.to])).map(item => ({
+      id: item.to,
+      label: TITLES[item.to],
+      group: 'Pages',
+      keywords: item.label,
+      hint: 'Open workspace page',
+      icon: item.icon,
+    })),
+    {
+      id: 'action:theme',
+      label: `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`,
+      group: 'Appearance',
+      keywords: 'theme colour color appearance dark light display',
+      hint: 'Change the display theme',
+      icon: theme === 'dark' ? 'sun' : 'moon',
+      run: toggleTheme,
+    },
+    {
+      id: 'action:workspace',
+      label: 'Switch workspace',
+      group: 'Workspace',
+      keywords: 'tenant launcher directory change workspace',
+      hint: 'Workspace directory',
+      icon: 'building',
+      run: () => { window.location.assign(buildLauncherUrl()); },
+    },
+    {
+      id: 'action:signout',
+      label: 'Sign out',
+      group: 'Account',
+      keywords: 'logout exit session account',
+      hint: 'End this session',
+      icon: 'logout',
+      tone: 'danger',
+      run: logout,
+    },
+  ];
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -61,7 +102,7 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
         >
           <Icon name="menu" size={19} />
         </button>
-        <div className="app-topbar__titles">
+        <div className="app-topbar__titles" key={pathname}>
           <nav className="breadcrumbs" aria-label="Breadcrumb">
             {pathname === '/dashboard' ? <span className="breadcrumbs__item">{workspaceName}</span> :
               <Link className="breadcrumbs__item" to={{ pathname: '/dashboard', search: tenantSearch }}>
@@ -80,10 +121,11 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
         {user && <QuickJump
           key={pathname}
           disabled={mobileOpen}
-          commands={NAV_ITEMS.filter(item => can(routePermissions[item.to])).map(item => ({
-            id: item.to, label: TITLES[item.to], keywords: item.label,
-          }))}
-          onSelect={command => navigate({ pathname: command.id, search: tenantSearch })}
+          commands={quickCommands}
+          onSelect={command => {
+            if (typeof command.run === 'function') command.run();
+            else navigate({ pathname: command.id, search: tenantSearch });
+          }}
         />}
         {user && demoAccounts.length ? (
           <label className="demo-switch">
@@ -158,6 +200,16 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
                 </div>
                 <div className="user-menu__role-row">
                   <span className="badge badge--brand">{displayRole(user)}</span>
+                </div>
+                <div className="user-menu__context" aria-label="Session details">
+                  <div className="user-menu__context-row">
+                    <span>Workspace</span>
+                    <strong>{workspaceAddress}</strong>
+                  </div>
+                  <div className="user-menu__context-row">
+                    <span>Session</span>
+                    <strong>{usingMocks ? 'Demo · local data' : 'Protected · server verified'}</strong>
+                  </div>
                 </div>
                 <div className="user-menu__divider" />
                 <div id="account-actions" role="menu" aria-label="Account">

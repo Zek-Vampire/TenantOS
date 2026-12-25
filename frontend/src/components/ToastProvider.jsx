@@ -65,7 +65,7 @@ function Notification({ toast, focused, dismiss, suspended }) {
   }, [paused, toast.id, dismiss]);
 
   return (
-    <div className={`toast toast--${toast.tone}`}
+    <div className={`toast toast--${toast.tone}${paused ? ' is-paused' : ''}`}
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
       onFocus={() => { focused.current = toast.id; setInside(true); }}
       onBlur={() => { focused.current = null; setInside(false); }}>
@@ -77,6 +77,7 @@ function Notification({ toast, focused, dismiss, suspended }) {
       </span>
       <button type="button" className="toast__close" onClick={() => dismiss(toast.id)}
         aria-label="Dismiss notification"><Icon name="x" size={14} /></button>
+      <span className="toast__progress" aria-hidden="true" style={{ animationDuration: `${toast.duration}ms` }} />
     </div>
   );
 }

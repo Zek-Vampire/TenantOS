@@ -36,12 +36,14 @@ export default function BillingPage() {
 
   return (
     <div className="page">
-      <div>
-        <div className="eyebrow">Account</div>
-        <h2 className="page__title">Billing &amp; usage</h2>
-        <p className="page__subtitle">
-          {usingMocks && 'Demo data · '}Subscription, renewal date and metered API usage.
-        </p>
+      <div className="page__header">
+        <div>
+          <div className="eyebrow">Account</div>
+          <h2 className="page__title">Billing &amp; usage</h2>
+          <p className="page__subtitle">
+            {usingMocks && 'Demo data · '}Subscription, renewal date and metered API usage.
+          </p>
+        </div>
       </div>
 
       <StateFeedback
