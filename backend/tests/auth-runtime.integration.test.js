@@ -43,6 +43,7 @@ const activeTenantRecord = Object.freeze({
   name: 'Acme Technologies',
   status: 'active',
   plan: 'growth',
+  frontendOrigin: 'https://acme.example.com',
   _internal: {
     database: TENANT_DB,
     credentials: PRIVATE_CREDENTIAL,
@@ -267,7 +268,7 @@ test('runtime container is frozen, exposes only services, and composes providers
   assert.equal(Object.isFrozen(container), true);
   assert.deepEqual(Object.keys(container).sort(), ['authService', 'tenantService']);
   assert.equal(Object.isFrozen(container.tenantService), true);
-  assert.deepEqual(Object.keys(container.tenantService), ['getActiveTenant']);
+  assert.deepEqual(Object.keys(container.tenantService), ['getActiveTenant', 'updateFrontendOrigin']);
   assert.equal(Object.isFrozen(container.authService), true);
   assert.equal(typeof container.authService.authenticateAccessToken, 'function');
 
@@ -307,8 +308,9 @@ test('runtime container is frozen, exposes only services, and composes providers
     slug: 'acme',
     name: 'Acme Technologies',
     status: 'active',
+    frontendOrigin: 'https://acme.example.com',
   });
-  assert.deepEqual(Object.keys(tenant), ['id', 'slug', 'name', 'status']);
+  assert.deepEqual(Object.keys(tenant).sort(), ['frontendOrigin', 'id', 'name', 'slug', 'status'].sort());
 
   const raw = JSON.stringify(tenant);
   for (const secret of ['_internal', TENANT_DB, PRIVATE_CREDENTIAL, 'plan', 'growth']) {

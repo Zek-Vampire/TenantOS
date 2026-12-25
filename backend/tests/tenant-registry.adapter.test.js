@@ -89,6 +89,15 @@ function createMockModules({
             }
             return tenant;
           },
+          async updateFrontendOrigin({ tenantId, frontendOrigin }) {
+            return {
+              id: record.id,
+              slug: record.slug,
+              name: record.name,
+              status: record.status,
+              ...(frontendOrigin !== undefined ? { frontendOrigin } : {}),
+            };
+          },
         },
         extraService: { shouldNotBeExposed: true },
       };
@@ -204,7 +213,7 @@ test('container composes the official provider with the tenant service module', 
 
   assert.equal(Object.isFrozen(container), true);
   assert.deepEqual(Object.keys(container), ['tenantService']);
-  assert.deepEqual(Object.keys(container.tenantService), ['getActiveTenant']);
+  assert.deepEqual(Object.keys(container.tenantService), ['getActiveTenant', 'updateFrontendOrigin']);
   assert.deepEqual(calls.providers, [masterConnection]);
   assert.deepEqual(calls.services, [
     { tenantRepository, brandingRepository },
@@ -218,12 +227,250 @@ test('container composes the official provider with the tenant service module', 
     slug: 'acme',
     name: 'Acme Technologies',
     status: 'active',
+    frontendOrigin: undefined,
   });
-  assert.deepEqual(Object.keys(result), ['id', 'slug', 'name', 'status']);
+  assert.deepEqual(Object.keys(result).sort(), ['frontendOrigin', 'id', 'name', 'slug', 'status'].sort());
   assert.equal(Object.isFrozen(result), true);
   assert.equal(JSON.stringify(result).includes('_internal'), false);
   assert.equal(JSON.stringify(result).includes('db_acme'), false);
   assert.equal(JSON.stringify(result).includes('do-not-expose'), false);
+});
+
+test('container exposes updateFrontendOrigin on tenant service', async () => {
+  const masterConnection = { readyState: 1 };
+  const brandingRepository = { async findByTenantId() { return null; } };
+  const { databasePackage, servicesModule } = createMockModules({
+    providerFields: { tenantBrandingRepository: brandingRepository },
+  });
+
+  const container = createTenantRegistryContainer({
+    masterConnection,
+    databasePackage,
+    servicesModule,
+  });
+
+  assert.equal(typeof container.tenantService.updateFrontendOrigin, 'function');
+});
+
+test('container updateFrontendOrigin delegates to underlying service', async () => {
+  const masterConnection = { readyState: 1 };
+  const brandingRepository = { async findByTenantId() { return null; } };
+  let receivedArgs = null;
+
+  const { databasePackage } = createMockModules({
+    providerFields: { tenantBrandingRepository: brandingRepository },
+  });
+
+  const servicesModule = {
+    createServices(repositories) {
+      return {
+        tenantService: {
+          async getActiveTenant(slug) {
+            const tenant = await repositories.tenantRepository.findBySlug(slug);
+            return tenant;
+          },
+          async updateFrontendOrigin({ tenantId, frontendOrigin }) {
+            receivedArgs = { tenantId, frontendOrigin };
+            return {
+              id: 'tenant-acme-001',
+              slug: 'acme',
+              name: 'Acme Technologies',
+              status: 'active',
+              ...(frontendOrigin !== undefined ? { frontendOrigin } : {}),
+            };
+          },
+        },
+      };
+    },
+  };
+
+  const container = createTenantRegistryContainer({
+    masterConnection,
+    databasePackage,
+    servicesModule,
+  });
+
+  const result = await container.tenantService.updateFrontendOrigin({
+    tenantId: 'tenant-acme-001',
+    frontendOrigin: 'https://acme.example.com',
+  });
+
+  assert.deepEqual(receivedArgs, {
+    tenantId: 'tenant-acme-001',
+    frontendOrigin: 'https://acme.example.com',
+  });
+  assert.deepEqual(result.frontendOrigin, 'https://acme.example.com');
+});
+
+test('container updateFrontendOrigin passes undefined to clear origin', async () => {
+  const masterConnection = { readyState: 1 };
+  const brandingRepository = { async findByTenantId() { return null; } };
+  let receivedArgs = null;
+
+  const { databasePackage } = createMockModules({
+    providerFields: { tenantBrandingRepository: brandingRepository },
+  });
+
+  const servicesModule = {
+    createServices(repositories) {
+      return {
+        tenantService: {
+          async getActiveTenant(slug) {
+            const tenant = await repositories.tenantRepository.findBySlug(slug);
+            return tenant;
+          },
+          async updateFrontendOrigin({ tenantId, frontendOrigin }) {
+            receivedArgs = { tenantId, frontendOrigin };
+            return {
+              id: 'tenant-acme-001',
+              slug: 'acme',
+              name: 'Acme Technologies',
+              status: 'active',
+            };
+          },
+        },
+      };
+    },
+  };
+
+  const container = createTenantRegistryContainer({
+    masterConnection,
+    databasePackage,
+    servicesModule,
+  });
+
+  const result = await container.tenantService.updateFrontendOrigin({
+    tenantId: 'tenant-acme-001',
+    frontendOrigin: undefined,
+  });
+
+  assert.deepEqual(receivedArgs, {
+    tenantId: 'tenant-acme-001',
+    frontendOrigin: undefined,
+  });
+  assert.equal(result.frontendOrigin, undefined);
+});
+
+test('container updateFrontendOrigin propagates service errors', async () => {
+  const masterConnection = { readyState: 1 };
+  const brandingRepository = { async findByTenantId() { return null; } };
+  const serviceError = new ServiceError({
+    code: 'TENANT_NOT_FOUND',
+    message: 'Tenant not found',
+    statusCode: 404,
+    publicMessage: 'Tenant not found',
+  });
+
+  const { databasePackage } = createMockModules({
+    providerFields: { tenantBrandingRepository: brandingRepository },
+  });
+
+  const servicesModule = {
+    createServices(repositories) {
+      return {
+        tenantService: {
+          async getActiveTenant(slug) {
+            const tenant = await repositories.tenantRepository.findBySlug(slug);
+            return tenant;
+          },
+          async updateFrontendOrigin() {
+            throw serviceError;
+          },
+        },
+      };
+    },
+  };
+
+  const container = createTenantRegistryContainer({
+    masterConnection,
+    databasePackage,
+    servicesModule,
+  });
+
+  await assert.rejects(
+    () => container.tenantService.updateFrontendOrigin({
+      tenantId: 'tenant-acme-001',
+      frontendOrigin: 'https://acme.example.com',
+    }),
+    (error) => error === serviceError
+  );
+});
+
+test('container updateFrontendOrigin validates underlying service method exists', async () => {
+  const masterConnection = { readyState: 1 };
+  const brandingRepository = { async findByTenantId() { return null; } };
+  const { databasePackage } = createMockModules({
+    providerFields: { tenantBrandingRepository: brandingRepository },
+  });
+
+  const servicesModule = {
+    createServices() {
+      return {
+        tenantService: {
+          async getActiveTenant(slug) {
+            return null;
+          },
+        },
+      };
+    },
+  };
+
+  const container = createTenantRegistryContainer({
+    masterConnection,
+    databasePackage,
+    servicesModule,
+  });
+
+  await assert.rejects(
+    container.tenantService.updateFrontendOrigin({
+      tenantId: 'tenant-acme-001',
+      frontendOrigin: 'https://acme.example.com',
+    }),
+    (error) => error instanceof TypeError && error.message === 'underlyingService.updateFrontendOrigin is not a function'
+  );
+});
+
+test('adapter preserves frontendOrigin when present in verified tenant record', async () => {
+  const recordWithOrigin = {
+    ...activeRecord,
+    frontendOrigin: 'https://acme.example.com',
+  };
+  const { databasePackage, servicesModule } = createMockModules({
+    record: recordWithOrigin,
+  });
+
+  const container = createTenantRegistryContainer({
+    masterConnection: {},
+    databasePackage,
+    servicesModule,
+  });
+
+  const result = await container.tenantService.getActiveTenant('acme');
+
+  assert.deepEqual(result.frontendOrigin, 'https://acme.example.com');
+  assert.equal(Object.keys(result).includes('frontendOrigin'), true);
+  assert.equal(Object.keys(result).sort().join(','), ['frontendOrigin', 'id', 'name', 'slug', 'status'].sort().join(','));
+  assert.equal(Object.isFrozen(result), true);
+});
+
+test('adapter safely handles missing frontendOrigin', async () => {
+  const { databasePackage, servicesModule } = createMockModules({
+    record: { ...activeRecord }, // no frontendOrigin
+  });
+
+  const container = createTenantRegistryContainer({
+    masterConnection: {},
+    databasePackage,
+    servicesModule,
+  });
+
+  const result = await container.tenantService.getActiveTenant('acme');
+
+  assert.equal(result.frontendOrigin, undefined);
+  assert.equal(Object.keys(result).includes('frontendOrigin'), true);
+  assert.equal(result.frontendOrigin, undefined);
+  assert.equal(Object.keys(result).sort().join(','), ['frontendOrigin', 'id', 'name', 'slug', 'status'].sort().join(','));
+  assert.equal(Object.isFrozen(result), true);
 });
 
 test('container fails closed when the provider omits a usable branding repository', () => {

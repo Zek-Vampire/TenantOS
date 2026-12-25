@@ -241,12 +241,12 @@ const closeOfficialMasterDatabase = () =>
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 
 /**
- * Validates a tenant record and returns exactly the four approved identity
- * fields as a frozen object. Private fields such as `_internal` are dropped.
+ * Validates a tenant record and returns the verified identity fields as a
+ * frozen object. Private fields such as `_internal` are dropped.
  *
  * @param {unknown} record
  * @param {string} requestedSlug
- * @returns {Readonly<{ id: string, slug: string, name: string, status: string }>}
+ * @returns {Readonly<{ id: string, slug: string, name: string, status: string, frontendOrigin?: string }>}
  */
 function validateAndFreezeTenantIdentity(record, requestedSlug) {
   if (record === null || record === undefined || typeof record !== 'object' || Array.isArray(record)) {
@@ -285,11 +285,21 @@ function validateAndFreezeTenantIdentity(record, requestedSlug) {
     throw inactiveError();
   }
 
+  // frontendOrigin is optional: a tenant may not have registered one yet.
+  // When present, it must be a nonempty string. It is never accepted from the
+  // request body — it comes only from the verified registry record.
+  const frontendOrigin =
+    typeof record.frontendOrigin === 'string' &&
+    record.frontendOrigin.trim().length > 0
+      ? record.frontendOrigin.trim()
+      : undefined;
+
   return Object.freeze({
     id,
     slug,
     name,
     status,
+    frontendOrigin,
   });
 }
 
@@ -372,6 +382,9 @@ function createTenantRegistryContainer(params = {}) {
     async getActiveTenant(slug) {
       const record = await underlyingService.getActiveTenant(slug);
       return validateAndFreezeTenantIdentity(record, slug);
+    },
+    async updateFrontendOrigin({ tenantId, frontendOrigin }) {
+      return underlyingService.updateFrontendOrigin({ tenantId, frontendOrigin });
     },
   });
 
@@ -541,6 +554,9 @@ function buildApplicationContainer(params, onProviderCreated) {
     async getActiveTenant(slug) {
       const record = await underlyingService.getActiveTenant(slug);
       return validateAndFreezeTenantIdentity(record, slug);
+    },
+    async updateFrontendOrigin({ tenantId, frontendOrigin }) {
+      return underlyingService.updateFrontendOrigin({ tenantId, frontendOrigin });
     },
   });
 
