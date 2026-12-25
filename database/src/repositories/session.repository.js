@@ -1,5 +1,10 @@
 ﻿'use strict';
 
+const {
+  SESSION_RETENTION_MS,
+  buildSessionRetentionExpression,
+} = require('../models/session.model');
+
 function createSessionRepository({ Session, tenantId } = {}) {
   if (
     !Session ||
@@ -67,13 +72,35 @@ function createSessionRepository({ Session, tenantId } = {}) {
       return null;
     }
 
-    return {
-      tenantId,
-      userId: String(session.userId),
-      sessionId: session.sessionId,
-      expiresAt: session.expiresAt,
-      revokedAt: session.revokedAt ?? null,
-    };
+    try {
+      validateSessionId(session.sessionId);
+      validateUserId(session.userId);
+      validateTokenHash(session.refreshTokenHash);
+      validateExpiry(session.expiresAt);
+
+      if (
+        session.revokedAt !== null &&
+        (
+          !(session.revokedAt instanceof Date) ||
+          Number.isNaN(session.revokedAt.getTime())
+        )
+      ) {
+        throw new TypeError('Invalid revocation date');
+      }
+
+      return {
+        tenantId,
+        userId: session.userId,
+        sessionId: session.sessionId,
+        expiresAt: session.expiresAt,
+        revokedAt: session.revokedAt,
+      };
+    } catch (cause) {
+      const error = new Error('Malformed session record');
+      error.code = 'INVALID_SESSION_RECORD';
+      error.cause = cause;
+      throw error;
+    }
   }
 
   async function create({
@@ -87,12 +114,17 @@ function createSessionRepository({ Session, tenantId } = {}) {
     validateTokenHash(refreshTokenHash);
     validateExpiry(expiresAt);
 
+    const retentionUntil = new Date(
+      expiresAt.getTime() + SESSION_RETENTION_MS
+    );
+
     try {
       const session = await Session.create({
         userId,
         refreshTokenHash,
         expiresAt,
         revokedAt: null,
+        retentionUntil,
       });
 
       return toSessionRecord(session);
@@ -192,18 +224,75 @@ function createSessionRepository({ Session, tenantId } = {}) {
         revokedAt: null,
         expiresAt: { $gt: now },
       },
+      buildRevocationPipeline(now),
+      {
+        returnDocument: 'after',
+        updatePipeline: true,
+      }
+    ).lean();
+
+    return toSessionRecord(session);
+  }
+
+  function buildRevocationPipeline(now) {
+    return [
       {
         $set: {
           revokedAt: now,
         },
       },
       {
-        returnDocument: 'after',
-        runValidators: true,
-      }
-    ).lean();
+        $set: {
+          retentionUntil: buildSessionRetentionExpression(),
+        },
+      },
+    ];
+  }
 
-    return toSessionRecord(session);
+  async function revokeAllForUser({
+    tenantId: requestedTenantId,
+    userId,
+  } = {}) {
+    validateTenantScope(requestedTenantId);
+    validateUserId(userId);
+
+    if (typeof Session.updateMany !== 'function') {
+      throw new TypeError(
+        'Session model does not support bulk revocation'
+      );
+    }
+
+    const now = new Date();
+
+    const result = await Session.updateMany(
+      {
+        userId,
+        revokedAt: null,
+        expiresAt: {
+          $gt: now,
+        },
+      },
+      buildRevocationPipeline(now),
+      {
+        updatePipeline: true,
+      }
+    );
+
+    if (
+      result?.acknowledged !== true ||
+      !Number.isSafeInteger(result.modifiedCount) ||
+      result.modifiedCount < 0
+    ) {
+      throw new Error(
+        'Invalid bulk session revocation result'
+      );
+    }
+
+    return {
+      tenantId,
+      userId,
+      revokedCount: result.modifiedCount,
+    };
   }
 
   return {
@@ -212,6 +301,7 @@ function createSessionRepository({ Session, tenantId } = {}) {
     findByRefreshTokenHash,
     rotate,
     revoke,
+    revokeAllForUser,
   };
 }
 
