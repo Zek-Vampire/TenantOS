@@ -3,6 +3,10 @@
 
 const { randomUUID } = require('node:crypto');
 
+const {
+  initializeProvisioningIndexes,
+} = require('../database/provisioning-indexes');
+
 const PROVISIONING_OPERATION_TYPES = [
   'new_tenant',
   'existing_tenant',
@@ -411,7 +415,7 @@ function createProvisioningOperationRepository({
             );
           }
 
-          await ProvisioningOperation.createIndexes();
+          await initializeProvisioningIndexes(ProvisioningOperation);
         });
     }
 

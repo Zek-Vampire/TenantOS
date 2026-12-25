@@ -191,6 +191,7 @@ const provisioningOperationSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    autoIndex: false,
     versionKey: false,
     strict: true,
   }
