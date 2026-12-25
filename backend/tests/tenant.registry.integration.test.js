@@ -19,6 +19,7 @@ const tenants = {
     slug: 'acme',
     name: 'Acme Technologies',
     status: 'active',
+    frontendOrigin: 'https://acme.example.com',
     _internal: { database: 'db_acme', credentials: SECRET_URI },
   },
   globex: {
@@ -26,6 +27,7 @@ const tenants = {
     slug: 'globex',
     name: 'Globex Corporation',
     status: 'active',
+    frontendOrigin: 'https://globex.example.com',
     _internal: { database: 'db_globex', credentials: 'private' },
   },
   suspended: {

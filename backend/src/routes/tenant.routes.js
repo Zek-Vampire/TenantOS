@@ -10,6 +10,7 @@ const { appRuntime } = require('../runtime/app-runtime');
 const { authenticate } = require('../middleware/auth.middleware');
 const { requireRole } = require('../middleware/authorization.middleware');
 const { validateBody } = require('../validators/validation');
+const { tenantAwareCors, validateTenantOrigin } = require('../middleware/tenant-cors.middleware');
 const { createTenantIntegration } = require('../tenant-integration');
 const { OWNER, ADMIN } = require('../modules/auth/roles');
 const { ServiceError } = require('../utils/service-error');
@@ -50,7 +51,7 @@ router.get('/context', (req, res) => {
 // the tenant. registryTenantResolution queries the master registry and attaches
 // the verified identity to req.tenant. The handler returns exactly the three
 // public fields from that verified identity.
-router.get('/', registryTenantResolution, (req, res) => {
+router.get('/', registryTenantResolution, tenantAwareCors, (req, res) => {
   const tenant = req.tenant;
 
   res.status(200).json({
@@ -117,8 +118,10 @@ const matchAuthenticatedTenant = (req, res, next) => {
 router.patch(
   '/frontend-origin',
   registryTenantResolution,
+  tenantAwareCors,
   authenticate,
   matchAuthenticatedTenant,
+  validateTenantOrigin,
   requireRole(OWNER, ADMIN),
   validateBody(frontendOriginBodySchema),
   async (req, res) => {
@@ -138,6 +141,14 @@ router.patch(
       data: { tenant: updated },
     });
   }
+);
+
+// OPTIONS preflight for frontend-origin - tenant-aware CORS handles this
+// before authentication, so preflight requests don't require credentials.
+router.options(
+  '/frontend-origin',
+  registryTenantResolution,
+  tenantAwareCors
 );
 
 module.exports = router;

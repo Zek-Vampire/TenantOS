@@ -18,6 +18,7 @@ const activeTenant = {
   plan: 'growth',
   featureFlags: { ssoLogin: true },
   userCount: 42,
+  frontendOrigin: 'https://acme.example.com',
 };
 
 // Fake tenant service. It records the slug it receives so tests can prove the

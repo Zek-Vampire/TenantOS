@@ -21,6 +21,7 @@ const activeRecord = {
   status: 'active',
   _internal: { database: 'db_acme', credentials: 'do-not-expose' },
   plan: 'growth',
+  frontendOrigin: 'https://acme.example.com',
 };
 
 function serviceError(code, statusCode) {
@@ -102,6 +103,11 @@ function request(port, path, { host = 'acme.tenantos.local', headers = {}, body,
   return new Promise((resolve, reject) => {
     const allHeaders = { Host: host, Connection: 'close', ...headers };
 
+    // PATCH requests to /frontend-origin require Origin: tenant frontendOrigin
+    if (method === 'PATCH') {
+      allHeaders.Origin = allHeaders.Origin ?? 'https://acme.example.com';
+    }
+
     if (token !== undefined && token !== null) {
       allHeaders['Authorization'] = `Bearer ${token}`;
     }
@@ -169,6 +175,7 @@ test('PATCH frontend-origin: owner returns updated public tenant data', async ()
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant/frontend-origin', {
+      headers: { Origin: 'https://acme.example.com' },
       body: JSON.stringify({ frontendOrigin: 'https://acme.example.com' }),
     });
 
@@ -540,5 +547,510 @@ test('PATCH frontend-origin: empty body clears origin', async () => {
     assert.equal(response.body.success, true);
     assert.equal(response.body.data.tenant.frontendOrigin, undefined);
     assert.equal(tenantService.updateCalls[0].frontendOrigin, undefined);
+  });
+});
+
+// ============================================================================
+// Tenant-aware CORS tests
+// ============================================================================
+
+// Tenant with a registered frontendOrigin.
+function createTenantOriginService(origin = 'https://acme.example.com') {
+  return {
+    updateCalls: [],
+    getCalls: [],
+    async getActiveTenant(slug) {
+      this.getCalls.push(slug);
+      return {
+        id: TENANT_ID,
+        slug: SLUG,
+        name: 'Acme Technologies',
+        status: 'active',
+        frontendOrigin: origin,
+      };
+    },
+    async updateFrontendOrigin(params) {
+      this.updateCalls.push({ tenantId: params.tenantId, frontendOrigin: params.frontendOrigin });
+      return {
+        id: TENANT_ID,
+        slug: SLUG,
+        name: 'Acme Technologies',
+        status: 'active',
+        frontendOrigin: params.frontendOrigin ?? undefined,
+      };
+    },
+  };
+}
+
+function corsRequest(port, pathname, headers = {}) {
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      {
+        host: '127.0.0.1',
+        port,
+        path: pathname,
+        method: 'GET',
+        headers: { Host: 'acme.tenantos.local', Connection: 'close', ...headers },
+      },
+      (res) => {
+        let raw = '';
+        res.on('data', (chunk) => {
+          raw += chunk;
+        });
+        res.on('end', () => {
+          resolve({ status: res.statusCode, headers: res.headers, body: raw });
+        });
+      }
+    );
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+test('CORS: correct tenant Origin receives Access-Control-Allow-Origin on GET /api/v1/tenant', async () => {
+  const tenantService = createTenantOriginService('https://acme.example.com');
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await corsRequest(port, '/api/v1/tenant', {
+      Origin: 'https://acme.example.com',
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['access-control-allow-origin'], 'https://acme.example.com');
+    assert.equal(response.headers['access-control-allow-credentials'], 'true');
+    assert.ok(response.headers.vary.includes('Origin'));
+  });
+});
+
+test('CORS: another tenant Origin receives no CORS headers on GET /api/v1/tenant', async () => {
+  const tenantService = createTenantOriginService('https://acme.example.com');
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await corsRequest(port, '/api/v1/tenant', {
+      Origin: 'https://evil.example.com',
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+    assert.equal(response.headers['access-control-allow-credentials'], undefined);
+  });
+});
+
+test('CORS: unknown Origin receives no permissive CORS headers', async () => {
+  const tenantService = createTenantOriginService('https://acme.example.com');
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await corsRequest(port, '/api/v1/tenant', {
+      Origin: 'http://not-registered.example.com',
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+    assert.equal(response.headers['access-control-allow-credentials'], undefined);
+  });
+});
+
+test('CORS: missing Origin receives no permissive CORS headers', async () => {
+  const tenantService = createTenantOriginService('https://acme.example.com');
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await corsRequest(port, '/api/v1/tenant', {});
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+    assert.equal(response.headers['access-control-allow-credentials'], undefined);
+  });
+});
+
+test('CORS: OPTIONS preflight succeeds for registered Origin on PATCH /api/v1/tenant/frontend-origin', async () => {
+  const tenantService = createTenantOriginService('https://acme.example.com');
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await new Promise((resolve, reject) => {
+      const req = http.request(
+        {
+          host: '127.0.0.1',
+          port,
+          path: '/api/v1/tenant/frontend-origin',
+          method: 'OPTIONS',
+          headers: {
+            Host: 'acme.tenantos.local',
+            Origin: 'https://acme.example.com',
+            'Access-Control-Request-Method': 'PATCH',
+            'Access-Control-Request-Headers': 'content-type',
+          },
+          Connection: 'close',
+        },
+        (res) => {
+          let raw = '';
+          res.on('data', (chunk) => {
+            raw += chunk;
+          });
+          res.on('end', () => {
+            resolve({ status: res.statusCode, headers: res.headers, body: raw });
+          });
+        }
+      );
+      req.on('error', reject);
+      req.end();
+    });
+
+    assert.equal(response.status, 204);
+    assert.equal(response.headers['access-control-allow-origin'], 'https://acme.example.com');
+    assert.equal(response.headers['access-control-allow-credentials'], 'true');
+    assert.ok(response.headers.vary.includes('Origin'));
+    assert.ok(response.headers['access-control-allow-methods'].includes('PATCH'));
+  });
+});
+
+test('CORS: OPTIONS preflight fails safely for unregistered Origin', async () => {
+  const tenantService = createTenantOriginService('https://acme.example.com');
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await new Promise((resolve, reject) => {
+      const req = http.request(
+        {
+          host: '127.0.0.1',
+          port,
+          path: '/api/v1/tenant/frontend-origin',
+          method: 'OPTIONS',
+          headers: {
+            Host: 'acme.tenantos.local',
+            Origin: 'https://evil.example.com',
+            'Access-Control-Request-Method': 'PATCH',
+          },
+          Connection: 'close',
+        },
+        (res) => {
+          let raw = '';
+          res.on('data', (chunk) => {
+            raw += chunk;
+          });
+          res.on('end', () => {
+            resolve({ status: res.statusCode, headers: res.headers, body: raw });
+          });
+        }
+      );
+      req.on('error', reject);
+      req.end();
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+    assert.equal(response.headers['access-control-allow-credentials'], undefined);
+  });
+});
+
+test('CORS: wildcard origin is never used with credentials', async () => {
+  const tenantService = createTenantOriginService('https://acme.example.com');
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await corsRequest(port, '/api/v1/tenant', {
+      Origin: '*',
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+    assert.equal(response.headers['access-control-allow-credentials'], undefined);
+  });
+});
+
+test('CORS: Vary: Origin is present on tenant-specific responses', async () => {
+  const tenantService = createTenantOriginService('https://acme.example.com');
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await corsRequest(port, '/api/v1/tenant', {
+      Origin: 'https://acme.example.com',
+    });
+
+    assert.equal(response.status, 200);
+    assert.ok(response.headers.vary.includes('Origin'));
+  });
+});
+
+test('CORS: auth and tenant routes behave consistently for same Origin', async () => {
+  const tenantService = createTenantOriginService('https://acme.example.com');
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    // Tenant route
+    const tenantResponse = await corsRequest(port, '/api/v1/tenant', {
+      Origin: 'https://acme.example.com',
+    });
+
+    // Auth route (login) with same Origin
+    const authResponse = await new Promise((resolve, reject) => {
+      const req = http.request(
+        {
+          host: '127.0.0.1',
+          port,
+          path: '/api/v1/auth/login',
+          method: 'POST',
+          headers: {
+            Host: 'acme.tenantos.local',
+            Origin: 'https://acme.example.com',
+            'Content-Type': 'application/json',
+            Connection: 'close',
+          },
+        },
+        (res) => {
+          let raw = '';
+          res.on('data', (chunk) => {
+            raw += chunk;
+          });
+          res.on('end', () => {
+            resolve({ status: res.statusCode, headers: res.headers, body: raw });
+          });
+        }
+      );
+      req.on('error', reject);
+      req.write(JSON.stringify({ email: 'user@example.com', password: 'test-password' }));
+      req.end();
+    });
+
+    assert.equal(tenantResponse.headers['access-control-allow-origin'], 'https://acme.example.com');
+    assert.equal(authResponse.headers['access-control-allow-origin'], 'https://acme.example.com');
+    assert.equal(tenantResponse.headers['access-control-allow-credentials'], 'true');
+    assert.equal(authResponse.headers['access-control-allow-credentials'], 'true');
+  });
+});
+
+// ============================================================================
+// Tenant-specific Origin enforcement regression tests
+// ============================================================================
+
+test('CORS: Origin matching CLIENT_URL but differing from tenant frontendOrigin is rejected', async () => {
+  // CLIENT_URL is http://tenantos.local:5173; tenant frontendOrigin is https://acme.example.com
+  const tenantService = createTenantOriginService('https://acme.example.com');
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await corsRequest(port, '/api/v1/tenant', {
+      Origin: 'http://tenantos.local:5173',
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+    assert.equal(response.headers['access-control-allow-credentials'], undefined);
+  });
+});
+
+test('CORS: Origin matching tenant frontendOrigin receives CORS headers', async () => {
+  const tenantService = createTenantOriginService('https://acme.example.com');
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await corsRequest(port, '/api/v1/tenant', {
+      Origin: 'https://acme.example.com',
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['access-control-allow-origin'], 'https://acme.example.com');
+    assert.equal(response.headers['access-control-allow-credentials'], 'true');
+  });
+});
+
+test('CORS: Origin matching another tenant is rejected', async () => {
+  const tenantService = createTenantOriginService('https://acme.example.com');
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await corsRequest(port, '/api/v1/tenant', {
+      Origin: 'https://ghouls.example.com',
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+    assert.equal(response.headers['access-control-allow-credentials'], undefined);
+  });
+});
+
+test('CORS: missing Origin receives no permissive headers on tenant route', async () => {
+  const tenantService = createTenantOriginService('https://acme.example.com');
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await corsRequest(port, '/api/v1/tenant', {});
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+    assert.equal(response.headers['access-control-allow-credentials'], undefined);
+  });
+});
+
+test('PATCH: Origin matching CLIENT_URL but differing from tenant frontendOrigin is rejected', async () => {
+  const tenantService = createTenantOriginService('https://acme.example.com');
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await new Promise((resolve, reject) => {
+      const req = http.request(
+        {
+          host: '127.0.0.1',
+          port,
+          path: '/api/v1/tenant/frontend-origin',
+          method: 'PATCH',
+          headers: {
+            Host: 'acme.tenantos.local',
+            Origin: 'http://tenantos.local:5173',
+            'Content-Type': 'application/json',
+            Connection: 'close',
+            Authorization: 'Bearer valid-token',
+          },
+        },
+        (res) => {
+          let raw = '';
+          res.on('data', (chunk) => {
+            raw += chunk;
+          });
+          res.on('end', () => {
+            resolve({ status: res.statusCode, headers: res.headers, body: raw });
+          });
+        }
+      );
+      req.on('error', reject);
+      req.write(JSON.stringify({ frontendOrigin: 'https://acme.example.com' }));
+      req.end();
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+  });
+});
+
+test('PATCH: mismatched Origin is rejected', async () => {
+  const tenantService = createTenantOriginService('https://acme.example.com');
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await new Promise((resolve, reject) => {
+      const req = http.request(
+        {
+          host: '127.0.0.1',
+          port,
+          path: '/api/v1/tenant/frontend-origin',
+          method: 'PATCH',
+          headers: {
+            Host: 'acme.tenantos.local',
+            Origin: 'https://evil.example.com',
+            'Content-Type': 'application/json',
+            Connection: 'close',
+            Authorization: 'Bearer valid-token',
+          },
+        },
+        (res) => {
+          let raw = '';
+          res.on('data', (chunk) => {
+            raw += chunk;
+          });
+          res.on('end', () => {
+            resolve({ status: res.statusCode, headers: res.headers, body: raw });
+          });
+        }
+      );
+      req.on('error', reject);
+      req.write(JSON.stringify({ frontendOrigin: 'https://acme.example.com' }));
+      req.end();
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+  });
+});
+
+test('OPTIONS: mismatched Origin on preflight is rejected', async () => {
+  const tenantService = createTenantOriginService('https://acme.example.com');
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await new Promise((resolve, reject) => {
+      const req = http.request(
+        {
+          host: '127.0.0.1',
+          port,
+          path: '/api/v1/tenant/frontend-origin',
+          method: 'OPTIONS',
+          headers: {
+            Host: 'acme.tenantos.local',
+            Origin: 'https://evil.example.com',
+            'Access-Control-Request-Method': 'PATCH',
+            Connection: 'close',
+          },
+        },
+        (res) => {
+          let raw = '';
+          res.on('data', (chunk) => {
+            raw += chunk;
+          });
+          res.on('end', () => {
+            resolve({ status: res.statusCode, headers: res.headers, body: raw });
+          });
+        }
+      );
+      req.on('error', reject);
+      req.end();
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+    assert.equal(response.headers['access-control-allow-credentials'], undefined);
+  });
+});
+
+test('CORS: global CLIENT_URL headers do not survive on tenant-scoped requests with mismatched Origin', async () => {
+  const tenantService = createTenantOriginService('https://acme.example.com');
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    // CLIENT_URL is http://tenantos.local:5173, tenant frontendOrigin is https://acme.example.com
+    const response = await corsRequest(port, '/api/v1/tenant', {
+      Origin: 'http://tenantos.local:5173',
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['access-control-allow-origin'], undefined);
+    assert.equal(response.headers['access-control-allow-credentials'], undefined);
+  });
+});
+
+test('CORS: global CLIENT_URL behavior preserved for non-tenant endpoints', async () => {
+  const tenantService = createTenantOriginService('https://acme.example.com');
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await corsRequest(port, '/api/v1/health', {
+      Origin: 'http://tenantos.local:5173',
+    });
+
+    // Non-tenant endpoint should still get CLIENT_URL CORS headers
+    assert.equal(response.status, 200);
+    assert.equal(response.headers['access-control-allow-origin'], 'http://tenantos.local:5173');
+    assert.equal(response.headers['access-control-allow-credentials'], 'true');
   });
 });

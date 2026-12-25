@@ -12,6 +12,7 @@ const {
 const { rateLimiters } = require('../middleware/rate-limit.middleware');
 const { appRuntime } = require('../runtime/app-runtime');
 const { tenantResolution, registryTenantResolution } = require('../middleware/tenant-resolution.middleware');
+const { tenantAwareCors } = require('../middleware/tenant-cors.middleware');
 const config = require('../config/env');
 const { parseOrigin } = require('../utils/origin-policy');
 const { ServiceError } = require('../utils/service-error');
@@ -151,51 +152,6 @@ function createAuthRouter(rateLimiter = rateLimiters.auth) {
   const clearRefreshCookie = (res) => {
     res.clearCookie(REFRESH_COOKIE_NAME, clearRefreshCookieOptions());
   };
-
-  // Tenant-aware CORS: sets Access-Control-Allow-Origin for a verified tenant's
-  // registered frontendOrigin, never using the global CLIENT_URL as a fallback.
-  // Mounted after registryTenantResolution so req.tenant is available.
-  function tenantAwareCors(req, res, next) {
-    const origin = req.headers.origin;
-    const tenant = req.tenant;
-
-    // No verified tenant or no registered frontend origin: leave CORS headers
-    // untouched (global CORS may have handled CLIENT_URL already).
-    if (!tenant || !tenant.frontendOrigin) {
-      return next();
-    }
-
-    const parsedRequestOrigin = origin ? parseOrigin(origin) : null;
-    const parsedTenantOrigin = parseOrigin(tenant.frontendOrigin);
-
-    if (!parsedRequestOrigin || !parsedTenantOrigin) {
-      return next();
-    }
-
-    // Exact normalized origin equality: scheme + host + port must match.
-    if (parsedRequestOrigin.origin !== parsedTenantOrigin.origin) {
-      return next();
-    }
-
-    // Match found — set tenant-specific CORS headers only if not already set
-    // by global CORS for CLIENT_URL. Never overwrite.
-    if (!res.get('access-control-allow-origin')) {
-      res.set('access-control-allow-origin', parsedRequestOrigin.origin);
-    }
-    if (!res.get('access-control-allow-credentials')) {
-      res.set('access-control-allow-credentials', 'true');
-    }
-    res.vary('Origin');
-
-    // OPTIONS preflight: respond immediately with allowed methods and headers.
-    if (req.method === 'OPTIONS') {
-      res.set('access-control-allow-methods', 'POST, OPTIONS');
-      res.set('access-control-allow-headers', 'content-type, authorization');
-      return res.status(204).end();
-    }
-
-    next();
-  }
 
   const authRouter = Router();
   authRouter.use(rateLimiter);
