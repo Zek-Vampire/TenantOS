@@ -36,6 +36,21 @@ const identitySchema = new mongoose.Schema(
       default: 'active',
     },
 
+    credentialVersion: {
+      type: String,
+      select: false,
+    },
+
+    sessionGeneration: {
+      type: String,
+      select: false,
+    },
+
+    emailVerified: {
+      type: Boolean,
+      default: false,
+    },
+
     registrationOperationId: {
       type: String,
       immutable: true,

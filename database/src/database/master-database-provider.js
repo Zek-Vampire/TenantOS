@@ -41,6 +41,10 @@ const {
   createProvisioningIdempotencyRepository,
 } = require('../repositories/provisioning-idempotency.repository');
 
+const {
+  createSecurityPersistenceProvider,
+} = require('./security-persistence-provider');
+
 function createMasterDatabaseProvider({ masterConnection } = {}) {
   if (
     !masterConnection ||
@@ -93,6 +97,13 @@ function createMasterDatabaseProvider({ masterConnection } = {}) {
     identityRepository,
     provisioningOperationRepository,
     provisioningIdempotencyRepository,
+
+    createSecurityPersistence(options = {}) {
+      return createSecurityPersistenceProvider({
+        ...options,
+        masterConnection,
+      });
+    },
   };
 }
 

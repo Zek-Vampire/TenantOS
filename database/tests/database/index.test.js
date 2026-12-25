@@ -8,6 +8,14 @@ const mongoose = require('mongoose');
 const database = require('../../src');
 
 const expectedFunctions = [
+  'createMasterTransactionRunner',
+  'createRecoveryCredentialModel',
+  'createRecoveryCredentialRepository',
+  'createGenerationAuthRepository',
+  'findAuthenticationIdentity',
+  'createSecurityAuditEventModel',
+  'createSecurityAuditRepository',
+  'createSecurityPersistenceProvider',
   'connectMasterDatabase',
   'getMasterConnection',
   'closeMasterDatabase',

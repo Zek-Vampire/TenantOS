@@ -97,6 +97,35 @@ const {
   createSessionRepository,
 } = require('./repositories/session.repository');
 
+const {
+  createMasterTransactionRunner,
+} = require('./database/master-transaction');
+
+const {
+  createRecoveryCredentialModel,
+} = require('./models/recovery-credential.model');
+
+const {
+  createRecoveryCredentialRepository,
+} = require('./repositories/recovery-credential.repository');
+
+const {
+  createGenerationAuthRepository,
+  findAuthenticationIdentity,
+} = require('./repositories/generation-auth.repository');
+
+const {
+  createSecurityAuditEventModel,
+} = require('./models/security-audit-event.model');
+
+const {
+  createSecurityAuditRepository,
+} = require('./repositories/security-audit.repository');
+
+const {
+  createSecurityPersistenceProvider,
+} = require('./database/security-persistence-provider');
+
 const authModelDefinitions = [
   {
     name: 'Membership',
@@ -109,6 +138,14 @@ const authModelDefinitions = [
 ];
 
 module.exports = {
+  createMasterTransactionRunner,
+  createRecoveryCredentialModel,
+  createRecoveryCredentialRepository,
+  createGenerationAuthRepository,
+  findAuthenticationIdentity,
+  createSecurityAuditEventModel,
+  createSecurityAuditRepository,
+  createSecurityPersistenceProvider,
   connectMasterDatabase,
   getMasterConnection,
   closeMasterDatabase,

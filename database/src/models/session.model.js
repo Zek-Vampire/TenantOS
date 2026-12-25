@@ -73,6 +73,12 @@ const sessionSchema = new mongoose.Schema(
       maxlength: 64,
     },
 
+    sessionGeneration: {
+      type: String,
+      select: false,
+      immutable: true,
+    },
+
     expiresAt: {
       type: Date,
       required: true,
