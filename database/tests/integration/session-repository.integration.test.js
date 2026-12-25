@@ -48,6 +48,7 @@ assert.equal(
 let sessionModel;
 let sessionRepository;
 let testDbConnection;
+const createdSessionIds = [];
 
 test.before(async () => {
   const ctx = await setupTestDatabase();
@@ -62,13 +63,9 @@ test.before(async () => {
 });
 
 test.after(async () => {
-  // Clean up only test records created by this test run. Filter by user ID
-  // so records with randomly generated session IDs are also removed.
-  if (sessionModel) {
+  if (sessionModel && createdSessionIds.length > 0) {
     try {
-      await sessionModel.deleteMany({
-        userId: { $regex: '^user-test-' },
-      });
+      await sessionModel.deleteMany({ sessionId: { $in: createdSessionIds } });
     } catch {
       // Best-effort cleanup; teardown handles connection closing.
     }
@@ -93,6 +90,8 @@ test('creates and retrieves a session', async () => {
     refreshTokenHash: makeHash(),
     expiresAt,
   });
+
+  createdSessionIds.push(created.sessionId);
 
   assert.equal(created.tenantId, TEST_TENANT_ID);
   assert.equal(created.userId, 'user-test-session-001');
@@ -121,6 +120,8 @@ test('finds session by refresh token hash', async () => {
     expiresAt,
   });
 
+  createdSessionIds.push(created.sessionId);
+
   const found = await sessionRepository.findByRefreshTokenHash({
     tenantId: TEST_TENANT_ID,
     refreshTokenHash: hash,
@@ -143,6 +144,8 @@ test('rotates refresh token', async () => {
     refreshTokenHash: oldHash,
     expiresAt,
   });
+
+  createdSessionIds.push(created.sessionId);
 
   const rotated = await sessionRepository.rotate({
     tenantId: TEST_TENANT_ID,
@@ -181,6 +184,8 @@ test('prevents rotation of revoked session', async () => {
     expiresAt,
   });
 
+  createdSessionIds.push(created.sessionId);
+
   await sessionRepository.revoke({
     tenantId: TEST_TENANT_ID,
     sessionId: created.sessionId,
@@ -210,6 +215,8 @@ test('prevents rotation of expired session', async () => {
     expiresAt,
   });
 
+  createdSessionIds.push(created.sessionId);
+
   // Rotation of an expired session must not succeed.
   const rotated = await sessionRepository.rotate({
     tenantId: TEST_TENANT_ID,
@@ -233,6 +240,8 @@ test('revokes individual session', async () => {
     expiresAt,
   });
 
+  createdSessionIds.push(created.sessionId);
+
   const revoked = await sessionRepository.revoke({
     tenantId: TEST_TENANT_ID,
     sessionId: created.sessionId,
@@ -248,18 +257,20 @@ test('revokes individual session', async () => {
 test('revokes all active sessions for a user', async () => {
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
 
-  await sessionRepository.create({
+  const first = await sessionRepository.create({
     tenantId: TEST_TENANT_ID,
     userId: 'user-test-session-007',
     refreshTokenHash: makeHash(),
     expiresAt,
   });
-  await sessionRepository.create({
+  const second = await sessionRepository.create({
     tenantId: TEST_TENANT_ID,
     userId: 'user-test-session-007',
     refreshTokenHash: makeHash(),
     expiresAt,
   });
+
+  createdSessionIds.push(first.sessionId, second.sessionId);
 
   const result = await sessionRepository.revokeAllForUser({
     tenantId: TEST_TENANT_ID,
@@ -287,6 +298,8 @@ test('preserves already-revoked sessions in revokeAllForUser', async () => {
     expiresAt,
   });
 
+  createdSessionIds.push(first.sessionId, second.sessionId);
+
   // Revoke one first.
   await sessionRepository.revoke({
     tenantId: TEST_TENANT_ID,
@@ -312,12 +325,14 @@ test('preserves expired sessions in revokeAllForUser', async () => {
     refreshTokenHash: makeHash(),
     expiresAt: expiredAt,
   });
-  await sessionRepository.create({
+  const active = await sessionRepository.create({
     tenantId: TEST_TENANT_ID,
     userId: 'user-test-session-009',
     refreshTokenHash: makeHash(),
     expiresAt: activeAt,
   });
+
+  createdSessionIds.push(expired.sessionId, active.sessionId);
 
   const result = await sessionRepository.revokeAllForUser({
     tenantId: TEST_TENANT_ID,
@@ -338,7 +353,7 @@ test('preserves expired sessions in revokeAllForUser', async () => {
 test('does not affect other users sessions in revokeAllForUser', async () => {
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
 
-  await sessionRepository.create({
+  const first = await sessionRepository.create({
     tenantId: TEST_TENANT_ID,
     userId: 'user-test-session-010',
     refreshTokenHash: makeHash(),
@@ -350,6 +365,8 @@ test('does not affect other users sessions in revokeAllForUser', async () => {
     refreshTokenHash: makeHash(),
     expiresAt,
   });
+
+  createdSessionIds.push(first.sessionId, other.sessionId);
 
   await sessionRepository.revokeAllForUser({
     tenantId: TEST_TENANT_ID,
@@ -393,6 +410,8 @@ test('concurrent refresh attempts - only one succeeds', async () => {
     expiresAt,
   });
 
+  createdSessionIds.push(created.sessionId);
+
   // Two concurrent rotations with the same old hash - only one should succeed.
   const results = await Promise.allSettled([
     sessionRepository.rotate({
@@ -433,6 +452,8 @@ test('completed revocation prevents subsequent refresh rotation', async () => {
     expiresAt,
   });
 
+  createdSessionIds.push(created.sessionId);
+
   // Revoke first.
   await sessionRepository.revokeAllForUser({
     tenantId: TEST_TENANT_ID,
@@ -466,6 +487,8 @@ test('persists retention metadata on create', async () => {
     expiresAt,
   });
 
+  createdSessionIds.push(created.sessionId);
+
   // Find the raw document to verify retentionUntil is stored.
   const raw = await sessionModel.findOne({ sessionId: created.sessionId }).lean();
   assert.equal(raw !== null, true);
@@ -480,6 +503,8 @@ test('updates retention metadata on revoke', async () => {
     refreshTokenHash: makeHash(),
     expiresAt,
   });
+
+  createdSessionIds.push(created.sessionId);
 
   await sessionRepository.revoke({
     tenantId: TEST_TENANT_ID,
