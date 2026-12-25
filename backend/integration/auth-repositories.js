@@ -67,7 +67,16 @@ function setup(t) {
       assert.ok(filter.expiresAt.$gt instanceof Date);
     }
     if (row.revokedAt !== null) return null;
-    Object.assign(row, update.$set);
+    if (filter.refreshTokenHash) {
+      Object.assign(row, update.$set);
+    } else {
+      assert.ok(Array.isArray(update));
+      assert.deepEqual(update[0].$set.revokedAt, filter.expiresAt.$gt);
+      const { buildSessionRetentionExpression } = require('../../database/src/models/session.model');
+      assert.deepEqual(update[1].$set.retentionUntil, buildSessionRetentionExpression());
+      row.revokedAt = update[0].$set.revokedAt;
+      row.retentionUntil = require('../src/modules/auth/retention').sessionDeadline(row);
+    }
     return { ...row };
   });
   return { state, storage, options, auth, tenantId };

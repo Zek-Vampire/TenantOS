@@ -2,21 +2,32 @@
 
 Results below overlap. Do not sum rows. Node counts failed parent tests as well as failed children. All final rows had zero skips.
 
-| Scope | Passed | Failed | Interpretation |
-|---|---:|---:|---|
-| Siddharth backend unit | 282 | 0 | Includes controlled auth, bulk races, recovery, approval and policy arithmetic |
-| Combined backend npm test | 899 | 14 | 12 Godson PATCH fixtures lack verified slug resolution and use older validation/clearing contracts. One method list omits logoutAllSessions. One middleware fixture regenerates expiry on reread. |
-| Database unit | 399 | 0 | Repository, connection and Saga doubles |
-| Frontend Vitest | 308 | 0 | Node built-in storage disabled for jsdom. Default Node 26 run had 198 passes and 110 failures with storage unavailable. |
-| assignment-contract, auth-repositories, frontend-auth-contract | 1 + 2 + 1 | 0 | Controlled storage and real client decoders |
-| team-contracts | 10 | 1 | Alternate registry adapter omits frontendOrigin. Lifecycle checks passed. |
-| Database live integration | 5 | 0 | See persistence matrix |
-| retention-live | 1 | 0 | Real TTL monitor removed both due fixtures, retained active and recent revoked sessions |
-| provisioning-live | 1 | 2 | Restart and invitation passed. Index conflict code 85 failed one child and parent. |
-| auth-live HTTP and storage | 9 | 5 | Three failed checks and two parents. PATCH accepts extra tenantId (200 vs 400), global CLIENT_URL receives preflight grant, trailing slash and explicit default port reach credential checks (401 vs 403). |
-| browser-live | 1 | 0 | Both tenants, HttpOnly cookie, profile, reload, real one-minute renewal, server expiry, bounded retry, coordinated wake, switch, logout, suspended workspace. Allow over 160 seconds. |
+## Verified snapshots
 
-The combined backend requires CLIENT_URL. An initial unset run failed environment validation. The first short browser timeout interrupted renewal. The full run completed without bypassing middleware. Simulated failed master open now uses its own close double to avoid shutting down the real process singleton before the next test. Failed cleanup asserts Godson's individual stage flags.
+- Siddharth 678397fd806ebb6ab5a81ffd8201deeb3b58e9e1 plus the working tree
+- Rojin fa8c13e11ddbf80d6c97e3935992906cd03b1b76
+- Godson fab8c549e92f9403783ad3467e8211d569b2af1e
+- Nitesh 9aa71ea1c07f9495c5408578b7da1d11cf52ad32
+
+Commands run from the indicated package. Backend means the isolated assembly except for the first row. Results are passed / failed / skipped.
+
+| Package and command | P / F / S | Environment and limits |
+|---|---|---|
+| Siddharth backend · `node --test --test-isolation=none tests/*.test.js` | 284 / 0 / 0 | Service, adapters, handoff, storage doubles, real crypto, retention, worker approval and lifecycle |
+| backend · `CLIENT_URL=http://tenantos.local:5173 npm test` | 911 / 15 / 0 | Combined suites. 14 Godson PATCH cases use a fake missing verified slug resolution, old validators or clearing expectations. One runtime fixture regenerates session expiry per read. |
+| database · `node --test tests/database/*.js` | 510 / 0 / 0 | Database unit tests |
+| database · `node --test tests/integration/*.js` | 13 / 0 / 0 | Real MongoDB 8.0, including leases, reservations, terminal cleanup, session migrations and bulk races |
+| frontend · `NODE_OPTIONS=--no-experimental-webstorage npm test -- --maxWorkers=2 --minWorkers=1` | 308 / 0 / 0 | Vitest and jsdom with Node storage disabled |
+| backend · `node integration/assignment-contract.js` | 1 / 0 / 0 | Controlled assignment |
+| backend · `node integration/auth-repositories.js` | 2 / 0 / 0 | Real repositories with simulated driver, including two-stage revocation |
+| backend · `node integration/frontend-auth-contract.js` | 1 / 0 / 0 | Actual client decoders with simulated transport |
+| backend · `node integration/team-contracts.js` | 10 / 1 / 0 | Real Express and simulated database. Alternate registry adapter drops frontendOrigin. Lifecycle checks passed. |
+| backend · `node integration/retention-live.js` | 2 / 0 / 0 | Live provider reopened twice and real TTL deletion |
+| backend · `node integration/provisioning-live.js` | 3 / 1 / 0 | Real worker interruption, lease expiry, replay, invite and clean initialization passed. Legacy unnamed index upgrade failed code 85. |
+| backend · `node integration/auth-live.js` | 13 / 4 / 0 | Real HTTP and MongoDB. Three failed assertions plus failed parent. Global client preflight granted, noncanonical Origins reached login (401 vs 403), logout-all query returned 200 vs 400. |
+| backend · `node integration/browser-live.js` | 1 / 0 / 0 | Chromium and Vite with live API, both tenants, HttpOnly cookie, renewal, server expiry, bounded retry, concurrent wake, switch, logout and suspension. Single browser context, no cross-tab proof. |
+
+Compared with the preceding ledger, the backend gained two unit cases. Database coverage rose from 399 + 5 to 510 + 13. Combined failures rose from 14 to 15 because the method-list test was fixed and two clearing cases were added. PATCH body rejection is fixed. The new logout-all query check exposed an additional route gap. The expanded HTTP fixture initially reached its 50-request budget. It now configures a finite 100 requests in the isolated process. Rate limiting remains mounted. The old simulated collection ignored pipeline updates and now checks both stages. The fresh provisioning index conflict is resolved, while the new upgrade test exposes the existing-name conflict.
 
 ## Reproduction
 
@@ -28,7 +39,7 @@ root=$PWD
 (cd backend && node --test --test-isolation=none tests/*.test.js)
 d=$(mktemp -d)
 cd "$d"
-for spec in Godson:f03fc6c9033fca92a754f2d64c725d8f243f6015 Rojin:677f8575348f66406553264a3c1be4f73f506937 Nitesh:9aa71ea1c07f9495c5408578b7da1d11cf52ad32
+for spec in Godson:fab8c549e92f9403783ad3467e8211d569b2af1e Rojin:fa8c13e11ddbf80d6c97e3935992906cd03b1b76 Nitesh:9aa71ea1c07f9495c5408578b7da1d11cf52ad32
 do
   mkdir "${spec%:*}"
   curl -fsSL "https://codeload.github.com/Zek-Vampire/TenantOS/tar.gz/${spec#*:}" |
@@ -57,7 +68,7 @@ done
 failed=0
 (cd database && node --test tests/database/*.js) || failed=1
 (cd database && node --test tests/integration/*.js) || failed=1
-(cd frontend && NODE_OPTIONS=--no-experimental-webstorage npm test) || failed=1
+(cd frontend && NODE_OPTIONS=--no-experimental-webstorage npm test -- --maxWorkers=2 --minWorkers=1) || failed=1
 cd backend
 CLIENT_URL=http://tenantos.local:5173 npm test || failed=1
 for suite in assignment-contract auth-repositories frontend-auth-contract team-contracts retention-live provisioning-live auth-live browser-live
@@ -67,4 +78,4 @@ done
 exit "$failed"
 ```
 
-Run in a dedicated shell. If the ping races startup, wait for readiness before testing. Never reuse an existing server on port 27018. Database integration cases drop fixture databases. The original run used read-only git archive for Rojin and GitHub archives for Godson and Nitesh. The dedicated container was stopped after testing.
+Run in a dedicated shell. If the ping races startup, wait for readiness before testing. Never reuse an existing server on port 27018. Database integration cases drop fixture databases. The original run used read-only git archive for Nitesh and GitHub archives for Godson and Rojin. The dedicated container was stopped after testing.

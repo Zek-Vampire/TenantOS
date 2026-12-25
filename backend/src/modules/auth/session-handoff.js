@@ -36,10 +36,12 @@ function createSessionHandoff(authService, writeRefresh, clearRefresh) {
   }
 
   async function endSession(tenantId, principal, operation) {
-    if (!principal || principal.tenantId !== tenantId) throw failure('TENANT_MISMATCH');
+    if (!hasFields(principal, ['tenantId', 'userId', 'sessionId'], ['role', 'tokenId'], true) ||
+        !validId(tenantId) || principal.tenantId !== tenantId) throw failure('TENANT_MISMATCH');
     const { userId, sessionId } = principal;
+    if (!validId(userId) || !validId(sessionId)) throw failure('SESSION_INVALID');
     const result = await authService[operation]({ tenantId, userId, sessionId });
-    if (result?.loggedOut !== true) throw failure('REPOSITORY_FAILURE');
+    if (!hasFields(result, ['loggedOut'], [], true) || result.loggedOut !== true) throw failure('REPOSITORY_FAILURE');
     try {
       await clearRefresh();
     } catch {

@@ -17,7 +17,7 @@ const prefix = 'auth_it_' + randomBytes(10).toString('hex');
 Object.assign(process.env, {
   NODE_ENV: 'production', PORT: '5000', CLIENT_URL: 'https://tenantos.example',
   ROOT_DOMAIN: 'tenantos.example', RESERVED_SUBDOMAINS: 'www,api,admin,app',
-  RATE_LIMIT_AUTH_MAX: '50', MONGO_URI: uri, MONGO_DB_NAME: prefix, AUTH_JWT_SECRET: key(), AUTH_REFRESH_TOKEN_PEPPER: key(),
+  RATE_LIMIT_AUTH_MAX: '100', MONGO_URI: uri, MONGO_DB_NAME: prefix, AUTH_JWT_SECRET: key(), AUTH_REFRESH_TOKEN_PEPPER: key(),
 });
 const app = require('../src/app');
 const { appRuntime } = require('../src/runtime/app-runtime');
@@ -419,5 +419,58 @@ test('live hybrid authentication through canonical startup', async t => {
     await assert.rejects(check(), { code: 'AUTH_SESSION_INVALID' });
     await Session.deleteOne({ sessionId: sid });
     await assert.rejects(check(), { code: 'AUTH_SESSION_INVALID' });
+  });
+  await t.test('tenant logout-all revokes both grants and preserves sibling access', async () => {
+    const origin = 'https://acme.tenantos.example';
+    const other = tenants.globex;
+    await database.createMembershipRepository({ Membership: other.Membership, tenantId: other.tenantId })
+      .create({ tenantId: other.tenantId, userId, role: 'member' });
+    const sibling = await auth.login({ ...credentials, tenantId: other.tenantId });
+    const a = await login();
+    const b = await login();
+    const options = { token: a.accessToken, origin, body: {} };
+    for (const key of ['tenantId', 'userId', 'sessionId']) {
+      const bad = await call('logout-all', { ...options, body: { [key]: 'other' } });
+      assert.equal(bad.status, 400);
+      assert.equal(bad.cookies, undefined);
+    }
+    assert.equal((await call('logout-all', { ...options, origin: undefined })).status, 403);
+    assert.equal((await call('logout-all', { ...options, token: undefined })).status, 401);
+    const rotate = grant => auth.refreshSession({ tenantId, refreshToken: grant.refreshToken });
+    const [out, race] = await Promise.allSettled([call('logout-all', options), rotate(b)]);
+    assert.equal(out.status, 'fulfilled');
+    assert.equal(out.value.status, 200);
+    assert.deepEqual(out.value.json, { success: true, data: { loggedOut: true } });
+    readCookie(out.value, true);
+    const grants = [a, b];
+    if (race.status === 'fulfilled') grants.push(race.value);
+    else assert.ok(['AUTH_SESSION_REVOKED', 'AUTH_SESSION_INVALID'].includes(race.reason.code));
+    for (const grant of grants) {
+      assert.equal((await call('me', { token: grant.accessToken })).status, 401);
+      await assert.rejects(rotate(grant));
+    }
+    const repeated = await call('logout-all', options);
+    assert.equal(repeated.status, 401);
+    assert.equal(repeated.cookies, undefined);
+    assert.equal((await call('me', { token: sibling.accessToken, host: 'globex' })).status, 200);
+    assert.equal((await call('me', { token: (await login()).accessToken })).status, 200);
+  });
+  await t.test('real scoped handoff confirms revocation even if cookie clearance fails', async () => {
+    const grant = await login();
+    const principal = await auth.authenticateAccessToken({ tenantId, accessToken: grant.accessToken });
+    let attempts = 0;
+    const handoff = require('../src/modules/auth/session-handoff').createSessionHandoff(auth, assert.fail,
+      () => { attempts++; throw Error('simulated clear failure'); });
+    assert.deepEqual(await handoff.logoutAll(tenantId, principal), { loggedOut: true, cookieCleared: false });
+    assert.equal(attempts, 1);
+    assert.equal((await call('me', { token: grant.accessToken })).status, 401);
+    await assert.rejects(auth.refreshSession({ tenantId, refreshToken: grant.refreshToken }));
+  });
+  await t.test('logout-all rejects query targeting before revocation', async () => {
+    const { accessToken: token } = await login();
+    const result = await call('logout-all?userId=other', { token, origin: 'https://acme.tenantos.example', body: {} });
+    assert.equal(result.status, 400);
+    assert.equal(result.cookies, undefined);
+    assert.equal((await call('me', { token })).status, 200);
   });
 });

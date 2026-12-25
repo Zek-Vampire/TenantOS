@@ -11,6 +11,13 @@ function deadline(date, days) {
   return result;
 }
 
+function sessionDeadline({ expiresAt, revokedAt, retentionUntil }) {
+  const expiry = deadline(expiresAt, 30);
+  const revoked = revokedAt === null ? expiry : deadline(revokedAt, 90);
+  const existing = retentionUntil == null ? expiry : deadline(retentionUntil, 0);
+  return new Date(Math.max(+expiry, +revoked, +existing));
+}
+
 function recoveryDeadline({ expiresAt, consumedAt, invalidatedAt }) {
   const expiry = deadline(expiresAt, 90);
   if (consumedAt === null && invalidatedAt === null) return expiry;
@@ -31,5 +38,5 @@ function provisioningDeadline({ state, completedAt, failedAt }) {
 module.exports = {
   recoveryDeadline, provisioningDeadline,
   auditDeadline: createdAt => deadline(createdAt, 90),
-  sessionDeadline: ({ revokedAt, expiresAt }) => deadline(revokedAt === null ? expiresAt : revokedAt, 30),
+  sessionDeadline,
 };

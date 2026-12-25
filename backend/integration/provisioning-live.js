@@ -127,3 +127,24 @@ test('approved provisioning creates exact memberships and replays safely', async
     }
   });
 });
+
+test('upgrade from legacy unnamed provisioning indexes preserves uniqueness', async t => {
+  const uri = process.env.TENANTOS_TEST_MONGODB_URI;
+  assert.equal(uri, 'mongodb://127.0.0.1:27018');
+  const mongoose = require('node:module').createRequire(require.resolve('../../database/package.json'))('mongoose');
+  const dbName = 'upgrade_' + randomBytes(10).toString('hex');
+  const connection = await mongoose.createConnection(uri, { dbName, autoIndex: false }).asPromise();
+  t.after(async () => {
+    try { if (connection.name === dbName) await connection.dropDatabase(); }
+    finally { await connection.close(); }
+  });
+  const model = db.createMasterDatabaseProvider({ masterConnection: connection }).ProvisioningOperation;
+  for (const key of ['operationId', 'idempotencyKey']) {
+    await model.collection.createIndex({ [key]: 1 }, { unique: true });
+  }
+  await model.createIndexes();
+  const indexes = await model.listIndexes();
+  for (const key of ['operationId', 'idempotencyKey']) {
+    assert.ok(indexes.some(index => index.unique && index.key[key] === 1));
+  }
+});

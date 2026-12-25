@@ -166,9 +166,13 @@ test('optional bulk adapter binds the tenant and validates counts separately fro
   const bulk = () => sessions.revokeAllForUser({ userId: 'u' });
   await assert.rejects(sessions.revokeAllForUser({ userId: 'u', tenantId: 'other' }), { code: 'AUTH_TENANT_MISMATCH' });
   assert.equal(calls, 0);
+  for (const extra of [{ tenantId }, { sessionId: 's' }]) {
+    await assert.rejects(sessions.revokeAllForUser({ userId: 'u', ...extra }));
+  }
+  assert.equal(calls, 0);
   const valid = { tenantId, userId: 'u', revokedCount: 0 };
   for (result of [null, {}, { ...valid, tenantId: 'other' }, { ...valid, userId: 'other' },
-    { ...valid, revokedCount: -1 }, { ...valid, revokedCount: 1.5 }, { ...valid, privateData: true }]) {
+    { ...valid, acknowledged: false }, { ...valid, revokedCount: 2 ** 53 }, { ...valid, revokedCount: -1 }, { ...valid, revokedCount: 1.5 }, { ...valid, privateData: true }]) {
     await assert.rejects(bulk(), { code: 'AUTH_REPOSITORY_FAILURE' });
   }
   result = valid;

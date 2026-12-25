@@ -52,17 +52,16 @@ The service and storage adapter both reject conflicting tenant IDs.
 | findById({ tenantId, sessionId }) | Scoped session read |
 | findByRefreshTokenHash({ tenantId, refreshTokenHash }) | Scoped digest lookup |
 | rotate({ tenantId, sessionId, expiresAt, oldTokenHash, newTokenHash }) | One findOneAndUpdate by ID, old digest, null revocation, exact deadline and deadline greater than application now. Sets only the new digest and returns the updated record. |
+| revokeAllForUser({ tenantId, userId }) | Returns the trusted scope and acknowledged revokedCount. See [bulk guarantees](PERSISTENCE_CONTRACTS.md). |
 | revoke({ tenantId, sessionId }) | Conditionally timestamps revocation for a live unexpired session. The digest remains stored but cannot rotate or authenticate. |
 
 The live tests demonstrated single-winner rotation and preserved expiry.
 The provider migrates legacy retentionUntil values and initializes model
-indexes once per connection. The TTL index targets retentionUntil, 30 days
-after expiry or revocation. Always check revocation and expiry at request time.
+indexes once per connection. Use the latest of expiresAt + 30 days, revokedAt + 90 days when revoked, and any longer valid retentionUntil. Always check revocation and expiry at request time.
 
 ## Tenant registration, origins and assignment
 
-The master registry carries optional normalized frontendOrigin. Both server
-adapters preserve it internally for [browser checks](AUTH_EXPRESS_INTEGRATION.md).
+The master registry carries optional normalized frontendOrigin. The canonical container preserves it internally for [browser checks](AUTH_EXPRESS_INTEGRATION.md).
 Missing configuration disables cookie mutations. The public tenant projection
 contains only slug, name and status. A malformed repository record maps to
 INVALID_TENANT_RECORD (500), while a driver failure maps to

@@ -69,7 +69,7 @@ function createRepositories(deps) {
     return Object.fromEntries(supportedMethods(repository, methods).map(method => [method, async args => {
       if (Object.hasOwn(args, 'tenantId') && args.tenantId !== tenantId) throw failure('TENANT_MISMATCH');
       if (method === 'revokeAllForUser') {
-        if (!hasFields(args, ['userId'], ['tenantId'], true) || !validOwner(args.userId)) invalid('scope');
+        if (!hasFields(args, ['userId'], [], true) || !validOwner(args.userId)) invalid('scope');
         const { userId } = args;
         const result = await readStorage(() => repository.revokeAllForUser({ tenantId, userId }));
         if (!hasFields(result, ['tenantId', 'userId', 'revokedCount'], [], true) ||

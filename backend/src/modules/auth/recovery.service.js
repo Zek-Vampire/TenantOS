@@ -35,6 +35,7 @@ function createRecoveryService({ config, repository, delivery, queue, limiter } 
   requireMethods(repository, ['resolveEligible', 'issueIfCurrent', 'findPending',
     'consumeAndResetGlobally', 'consumeAndVerifyEmail']);
   const tokens = createRecoveryTokens(config);
+  const { resetLifetimeMs, verificationLifetimeMs } = config;
   const passwords = createPasswordService();
 
   // Queue before account lookup. No public request waits on eligibility or mail.
@@ -53,7 +54,7 @@ function createRecoveryService({ config, repository, delivery, queue, limiter } 
     const scope = requestScope(value);
     const account = await call(() => repository.resolveEligible(scope));
     if (account === null) return;
-    if (!hasFields(account, ['identityId', 'tenantId', 'email', 'version', 'verified']) ||
+    if (!hasFields(account, ['identityId', 'tenantId', 'email', 'version', 'verified'], [], true) ||
         account.tenantId !== scope.tenantId || account.email !== scope.email ||
         !validId(account.identityId) || !validId(account.version) || typeof account.verified !== 'boolean') {
       throw failure('REPOSITORY_FAILURE');
@@ -82,7 +83,7 @@ function createRecoveryService({ config, repository, delivery, queue, limiter } 
     if (await call(() => limiter.allow({ tenantId, purpose, action: 'complete' })) !== true) throw invalid();
     const key = { tenantId, purpose, digest: tokens.digest({ tenantId, purpose, token }) };
     const row = await call(() => repository.findPending({ ...key }));
-    if (!hasFields(row, ['tenantId', 'purpose', 'identityId', 'version', 'expiresAt', 'consumedAt', 'invalidatedAt', 'retentionUntil']) ||
+    if (!hasFields(row, ['tenantId', 'purpose', 'identityId', 'version', 'expiresAt', 'consumedAt', 'invalidatedAt', 'retentionUntil'], [], true) ||
         row.tenantId !== tenantId || row.purpose !== purpose || !validId(row.identityId) ||
         !validId(row.version) || row.consumedAt !== null || row.invalidatedAt !== null ||
         !(row.expiresAt instanceof Date) || !(row.expiresAt.getTime() > Date.now())) throw invalid();
@@ -101,12 +102,15 @@ function createRecoveryService({ config, repository, delivery, queue, limiter } 
       : repository.consumeAndVerifyEmail(expected));
     if (result === null) throw invalid();
     if (!hasFields(result, ['tenantId', 'identityId', 'purpose', 'consumed', 'consumedAt', 'retentionUntil',
-      ...(reset ? ['globalSessionsInvalidated'] : ['emailVerified'])]) ||
+      ...(reset ? ['globalSessionsInvalidated'] : ['emailVerified'])], [], true) ||
         result.tenantId !== tenantId || result.identityId !== expected.identityId ||
         result.purpose !== purpose || result.consumed !== true ||
         (reset ? result.globalSessionsInvalidated !== true : result.emailVerified !== true)) {
       throw failure('REPOSITORY_FAILURE');
     }
+    const lifetime = reset ? resetLifetimeMs : verificationLifetimeMs;
+    if (!(result.consumedAt instanceof Date) || +result.consumedAt < deadline - lifetime ||
+        +result.consumedAt > Date.now()) throw failure('REPOSITORY_FAILURE');
     const consumedRetention = await call(() => recoveryDeadline({
       expiresAt: new Date(deadline), consumedAt: result.consumedAt, invalidatedAt: null,
     }));

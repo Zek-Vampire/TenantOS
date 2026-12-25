@@ -169,3 +169,16 @@ test('logout-all rechecks identity status before invoking the bulk repository', 
   await assert.rejects(auth.logoutAllSessions(context), { code: 'AUTH_USER_INACTIVE' });
   assert.equal(rows[0].revokedAt, null);
 });
+
+test('handoff rejects targeting extensions and ambiguous service receipts before clearing', async () => {
+  const { auth, check, login } = fixture();
+  const principal = await check(await login());
+  let writes = 0;
+  const handoff = createSessionHandoff({
+    logoutAllSessions() { writes++; return { loggedOut: true, acknowledged: false }; },
+  }, assert.fail, assert.fail);
+  await assert.rejects(handoff.logoutAll('acme', { ...principal, targetId: 'other' }));
+  assert.equal(writes, 0);
+  await assert.rejects(handoff.logoutAll('acme', principal), { code: 'AUTH_REPOSITORY_FAILURE' });
+  assert.equal(writes, 1);
+});

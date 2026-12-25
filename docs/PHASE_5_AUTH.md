@@ -52,15 +52,15 @@ already authorized.
 ## 5.2 · Rojin and Godson handoff
 
 The current session repository has create, findById, findByRefreshTokenHash,
-rotate and revoke. Optional revokeAllForUser({ tenantId, userId }) must use
-the trusted tenant-specific Session model, reject a mismatched scope, and
-return exactly { tenantId, userId, revokedCount } with a nonnegative safe
+rotate, revoke and revokeAllForUser. The bulk method uses
+the trusted tenant-specific Session model, rejects a mismatched scope, and
+returns exactly { tenantId, userId, revokedCount } with a nonnegative safe
 integer count. Update every unrevoked session for this user with expiresAt
 later than the agreed UTC cutoff, including the caller. Preserve expired
 and previously revoked records. Report failures and partial or unacknowledged
 writes as errors. Read after write must observe the revocation.
 
-POST /api/v1/auth/logout-all is pending. Require the protections above, empty
+POST /api/v1/auth/logout-all exists at Godson fab8c54. It calls the service directly and still accepts targeting queries. Require the protections above, empty
 body, no targeting query, and authenticated principal. Pass only verified
 tenantId, userId and sessionId to logoutAllSessions or use the handoff's
 logoutAll(tenantId, principal). No single-session fallback. A missing capability
@@ -68,14 +68,11 @@ raises AUTH_CONFIGURATION_ERROR. The service checks current ownership,
 validates the bulk receipt and re-reads the caller's session. A competing
 logout may produce zero changes. Never confirm an active caller. A subsequent
 request with a revoked Bearer can fail authentication before the operation.
-Clear the refresh cookie after success. Proposed HTTP 200 data is
+Clear the refresh cookie after success. Verified HTTP 200 data is
 { loggedOut: true }. A cookieCleared false signal is internal only and must
 never trigger another revocation or a false claim of cookie removal.
 
-Retention is separate. Rojin's session.model.js, session.repository.js and
-tenant-database-provider.js use one 30-day constant and backfill only missing
-deadlines. Use revokedAt + 30 days when present, otherwise
-expiresAt + 30 days. Repair incorrect populated deadlines before TTL deletion.
+Use the latest of expiresAt + 30 days, revokedAt + 90 days when revoked, and any longer valid retentionUntil. The provider repairs short deadlines. Protect existing TTL indexes during upgrades.
 See [all approved clocks](PERSISTENCE_CONTRACTS.md).
 
 Require MongoDB tests for both rotation/logout orderings, simultaneous refresh,

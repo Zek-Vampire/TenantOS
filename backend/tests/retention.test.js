@@ -7,9 +7,24 @@ const { sessionDeadline, recoveryDeadline, auditDeadline, provisioningDeadline }
 const time = day => new Date(Date.UTC(2026, 0, 1) + day * 86400000);
 const expiresAt = time(20);
 
-test('session revocation replaces expiry as the 30-day anchor', () => {
+test('sessions preserve the latest applicable deadline', () => {
   assert.deepEqual(sessionDeadline({ expiresAt, revokedAt: null }), time(50));
-  assert.deepEqual(sessionDeadline({ expiresAt, revokedAt: time(2) }), time(32));
+  assert.deepEqual(sessionDeadline({ expiresAt, revokedAt: time(2) }), time(92));
+  assert.deepEqual(sessionDeadline({ expiresAt: time(100), revokedAt: time(1) }), time(130));
+  const row = Object.freeze({ expiresAt, revokedAt: time(2), retentionUntil: time(155) });
+  const before = JSON.stringify(row);
+  const result = sessionDeadline(row);
+  assert.deepEqual(result, time(155));
+  result.setTime(0);
+  assert.equal(JSON.stringify(row), before);
+  assert.deepEqual(sessionDeadline({ ...row, retentionUntil: time(40) }), time(92));
+  assert.deepEqual(sessionDeadline({ ...row, revokedAt: null }), time(155));
+  assert.equal(+sessionDeadline({ expiresAt, revokedAt: new Date(+time(2) + 123) }), +time(92) + 123);
+  for (const patch of [{ expiresAt: undefined }, { expiresAt: new Date(NaN) }, { revokedAt: undefined },
+    { revokedAt: false }, { revokedAt: new Date(NaN) }, { retentionUntil: new Date(NaN) },
+    { retentionUntil: 'later' }, { revokedAt: new Date(8640000000000000) }]) {
+    assert.throws(() => sessionDeadline({ ...row, ...patch }));
+  }
 });
 
 test('recovery retention follows exactly one terminal event or expiry', () => {

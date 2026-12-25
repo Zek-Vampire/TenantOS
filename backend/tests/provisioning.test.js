@@ -41,7 +41,13 @@ test('only verified creators become owners and invitations always yield members'
   const writes = [];
   const capture = path => request => {
     writes.push([path, request.role]);
-    return { completed: true, identity: { id: 'user' }, tenant };
+    const completedAt = new Date();
+    return { completed: true, identity: { id: 'user' }, tenant, operation: {
+      status: 'completed', type: path + '_tenant', completedAt,
+      retentionUntil: new Date(+completedAt + 90 * 86400000),
+      tenantId: tenant.id, identityId: 'user', idempotencyKey: request.idempotencyKey,
+      requestFingerprint: request.requestFingerprint,
+    } };
   };
   const provision = createProvisioner({
     registration: { registerNewTenant: capture('new'), registerExistingTenant: capture('existing') },

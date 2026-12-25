@@ -1,5 +1,6 @@
 'use strict';
 
+const { provisioningDeadline } = require('./retention');
 const { createHash } = require('node:crypto');
 const { failure, requireMethods, validId } = require('./errors');
 const { hasFields, normalizeEmail, validName } = require('./validation');
@@ -47,6 +48,15 @@ function createProvisioner({ registration, tenantRepository, resolveApproval, no
         result.tenant.status !== 'active' || (!creator && result.tenant.id !== request.tenantId)) {
       throw failure('REPOSITORY_FAILURE');
     }
+    const op = result.operation;
+    if (op?.status !== 'completed' || op.idempotencyKey !== approvalId ||
+        op.requestFingerprint !== request.requestFingerprint ||
+        op.type !== (creator ? 'new_tenant' : 'existing_tenant') ||
+        op.tenantId !== result.tenant.id || op.identityId !== result.identity.id ||
+        op.failedAt != null || !(op.completedAt instanceof Date) || !(op.retentionUntil instanceof Date) ||
+        !Number.isFinite(+op.completedAt) || +op.retentionUntil !== +provisioningDeadline({
+          state: 'completed', completedAt: op.completedAt, failedAt: null,
+        })) throw failure('REPOSITORY_FAILURE');
     if (creator) {
       // Activation projects only the ID, status, origin and database assignment.
       const tenant = await tenantRepository.findBySlug(request.slug);
