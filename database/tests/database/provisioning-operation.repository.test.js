@@ -359,6 +359,103 @@ function createRepository({
   };
 }
 
+function createProtectedRepository({
+  operations = [],
+  generateLeaseToken = () => 'lease-token-1',
+  model,
+} = {}) {
+  const { createProvisioningIdempotencyRepository } = require(
+    '../../src/repositories/provisioning-idempotency.repository'
+  );
+
+  const ProvisioningOperation =
+    model || createMockModel(operations);
+
+  ProvisioningOperation.createIndexes = async () => {};
+
+  const records = ProvisioningOperation.getOperations();
+
+  const reservations = records.map((operation) => ({
+    idempotencyKey: operation.idempotencyKey,
+    requestFingerprint: operation.requestFingerprint,
+    operationId: operation.operationId,
+    type: operation.type,
+    state: 'active',
+  }));
+
+  const matches = (record, filter) =>
+    Object.entries(filter).every(
+      ([key, value]) => record[key] === value
+    );
+
+  const ProvisioningIdempotency = {
+    async createIndexes() {},
+
+    findOne(filter) {
+      return {
+        async lean() {
+          const record = reservations.find(
+            (item) => matches(item, filter)
+          );
+
+          return record ? clone(record) : null;
+        },
+      };
+    },
+
+    async create(data) {
+      if (
+        reservations.some(
+          (record) =>
+            record.idempotencyKey === data.idempotencyKey ||
+            record.operationId === data.operationId
+        )
+      ) {
+        const error = new Error('Duplicate reservation');
+        error.code = 11000;
+        throw error;
+      }
+
+      const record = clone(data);
+      reservations.push(record);
+
+      return clone(record);
+    },
+
+    findOneAndUpdate(filter, update) {
+      return {
+        async lean() {
+          const record = reservations.find(
+            (item) => matches(item, filter)
+          );
+
+          if (!record) {
+            return null;
+          }
+
+          Object.assign(record, update.$set);
+
+          return clone(record);
+        },
+      };
+    },
+  };
+
+  const provisioningIdempotencyRepository =
+    createProvisioningIdempotencyRepository({
+      ProvisioningIdempotency,
+    });
+
+  return {
+    model: ProvisioningOperation,
+    repository: createProvisioningOperationRepository({
+      ProvisioningOperation,
+      provisioningIdempotencyRepository,
+      generateLeaseToken,
+    }),
+  };
+}
+
 function validInput(overrides = {}) {
   return {
     idempotencyKey: 'registration-1',
@@ -453,7 +550,7 @@ test('requires a valid lease token generator', () => {
 // Creation and idempotency
 
 test('creates a provisioning operation', async () => {
-  const { repository } = createRepository();
+  const { repository } = createProtectedRepository();
 
   const result = await repository.createOrGet(validInput());
 
@@ -471,7 +568,7 @@ test('creates a provisioning operation', async () => {
 test('returns the existing operation for the same idempotency key and intent', async () => {
   const existing = createStoredOperation();
 
-  const { repository } = createRepository({
+  const { repository } = createProtectedRepository({
     operations: [existing],
   });
 
@@ -482,7 +579,7 @@ test('returns the existing operation for the same idempotency key and intent', a
 });
 
 test('rejects an idempotency key reused with a different fingerprint', async () => {
-  const { repository } = createRepository({
+  const { repository } = createProtectedRepository({
     operations: [createStoredOperation()],
   });
 
@@ -495,7 +592,7 @@ test('rejects an idempotency key reused with a different fingerprint', async () 
 });
 
 test('rejects an idempotency key reused for a different operation type', async () => {
-  const { repository } = createRepository({
+  const { repository } = createProtectedRepository({
     operations: [createStoredOperation()],
   });
 
@@ -527,7 +624,7 @@ test('handles a duplicate-key race when the same operation was created concurren
     return originalFindOne(filter);
   };
 
-  const { repository } = createRepository({ model });
+  const { repository } = createProtectedRepository({ model });
 
   const result = await repository.createOrGet(validInput());
 
@@ -544,11 +641,16 @@ test('reports a duplicate-key error when the competing operation cannot be found
     throw error;
   };
 
-  const { repository } = createRepository({ model });
+  const { repository } = createProtectedRepository({ model });
 
   await assert.rejects(
     repository.createOrGet(validInput()),
-    { code: 'DUPLICATE' }
+    { code: 11000 }
+  );
+
+  await assert.rejects(
+    repository.createOrGet(validInput()),
+    { code: 'PROVISIONING_OPERATION_UNAVAILABLE' }
   );
 });
 
@@ -559,7 +661,7 @@ test('does not hide non-duplicate database errors during creation', async () => 
     throw new Error('Database unavailable');
   };
 
-  const { repository } = createRepository({ model });
+  const { repository } = createProtectedRepository({ model });
 
   await assert.rejects(
     repository.createOrGet(validInput()),
@@ -568,7 +670,7 @@ test('does not hide non-duplicate database errors during creation', async () => 
 });
 
 test('stores optional identity and tenant IDs', async () => {
-  const { repository } = createRepository();
+  const { repository } = createProtectedRepository();
 
   const result = await repository.createOrGet(
     validInput({
@@ -1620,7 +1722,7 @@ test('rejects an invalid idempotency key', async () => {
 });
 
 test('rejects an invalid request fingerprint', async () => {
-  const { repository } = createRepository();
+  const { repository } = createProtectedRepository();
 
   await assert.rejects(
     repository.createOrGet(
@@ -1631,7 +1733,7 @@ test('rejects an invalid request fingerprint', async () => {
 });
 
 test('rejects an invalid operation type', async () => {
-  const { repository } = createRepository();
+  const { repository } = createProtectedRepository();
 
   await assert.rejects(
     repository.createOrGet(validInput({ type: 'unknown' })),
@@ -1640,7 +1742,7 @@ test('rejects an invalid operation type', async () => {
 });
 
 test('rejects an empty list of provisioning steps', async () => {
-  const { repository } = createRepository();
+  const { repository } = createProtectedRepository();
 
   await assert.rejects(
     repository.createOrGet(validInput({ steps: [] })),
@@ -1649,7 +1751,7 @@ test('rejects an empty list of provisioning steps', async () => {
 });
 
 test('rejects duplicate provisioning step names', async () => {
-  const { repository } = createRepository();
+  const { repository } = createProtectedRepository();
 
   await assert.rejects(
     repository.createOrGet(
@@ -1665,7 +1767,7 @@ test('rejects duplicate provisioning step names', async () => {
 });
 
 test('rejects an invalid provisioning step name', async () => {
-  const { repository } = createRepository();
+  const { repository } = createProtectedRepository();
 
   await assert.rejects(
     repository.createOrGet(

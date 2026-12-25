@@ -392,109 +392,8 @@ function createProvisioningOperationRepository({
     return ProvisioningOperation.findOne({ idempotencyKey }).lean();
   }
 
-  async function createOrGet({
-    idempotencyKey,
-    requestFingerprint,
-    type,
-    steps,
-    identityId,
-    tenantId,
-  } = {}) {
-
-    if (provisioningIdempotencyRepository) {
-      return createOrGetReserved({
-        idempotencyKey,
-        requestFingerprint,
-        type,
-        steps,
-        identityId,
-        tenantId,
-      });
-    }
-
-    // Real database creation must use permanent reservations.
-    // Preserve compatibility with standalone unit-test doubles.
-    if (
-      ProvisioningOperation.schema ||
-      ProvisioningOperation.collection ||
-      ProvisioningOperation.db
-    ) {
-      throw new TypeError(
-        'Persistent provisioning idempotency is required'
-      );
-    }
-
-    const validatedKey = validateIdempotencyKey(idempotencyKey);
-    const validatedFingerprint = validateFingerprint(
-      requestFingerprint
-    );
-    const validatedType = validateOperationType(type);
-    const validatedSteps = validateSteps(steps);
-    const validatedIdentityId = validateOptionalId(
-      identityId,
-      'identity ID'
-    );
-    const validatedTenantId = validateOptionalId(
-      tenantId,
-      'tenant ID'
-    );
-
-    const existing = await findRawByIdempotencyKey(validatedKey);
-
-    if (existing) {
-      return getExistingOrReject(
-        existing,
-        validatedFingerprint,
-        validatedType
-      );
-    }
-
-    const data = {
-      idempotencyKey: validatedKey,
-      requestFingerprint: validatedFingerprint,
-      type: validatedType,
-      status: 'pending',
-      steps: validatedSteps,
-      ...(validatedIdentityId
-        ? { identityId: validatedIdentityId }
-        : {}),
-      ...(validatedTenantId
-        ? { tenantId: validatedTenantId }
-        : {}),
-    };
-
-    try {
-      const created = await ProvisioningOperation.create(data);
-
-      return {
-        operation: toProvisioningOperationRecord(created),
-        created: true,
-      };
-    } catch (error) {
-      if (error?.code !== 11000) {
-        throw error;
-      }
-
-      const concurrentExisting =
-        await findRawByIdempotencyKey(validatedKey);
-
-      if (!concurrentExisting) {
-        const duplicateError = new Error(
-          'Provisioning operation already exists'
-        );
-
-        duplicateError.code = 'DUPLICATE';
-        duplicateError.cause = error;
-
-        throw duplicateError;
-      }
-
-      return getExistingOrReject(
-        concurrentExisting,
-        validatedFingerprint,
-        validatedType
-      );
-    }
+  async function createOrGet(input = {}) {
+    return createOrGetReserved(input);
   }
 
   let operationIndexInitializationPromise = null;
@@ -1666,6 +1565,165 @@ function createProvisioningOperationRepository({
     return result;
   }
 
+  async function activateRetentionTTL({
+    confirmWritersStopped = false,
+  } = {}) {
+    if (confirmWritersStopped !== true) {
+      throw new Error(
+        'TTL activation requires offline maintenance confirmation'
+      );
+    }
+
+    const Reservation =
+      ProvisioningOperation.db?.models?.ProvisioningIdempotency;
+
+    if (!provisioningIdempotencyRepository || !Reservation) {
+      throw new Error(
+        'Persistent provisioning idempotency is required'
+      );
+    }
+
+    await initializeOperationIndexes();
+    await provisioningIdempotencyRepository.initialize();
+
+    const operations = ProvisioningOperation.collection;
+    const reservations = Reservation.collection;
+
+    const name = 'provisioning_terminal_retention_ttl';
+
+    const partialFilterExpression = {
+      retentionReady: true,
+      status: {
+        $in: ['completed', 'terminal_failed'],
+      },
+    };
+
+    const reservationIndexes =
+      await reservations.listIndexes().toArray();
+
+    if (
+      reservationIndexes.some(
+        (index) => index.expireAfterSeconds !== undefined
+      )
+    ) {
+      throw new Error(
+        'Permanent reservations must not have TTL indexes'
+      );
+    }
+
+    for (const field of ['idempotencyKey', 'operationId']) {
+      if (
+        !reservationIndexes.some(
+          (index) =>
+            index.unique === true &&
+            Object.keys(index.key).length === 1 &&
+            index.key[field] === 1 &&
+            !index.sparse &&
+            !index.partialFilterExpression
+        )
+      ) {
+        throw new Error(
+          'Permanent reservation uniqueness is not enforced'
+        );
+      }
+    }
+
+    const indexes =
+      await operations.listIndexes().toArray();
+
+    const { isDeepStrictEqual } = require('node:util');
+
+    for (const index of indexes) {
+      if (
+        index.name === name ||
+        index.expireAfterSeconds !== undefined
+      ) {
+        if (
+          index.name !== name ||
+          index.expireAfterSeconds !== 0 ||
+          !isDeepStrictEqual(index.key, {
+            retentionUntil: 1,
+          }) ||
+          !isDeepStrictEqual(
+            index.partialFilterExpression,
+            partialFilterExpression
+          )
+        ) {
+          throw new Error(
+            'Unexpected provisioning TTL index configuration'
+          );
+        }
+      }
+    }
+
+    const cursor = operations.find({
+      retentionReady: true,
+    });
+
+    try {
+      for await (const operation of cursor) {
+        const completed = operation.status === 'completed';
+
+        const terminalAt = completed
+          ? operation.completedAt
+          : operation.failedAt;
+
+        if (
+          operation.retentionReady !== true ||
+          (
+            !completed &&
+            operation.status !== 'terminal_failed'
+          ) ||
+          (completed && operation.failedAt != null) ||
+          (!completed && operation.completedAt != null) ||
+          !(terminalAt instanceof Date) ||
+          !Number.isFinite(terminalAt.getTime()) ||
+          !(operation.retentionUntil instanceof Date) ||
+          !Number.isFinite(
+            operation.retentionUntil.getTime()
+          ) ||
+          operation.retentionUntil.getTime() !==
+            calculateRetentionUntil(terminalAt).getTime()
+        ) {
+          throw new Error(
+            'Invalid provisioning retention metadata'
+          );
+        }
+
+        const reservation =
+          await reservations.findOne({
+            idempotencyKey: operation.idempotencyKey,
+          });
+
+        if (
+          !reservation ||
+          reservation.state !== 'terminal' ||
+          reservation.idempotencyKey !== operation.idempotencyKey ||
+          reservation.operationId !== operation.operationId ||
+          reservation.requestFingerprint !== operation.requestFingerprint ||
+          reservation.type !== operation.type
+        ) {
+          throw new Error(
+            'Retention candidate lacks a matching terminal reservation'
+          );
+        }
+      }
+    } finally {
+      await cursor.close();
+    }
+
+    return operations.createIndex(
+      {
+        retentionUntil: 1,
+      },
+      {
+        name,
+        expireAfterSeconds: 0,
+        partialFilterExpression,
+      }
+    );
+  }
+
   async function reconcileTerminalReservations({
     limit = 100,
     afterOperationId,
@@ -1922,6 +1980,7 @@ function createProvisioningOperationRepository({
     markCompleted,
     markTerminalFailed,
     synchronizeTerminalReservation,
+    activateRetentionTTL,
     reconcileTerminalReservations,
     migrateLegacyOperation,
     migrateLegacyOperations,

@@ -1072,7 +1072,7 @@ test('rejects unprotected database creation', async () => {
 
   await assert.rejects(
     repository.createOrGet(validInput()),
-    /Persistent provisioning idempotency is required/
+    /Persistent provisioning idempotency is not configured/
   );
 
   assert.equal(records.length, 0);
@@ -1091,7 +1091,7 @@ test('rejects unprotected collection-backed creation', async () => {
 
   await assert.rejects(
     repository.createOrGet(validInput()),
-    /Persistent provisioning idempotency is required/
+    /Persistent provisioning idempotency is not configured/
   );
 
   assert.equal(records.length, 0);
@@ -1110,8 +1110,25 @@ test('rejects unprotected connection-backed creation', async () => {
 
   await assert.rejects(
     repository.createOrGet(validInput()),
-    /Persistent provisioning idempotency is required/
+    /Persistent provisioning idempotency is not configured/
   );
 
   assert.equal(records.length, 0);
+});
+
+test('public creation rejects a plain model without persistent reservations', async () => {
+  const operations = [];
+  const ProvisioningOperation = createModel(operations);
+
+  const repository =
+    createProvisioningOperationRepository({
+      ProvisioningOperation,
+    });
+
+  await assert.rejects(
+    repository.createOrGet(validInput()),
+    /Persistent provisioning idempotency is not configured/
+  );
+
+  assert.equal(operations.length, 0);
 });
