@@ -432,9 +432,27 @@ function createTenantRepository({ Tenant } = {}) {
       );
     }
 
+    const current = await findById({
+      tenantId: normalizedTenantId,
+    });
+
+    if (
+      !current ||
+      current.status !== 'active' ||
+      !current._internal?.database
+    ) {
+      return null;
+    }
+
+    const verifiedDatabase = validateDatabase(
+      current._internal.database
+    );
+
     const updated = await Tenant.findOneAndUpdate(
       {
         _id: normalizedTenantId,
+        status: 'active',
+        '_internal.database': verifiedDatabase,
       },
       {
         $set: {

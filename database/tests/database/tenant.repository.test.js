@@ -295,7 +295,7 @@ test('findById propagates database query errors unchanged', async () => {
 });
 
 test('updateFrontendOrigin atomically updates and returns the tenant', async () => {
-  const Tenant = createTenantUpdateModelMock(
+  const Tenant = createActiveTenantOriginMock(
     createTenantRecord({
       frontendOrigin: 'https://portal.acme.example',
     })
@@ -319,7 +319,7 @@ test('updateFrontendOrigin atomically updates and returns the tenant', async () 
 });
 
 test('updateFrontendOrigin returns null when tenant does not exist', async () => {
-  const Tenant = createTenantUpdateModelMock(null);
+  const Tenant = createActiveTenantOriginMock(null);
 
   const repository = createTenantRepository({ Tenant });
 
@@ -555,4 +555,181 @@ test('findById rejects malformed stored tenant records', async () => {
       error.cause instanceof Error
     )
   );
+});
+
+
+function createActiveTenantOriginMock(initial, beforeWrite) {
+  let stored = structuredClone(initial);
+
+  const model = {
+    writeCalls: 0,
+
+    read() {
+      return structuredClone(stored);
+    },
+
+    findOne(filter) {
+      assert.deepEqual(filter, {
+        _id: 'tenant-acme-001',
+      });
+
+      const snapshot = structuredClone(stored);
+
+      return {
+        select() {
+          return this;
+        },
+
+        async lean() {
+          return snapshot;
+        },
+      };
+    },
+
+    findOneAndUpdate(filter, update, options) {
+      model.writeCalls++;
+
+      assert.deepEqual(filter, {
+        _id: 'tenant-acme-001',
+        status: 'active',
+        '_internal.database': 'db_acme',
+      });
+
+      assert.equal(options.returnDocument, 'after');
+      assert.equal(options.runValidators, true);
+
+      if (beforeWrite) {
+        beforeWrite(stored);
+      }
+
+      if (
+        stored &&
+        stored._id === filter._id &&
+        stored.status === filter.status &&
+        stored._internal?.database ===
+          filter['_internal.database']
+      ) {
+        Object.assign(stored, update.$set);
+
+        const result = structuredClone(stored);
+
+        return {
+          select() {
+            return this;
+          },
+
+          async lean() {
+            return result;
+          },
+        };
+      }
+
+      return {
+        select() {
+          return this;
+        },
+
+        async lean() {
+          return null;
+        },
+      };
+    },
+  };
+
+  return model;
+}
+
+for (const status of ['suspended', 'provisioning']) {
+  test(
+    `origin update rejects a ${status} tenant`,
+    async () => {
+      const Tenant = createActiveTenantOriginMock(
+        createTenantRecord({ status })
+      );
+
+      const repository = createTenantRepository({ Tenant });
+
+      assert.equal(
+        await repository.updateFrontendOrigin({
+          tenantId: 'tenant-acme-001',
+          frontendOrigin: 'https://new.example',
+        }),
+        null
+      );
+
+      assert.equal(Tenant.writeCalls, 0);
+    }
+  );
+}
+
+test('origin update rejects a missing database binding', async () => {
+  const record = createTenantRecord();
+
+  delete record._internal;
+
+  const Tenant = createActiveTenantOriginMock(record);
+  const repository = createTenantRepository({ Tenant });
+
+  assert.equal(
+    await repository.updateFrontendOrigin({
+      tenantId: 'tenant-acme-001',
+      frontendOrigin: 'https://new.example',
+    }),
+    null
+  );
+
+  assert.equal(Tenant.writeCalls, 0);
+});
+
+test('origin update rejects suspension between read and write', async () => {
+  const Tenant = createActiveTenantOriginMock(
+    createTenantRecord(),
+    (record) => {
+      record.status = 'suspended';
+    }
+  );
+
+  const before = Tenant.read().frontendOrigin;
+  const repository = createTenantRepository({ Tenant });
+
+  assert.equal(
+    await repository.updateFrontendOrigin({
+      tenantId: 'tenant-acme-001',
+      frontendOrigin: 'https://new.example',
+    }),
+    null
+  );
+
+  assert.equal(Tenant.writeCalls, 1);
+  assert.equal(Tenant.read().status, 'suspended');
+  assert.equal(Tenant.read().frontendOrigin, before);
+});
+
+test('origin update rejects a database reassignment race', async () => {
+  const Tenant = createActiveTenantOriginMock(
+    createTenantRecord(),
+    (record) => {
+      record._internal.database = 'db_other';
+    }
+  );
+
+  const before = Tenant.read().frontendOrigin;
+  const repository = createTenantRepository({ Tenant });
+
+  assert.equal(
+    await repository.updateFrontendOrigin({
+      tenantId: 'tenant-acme-001',
+      frontendOrigin: 'https://new.example',
+    }),
+    null
+  );
+
+  assert.equal(Tenant.writeCalls, 1);
+
+  assert.equal(
+    Tenant.read()._internal.database,
+    'db_other'
+  );
+
+  assert.equal(Tenant.read().frontendOrigin, before);
 });
