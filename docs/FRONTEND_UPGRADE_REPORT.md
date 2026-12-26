@@ -1,5 +1,7 @@
 # TenantOS premium frontend upgrade — final report
 
+> **Follow-up:** Phase 2.5 added a later visual and motion polish pass. See [FRONTEND_PHASE25_REPORT.md](FRONTEND_PHASE25_REPORT.md) for the current changes, checks and comparison sheets. Asset totals in this report describe the Phase 1 checkpoint.
+
 Date: 2026-12-24  
 Baseline: commit `9aa71ea` on branch `Nitesh`  
 Plan and baseline discovery: [FRONTEND_UPGRADE_PLAN.md](FRONTEND_UPGRADE_PLAN.md)

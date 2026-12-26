@@ -1,20 +1,15 @@
 {
-  "bytes": 460598,
+  "bytes": 461041,
   "assets": [
     {
-      "file": "BillingPage-Cxn-vyqH.js",
+      "file": "BillingPage-DH98j867.js",
       "bytes": 7682,
-      "gzip": 2323
+      "gzip": 2324
     },
     {
-      "file": "BrandingSettingsPage-Db_JLK6T.js",
+      "file": "BrandingSettingsPage-Wf55PCda.js",
       "bytes": 11075,
-      "gzip": 3542
-    },
-    {
-      "file": "index-BQG--YuZ.js",
-      "bytes": 293598,
-      "gzip": 92191
+      "gzip": 3543
     },
     {
       "file": "index-DL1dGa1z.css",
@@ -22,19 +17,24 @@
       "gzip": 21654
     },
     {
-      "file": "roles.service-CDwPz7cE.js",
+      "file": "index-DZULKh45.js",
+      "bytes": 294041,
+      "gzip": 92292
+    },
+    {
+      "file": "roles.service-CH8PuUPF.js",
       "bytes": 418,
-      "gzip": 241
+      "gzip": 244
     },
     {
-      "file": "RolesPage-DMhtD5d3.js",
+      "file": "RolesPage-C0HXR44O.js",
       "bytes": 9790,
-      "gzip": 3246
+      "gzip": 3247
     },
     {
-      "file": "UsersPage-BKe9al3T.js",
+      "file": "UsersPage-CaPkaPgO.js",
       "bytes": 13972,
-      "gzip": 4809
+      "gzip": 4810
     }
   ]
 }
