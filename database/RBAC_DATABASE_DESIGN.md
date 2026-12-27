@@ -5,7 +5,7 @@
 Date: 27 December 2026
 Owner: M4 - Rojin
 Branch: Rojin
-Status: Architecture direction approved by M2; final repository contract and explicit seed matrix pending alignment
+Status: M2 architecture and mutation rules approved; Member compatibility verification pending
 Baseline: 7e893c6
 
 ## 1. Objective
@@ -547,3 +547,225 @@ by the M4 database implementation.
 
 Day 1 remains design-only work.
 Model implementation begins on Day 2.
+
+## 16. Final M2 Contract Confirmation
+
+Date: 27 December 2026
+
+M2 approved the architecture and repository mutation
+rules. These decisions supersede earlier proposals.
+
+### 16.1 Final logical record formats
+
+Role:
+
+- _id
+- key
+- name
+- description
+- isSystem
+- isActive
+- revision
+- createdAt
+- updatedAt
+- deletedAt
+
+Permission:
+
+- _id
+- key
+- resource
+- action
+
+RolePermission:
+
+- roleId
+- permissionId
+
+Membership:
+
+- Existing string-valued role field remains unchanged.
+
+Role.key is immutable and unique within each tenant.
+
+New RBAC repository operations return:
+
+{ ok: true, data: ... }
+
+Existing authentication repository return contracts
+remain unchanged to preserve compatibility.
+
+### 16.2 Association storage refinement
+
+M4 proposes a dedicated tenant-local rolepermissions
+collection to enforce uniqueness using a compound index.
+
+Required indexes:
+
+- roles: { key: 1 }, unique
+- permissions: { key: 1 }, unique
+- permissions: { resource: 1, action: 1 }, unique
+- rolepermissions: { roleId: 1, permissionId: 1 }, unique
+- memberships: { userId: 1 }, unique, existing
+- memberships: { role: 1, status: 1 }, non-unique
+
+RolePermission is the source of truth for role grants.
+Do not duplicate grant state inside Role records.
+
+Association references must resolve to documents in
+the same tenant database.
+
+### 16.3 Approved mutation semantics
+
+- Role keys cannot change after creation.
+- Permission assignment is additive.
+- Duplicate permission associations are idempotent.
+- Permission mutation requires expectedRevision.
+- Changed associations and revision increments commit
+  atomically.
+- Stale revisions return ROLE_REVISION_CONFLICT.
+- Membership assignment uses roleKey and expectedRole.
+- Target roles must exist locally and be active.
+- Custom role deletion is logical.
+- Deleted role keys remain permanently reserved.
+- All five default system roles are protected.
+- Assigned custom roles cannot be deleted.
+- Membership assignment and role deletion must be
+  serialized using transactions and write fencing.
+- Ownership transfer is a separate restricted operation.
+- The last Owner cannot be removed or demoted.
+
+Ordinary custom-role management cannot modify protected
+system-role definitions.
+
+### 16.4 Approved error conventions
+
+- ROLE_NOT_FOUND
+- ROLE_PROTECTED
+- ROLE_IN_USE
+- ROLE_REVISION_CONFLICT
+- PERMISSION_NOT_FOUND
+- MEMBERSHIP_NOT_FOUND
+- MEMBERSHIP_ROLE_CONFLICT
+- TENANT_SCOPE_VIOLATION
+- DUPLICATE_RECORD
+- DATABASE_OPERATION_FAILED
+
+Repository errors must use stable typed codes and avoid
+exposing sensitive storage internals.
+
+Service-layer error translation remains M2 ownership.
+
+### 16.5 Exact permission catalogue
+
+users.read
+users.invite
+users.update
+users.remove
+roles.read
+roles.create
+roles.update
+roles.delete
+roles.assign
+projects.read
+projects.create
+projects.update
+projects.delete
+branding.read
+branding.update
+billing.read
+billing.update
+audit_logs.read
+tenant_settings.read
+tenant_settings.update
+
+Total: 20 permissions.
+
+### 16.6 Approved default role seed matrix
+
+Owner:
+
+All 20 explicitly listed permissions.
+
+Admin:
+
+All 20 explicitly listed permissions.
+
+Ownership transfer and final-owner protection remain
+separate restricted system operations.
+
+Manager:
+
+- users.read
+- roles.read
+- projects.read
+- projects.create
+- projects.update
+- tenant_settings.read
+
+Viewer:
+
+- users.read
+- roles.read
+- projects.read
+- tenant_settings.read
+
+Member:
+
+Empty permission array, provisional.
+
+Existing Member profile, session and membership behavior
+must remain available.
+
+Do not grant additional tenant-wide project or user
+access until the compatibility check is completed with M2.
+
+### 16.7 Idempotent seed requirements
+
+- Seed all 20 permission records.
+- Seed all five protected system roles.
+- Resolve role-permission associations locally.
+- Prevent duplicate permission definitions.
+- Prevent duplicate role definitions.
+- Prevent duplicate associations.
+- Repeated seed execution must preserve the same
+  approved grants and stable record identities.
+- Never overwrite custom roles or silently reinterpret
+  historical memberships.
+
+### 16.8 Required verification cases
+
+- Cross-tenant role isolation.
+- Cross-tenant permission isolation.
+- Duplicate permission definitions.
+- Duplicate permission associations.
+- Idempotent system-role seeding.
+- Immutable role keys.
+- Protected system-role modification and deletion.
+- Custom role deletion and reserved keys.
+- Stale role revisions.
+- Concurrent grant updates.
+- Membership assignment conflicts.
+- Role deletion versus membership assignment races.
+- Owner protection.
+- Existing authentication compatibility.
+
+### 16.9 Ownership and schedule
+
+M2 owns the permission policy and evaluation service.
+M4 owns database persistence and integrity.
+
+The M1 permission middleware interface remains:
+
+evaluate({ principal, resource, action })
+
+No separate permission evaluator will be implemented
+in the database package.
+
+Day 1 records the approved decisions.
+
+Day 2 implements the database models, repositories,
+relationships and approved seed definitions.
+
+Member compatibility verification remains an explicit
+integration dependency before finalizing its seed.
