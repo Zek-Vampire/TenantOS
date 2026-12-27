@@ -65,7 +65,7 @@ try {
     await page.locator('#app-sidebar .app-sidebar__link[href^="/settings"]').click()
     await page.fill('#brand-name','工房 · مركز أبحاث · Forschungsarbeitsgemeinschaft')
     await page.setViewportSize({width:390,height:830})
-    await page.getByText('Unsaved changes').waitFor()
+    await page.getByText('Unsaved changes', { exact: true }).waitFor()
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     await page.screenshot({path:dir+engine.name()+'-'+slug+'-scripts.png',fullPage:true})
     await page.setViewportSize({width:1280,height:860})

@@ -10,6 +10,20 @@ const FOCUSABLE =
  */
 export default function useDialogFocus({ open, containerRef, initialFocusRef, onClose }) {
   const closeRef = useRef(onClose);
+  const previousRef = useRef(null);
+
+  // Track the last focused element while the dialog is closed so focus can be
+  // restored reliably even in browsers that move focus when a dialog opens.
+  useEffect(() => {
+    if (open) return undefined;
+    function track(event) {
+      if (event.target instanceof HTMLElement) previousRef.current = event.target;
+    }
+    document.addEventListener('focusin', track);
+    // Seed with the current active element on mount.
+    if (document.activeElement instanceof HTMLElement) previousRef.current = document.activeElement;
+    return () => document.removeEventListener('focusin', track);
+  }, [open]);
 
   useEffect(() => {
     closeRef.current = onClose;
@@ -18,7 +32,7 @@ export default function useDialogFocus({ open, containerRef, initialFocusRef, on
   useEffect(() => {
     if (!open) return undefined;
     const container = containerRef.current;
-    const previous = document.activeElement;
+    const previous = previousRef.current || document.activeElement;
     const firstTarget = initialFocusRef?.current || container?.querySelector(FOCUSABLE);
     let frame = null;
     const deadline = performance.now() + 500;

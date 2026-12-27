@@ -10,7 +10,8 @@ import { usePermission } from '../../../hooks/usePermission.js';
 import { useTenant } from '../../../hooks/useTenant.js';
 import { brandingService } from '../services/branding.service.js';
 
-import { HEX_PATTERN, safeLogo } from '../../../utils/branding.js';
+import { HEX_PATTERN, brandContrastReport, onAccent, safeLogo } from '../../../utils/branding.js';
+import ConfirmDialog from '../../../components/ConfirmDialog.jsx';
 
 export default function BrandingSettingsPage() {
   const { slug } = useTenant();
@@ -39,13 +40,41 @@ function WorkspaceSettings() {
   const [saving, setSaving] = useState(false);
   const [pendingKey, setPendingKey] = useState(null);
   const [flagError, setFlagError] = useState(null);
+  const [previewContext, setPreviewContext] = useState('workspace');
+  const [previewSize, setPreviewSize] = useState('desktop');
+  const [previewTheme, setPreviewTheme] = useState('light');
+  const [logoFailed, setLogoFailed] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
-  const form = draft || (tenant && {
+  const savedForm = tenant && {
     workspaceName: branding?.displayName || tenant.name || '',
     primaryColor: branding?.primaryColor || DEFAULT_PRIMARY,
     secondaryColor: branding?.secondaryColor || DEFAULT_SECONDARY,
     logoUrl: branding?.logoUrl || '',
-  });
+  };
+  const form = draft || savedForm;
+  const dirty = Boolean(
+    savedForm && form && (
+      form.workspaceName !== savedForm.workspaceName ||
+      form.primaryColor !== savedForm.primaryColor ||
+      form.secondaryColor !== savedForm.secondaryColor ||
+      form.logoUrl !== savedForm.logoUrl
+    )
+  );
+
+  useEffect(() => {
+    setLogoFailed(false);
+  }, [form?.logoUrl]);
+
+  useEffect(() => {
+    if (!dirty || saving || typeof window === 'undefined') return undefined;
+    function onBeforeUnload(event) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [dirty, saving]);
 
   useEffect(() => {
     if (!feedback || saving) return;
@@ -57,6 +86,7 @@ function WorkspaceSettings() {
     setDraft(null);
     setFeedback(null);
     setFieldErrors({});
+    setConfirmDiscard(false);
   }
 
   function setField(key, value) {
@@ -149,6 +179,9 @@ function WorkspaceSettings() {
   const previewSecondary =
     form && HEX_PATTERN.test(form.secondaryColor) ? form.secondaryColor : DEFAULT_SECONDARY;
   const previewName = form?.workspaceName?.trim() || 'Workspace';
+  const previewLogo = form?.logoUrl ? safeLogo(form.logoUrl) : '';
+  const showLogo = Boolean(previewLogo) && !logoFailed;
+  const contrastPairs = brandContrastReport({ primary: previewPrimary, secondary: previewSecondary });
 
   return (
     <div className="page">
@@ -175,6 +208,17 @@ function WorkspaceSettings() {
           />
           <span>{feedback.message}</span>
         </div>
+      ) : null}
+
+      {confirmDiscard ? (
+        <ConfirmDialog
+          title="Discard unsaved branding changes?"
+          action="Discard changes"
+          onCancel={() => setConfirmDiscard(false)}
+          onConfirm={resetDraft}
+        >
+          <p>Your preview changes will be removed. Saved workspace branding is not changed.</p>
+        </ConfirmDialog>
       ) : null}
 
       <StateFeedback
@@ -238,7 +282,30 @@ function WorkspaceSettings() {
                         aria-invalid={Boolean(fieldErrors[key])}
                       />
                     </div>
-                    {fieldErrors[key] ? <span id={key + '-error'} className="field__error">{fieldErrors[key]}</span> : null}
+                    <div className="brand-color-meta">
+                      {fieldErrors[key] ? (
+                        <span id={key + '-error'} className="field__error">{fieldErrors[key]}</span>
+                      ) : !HEX_PATTERN.test(form[key]) ? (
+                        <span className="field__hint">
+                          Preview uses the default colour until this is a valid 6-digit hex value.
+                        </span>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm"
+                        onClick={() =>
+                          setField(key, key === 'primaryColor' ? DEFAULT_PRIMARY : DEFAULT_SECONDARY)
+                        }
+                        disabled={
+                          !canEdit ||
+                          saving ||
+                          form[key] === (key === 'primaryColor' ? DEFAULT_PRIMARY : DEFAULT_SECONDARY)
+                        }
+                        aria-label={`Reset ${label.toLowerCase()} to default`}
+                      >
+                        Reset to default
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -258,23 +325,39 @@ function WorkspaceSettings() {
               {canEdit ? (
                 <div className="brand-form__footer">
                   <span className="muted brand-form__footer-note">
-                    {draft && !saving && <strong>Unsaved changes</strong>}
+                    {dirty && !saving ? (
+                      <>
+                        <strong>Unsaved changes</strong>
+                        <span> · Previewing unsaved changes — nothing is saved yet. </span>
+                      </>
+                    ) : null}
                     {usingMocks ? 'Demo changes stay in this browser.' : 'Changes apply to this workspace.'}
                   </span>
-                  <button type="button" className="btn" disabled={!draft || saving} onClick={resetDraft}>Reset draft</button>
-                  <button type="submit" className="btn btn--primary" disabled={saving || Boolean(pendingKey)}>
-                    {saving ? (
-                      <>
-                        <span className="btn__spinner" aria-hidden="true" />
-                        Saving…
-                      </>
-                    ) : (
-                      <>
-                        <Icon name="check" size={15} />
-                        Save branding
-                      </>
-                    )}
-                  </button>
+                  <div className="brand-form__actions">
+                    {dirty && !saving ? (
+                      <button
+                        type="button"
+                        className="btn btn--ghost"
+                        onClick={() => setConfirmDiscard(true)}
+                      >
+                        Discard unsaved changes
+                      </button>
+                    ) : null}
+                    <button type="button" className="btn" disabled={!dirty || saving} onClick={resetDraft}>Reset draft</button>
+                    <button type="submit" className="btn btn--primary" disabled={saving || Boolean(pendingKey)}>
+                      {saving ? (
+                        <>
+                          <span className="btn__spinner" aria-hidden="true" />
+                          Saving…
+                        </>
+                      ) : (
+                        <>
+                          <Icon name="check" size={15} />
+                          Save branding
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               ) : null}
             </form>
@@ -284,78 +367,233 @@ function WorkspaceSettings() {
                 <div className="card__head">
                   <div>
                     <h3 className="card__title">Live preview</h3>
-                    <p className="card__subtitle">How your workspace looks to members.</p>
+                    <p className="card__subtitle">
+                      How your workspace looks to members. Preview changes do not change the
+                      workspace until you save.
+                    </p>
                   </div>
-                  <span className="badge">Preview</span>
+                  <span className="badge">{dirty ? 'Preview · unsaved' : 'Preview'}</span>
+                </div>
+
+                <div className="brand-preview-toolbar">
+                  <div className="brand-segment" role="group" aria-label="Preview context">
+                    <button
+                      type="button"
+                      className="brand-segment__btn"
+                      aria-pressed={previewContext === 'workspace'}
+                      onClick={() => setPreviewContext('workspace')}
+                    >
+                      Workspace
+                    </button>
+                    <button
+                      type="button"
+                      className="brand-segment__btn"
+                      aria-pressed={previewContext === 'signin'}
+                      onClick={() => setPreviewContext('signin')}
+                    >
+                      Sign-in
+                    </button>
+                  </div>
+                  <div className="brand-segment" role="group" aria-label="Preview size">
+                    <button
+                      type="button"
+                      className="brand-segment__btn"
+                      aria-pressed={previewSize === 'desktop'}
+                      onClick={() => setPreviewSize('desktop')}
+                    >
+                      <Icon name="monitor" size={14} />
+                      Desktop
+                    </button>
+                    <button
+                      type="button"
+                      className="brand-segment__btn"
+                      aria-pressed={previewSize === 'mobile'}
+                      onClick={() => setPreviewSize('mobile')}
+                    >
+                      <Icon name="smartphone" size={14} />
+                      Mobile
+                    </button>
+                  </div>
+                  <div className="brand-segment" role="group" aria-label="Preview theme">
+                    <button
+                      type="button"
+                      className="brand-segment__btn"
+                      aria-pressed={previewTheme === 'light'}
+                      onClick={() => setPreviewTheme('light')}
+                    >
+                      <Icon name="sun" size={14} />
+                      Light
+                    </button>
+                    <button
+                      type="button"
+                      className="brand-segment__btn"
+                      aria-pressed={previewTheme === 'dark'}
+                      onClick={() => setPreviewTheme('dark')}
+                    >
+                      <Icon name="moon" size={14} />
+                      Dark
+                    </button>
+                  </div>
                 </div>
 
                 <div
-                  className="brand-preview"
-                  aria-label="Brand preview"
+                  className={`brand-preview${previewSize === 'mobile' ? ' brand-preview--mobile' : ''}${previewContext === 'signin' ? ' brand-preview--signin' : ''}`}
+                  data-preview-theme={previewTheme}
+                  aria-label={previewContext === 'signin' ? 'Sign-in preview' : 'Brand preview'}
                   style={{
                     '--preview-primary': previewPrimary,
                     '--preview-secondary': previewSecondary,
+                    '--preview-on-primary': onAccent(previewPrimary),
                   }}
                 >
-                  <div className="brand-preview__sidebar">
-                    <div className="brand-preview__brand">
-                      <span className="brand-preview__mark" aria-hidden="true">
-                        {safeLogo(form.logoUrl) ? (
-                          <img key={form.logoUrl} referrerPolicy="no-referrer" src={safeLogo(form.logoUrl)} alt="" className="brand-preview__img" />
-                        ) : (
-                          (previewName[0] || 'W').toUpperCase()
-                        )}
-                      </span>
-                      <span className="brand-preview__name">{previewName}</span>
+                  {previewContext === 'signin' ? (
+                    <div className="brand-preview__signin">
+                      <div className="brand-preview__signin-card">
+                        <div className="brand-preview__brand">
+                          <span className="brand-preview__mark" aria-hidden="true">
+                            {showLogo ? (
+                              <img
+                                key={previewLogo}
+                                referrerPolicy="no-referrer"
+                                src={previewLogo}
+                                alt=""
+                                className="brand-preview__img"
+                                onError={() => setLogoFailed(true)}
+                              />
+                            ) : (
+                              (previewName[0] || 'W').toUpperCase()
+                            )}
+                          </span>
+                          <span className="brand-preview__name">{previewName}</span>
+                        </div>
+                        <div className="brand-preview__signin-title">Welcome back</div>
+                        <div className="brand-preview__signin-text">Sign in to {previewName}</div>
+                        <div className="brand-preview__field" aria-hidden="true">Work email</div>
+                        <div className="brand-preview__field" aria-hidden="true">Password</div>
+                        <span className="brand-preview__button brand-preview__button--block">
+                          Sign in
+                        </span>
+                        <div className="brand-preview__signin-foot">
+                          {workspaceHost || `${slug}.${baseDomain}`}
+                        </div>
+                      </div>
                     </div>
-                    <div className="brand-preview__nav">
-                      <span className="brand-preview__nav-item is-active">
-                        <span className="brand-preview__dot" />
-                        Dashboard
-                      </span>
-                      <span className="brand-preview__nav-item">
-                        <span className="brand-preview__dot" />
-                        Users
-                      </span>
-                      <span className="brand-preview__nav-item">
-                        <span className="brand-preview__dot" />
-                        Billing
-                      </span>
-                    </div>
-                  </div>
-                  <div className="brand-preview__main">
-                    <div className="brand-preview__topbar">
-                      <span className="brand-preview__title">Overview</span>
-                      <span className="brand-preview__avatar" aria-hidden="true">
-                        {(previewName[0] || 'W').toUpperCase()}
-                      </span>
-                    </div>
-                    <div className="brand-preview__content">
-                      <div className="brand-preview__banner">
-                        <div>
-                          <div className="brand-preview__banner-title">Welcome to {previewName}</div>
-                          <div className="brand-preview__banner-text">
-                            {workspaceHost || `${slug}.${baseDomain}`}
+                  ) : (
+                    <>
+                      <div className="brand-preview__sidebar">
+                        <div className="brand-preview__brand">
+                          <span className="brand-preview__mark" aria-hidden="true">
+                            {showLogo ? (
+                              <img
+                                key={previewLogo}
+                                referrerPolicy="no-referrer"
+                                src={previewLogo}
+                                alt=""
+                                className="brand-preview__img"
+                                onError={() => setLogoFailed(true)}
+                              />
+                            ) : (
+                              (previewName[0] || 'W').toUpperCase()
+                            )}
+                          </span>
+                          <span className="brand-preview__name">{previewName}</span>
+                        </div>
+                        <div className="brand-preview__nav">
+                          <span className="brand-preview__nav-item is-active">
+                            <span className="brand-preview__dot" />
+                            Dashboard
+                          </span>
+                          <span className="brand-preview__nav-item">
+                            <span className="brand-preview__dot" />
+                            Users
+                          </span>
+                          <span className="brand-preview__nav-item">
+                            <span className="brand-preview__dot" />
+                            Billing
+                          </span>
+                        </div>
+                      </div>
+                      <div className="brand-preview__main">
+                        <div className="brand-preview__topbar">
+                          <span className="brand-preview__title">Overview</span>
+                          <span className="brand-preview__avatar" aria-hidden="true">
+                            {(previewName[0] || 'W').toUpperCase()}
+                          </span>
+                        </div>
+                        <div className="brand-preview__content">
+                          <div className="brand-preview__banner">
+                            <div>
+                              <div className="brand-preview__banner-title">
+                                Welcome to {previewName}
+                              </div>
+                              <div className="brand-preview__banner-text">
+                                {workspaceHost || `${slug}.${baseDomain}`}
+                              </div>
+                            </div>
+                            <span className="brand-preview__button">Invite user</span>
+                          </div>
+                          <div className="brand-preview__tiles">
+                            <div className="brand-preview__tile">
+                              <span className="brand-preview__tile-label">Members</span>
+                              <span className="brand-preview__tile-value">4</span>
+                            </div>
+                            <div className="brand-preview__tile">
+                              <span className="brand-preview__tile-label">Roles</span>
+                              <span className="brand-preview__tile-value">4</span>
+                            </div>
+                          </div>
+                          <div className="brand-preview__badges">
+                            <span className="brand-preview__badge">Active</span>
+                            <span className="brand-preview__badge is-muted">Synced</span>
                           </div>
                         </div>
-                        <span className="brand-preview__button">Invite user</span>
                       </div>
-                      <div className="brand-preview__tiles">
-                        <div className="brand-preview__tile">
-                          <span className="brand-preview__tile-label">Members</span>
-                          <span className="brand-preview__tile-value">4</span>
-                        </div>
-                        <div className="brand-preview__tile">
-                          <span className="brand-preview__tile-label">Roles</span>
-                          <span className="brand-preview__tile-value">4</span>
-                        </div>
-                      </div>
-                      <div className="brand-preview__badges">
-                        <span className="brand-preview__badge">Active</span>
-                        <span className="brand-preview__badge is-muted">Synced</span>
-                      </div>
-                    </div>
+                    </>
+                  )}
+                </div>
+
+                {previewLogo && logoFailed ? (
+                  <p className="brand-preview__fallback-note">
+                    The logo image could not be loaded, so the preview shows the workspace initial.
+                  </p>
+                ) : null}
+
+                <div className="brand-contrast" aria-label="Colour contrast feedback">
+                  <div className="brand-contrast__head">
+                    <h4 className="brand-contrast__title">Contrast feedback</h4>
+                    <span className="badge">Preview colours</span>
                   </div>
+                  <ul className="brand-contrast__list">
+                    {contrastPairs.map((pair) => (
+                      <li
+                        key={pair.id}
+                        className={`brand-contrast__row${pair.passes ? ' is-pass' : ' is-fail'}`}
+                      >
+                        <span
+                          className="brand-contrast__swatch"
+                          style={{ background: pair.background, color: pair.foreground }}
+                          aria-hidden="true"
+                        >
+                          Aa
+                        </span>
+                        <span className="brand-contrast__copy">
+                          <span className="brand-contrast__label">{pair.label}</span>
+                          <span className="brand-contrast__note">
+                            {pair.passes
+                              ? `Meets ${pair.required}:1 for normal text`
+                              : `Below ${pair.required}:1 for normal text — consider a different colour`}
+                          </span>
+                        </span>
+                        <span className="brand-contrast__ratio">
+                          {pair.ratio !== null ? `${pair.ratio}:1` : 'Unavailable'}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="brand-contrast__disclaimer">
+                    These checks cover selected colour pairs only. They are not a full accessibility
+                    test.
+                  </p>
                 </div>
               </section>
 

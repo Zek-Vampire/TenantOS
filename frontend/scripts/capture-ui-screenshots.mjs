@@ -308,6 +308,256 @@ function pageForTenant(slug) {
         },
         description: 'Open mobile navigation drawer with workspace switcher and profile.',
       },
+      {
+        id: 'notification-centre',
+        name: 'Notification centre',
+        file: 'notification-centre.png',
+        tenant: slug,
+        host,
+        route: routeLabel('/dashboard'),
+        path: '/dashboard',
+        authenticated: true,
+        readyText: 'Notifications',
+        readySelector: '.notif-panel',
+        fullPage: false,
+        action: async (page) => {
+          await page.locator('.notif-trigger').click();
+        },
+        description: 'Local notification centre with a derived demo notice, unread count and filters.',
+      },
+      {
+        id: 'notification-unread',
+        name: 'Notification centre · unread filter',
+        file: 'notification-unread.png',
+        tenant: slug,
+        host,
+        route: routeLabel('/dashboard'),
+        path: '/dashboard',
+        authenticated: true,
+        readyText: 'One invitation is pending',
+        readySelector: '.notif-panel',
+        fullPage: false,
+        viewports: ['desktop'],
+        action: async (page) => {
+          await page.locator('.notif-trigger').click();
+          await page.getByRole('button', { name: /^Unread \(/ }).click();
+        },
+        description: 'Unread-only notification filter with a derived pending-invitation notice.',
+      },
+      {
+        id: 'notification-empty',
+        name: 'Notification centre · empty state',
+        file: 'notification-empty.png',
+        tenant: slug,
+        host,
+        route: routeLabel('/dashboard'),
+        path: '/dashboard',
+        authenticated: true,
+        readyText: 'No notifications',
+        readySelector: '.notif-empty',
+        fullPage: false,
+        viewports: ['desktop'],
+        action: async (page) => {
+          await page.locator('.notif-trigger').click();
+          await page.getByRole('button', { name: 'Dismiss One invitation is pending' }).click();
+        },
+        description: 'Notification centre after dismissing the local notice.',
+      },
+      {
+        id: 'guided-tour',
+        name: 'Guided tour · first step',
+        file: 'guided-tour.png',
+        tenant: slug,
+        host,
+        route: routeLabel('/dashboard'),
+        path: '/dashboard',
+        authenticated: true,
+        readyText: 'Your workspace home',
+        readySelector: '.tour-card',
+        fullPage: false,
+        action: async (page) => {
+          const start = page.getByRole('button', { name: 'Start guided tour' });
+          await start.scrollIntoViewIfNeeded();
+          await start.click();
+          await page.locator('.tour-card').waitFor({ state: 'visible' });
+        },
+        description: 'Permission-aware guided tour card over the dashboard without a blocking scrim.',
+      },
+      {
+        id: 'guided-tour-complete',
+        name: 'Guided tour · completion feedback',
+        file: 'guided-tour-complete.png',
+        tenant: slug,
+        host,
+        route: routeLabel('/dashboard'),
+        path: '/dashboard',
+        authenticated: true,
+        readyText: 'Tutorial viewed. This does not confirm server configuration.',
+        readySelector: '.toast',
+        fullPage: false,
+        viewports: ['desktop'],
+        action: async (page) => {
+          const start = page.getByRole('button', { name: 'Start guided tour' });
+          await start.scrollIntoViewIfNeeded();
+          await start.click();
+          await page.locator('.tour-card').waitFor({ state: 'visible' });
+          for (let step = 0; step < 15; step += 1) {
+            const finish = page.getByRole('button', { name: 'Finish', exact: true });
+            if (await finish.count()) {
+              await finish.click();
+              break;
+            }
+            await page.getByRole('button', { name: 'Next', exact: true }).click();
+          }
+        },
+        description: 'Completion toast shown after the user finishes the guided tour.',
+      },
+      {
+        id: 'branding-preview-mobile',
+        name: 'Brand Studio · mobile workspace preview',
+        file: 'branding-preview-mobile.png',
+        tenant: slug,
+        host,
+        route: routeLabel('/settings'),
+        path: '/settings',
+        authenticated: true,
+        readyText: 'Make the workspace look like your brand. Turn optional features on or off.',
+        readySelector: '.brand-preview--mobile',
+        screenshotTarget: '.brand-preview-card',
+        viewports: ['desktop'],
+        action: async (page) => {
+          await page.getByRole('button', { name: 'Mobile', exact: true }).click();
+        },
+        description: 'Brand Studio mobile-size workspace preview without saving changes.',
+      },
+      {
+        id: 'branding-preview-signin-dark',
+        name: 'Brand Studio · dark sign-in preview',
+        file: 'branding-preview-signin-dark.png',
+        tenant: slug,
+        host,
+        route: routeLabel('/settings'),
+        path: '/settings',
+        authenticated: true,
+        readyText: 'Sign in to Acme',
+        readySelector: '[data-preview-theme="dark"]',
+        viewports: ['desktop'],
+        action: async (page) => {
+          await page.getByRole('button', { name: 'Sign-in', exact: true }).click();
+          await page.getByRole('button', { name: 'Dark', exact: true }).click();
+        },
+        description: 'Sign-in preview using the dark preview theme and selected contrast pairs.',
+      },
+      {
+        id: 'branding-validation',
+        name: 'Brand Studio · validation and contrast feedback',
+        file: 'branding-validation.png',
+        tenant: slug,
+        host,
+        route: routeLabel('/settings'),
+        path: '/settings',
+        authenticated: true,
+        readyText: 'Colors must be 6-digit hex values, like #4f46e5.',
+        readySelector: '[role="alert"]',
+        viewports: ['desktop'],
+        action: async (page) => {
+          await page.getByLabel('Primary color hex').fill('#12');
+          await page.getByRole('button', { name: 'Save branding' }).click();
+        },
+        description: 'Invalid hex colour feedback alongside contrast checks for selected pairs.',
+      },
+      {
+        id: 'branding-unsaved',
+        name: 'Brand Studio · unsaved changes confirmation',
+        file: 'branding-unsaved.png',
+        tenant: slug,
+        host,
+        route: routeLabel('/settings'),
+        path: '/settings',
+        authenticated: true,
+        readyText: 'Discard unsaved branding changes?',
+        readySelector: 'dialog.confirm-dialog[open]',
+        fullPage: false,
+        viewports: ['desktop'],
+        action: async (page) => {
+          await page.getByLabel('Workspace name').fill('Acme — Draft');
+          await page.getByRole('button', { name: 'Discard unsaved changes' }).click();
+        },
+        description: 'Discard confirmation protects unsaved branding draft changes.',
+      },
+      {
+        id: 'preferences',
+        name: 'Personal preferences',
+        file: 'preferences.png',
+        tenant: slug,
+        host,
+        route: routeLabel('/dashboard'),
+        path: '/dashboard',
+        authenticated: true,
+        readyText: 'Preferences',
+        readySelector: '.preferences-dialog',
+        fullPage: false,
+        action: async (page) => {
+          await page.locator('.user-menu__trigger').click();
+          await page.getByRole('menuitem', { name: 'Preferences', exact: true }).click();
+        },
+        description: 'Preference centre for appearance, table density, motion, layout reset and tour restart.',
+      },
+      {
+        id: 'help-centre',
+        name: 'Contextual help centre',
+        file: 'help-centre.png',
+        tenant: slug,
+        host,
+        route: routeLabel('/dashboard'),
+        path: '/dashboard',
+        authenticated: true,
+        readyText: 'Help centre',
+        readySelector: '.help-dialog',
+        fullPage: false,
+        action: async (page) => {
+          await page.locator('.user-menu__trigger').click();
+          await page.getByRole('menuitem', { name: 'Help centre', exact: true }).click();
+        },
+        description: 'Searchable local help topics with guidance for the current page.',
+      },
+      {
+        id: 'help-shortcuts',
+        name: 'Help centre · keyboard shortcuts',
+        file: 'help-shortcuts.png',
+        tenant: slug,
+        host,
+        route: routeLabel('/billing'),
+        path: '/billing',
+        authenticated: true,
+        readyText: 'Keyboard shortcuts',
+        readySelector: '.shortcut-list',
+        fullPage: false,
+        viewports: ['desktop'],
+        action: async (page) => {
+          await page.locator('.user-menu__trigger').click();
+          await page.getByRole('menuitem', { name: 'Help centre', exact: true }).click();
+          await page.locator('.shortcut-list').scrollIntoViewIfNeeded();
+        },
+        description: 'Keyboard shortcut reference inside the help centre.',
+      },
+      {
+        id: 'account-menu',
+        name: 'Account and session menu',
+        file: 'account-menu.png',
+        tenant: slug,
+        host,
+        route: routeLabel('/dashboard'),
+        path: '/dashboard',
+        authenticated: true,
+        readyText: 'Workspace name',
+        readySelector: '.user-menu__panel',
+        fullPage: false,
+        action: async (page) => {
+          await page.locator('.user-menu__trigger').click();
+        },
+        description: 'Account menu with verified session details plus Preferences, Help and tour entries.',
+      },
     ];
   }
 
@@ -470,9 +720,18 @@ async function seedContext(context, authenticated, slug, theme) {
         localStorage.setItem('tenantos.sidebar.collapsed', 'false');
         // Fresh mock DB on each page load keeps every capture deterministic.
         localStorage.setItem('tenantos.mockdb.v2', '{}');
-        // Keep each capture deterministic: clear browser-local dashboard layout.
+        // Keep each capture deterministic: clear browser-local Phase 4 and
+        // Phase 5 preferences, notices and tutorial state.
         Object.keys(localStorage)
-          .filter((key) => key.startsWith('tenantos.dashboard.'))
+          .filter((key) =>
+            [
+              'tenantos.dashboard.',
+              'tenantos.notices.',
+              'tenantos.preferences.',
+              'tenantos.tour.',
+              'tenantos.onboarding.',
+            ].some((prefix) => key.startsWith(prefix))
+          )
           .forEach((key) => localStorage.removeItem(key));
         if (!tenantSlug) return;
         // Demo-only account reference. No token, password or permission profile
@@ -620,6 +879,7 @@ async function main() {
   await mkdir(tabletDir, { recursive: true });
   await mkdir(mobileDir, { recursive: true });
   await cleanOldPngs(desktopDir);
+  await cleanOldPngs(tabletDir);
   await cleanOldPngs(mobileDir);
 
   let browser;

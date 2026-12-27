@@ -76,8 +76,16 @@ export function normalizePreferences(raw) {
   return { version: PREFERENCE_VERSION, columns, hidden };
 }
 
-/** Tenant- and account-scoped storage key. */
-export function preferenceKey(tenantSlug, userKey) {
+/** Tenant-, account- and mode-scoped storage key. */
+export function preferenceKey(tenantSlug, userKey, mode = 'demo') {
+  const tenant = String(tenantSlug || '').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'workspace';
+  const account = String(userKey || '').replace(/[^a-zA-Z0-9._@-]/g, '').slice(0, 80) || 'anonymous';
+  const safeMode = mode === 'live' ? 'live' : 'demo';
+  return `${STORAGE_PREFIX}.v${PREFERENCE_VERSION}.${safeMode}.${tenant}.${account}`;
+}
+
+/** Phase 4 key without a mode segment, used only for safe demo migration. */
+export function legacyPreferenceKey(tenantSlug, userKey) {
   const tenant = String(tenantSlug || '').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'workspace';
   const account = String(userKey || '').replace(/[^a-zA-Z0-9._@-]/g, '').slice(0, 80) || 'anonymous';
   return `${STORAGE_PREFIX}.v${PREFERENCE_VERSION}.${tenant}.${account}`;
@@ -91,37 +99,67 @@ function defaultStorage() {
   }
 }
 
-/** Read preferences. Corrupted JSON or blocked storage falls back to defaults. */
-export function loadPreferences({ tenantSlug, userKey, storage = defaultStorage() }) {
+/**
+ * Read preferences. Corrupted JSON or blocked storage falls back to defaults.
+ * Demo mode migrates a valid Phase 4 key (no mode segment) once. Live mode
+ * never reads the legacy demo key.
+ */
+export function loadPreferences({ tenantSlug, userKey, mode = 'demo', storage = defaultStorage() }) {
   if (!storage) return { preferences: defaultPreferences(), available: false, recovered: false };
-  const key = preferenceKey(tenantSlug, userKey);
+  const safeMode = mode === 'live' ? 'live' : 'demo';
+  const key = preferenceKey(tenantSlug, userKey, safeMode);
   try {
     const raw = storage.getItem(key);
-    if (!raw) return { preferences: defaultPreferences(), available: true, recovered: false };
-    const parsed = JSON.parse(raw);
-    const normalized = normalizePreferences(parsed);
-    const recovered = JSON.stringify(parsed) !== JSON.stringify(normalized);
-    return { preferences: normalized, available: true, recovered };
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const normalized = normalizePreferences(parsed);
+      const recovered = JSON.stringify(parsed) !== JSON.stringify(normalized);
+      return { preferences: normalized, available: true, recovered };
+    }
+    if (safeMode === 'demo') {
+      const legacyKey = legacyPreferenceKey(tenantSlug, userKey);
+      const legacyRaw = storage.getItem(legacyKey);
+      if (legacyRaw) {
+        const parsed = JSON.parse(legacyRaw);
+        const valid = parsed && typeof parsed === 'object' && !Array.isArray(parsed) &&
+          parsed.version === PREFERENCE_VERSION;
+        if (valid) {
+          const normalized = normalizePreferences(parsed);
+          try {
+            storage.setItem(key, JSON.stringify(normalized));
+            storage.removeItem(legacyKey);
+          } catch {
+            /* keep the normalized layout for this page view */
+          }
+          return { preferences: normalized, available: true, recovered: false, migrated: true };
+        }
+        return { preferences: defaultPreferences(), available: true, recovered: true };
+      }
+    }
+    return { preferences: defaultPreferences(), available: true, recovered: false };
   } catch {
     return { preferences: defaultPreferences(), available: true, recovered: true };
   }
 }
 
 /** Save preferences. Returns false when browser storage is unavailable. */
-export function savePreferences({ tenantSlug, userKey, preferences, storage = defaultStorage() }) {
+export function savePreferences({ tenantSlug, userKey, mode = 'demo', preferences, storage = defaultStorage() }) {
   if (!storage) return false;
   try {
-    storage.setItem(preferenceKey(tenantSlug, userKey), JSON.stringify(normalizePreferences(preferences)));
+    storage.setItem(
+      preferenceKey(tenantSlug, userKey, mode),
+      JSON.stringify(normalizePreferences(preferences))
+    );
     return true;
   } catch {
     return false;
   }
 }
 
-export function clearPreferences({ tenantSlug, userKey, storage = defaultStorage() }) {
+export function clearPreferences({ tenantSlug, userKey, mode = 'demo', storage = defaultStorage() }) {
   if (!storage) return false;
   try {
-    storage.removeItem(preferenceKey(tenantSlug, userKey));
+    storage.removeItem(preferenceKey(tenantSlug, userKey, mode));
     return true;
   } catch {
     return false;

@@ -3,52 +3,52 @@
     {
       "slug": "acme",
       "route": "dashboard",
-      "ms": 441
+      "ms": 309
     },
     {
       "slug": "acme",
       "route": "users",
-      "ms": 258
+      "ms": 177
     },
     {
       "slug": "acme",
       "route": "settings",
-      "ms": 211
+      "ms": 185
     },
     {
       "slug": "acme",
       "route": "roles",
-      "ms": 168
+      "ms": 154
     },
     {
       "slug": "acme",
       "route": "billing",
-      "ms": 179
+      "ms": 200
     },
     {
       "slug": "globex",
       "route": "dashboard",
-      "ms": 308
+      "ms": 300
     },
     {
       "slug": "globex",
       "route": "users",
-      "ms": 184
+      "ms": 182
     },
     {
       "slug": "globex",
       "route": "settings",
-      "ms": 192
+      "ms": 171
     },
     {
       "slug": "globex",
       "route": "roles",
-      "ms": 164
+      "ms": 152
     },
     {
       "slug": "globex",
       "route": "billing",
-      "ms": 196
+      "ms": 188
     }
   ],
   "errors": [],

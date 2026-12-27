@@ -27,6 +27,8 @@ import { billingService } from '../../billing/services/billing.service.js';
 import { dashboardService } from '../services/dashboard.service.js';
 import { formatCurrency, formatDate, formatNumber } from '../../../utils/format.js';
 import { displayName } from '../../../utils/publicUser.js';
+import { useNotifications } from '../../notifications/NotificationContext.jsx';
+import { pendingInviteNotice, quotaNotice } from '../../notifications/notifications.js';
 
 const ACTIVITY_ICONS = {
   'user.invited': 'mail',
@@ -62,7 +64,9 @@ function AccountOverview() {
 
   return (
     <div className="page">
-      <h2 className="page__title">Welcome back, {displayName(user)}</h2>
+      <div data-tour="overview">
+        <h2 className="page__title">Welcome back, {displayName(user)}</h2>
+      </div>
       <section className="card">
         <h3 className="card__title">{tenant.name}</h3>
         <p>{user.email} · {user.role}</p>
@@ -80,6 +84,8 @@ function DemoDashboard() {
   const { slug, tenant, branding, plan, baseDomain, workspaceHost, tenantSearch, usingMocks } =
     useTenant();
   const { user, can } = useAuthContext();
+  const notifications = useNotifications();
+  const mode = usingMocks ? 'demo' : 'live';
   const canReadBilling = usePermission('billing.read');
   const canReadUsers = usePermission('users.read');
   const canManageRoles = usePermission('roles.manage');
@@ -92,30 +98,30 @@ function DemoDashboard() {
   // Browser-local layout preferences, scoped to this workspace and account.
   const userKey = user?.id || user?.email || 'anonymous';
   const [prefs, setPrefs] = useState(
-    () => loadPreferences({ tenantSlug: slug, userKey }).preferences
+    () => loadPreferences({ tenantSlug: slug, userKey, mode }).preferences
   );
   const [editing, setEditing] = useState(false);
   const [recovered, setRecovered] = useState(false);
   const [layoutNotice, setLayoutNotice] = useState('');
 
   useEffect(() => {
-    const loaded = loadPreferences({ tenantSlug: slug, userKey });
+    const loaded = loadPreferences({ tenantSlug: slug, userKey, mode });
     setPrefs(loaded.preferences);
     setRecovered(loaded.recovered);
     setEditing(false);
     setLayoutNotice('');
-  }, [slug, userKey]);
+  }, [slug, userKey, mode]);
 
   function applyPrefs(next) {
     const normalized = normalizePreferences(next);
     setPrefs(normalized);
-    const saved = savePreferences({ tenantSlug: slug, userKey, preferences: normalized });
+    const saved = savePreferences({ tenantSlug: slug, userKey, mode, preferences: normalized });
     setRecovered(false);
     setLayoutNotice(saved ? '' : 'Layout changes apply to this page view only. Browser storage is unavailable.');
   }
 
   function resetLayout() {
-    clearPreferences({ tenantSlug: slug, userKey });
+    clearPreferences({ tenantSlug: slug, userKey, mode });
     const defaults = defaultPreferences();
     setPrefs(defaults);
     setEditing(false);
@@ -160,6 +166,17 @@ function DemoDashboard() {
   );
 
   const { data, status, error, reload } = useApiResource(loader, [slug, canReadBilling]);
+
+  // Publish derived local notices from existing returned demo values. Stable
+  // ids prevent repeats; the notification store keeps only read/dismiss ids.
+  const publishNotice = notifications.publish;
+  useEffect(() => {
+    if (!data) return;
+    const quota = quotaNotice(data.usage, { demo: mode === 'demo' });
+    if (quota) publishNotice(quota);
+    const invites = pendingInviteNotice(data.stats, { demo: mode === 'demo' });
+    if (invites) publishNotice(invites);
+  }, [data, mode, publishNotice]);
 
   const workspaceName = branding?.displayName || tenant?.name || 'Your workspace';
   const initial = (workspaceName[0] || 'W').toUpperCase();
@@ -311,7 +328,16 @@ function DemoDashboard() {
       );
     }
     if (id === 'setup') {
-      return <SetupChecklist key={id} slug={slug} tasks={setupTasks} tenantSearch={tenantSearch} />;
+      return (
+        <SetupChecklist
+          key={id}
+          slug={slug}
+          tasks={setupTasks}
+          tenantSearch={tenantSearch}
+          mode={mode}
+          userKey={userKey}
+        />
+      );
     }
     if (id === 'workspace-card') {
       return (
@@ -436,7 +462,7 @@ function DemoDashboard() {
 
   return (
     <div className="page">
-      <div className="page__header">
+      <div className="page__header" data-tour="overview">
         <div>
           <div className="page__eyebrow-row">
             <div className="eyebrow">Workspace overview</div>
@@ -495,6 +521,7 @@ function DemoDashboard() {
                 <button
                   type="button"
                   className="btn btn--sm"
+                  data-tour="layout"
                   aria-pressed={editing}
                   onClick={() => setEditing((value) => !value)}
                 >

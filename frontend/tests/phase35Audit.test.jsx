@@ -121,6 +121,29 @@ describe('Phase 3.5 regression fixes', () => {
     expect(screen.getByTestId('state').textContent).toBe('anonymous');
   });
 
+  it('accepts a logout from a peer tab whose local generation counter is lower', async () => {
+    vi.stubGlobal('BroadcastChannel', FakeChannel);
+    demoAccountStore.set('acme', USER.email);
+    mocks.restoreDemoSession.mockReturnValue(USER);
+    render(
+      <AuthProvider useMocks>
+        <Probe />
+      </AuthProvider>
+    );
+    await waitFor(() => expect(screen.getByTestId('state').textContent).toBe('authenticated'));
+    const generation = tokenStore.getGeneration('acme');
+    expect(generation).toBeGreaterThan(0);
+    const channel = FakeChannel.instances.at(-1);
+
+    act(() => {
+      channel.onmessage({ data: {
+        type: 'logout', tenantSlug: 'acme', sessionGeneration: generation - 1,
+        tabId: 'cold-restored-tab', at: Date.now(),
+      } });
+    });
+    expect(screen.getByTestId('state').textContent).toBe('anonymous');
+  });
+
   it('matches accented command labels without typing the accent', () => {
     if (typeof HTMLDialogElement !== 'undefined') {
       HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };

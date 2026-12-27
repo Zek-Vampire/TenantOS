@@ -2787,6 +2787,8 @@ textarea[aria-invalid='true'] {
   padding: 12px 9px;
   background: var(--color-surface);
   border-right: 1px solid var(--color-border);
+  min-width: 0;
+  overflow: hidden;
 }
 
 .brand-preview__brand {
@@ -2794,6 +2796,7 @@ textarea[aria-invalid='true'] {
   align-items: center;
   gap: 6px;
   min-width: 0;
+  overflow: hidden;
 }
 
 .brand-preview__mark {
@@ -2823,6 +2826,7 @@ textarea[aria-invalid='true'] {
   font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
 }
 
 .brand-preview__nav {

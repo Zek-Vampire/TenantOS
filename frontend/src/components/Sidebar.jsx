@@ -173,6 +173,7 @@ function SidebarItem({ item, collapsed, tenantSearch = '' }) {
     <NavLink
       to={{ pathname: item.to, search: tenantSearch }}
       end={item.to === '/dashboard'}
+      data-tour={`nav:${item.to}`}
       title={collapsed ? item.label : undefined}
       aria-label={item.label}
       className={({ isActive }) => `app-sidebar__link${isActive ? ' is-active' : ''}`}

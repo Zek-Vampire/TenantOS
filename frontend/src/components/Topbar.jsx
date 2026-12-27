@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import QuickJump from './QuickJump.jsx';
 import { NAV_ITEMS } from '../utils/navigation.js';
 import { routePermissions } from '../utils/authorization.js';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import { useAuthContext } from '../contexts/AuthContext.jsx';
@@ -10,6 +10,8 @@ import { useThemeContext } from '../contexts/ThemeContext.jsx';
 import { useTenant } from '../hooks/useTenant.js';
 import { useToast } from './ToastProvider.jsx';
 import { displayName, displayRole, userInitials } from '../utils/publicUser.js';
+const NotificationCentre = lazy(() => import('../features/notifications/NotificationCentre.jsx'));
+import { useAssist } from '../features/assist/AssistContext.jsx';
 
 import { TITLES } from '../utils/pageTitles.js';
 import { buildLauncherUrl } from '../utils/hostname.js';
@@ -21,6 +23,7 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
   const { user, logout, login, demoAccounts, authStatus, can } = useAuthContext();
   const { theme, toggleTheme } = useThemeContext();
   const { tenant, branding, tenantSearch, usingMocks, workspaceHost, baseDomain, slug } = useTenant();
+  const { startTour, openHelp, openPreferences } = useAssist();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
   const triggerRef = useRef(null);
@@ -62,6 +65,33 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
   }
 
   quickCommands.push(
+    {
+      id: 'action:preferences',
+      label: 'Open preferences',
+      group: 'Appearance',
+      keywords: 'preferences settings density motion appearance',
+      hint: 'Display and browser preferences',
+      icon: 'sliders',
+      run: openPreferences,
+    },
+    {
+      id: 'action:help',
+      label: 'Open help centre',
+      group: 'Help',
+      keywords: 'help guide docs shortcuts topics',
+      hint: 'Search local help topics',
+      icon: 'helpCircle',
+      run: openHelp,
+    },
+    {
+      id: 'action:tour',
+      label: 'Start guided tour',
+      group: 'Help',
+      keywords: 'tour onboarding walkthrough tutorial guide',
+      hint: 'Walk through working features',
+      icon: 'play',
+      run: startTour,
+    },
     {
       id: 'action:theme',
       label: `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`,
@@ -173,6 +203,10 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
           </label>
         ) : null}
 
+        <Suspense fallback={null}>
+          <NotificationCentre />
+        </Suspense>
+
         <button
           type="button"
           className="icon-btn app-topbar__icon"
@@ -192,6 +226,7 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
               className="user-menu__trigger"
               onClick={() => setMenuOpen((open) => !open)}
               ref={triggerRef}
+              data-tour="account-menu"
               aria-controls={menuOpen ? 'account-actions' : undefined}
               onKeyDown={event => {
                 if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
@@ -230,6 +265,10 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
                 </div>
                 <div className="user-menu__context" aria-label="Session details">
                   <div className="user-menu__context-row">
+                    <span>Workspace name</span>
+                    <strong>{workspaceName}</strong>
+                  </div>
+                  <div className="user-menu__context-row">
                     <span>Workspace</span>
                     <strong>{workspaceAddress}</strong>
                   </div>
@@ -239,19 +278,64 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
                   </div>
                 </div>
                 <div className="user-menu__divider" />
-                <div id="account-actions" role="menu" aria-label="Account">
+                <div
+                  id="account-actions"
+                  role="menu"
+                  aria-label="Account"
+                  onMouseDown={event => event.preventDefault()}
+                  onKeyDown={event => {
+                    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+                    const items = Array.from(event.currentTarget.querySelectorAll('[role="menuitem"]'));
+                    if (!items.length) return;
+                    event.preventDefault();
+                    const current = items.indexOf(document.activeElement);
+                    const next = event.key === 'Home' ? 0
+                      : event.key === 'End' ? items.length - 1
+                        : (current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+                    items[next]?.focus();
+                  }}
+                >
                   <button
                     ref={actionRef}
                     type="button"
                     role="menuitem"
-                    onKeyDown={event => {
-                      if (['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) event.preventDefault();
-                      if (event.key === 'Tab' && event.shiftKey) {
-                        event.preventDefault();
-                        setMenuOpen(false);
-                        triggerRef.current?.focus();
-                      }
+                    className="user-menu__item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      openPreferences();
                     }}
+                  >
+                    <Icon name="sliders" size={16} />
+                    Preferences
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="user-menu__item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      openHelp();
+                    }}
+                  >
+                    <Icon name="helpCircle" size={16} />
+                    Help centre
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="user-menu__item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      startTour();
+                    }}
+                  >
+                    <Icon name="play" size={16} />
+                    Start guided tour
+                  </button>
+                  <div className="user-menu__divider" />
+                  <button
+                    type="button"
+                    role="menuitem"
                     className="user-menu__item user-menu__item--danger"
                     onClick={() => {
                       setMenuOpen(false);

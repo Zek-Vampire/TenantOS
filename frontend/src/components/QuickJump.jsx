@@ -134,6 +134,7 @@ export default function QuickJump({ commands = [], onSelect, disabled = false, r
   return (
     <>
       <button className="jump-trigger" type="button" onClick={open} disabled={disabled}
+        data-tour="command-search"
         aria-haspopup="dialog" aria-label="Find a page" aria-keyshortcuts="Control+K Meta+K">
         <svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="1.7" fill="none" aria-hidden="true">
           <circle cx="8" cy="8" r="6" /><path d="M13 13L18 18" />

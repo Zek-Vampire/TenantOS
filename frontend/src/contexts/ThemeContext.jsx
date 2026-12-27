@@ -52,6 +52,16 @@ export function ThemeProvider({ children }) {
     root.style.setProperty('--tenant-active-gradient', `linear-gradient(135deg, ${primary}, ${secondary})`);
   }, []);
 
+  const setThemeValue = useCallback((next) => {
+    if (next !== 'light' && next !== 'dark') return;
+    setTheme(next);
+    try {
+      localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      /* storage blocked */
+    }
+  }, []);
+
   const toggleTheme = useCallback(() => {
     setTheme((current) => {
       const next = current === 'dark' ? 'light' : 'dark';
@@ -65,8 +75,8 @@ export function ThemeProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ theme, toggleTheme, applyTenantPalette }),
-    [theme, toggleTheme, applyTenantPalette]
+    () => ({ theme, setTheme: setThemeValue, toggleTheme, applyTenantPalette }),
+    [theme, setThemeValue, toggleTheme, applyTenantPalette]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

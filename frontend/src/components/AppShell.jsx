@@ -5,6 +5,10 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { useAuthContext } from '../contexts/AuthContext.jsx';
 import useDialogFocus from '../hooks/useDialogFocus.js';
 import { ToastProvider } from './ToastProvider.jsx';
+import { useTenant } from '../hooks/useTenant.js';
+import PreferencesProvider from '../features/preferences/PreferencesProvider.jsx';
+import { NotificationProvider } from '../features/notifications/NotificationContext.jsx';
+import { AssistProvider } from '../features/assist/AssistContext.jsx';
 import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
 
@@ -23,6 +27,8 @@ export default function AppShell({ notice }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const { user } = useAuthContext();
+  const { slug, usingMocks } = useTenant();
+  const scopeKey = `${usingMocks ? 'demo' : 'live'}:${slug || 'workspace'}:${user?.id || user?.email || 'anonymous'}`;
 
   // Close the mobile drawer on every route change.
   useEffect(() => {
@@ -61,6 +67,9 @@ export default function AppShell({ notice }) {
 
   return (
     <ToastProvider key={user?.email}>
+      <PreferencesProvider key={scopeKey}>
+        <NotificationProvider>
+          <AssistProvider>
       <div
         className={`app-shell${collapsed ? ' is-collapsed' : ''}${mobileOpen ? ' is-nav-open' : ''}`}
       >
@@ -95,6 +104,9 @@ export default function AppShell({ notice }) {
           </main>
         </div>
       </div>
+          </AssistProvider>
+        </NotificationProvider>
+      </PreferencesProvider>
     </ToastProvider>
   );
 }

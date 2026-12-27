@@ -212,9 +212,11 @@ export function AuthProvider({ children, useMocks = USE_MOCKS }) {
       if (typeof data.tabId !== 'string' || !Number.isFinite(data.at)) return;
       const currentSlug = slugRef.current;
       if (!currentSlug || data.tenantSlug !== currentSlug) return;
-      const currentGeneration = tokenStore.getGeneration(currentSlug);
-      if (!Number.isInteger(data.sessionGeneration) || data.sessionGeneration < currentGeneration) return;
-      // A delayed logout must not clear a session that started after it was sent.
+      // Session generation numbers are per-tab counters. They are not comparable
+      // between tabs, so a valid logout must be accepted from any tab of the
+      // same tenant. The send time guards against a delayed message clearing a
+      // session that started after the logout was sent.
+      if (!Number.isInteger(data.sessionGeneration)) return;
       const startedAt = tokenStore.sessionStartedAt(currentSlug);
       if (startedAt !== null && data.at < startedAt) return;
       authSeq.current += 1;

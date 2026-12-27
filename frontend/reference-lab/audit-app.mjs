@@ -85,7 +85,7 @@ try {
       }
       if(route==='settings'){
         await page.fill('#brand-name','North Coast Design and Research Studio')
-        await page.getByText('Unsaved changes').waitFor()
+        await page.getByText('Unsaved changes', { exact: true }).waitFor()
         await page.getByText('Reset draft').click()
       }
     }
