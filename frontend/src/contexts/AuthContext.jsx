@@ -54,6 +54,12 @@ export function AuthProvider({ children, useMocks = USE_MOCKS }) {
   const slugRef = useRef(slug);
   const logoutFlight = useRef(null);
   const handledUnauthorized = useRef(null);
+  const authChannelRef = useRef(null);
+  const tabIdRef = useRef(
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : Math.random().toString(36).slice(2)
+  );
   slugRef.current = slug;
 
   // Remove obsolete persisted login records once. Live builds also drop demo
@@ -194,6 +200,36 @@ export function AuthProvider({ children, useMocks = USE_MOCKS }) {
 
   useEffect(() => setAuthFailureHandler(invalidate), [invalidate]);
 
+  // Same-origin, tenant-scoped logout propagation. Only nonsecret control
+  // metadata is sent; tokens and profiles are never broadcast.
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return undefined;
+    const channel = new BroadcastChannel('tenantos:auth');
+    authChannelRef.current = channel;
+    channel.onmessage = (event) => {
+      const data = event?.data;
+      if (!data || data.type !== 'logout' || data.tabId === tabIdRef.current) return;
+      if (typeof data.tabId !== 'string' || !Number.isFinite(data.at)) return;
+      const currentSlug = slugRef.current;
+      if (!currentSlug || data.tenantSlug !== currentSlug) return;
+      const currentGeneration = tokenStore.getGeneration(currentSlug);
+      if (!Number.isInteger(data.sessionGeneration) || data.sessionGeneration < currentGeneration) return;
+      // A delayed logout must not clear a session that started after it was sent.
+      const startedAt = tokenStore.sessionStartedAt(currentSlug);
+      if (startedAt !== null && data.at < startedAt) return;
+      authSeq.current += 1;
+      authAbort.current?.abort();
+      authAbort.current = null;
+      clearSession(currentSlug);
+      apiSources.clearTenant(currentSlug);
+      setSession(anonymousSession(currentSlug));
+    };
+    return () => {
+      channel.close();
+      if (authChannelRef.current === channel) authChannelRef.current = null;
+    };
+  }, []);
+
   useEffect(() => {
     if (mockMode || tenantStatus !== 'ready' || !slug) return undefined;
     if (session.status !== 'authenticated' || tokenStore.deadline(slug) === null) return undefined;
@@ -325,6 +361,19 @@ export function AuthProvider({ children, useMocks = USE_MOCKS }) {
     apiSources.clearTenant(slug);
     setSession(anonymousSession(slug));
     setActivity('signing_out');
+    try {
+      const channel = authChannelRef.current || new BroadcastChannel('tenantos:auth');
+      channel.postMessage({
+        type: 'logout',
+        tenantSlug: slug,
+        sessionGeneration: generation,
+        tabId: tabIdRef.current,
+        at: Date.now(),
+      });
+      if (!authChannelRef.current) channel.close();
+    } catch {
+      /* BroadcastChannel unavailable or blocked */
+    }
 
     const flight = { slug, generation };
     flight.promise = Promise.resolve(pending).catch(() => null).then(result => {

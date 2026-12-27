@@ -6,16 +6,64 @@ import './quickJump.css';
  * Parent supplies only permitted pages and actions. Arrow keys move, Enter
  * selects, Escape returns focus. Search covers labels, keywords and groups.
  */
-export default function QuickJump({ commands = [], onSelect, disabled = false }) {
+function readRecentIds(key) {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(parsed) ? parsed.filter((item) => typeof item === 'string').slice(0, 8) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeRecentId(key, id) {
+  try {
+    const next = [id, ...readRecentIds(key).filter((item) => item !== id)].slice(0, 8);
+    localStorage.setItem(key, JSON.stringify(next));
+  } catch {
+    /* storage blocked */
+  }
+}
+
+function normalizeText(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+function scoreCommand(command, query, recentIds) {
+  const label = normalizeText(command.label);
+  const keywords = normalizeText(command.keywords);
+  const group = normalizeText(command.group);
+  const keywordTokens = keywords.split(/\s+/).filter(Boolean);
+  let score = 0;
+  if (label === query) score = 100;
+  else if (label.startsWith(query)) score = 80;
+  else if (keywordTokens.includes(query)) score = 70;
+  else if (label.includes(query)) score = 60;
+  else if (keywords.includes(query)) score = 45;
+  else if (group.includes(query)) score = 25;
+  else return 0;
+  if (recentIds.includes(command.id)) score += 10;
+  return score;
+}
+
+export default function QuickJump({ commands = [], onSelect, disabled = false, recentKey = 'tenantos.recentCommands' }) {
   const dialog = useRef(null);
   const input = useRef(null);
   const uid = useId();
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
-  const normalized = query.trim().toLowerCase();
-  const matches = commands.filter(({ label, keywords = '', group = '' }) =>
-    `${label} ${keywords} ${group}`.toLowerCase().includes(normalized));
+  const normalized = normalizeText(query.trim());
+  const recentIds = readRecentIds(recentKey);
+  const matches = normalized
+    ? commands
+        .map((command) => ({ command, score: scoreCommand(command, normalized, recentIds) }))
+        .filter((entry) => entry.score > 0)
+        .sort((left, right) => right.score - left.score)
+        .map((entry) => entry.command)
+    : commands;
   const active = matches.length ? Math.min(cursor, matches.length - 1) : -1;
 
   function open() {
@@ -61,6 +109,11 @@ export default function QuickJump({ commands = [], onSelect, disabled = false })
 
   function select(command) {
     if (!command || disabled) return;
+    try {
+      writeRecentId(recentKey, command.id);
+    } catch {
+      /* ignore storage failures */
+    }
     close();
     onSelect(command);
   }

@@ -38,7 +38,30 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
       keywords: item.label,
       hint: 'Open workspace page',
       icon: item.icon,
+      permission: routePermissions[item.to],
     })),
+  ];
+
+  if (can('users.read')) {
+    ['active', 'invited', 'suspended'].forEach((status) => {
+      quickCommands.push({
+        id: `users:${status}`,
+        label: `Open ${status} members`,
+        group: 'Members',
+        keywords: `users members ${status} filter`,
+        hint: 'Open the member list with this status',
+        icon: 'users',
+        permission: 'users.read',
+        run: () => {
+          const params = new URLSearchParams(tenantSearch.replace(/^\?/, ''));
+          params.set('status', status);
+          navigate({ pathname: '/users', search: `?${params.toString()}` });
+        },
+      });
+    });
+  }
+
+  quickCommands.push(
     {
       id: 'action:theme',
       label: `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`,
@@ -50,6 +73,7 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
     },
     {
       id: 'action:workspace',
+      permission: undefined,
       label: 'Switch workspace',
       group: 'Workspace',
       keywords: 'tenant launcher directory change workspace',
@@ -59,6 +83,7 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
     },
     {
       id: 'action:signout',
+      permission: undefined,
       label: 'Sign out',
       group: 'Account',
       keywords: 'logout exit session account',
@@ -67,7 +92,7 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
       tone: 'danger',
       run: logout,
     },
-  ];
+  );
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -122,7 +147,9 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
           key={pathname}
           disabled={mobileOpen}
           commands={quickCommands}
+          recentKey={`tenantos.recentCommands.${slug}.${user?.email || 'anonymous'}`}
           onSelect={command => {
+            if (command.permission && !can(command.permission)) return;
             if (typeof command.run === 'function') command.run();
             else navigate({ pathname: command.id, search: tenantSearch });
           }}

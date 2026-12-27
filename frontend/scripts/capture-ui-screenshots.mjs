@@ -133,6 +133,30 @@ function pageForTenant(slug) {
         description: 'Daily request counts alongside the chart.',
       },
       {
+        id: 'dashboard-week',
+        name: 'Usage chart · last 7 dates',
+        file: 'dashboard-week.png',
+        tenant: slug, host,
+        route: routeLabel('/dashboard'), path: '/dashboard', authenticated: true,
+        readyText: 'API requests', readySelector: '.chart-compare',
+        action: async page => {
+          await page.getByLabel('Usage window').selectOption('week');
+        },
+        description: 'Interactive usage chart with a 7-date window and previous-period comparison.',
+      },
+      {
+        id: 'dashboard-layout',
+        name: 'Dashboard layout editor',
+        file: 'dashboard-layout.png',
+        tenant: slug, host,
+        route: routeLabel('/dashboard'), path: '/dashboard', authenticated: true,
+        readyText: 'Edit layout', readySelector: '.layout-editor',
+        action: async page => {
+          await page.getByRole('button', { name: 'Edit layout' }).click();
+        },
+        description: 'Browser-local widget visibility and keyboard reordering controls.',
+      },
+      {
         id: 'users-empty',
         name: 'Filtered members',
         file: 'users-empty.png',
@@ -446,6 +470,10 @@ async function seedContext(context, authenticated, slug, theme) {
         localStorage.setItem('tenantos.sidebar.collapsed', 'false');
         // Fresh mock DB on each page load keeps every capture deterministic.
         localStorage.setItem('tenantos.mockdb.v2', '{}');
+        // Keep each capture deterministic: clear browser-local dashboard layout.
+        Object.keys(localStorage)
+          .filter((key) => key.startsWith('tenantos.dashboard.'))
+          .forEach((key) => localStorage.removeItem(key));
         if (!tenantSlug) return;
         // Demo-only account reference. No token, password or permission profile
         // is persisted; the app resolves the email against the mock database.

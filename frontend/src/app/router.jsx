@@ -8,7 +8,6 @@ import NotFoundPage from '../components/NotFoundPage.jsx';
 import ProtectedRoute from '../components/ProtectedRoute.jsx';
 import StateFeedback from '../components/StateFeedback.jsx';
 import TenantLoginPage from '../features/auth/pages/TenantLoginPage.jsx';
-import DashboardPage from '../features/dashboard/pages/DashboardPage.jsx';
 import WorkspaceLauncherPage from '../features/workspaces/pages/WorkspaceLauncherPage.jsx';
 import { useTenant } from '../hooks/useTenant.js';
 
@@ -18,6 +17,7 @@ const UsersPage = lazy(() => import('../features/users/pages/UsersPage.jsx')
 const RolesPage = lazy(() => import('../features/roles/pages/RolesPage.jsx'));
 const BrandingSettingsPage = lazy(() => import('../features/branding/pages/BrandingSettingsPage.jsx'));
 const BillingPage = lazy(() => import('../features/billing/pages/BillingPage.jsx'));
+const DashboardPage = lazy(() => import('../features/dashboard/pages/DashboardPage.jsx'));
 
 const ERROR_TITLES = {
   not_found: 'Workspace not found',
@@ -101,7 +101,10 @@ export default function AppRoutes() {
             index
             element={<Navigate to={{ pathname: '/dashboard', search: tenantSearch }} replace />}
           />
-          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route
+            path="/dashboard"
+            element={<LazyPage label="Loading dashboard…"><DashboardPage /></LazyPage>}
+          />
           <Route
             path="/users"
             element={guarded('/users', <LazyPage label="Loading users…"><UsersPage /></LazyPage>)}

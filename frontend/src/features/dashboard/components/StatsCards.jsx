@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import Icon from '../../../components/Icon.jsx';
 import { useCountUp } from '../../../hooks/useCountUp.js';
 import { formatNumber, percent } from '../../../utils/format.js';
@@ -21,27 +22,49 @@ function Metric({ value }) {
   return <>{valid ? formatNumber(count) : '—'}</>;
 }
 
-export default function StatsCards({ stats, usage }) {
-  const usagePct = usage ? percent(usage.usedRequests, usage.includedRequests) : 0;
+const validCount = (value) => Number.isFinite(value) && value >= 0;
+
+export default function StatsCards({
+  stats = {},
+  usage,
+  canReadUsers = false,
+  canReadBilling = false,
+  tenantSearch = '',
+}) {
+  const usagePct = usage ? percent(usage.usedRequests, usage.includedRequests) : null;
   const activeUsers = stats.activeUsers;
   const totalRoles = stats.totalRoles;
   const enabledFlags = stats.enabledFlags;
   const totalFlags = stats.totalFlags;
   const usedRequests = usage ? usage.usedRequests : null;
+  const usersAvailable = validCount(activeUsers) && validCount(stats.pendingInvites) && validCount(stats.totalUsers);
+  const rolesAvailable = validCount(totalRoles) && validCount(stats.customRoles);
+  const flagsAvailable = validCount(enabledFlags) && validCount(totalFlags);
+  const usageAvailable = usage && validCount(usedRequests);
 
   const cards = [
     {
       label: 'Active team members',
       ariaValue: formatNumber(activeUsers),
       render: <Metric value={activeUsers} />,
-      hint: `${formatNumber(stats.pendingInvites)} ${stats.pendingInvites === 1 ? 'invite' : 'invites'} pending · ${formatNumber(stats.totalUsers)} total`,
+      hint: usersAvailable
+        ? `${formatNumber(stats.pendingInvites)} ${stats.pendingInvites === 1 ? 'invite' : 'invites'} pending · ${formatNumber(stats.totalUsers)} total`
+        : 'Member statistics unavailable',
+      source: usersAvailable ? 'Demo member records' : 'No data returned',
+      tooltip: 'Members with an active status. Invited and other members are counted separately.',
       icon: 'users',
+      to: canReadUsers ? '/users' : null,
+      linkLabel: 'View members',
     },
     {
       label: 'Active roles',
       ariaValue: formatNumber(totalRoles),
       render: <Metric value={totalRoles} />,
-      hint: `${formatNumber(stats.customRoles)} custom · ${formatNumber(totalRoles - stats.customRoles)} system`,
+      hint: rolesAvailable
+        ? `${formatNumber(stats.customRoles)} custom · ${formatNumber(totalRoles - stats.customRoles)} system`
+        : 'Role statistics unavailable',
+      source: rolesAvailable ? 'Demo role records' : 'No data returned',
+      tooltip: 'Named sets of permissions defined in this workspace.',
       icon: 'shield',
     },
     {
@@ -54,18 +77,26 @@ export default function StatsCards({ stats, usage }) {
           {formatNumber(totalFlags)}
         </>
       ),
-      hint: 'Workspace features enabled',
+      hint: flagsAvailable ? 'Workspace features enabled' : 'Feature flag counts unavailable',
+      source: flagsAvailable ? 'Demo feature flag records' : 'No data returned',
+      tooltip: 'Enabled workspace feature flags out of all available flags.',
       icon: 'flag',
     },
     {
       label: 'API usage this period',
-      ariaValue: usage ? formatNumber(usedRequests) : '—',
-      render: usage ? <Metric value={usedRequests} /> : '—',
-      hint: usage && usagePct !== null
+      ariaValue: usageAvailable ? formatNumber(usedRequests) : '—',
+      render: usageAvailable ? <Metric value={usedRequests} /> : '—',
+      hint: usageAvailable && usagePct !== null
         ? `${usagePct}% of ${formatNumber(usage.includedRequests)} included`
-        : 'Quota unavailable',
+        : usageAvailable
+          ? 'Quota limit unavailable · request count only'
+          : 'Usage unavailable',
+      source: usageAvailable ? 'Demo billing usage' : 'No data returned',
+      tooltip: 'Recorded API requests in the current billing period. The quota bar uses the included limit.',
       icon: 'activity',
-      progress: usage ? usagePct : null,
+      progress: usagePct,
+      to: canReadBilling ? '/billing' : null,
+      linkLabel: 'View usage',
     },
   ];
 
@@ -79,8 +110,8 @@ export default function StatsCards({ stats, usage }) {
           onPointerLeave={clearSpotlight}
         >
           <div className="stat__top">
-            <span className="stat__label">{card.label}</span>
-            <span className="stat__icon" aria-hidden="true">
+            <span className="stat__label" title={card.tooltip}>{card.label}</span>
+            <span className="stat__icon" aria-hidden="true" title={card.tooltip}>
               <Icon name={card.icon} size={17} />
             </span>
           </div>
@@ -97,6 +128,18 @@ export default function StatsCards({ stats, usage }) {
               />
             </div>
           ) : null}
+          <div className="stat__foot">
+            <span className="stat__source">{card.source}</span>
+            {card.to ? (
+              <Link
+                className="stat__link"
+                to={{ pathname: card.to, search: tenantSearch }}
+                aria-label={`${card.linkLabel}: ${card.label}`}
+              >
+                {card.linkLabel}
+              </Link>
+            ) : null}
+          </div>
         </article>
       ))}
     </div>

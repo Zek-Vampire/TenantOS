@@ -413,15 +413,47 @@ export function createApiClient(options = {}) {
     const controller = new AbortController();
     const flight = { generation, controller };
     flights.set(slug, flight);
-    flight.promise = request('POST', endpoints.auth.refresh, {
-      body: {}, raw: true, tenantSlug: slug, signal: controller.signal,
-    }).then(response => {
+    async function performRefresh() {
+      if (controller.signal.aborted) throw cancelledError('live');
+      if (tokens.getGeneration(slug) !== generation) throw cancelledError('live');
+      if (restoreSuppressed(slug)) {
+        throw new ApiError({ status: 401, code: 'UNAUTHORIZED', source: 'live', retryable: false });
+      }
+      const response = await request('POST', endpoints.auth.refresh, {
+        body: {}, raw: true, tenantSlug: slug, signal: controller.signal,
+      });
       const replacement = refreshResponse(response);
       if (controller.signal.aborted || !tokens.rotate(slug, generation, replacement)) {
         throw cancelledError('live');
       }
       return replacement;
-    }).catch(error => {
+    }
+    flight.promise = (async () => {
+      // Cross-tab coordination is best-effort and same-origin only. Web Locks
+      // serializes refresh attempts across tabs without transferring tokens;
+      // each tab still makes its own approved request after it acquires the lock.
+      if (typeof navigator !== 'undefined' && typeof navigator.locks?.request === 'function') {
+        return navigator.locks.request(
+          `tenantos:refresh:${slug}`,
+          { signal: controller.signal },
+          async () => {
+            if (controller.signal.aborted) throw cancelledError('live');
+            if (tokens.getGeneration(slug) !== generation) throw cancelledError('live');
+            if (restoreSuppressed(slug)) {
+              throw new ApiError({ status: 401, code: 'UNAUTHORIZED', source: 'live', retryable: false });
+            }
+            return performRefresh();
+          }
+        );
+      }
+      // Conservative fallback: no cross-tab coordination is available.
+      if (controller.signal.aborted) throw cancelledError('live');
+      if (tokens.getGeneration(slug) !== generation) throw cancelledError('live');
+      if (restoreSuppressed(slug)) {
+        throw new ApiError({ status: 401, code: 'UNAUTHORIZED', source: 'live', retryable: false });
+      }
+      return performRefresh();
+    })().catch(error => {
       if (!restoring && !controller.signal.aborted && tokens.getGeneration(slug) === generation) {
         notifyUnauthorized({ tenantSlug: slug, sessionGeneration: generation, error });
         if (tokens.getGeneration(slug) === generation) tokens.clear(slug);

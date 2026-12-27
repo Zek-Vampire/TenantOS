@@ -24,6 +24,7 @@ export const DEMO_ACCOUNT_PREFIX = 'tenantos.demo.account.';
 
 const memoryTokens = new Map();
 const generations = new Map();
+const sessionStartedAt = new Map();
 const rotationListeners = new Set();
 const signedOut = new Set();
 
@@ -72,13 +73,18 @@ export const tokenStore = {
     if (typeof token === 'string' && token.trim() && (expiresAt === null ||
         (Number.isSafeInteger(expiresIn) && expiresIn > 0 && Number.isSafeInteger(expiresAt)))) {
       memoryTokens.set(slug, { token, expiresAt });
-    } else memoryTokens.delete(slug);
+      sessionStartedAt.set(slug, Date.now());
+    } else {
+      memoryTokens.delete(slug);
+      sessionStartedAt.delete(slug);
+    }
     return bumpGeneration(slug);
   },
   // A rotation replaces a credential inside the same login generation.
   rotate(slug, generation, { accessToken, expiresIn }) {
     if (!slug || this.getGeneration(slug) !== generation) return false;
     const revision = this.revision(slug) + 1;
+    if (!sessionStartedAt.has(slug)) sessionStartedAt.set(slug, Date.now());
     memoryTokens.set(slug, { token: accessToken, expiresAt: Date.now() + expiresIn * 1000, revision });
     rotationListeners.forEach(listener => listener(slug));
     return true;
@@ -94,13 +100,19 @@ export const tokenStore = {
   clear(slug) {
     if (!slug) return 0;
     memoryTokens.delete(slug);
+    sessionStartedAt.delete(slug);
     return bumpGeneration(slug);
   },
   /** Starts a new session instance without an access token (for example demo). */
   beginSession(slug) {
     if (!slug) return 0;
     memoryTokens.delete(slug);
+    sessionStartedAt.set(slug, Date.now());
     return bumpGeneration(slug);
+  },
+  /** Local time when the current session started, used to reject stale logout messages. */
+  sessionStartedAt(slug) {
+    return slug ? sessionStartedAt.get(slug) ?? null : null;
   },
   /** Current session generation for a tenant. Never derived from the token value. */
   getGeneration(slug) {
@@ -109,8 +121,9 @@ export const tokenStore = {
   },
   /** Clears all in-memory tokens and invalidates every generation. */
   clearAll() {
-    const slugs = new Set([...memoryTokens.keys(), ...generations.keys()]);
+    const slugs = new Set([...memoryTokens.keys(), ...generations.keys(), ...sessionStartedAt.keys()]);
     memoryTokens.clear();
+    sessionStartedAt.clear();
     slugs.forEach((slug) => bumpGeneration(slug));
   },
 };

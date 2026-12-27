@@ -1,13 +1,24 @@
 import { safeLogo } from '../../../utils/branding.js';
 import { cleanSubscription, cleanUsage, optionalPanel } from '../../billing/metrics.js';
 import { authMessage } from '../../auth/services/authContract.js';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../../components/Icon.jsx';
 import StateFeedback from '../../../components/StateFeedback.jsx';
 import StatsCards from '../components/StatsCards.jsx';
 import UsageTrend from '../components/UsageTrend.jsx';
 import SetupChecklist from '../components/SetupChecklist.jsx';
+import WorkspaceHealth from '../components/WorkspaceHealth.jsx';
+import InsightsPanel from '../components/InsightsPanel.jsx';
+import DashboardLayoutEditor from '../components/DashboardLayoutEditor.jsx';
+import {
+  clearPreferences,
+  defaultPreferences,
+  loadPreferences,
+  normalizePreferences,
+  savePreferences,
+  visibleWidgets,
+} from '../preferences.js';
 import { useAuthContext } from '../../../contexts/AuthContext.jsx';
 import { useApiResource } from '../../../hooks/useApiResource.js';
 import { usePermission } from '../../../hooks/usePermission.js';
@@ -68,11 +79,49 @@ function AccountOverview() {
 function DemoDashboard() {
   const { slug, tenant, branding, plan, baseDomain, workspaceHost, tenantSearch, usingMocks } =
     useTenant();
-  const { user } = useAuthContext();
+  const { user, can } = useAuthContext();
   const canReadBilling = usePermission('billing.read');
   const canReadUsers = usePermission('users.read');
   const canManageRoles = usePermission('roles.manage');
   const canEditBranding = usePermission('branding.update');
+
+  const [activityCategory, setActivityCategory] = useState('');
+  const [activitySearch, setActivitySearch] = useState('');
+  const [expandedActivity, setExpandedActivity] = useState(() => new Set());
+
+  // Browser-local layout preferences, scoped to this workspace and account.
+  const userKey = user?.id || user?.email || 'anonymous';
+  const [prefs, setPrefs] = useState(
+    () => loadPreferences({ tenantSlug: slug, userKey }).preferences
+  );
+  const [editing, setEditing] = useState(false);
+  const [recovered, setRecovered] = useState(false);
+  const [layoutNotice, setLayoutNotice] = useState('');
+
+  useEffect(() => {
+    const loaded = loadPreferences({ tenantSlug: slug, userKey });
+    setPrefs(loaded.preferences);
+    setRecovered(loaded.recovered);
+    setEditing(false);
+    setLayoutNotice('');
+  }, [slug, userKey]);
+
+  function applyPrefs(next) {
+    const normalized = normalizePreferences(next);
+    setPrefs(normalized);
+    const saved = savePreferences({ tenantSlug: slug, userKey, preferences: normalized });
+    setRecovered(false);
+    setLayoutNotice(saved ? '' : 'Layout changes apply to this page view only. Browser storage is unavailable.');
+  }
+
+  function resetLayout() {
+    clearPreferences({ tenantSlug: slug, userKey });
+    const defaults = defaultPreferences();
+    setPrefs(defaults);
+    setEditing(false);
+    setRecovered(false);
+    setLayoutNotice('Layout reset to the default for this browser.');
+  }
 
   const actions = [
     canReadUsers && { to: '/users', label: 'Manage team', icon: 'users' },
@@ -121,6 +170,270 @@ function DemoDashboard() {
       ? `${formatNumber(data.usage.seatsUsed)} / ${formatNumber(data.usage.seatsIncluded)}`
       : null;
 
+  const activityItems = Array.isArray(data?.activity) ? data.activity : [];
+  const activityCategories = Array.from(new Set(activityItems.map((item) => item.type).filter(Boolean)));
+  const filteredActivity = activityItems.filter((item) => {
+    if (activityCategory && item.type !== activityCategory) return false;
+    const searchValue = activitySearch.trim().toLowerCase();
+    if (searchValue && !`${item.message || ''} ${item.type || ''}`.toLowerCase().includes(searchValue)) return false;
+    return true;
+  });
+  const groupedActivity = filteredActivity.reduce((groups, item) => {
+    const time = item.at ? Date.parse(item.at) : NaN;
+    const key = Number.isFinite(time)
+      ? new Date(time).toLocaleDateString(undefined, { dateStyle: 'medium' })
+      : 'Unknown date';
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(item);
+    return groups;
+  }, {});
+
+  const canUse = (permission) => can(permission);
+  const mainWidgets = visibleWidgets(prefs, 'main', canUse);
+  const sideWidgets = visibleWidgets(prefs, 'side', canUse);
+
+  function renderMainWidget(id) {
+    if (id === 'usage-trend') {
+      if (!data.usage) return null;
+      return (
+        <section className="card" key={id} data-widget="usage-trend">
+          <UsageTrend key={slug} usage={data.usage} />
+        </section>
+      );
+    }
+    if (id === 'insights') {
+      return (
+        <div key={id} data-widget="insights">
+          <InsightsPanel stats={data.stats} usage={data.usage} subscription={data.subscription} />
+        </div>
+      );
+    }
+    if (id === 'activity') {
+      return (
+        <section className="card" key={id} data-widget="activity">
+          <div className="card__head">
+            <div>
+              <h3 className="card__title">Recent activity</h3>
+              <p className="card__subtitle">Latest changes in your workspace.</p>
+            </div>
+            <span className="icon-plate icon-plate--muted" aria-hidden="true">
+              <Icon name="activity" size={17} />
+            </span>
+          </div>
+          <div className="activity-controls">
+            <select
+              aria-label="Filter activity by category"
+              value={activityCategory}
+              onChange={(event) => setActivityCategory(event.target.value)}
+            >
+              <option value="">All categories</option>
+              {activityCategories.map((category) => (
+                <option key={category} value={category}>{category}</option>
+              ))}
+            </select>
+            <input
+              type="search"
+              aria-label="Search activity"
+              placeholder="Search activity"
+              value={activitySearch}
+              onChange={(event) => setActivitySearch(event.target.value)}
+            />
+          </div>
+          {filteredActivity.length ? (
+            <div className="activity-groups">
+              {Object.entries(groupedActivity).map(([date, items]) => (
+                <section key={date} className="activity-group">
+                  <h4 className="activity-group__title">{date}</h4>
+                  <ul className="timeline">
+                    {items.map((item) => {
+                      const expanded = expandedActivity.has(item.id);
+                      return (
+                        <li className="timeline__item" key={item.id}>
+                          <span className="timeline__icon" aria-hidden="true">
+                            <Icon name={ACTIVITY_ICONS[item.type] || 'activity'} size={16} />
+                          </span>
+                          <div className="timeline__body">
+                            <div className="timeline__message">{item.message}</div>
+                            <div className="timeline__time">
+                              {formatDate(item.at, { dateStyle: 'medium', timeStyle: 'short' })}
+                            </div>
+                            {item.details ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="btn btn--ghost btn--sm"
+                                  aria-expanded={expanded}
+                                  onClick={() => setExpandedActivity((previous) => {
+                                    const next = new Set(previous);
+                                    if (next.has(item.id)) next.delete(item.id);
+                                    else next.add(item.id);
+                                    return next;
+                                  })}
+                                >
+                                  {expanded ? 'Hide details' : 'Show details'}
+                                </button>
+                                {expanded ? <p className="muted">{item.details}</p> : null}
+                              </>
+                            ) : null}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <p className="muted">{activityItems.length ? 'No activity matches these filters.' : (data.activity ? 'No activity yet.' : 'Activity unavailable.')}</p>
+          )}
+        </section>
+      );
+    }
+    return null;
+  }
+
+  function renderSideWidget(id) {
+    if (id === 'workspace-health') {
+      return (
+        <div key={id} data-widget="workspace-health">
+          <WorkspaceHealth
+            tenant={tenant}
+            workspaceHost={workspaceHost}
+            slug={slug}
+            stats={data.stats}
+            usage={data.usage}
+            subscription={data.subscription}
+            source="DEMO"
+            tenantSearch={tenantSearch}
+            can={can}
+          />
+        </div>
+      );
+    }
+    if (id === 'setup') {
+      return <SetupChecklist key={id} slug={slug} tasks={setupTasks} tenantSearch={tenantSearch} />;
+    }
+    if (id === 'workspace-card') {
+      return (
+        <section className="card workspace-card" key={id} data-widget="workspace-card">
+          <div className="workspace-card__head">
+            <div className="workspace-card__mark" aria-hidden="true">
+              {safeLogo(branding?.logoUrl) ? (
+                <img key={branding.logoUrl} referrerPolicy="no-referrer" src={safeLogo(branding.logoUrl)} alt="" className="workspace-card__logo" />
+              ) : (
+                initial
+              )}
+            </div>
+            <div className="workspace-card__identity">
+              <div className="workspace-card__name">{workspaceName}</div>
+              <div className="workspace-card__host">
+                {workspaceHost || `${slug}.${baseDomain}`}
+              </div>
+            </div>
+            <span className="badge badge--active">
+              <span className="badge__dot" aria-hidden="true" />
+              {tenant?.status === 'active' ? 'Active' : tenant?.status || 'Active'}
+            </span>
+          </div>
+
+          <div className="tenant-health">
+            <span className="tenant-health__icon" aria-hidden="true">
+              <Icon name="shield" size={17} />
+            </span>
+            <span className="tenant-health__copy">
+              <span className="tenant-health__title">Host-scoped workspace</span>
+              <span className="tenant-health__detail">{workspaceHost || `${slug}.${baseDomain}`}</span>
+            </span>
+            <span className="tenant-health__tag">Isolated</span>
+          </div>
+
+          <dl className="detail-list">
+            <div className="detail-list__row">
+              <dt>Workspace slug</dt>
+              <dd>{tenant?.slug || slug || '—'}</dd>
+            </div>
+            <div className="detail-list__row">
+              <dt>Plan</dt>
+              <dd>{planName || '—'}</dd>
+            </div>
+            <div className="detail-list__row">
+              <dt>Team members</dt>
+              <dd>{formatNumber(data.stats.totalUsers)}</dd>
+            </div>
+            <div className="detail-list__row">
+              <dt>Roles</dt>
+              <dd>{formatNumber(data.stats.totalRoles)}</dd>
+            </div>
+            {seats ? (
+              <div className="detail-list__row">
+                <dt>Seats used</dt>
+                <dd>{seats}</dd>
+              </div>
+            ) : null}
+          </dl>
+
+          {data.subscription ? (
+            <div className="plan-strip">
+              <div>
+                <div className="plan-strip__label">{data.subscription.planName} plan</div>
+                <div className="plan-strip__price">
+                  {formatCurrency(data.subscription.priceCents, data.subscription.currency)}
+                  <span> / {data.subscription.interval}</span>
+                </div>
+              </div>
+              <div className="plan-strip__meta">
+                <span>
+                  Renews {formatDate(data.subscription.renewsOn)}
+                </span>
+                {data.subscription.paymentMethod ? (
+                  <span>
+                    {data.subscription.paymentMethod.brand} ending {data.subscription.paymentMethod.last4}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+        </section>
+      );
+    }
+    if (id === 'quick-actions') {
+      return (
+        <section className="card" key={id} data-widget="quick-actions">
+          <div className="card__head">
+            <div>
+              <h3 className="card__title">Quick actions</h3>
+              <p className="card__subtitle">Shortcuts for your role.</p>
+            </div>
+          </div>
+          {actions.length ? (
+            <div className="quick-actions">
+              {actions.map((action) => (
+                <Link
+                  key={action.to}
+                  className="quick-actions__link"
+                  to={{ pathname: action.to, search: tenantSearch }}
+                >
+                  <span className="quick-actions__icon" aria-hidden="true">
+                    <Icon name={action.icon} size={16} />
+                  </span>
+                  <span className="quick-actions__label">{action.label}</span>
+                  <Icon
+                    name="chevronRight"
+                    size={15}
+                    className="quick-actions__arrow"
+                  />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="muted">No actions are available for your role.</p>
+          )}
+        </section>
+      );
+    }
+    return null;
+  }
+
   return (
     <div className="page">
       <div className="page__header">
@@ -168,162 +481,54 @@ function DemoDashboard() {
                 <button className="btn" onClick={reload}>Retry</button>
               </div>
             )}
-            <StatsCards stats={data.stats} usage={data.usage} />
+
+            <div className="dashboard-toolbar">
+              <span className="dashboard-toolbar__note">
+                Layout preferences are saved in this browser only. They do not sync to other devices.
+              </span>
+              <div className="dashboard-toolbar__actions">
+                {editing ? (
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={resetLayout}>
+                    Reset to default layout
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="btn btn--sm"
+                  aria-pressed={editing}
+                  onClick={() => setEditing((value) => !value)}
+                >
+                  <Icon name={editing ? 'check' : 'layers'} size={14} />
+                  {editing ? 'Done editing layout' : 'Edit layout'}
+                </button>
+              </div>
+            </div>
+            {recovered ? (
+              <p role="status" className="notice">
+                Saved layout could not be read and the default layout was restored.
+              </p>
+            ) : null}
+            {layoutNotice ? <p role="status" className="notice">{layoutNotice}</p> : null}
+            {editing ? (
+              <DashboardLayoutEditor
+                preferences={prefs}
+                onChange={applyPrefs}
+                onReset={resetLayout}
+                onDone={() => setEditing(false)}
+              />
+            ) : null}
+
+            <StatsCards
+              stats={data.stats}
+              usage={data.usage}
+              canReadUsers={canReadUsers}
+              canReadBilling={canReadBilling}
+              tenantSearch={tenantSearch}
+            />
 
             <div className="dashboard-grid">
-              <div className="stack">
-                {data.usage ? (
-                  <section className="card">
-                    <UsageTrend key={slug} usage={data.usage} />
-                  </section>
-                ) : null}
-
-                <section className="card">
-                  <div className="card__head">
-                    <div>
-                      <h3 className="card__title">Recent activity</h3>
-                      <p className="card__subtitle">Latest changes in your workspace.</p>
-                    </div>
-                    <span className="icon-plate icon-plate--muted" aria-hidden="true">
-                      <Icon name="activity" size={17} />
-                    </span>
-                  </div>
-                  {data.activity?.length ? (
-                    <ul className="timeline">
-                      {data.activity.map((item) => (
-                        <li className="timeline__item" key={item.id}>
-                          <span className="timeline__icon" aria-hidden="true">
-                            <Icon name={ACTIVITY_ICONS[item.type] || 'activity'} size={16} />
-                          </span>
-                          <div className="timeline__body">
-                            <div className="timeline__message">{item.message}</div>
-                            <div className="timeline__time">
-                              {formatDate(item.at, { dateStyle: 'medium', timeStyle: 'short' })}
-                            </div>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="muted">{data.activity ? 'No activity yet.' : 'Activity unavailable.'}</p>
-                  )}
-                </section>
-              </div>
-
-              <div className="stack">
-                <SetupChecklist slug={slug} tasks={setupTasks} tenantSearch={tenantSearch} />
-                <section className="card workspace-card">
-                  <div className="workspace-card__head">
-                    <div className="workspace-card__mark" aria-hidden="true">
-                      {safeLogo(branding?.logoUrl) ? (
-                        <img key={branding.logoUrl} referrerPolicy="no-referrer" src={safeLogo(branding.logoUrl)} alt="" className="workspace-card__logo" />
-                      ) : (
-                        initial
-                      )}
-                    </div>
-                    <div className="workspace-card__identity">
-                      <div className="workspace-card__name">{workspaceName}</div>
-                      <div className="workspace-card__host">
-                        {workspaceHost || `${slug}.${baseDomain}`}
-                      </div>
-                    </div>
-                    <span className="badge badge--active">
-                      <span className="badge__dot" aria-hidden="true" />
-                      {tenant?.status === 'active' ? 'Active' : tenant?.status || 'Active'}
-                    </span>
-                  </div>
-
-                  <div className="tenant-health">
-                    <span className="tenant-health__icon" aria-hidden="true">
-                      <Icon name="shield" size={17} />
-                    </span>
-                    <span className="tenant-health__copy">
-                      <span className="tenant-health__title">Host-scoped workspace</span>
-                      <span className="tenant-health__detail">{workspaceHost || `${slug}.${baseDomain}`}</span>
-                    </span>
-                    <span className="tenant-health__tag">Isolated</span>
-                  </div>
-
-                  <dl className="detail-list">
-                    <div className="detail-list__row">
-                      <dt>Workspace slug</dt>
-                      <dd>{tenant?.slug || slug || '—'}</dd>
-                    </div>
-                    <div className="detail-list__row">
-                      <dt>Plan</dt>
-                      <dd>{planName || '—'}</dd>
-                    </div>
-                    <div className="detail-list__row">
-                      <dt>Team members</dt>
-                      <dd>{formatNumber(data.stats.totalUsers)}</dd>
-                    </div>
-                    <div className="detail-list__row">
-                      <dt>Roles</dt>
-                      <dd>{formatNumber(data.stats.totalRoles)}</dd>
-                    </div>
-                    {seats ? (
-                      <div className="detail-list__row">
-                        <dt>Seats used</dt>
-                        <dd>{seats}</dd>
-                      </div>
-                    ) : null}
-                  </dl>
-
-                  {data.subscription ? (
-                    <div className="plan-strip">
-                      <div>
-                        <div className="plan-strip__label">{data.subscription.planName} plan</div>
-                        <div className="plan-strip__price">
-                          {formatCurrency(data.subscription.priceCents, data.subscription.currency)}
-                          <span> / {data.subscription.interval}</span>
-                        </div>
-                      </div>
-                      <div className="plan-strip__meta">
-                        <span>
-                          Renews {formatDate(data.subscription.renewsOn)}
-                        </span>
-                        {data.subscription.paymentMethod ? (
-                          <span>
-                            {data.subscription.paymentMethod.brand} ending {data.subscription.paymentMethod.last4}
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-                  ) : null}
-                </section>
-
-                <section className="card">
-                  <div className="card__head">
-                    <div>
-                      <h3 className="card__title">Quick actions</h3>
-                      <p className="card__subtitle">Shortcuts for your role.</p>
-                    </div>
-                  </div>
-                  {actions.length ? (
-                    <div className="quick-actions">
-                      {actions.map((action) => (
-                        <Link
-                          key={action.to}
-                          className="quick-actions__link"
-                          to={{ pathname: action.to, search: tenantSearch }}
-                        >
-                          <span className="quick-actions__icon" aria-hidden="true">
-                            <Icon name={action.icon} size={16} />
-                          </span>
-                          <span className="quick-actions__label">{action.label}</span>
-                          <Icon
-                            name="chevronRight"
-                            size={15}
-                            className="quick-actions__arrow"
-                          />
-                        </Link>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="muted">No actions are available for your role.</p>
-                  )}
-                </section>
-              </div>
+              <div className="stack">{mainWidgets.map((widget) => renderMainWidget(widget.id))}</div>
+              <div className="stack">{sideWidgets.map((widget) => renderSideWidget(widget.id))}</div>
             </div>
           </>
         ) : null}

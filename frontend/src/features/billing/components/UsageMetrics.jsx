@@ -4,6 +4,9 @@ import { formatDate, formatNumber, percent } from '../../../utils/format.js';
 
 function Meter({ label, used, limit, unit = 'requests', footLabel }) {
   const pct = percent(used, limit);
+  if (limit === Infinity) {
+    return <p>{label}: {formatNumber(used)} {unit}. No limit is set for this resource.</p>;
+  }
   if (pct === null) return <p>{label}: {formatNumber(used)} {unit}. Quota unavailable.</p>;
   return (
     <div className="meter">
@@ -98,6 +101,16 @@ function DailyBars({ days }) {
 
 export default function UsageMetrics({ usage }) {
   const overage = usage.usedRequests - usage.includedRequests;
+  const seatsPct = percent(usage.seatsUsed, usage.seatsIncluded);
+
+  // Resource indicators use text labels as well as colour.
+  const usageStatus = percent(usage.usedRequests, usage.includedRequests) === null
+    ? 'Quota unknown'
+    : overage > 0
+      ? 'Over quota'
+      : percent(usage.usedRequests, usage.includedRequests) >= 90
+        ? 'Near quota'
+        : 'Within quota';
 
   return (
     <section className="card usage-card">
@@ -153,6 +166,20 @@ export default function UsageMetrics({ usage }) {
             </p>
           </div>
         ) : null}
+      </div>
+
+      <div className="usage-status-row">
+        <span className={`badge ${usageStatus === 'Over quota' ? 'badge--danger' : usageStatus === 'Near quota' ? 'badge--pending' : usageStatus === 'Within quota' ? 'badge--active' : ''}`}>
+          <span className="badge__dot" aria-hidden="true" />
+          {usageStatus}
+        </span>
+        {typeof usage.seatsIncluded === 'number' && seatsPct !== null ? (
+          <span className={`badge ${seatsPct >= 100 ? 'badge--danger' : seatsPct >= 80 ? 'badge--pending' : 'badge--active'}`}>
+            <span className="badge__dot" aria-hidden="true" />
+            Seats: {seatsPct >= 100 ? 'Full' : seatsPct >= 80 ? 'Near full' : 'Available'}
+          </span>
+        ) : null}
+        <span className="muted usage-status-row__note">Status labels use local display thresholds. They are not billing actions.</span>
       </div>
 
       <div className="usage-charts">

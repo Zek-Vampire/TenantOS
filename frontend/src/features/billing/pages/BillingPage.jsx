@@ -2,6 +2,7 @@ import { cleanSubscription, cleanUsage, optionalPanel } from '../../billing/metr
 import { useCallback } from 'react';
 import Icon from '../../../components/Icon.jsx';
 import UsageMetrics from '../components/UsageMetrics.jsx';
+import UsageReport from '../components/UsageReport.jsx';
 import StateFeedback from '../../../components/StateFeedback.jsx';
 import { useApiResource } from '../../../hooks/useApiResource.js';
 import { useTenant } from '../../../hooks/useTenant.js';
@@ -121,6 +122,7 @@ export default function BillingPage() {
             </section>}
 
             {data.usage && <UsageMetrics usage={data.usage} />}
+            {data.usage && <UsageReport usage={data.usage} demo={Boolean(usingMocks)} slug={slug} />}
           </>
         ) : null}
       </StateFeedback>

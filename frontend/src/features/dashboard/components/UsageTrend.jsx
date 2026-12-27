@@ -1,5 +1,11 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import UsageData, { measured } from '../../../components/UsageData.jsx';
+import {
+  comparePeriods,
+  filterByDateRange,
+  summarizeUsage,
+  validDaily,
+} from '../analytics.js';
 import { formatDate, formatNumber, percent } from '../../../utils/format.js';
 
 const WIDTH = 600;
@@ -8,18 +14,36 @@ const PAD_LEFT = 46;
 const PAD_RIGHT = 12;
 const PAD_Y = 18;
 
+function rangeLabel(range, count) {
+  if (range === 'week') return `Last ${count} recorded dates`;
+  if (range === 'custom') return `Custom range · ${count} dates`;
+  return `All dates · ${count}`;
+}
+
 /** Line chart of daily API requests. It only draws data returned by /billing/usage. */
 export default function UsageTrend({ usage }) {
   const [range, setRange] = useState('all');
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
   const [hoverIndex, setHoverIndex] = useState(null);
+  const [selectedIndex, setSelectedIndex] = useState(null);
   const svgRef = useRef(null);
   const chartId = useId().replace(/:/g, '');
   const lineGradient = `usage-line-${chartId}`;
   const areaGradient = `usage-area-${chartId}`;
-  const available = (Array.isArray(usage.daily) ? usage.daily : []).filter(day =>
-    day?.date && formatDate(day.date) !== '—');
-  const records = range === 'all' ? available : available.slice(-7);
+  const available = useMemo(() => validDaily(usage?.daily), [usage?.daily]);
+  const records = useMemo(() => {
+    if (range === 'week') return available.slice(-7);
+    if (range === 'custom') {
+      if (customFrom && customTo && customFrom > customTo) return [];
+      return filterByDateRange(available, { from: customFrom, to: customTo });
+    }
+    return available;
+  }, [available, range, customFrom, customTo]);
   const days = records.filter(measured);
+  const summary = useMemo(() => summarizeUsage(usage), [usage]);
+  const comparison = useMemo(() => comparePeriods(available, days.length), [available, days.length]);
+
   if (!available.some(measured)) {
     return (
       <div className="card__head">
@@ -32,10 +56,23 @@ export default function UsageTrend({ usage }) {
   }
 
   if (!days.length) {
-    return <div className="card__head">
-      <p>No readings in this window.</p>
-      <button type="button" className="btn" onClick={() => setRange('all')}>Show all dates</button>
-    </div>;
+    return (
+      <div className="card__head">
+        <p>No readings in this window.</p>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setRange('all');
+            setCustomFrom('');
+            setCustomTo('');
+            setSelectedIndex(null);
+          }}
+        >
+          Show all dates
+        </button>
+      </div>
+    );
   }
 
   const max = Math.max(...days.map((day) => day.requests), 1);
@@ -64,9 +101,14 @@ export default function UsageTrend({ usage }) {
   const total = days.reduce((sum, day) => sum + day.requests, 0);
   const peak = days.reduce((best, day) => (day.requests > best.requests ? day : best), days[0]);
   const quotaPct = percent(usage.usedRequests, usage.includedRequests);
-  const activeIndex = hoverIndex ?? null;
-  const activeDay = activeIndex !== null ? days[activeIndex] : null;
-  const activePoint = activeIndex !== null ? points[activeIndex] : null;
+  const activeIndex = hoverIndex ?? selectedIndex;
+  const activeDay = activeIndex !== null && activeIndex < days.length ? days[activeIndex] : null;
+  const activePoint = activeIndex !== null && activeIndex < points.length ? points[activeIndex] : null;
+
+  function resetSelection() {
+    setHoverIndex(null);
+    setSelectedIndex(null);
+  }
 
   function handlePointerMove(event) {
     const svg = svgRef.current;
@@ -84,35 +126,97 @@ export default function UsageTrend({ usage }) {
         <div>
           <h3 className="card__title">API requests</h3>
           <p className="card__subtitle">
-            {days.length} recorded days · {formatNumber(total)} requests
+            {rangeLabel(range, days.length)} · {formatNumber(total)} requests
           </p>
         </div>
-        {available.length > 7 && (
-          <label className="usage-window">
-            Show
-            <select aria-label="Usage window" value={range} onChange={event => {
-              setHoverIndex(null);
-              setRange(event.target.value);
-            }}>
-              <option value="all">All dates</option>
-              <option value="week">Last 7 dates</option>
-            </select>
-          </label>
-        )}
-        <span className="badge badge--brand" title="Full billing period">{quotaPct === null ? 'Quota unavailable' : quotaPct + '% of quota'}</span>
+        <div className="usage-controls">
+          {available.length > 7 && (
+            <label className="usage-window">
+              Show
+              <select
+                aria-label="Usage window"
+                value={range}
+                onChange={(event) => {
+                  resetSelection();
+                  setRange(event.target.value);
+                }}
+              >
+                <option value="all">All dates · {available.length}</option>
+                <option value="week">Last 7 recorded dates</option>
+                <option value="custom">Custom range</option>
+              </select>
+            </label>
+          )}
+          <span className="badge badge--brand" title="Full billing period">
+            {quotaPct === null ? 'Quota unavailable' : `${quotaPct}% of quota`}
+          </span>
+        </div>
       </div>
 
-      <div className="chart-wrap"
+      {range === 'custom' && (
+        <div className="chart-range">
+          <label className="usage-window">
+            From
+            <input
+              type="date"
+              aria-label="Chart start date"
+              value={customFrom}
+              min={available[0].date}
+              max={available[available.length - 1].date}
+              onChange={(event) => {
+                resetSelection();
+                setCustomFrom(event.target.value);
+              }}
+            />
+          </label>
+          <label className="usage-window">
+            To
+            <input
+              type="date"
+              aria-label="Chart end date"
+              value={customTo}
+              min={available[0].date}
+              max={available[available.length - 1].date}
+              onChange={(event) => {
+                resetSelection();
+                setCustomTo(event.target.value);
+              }}
+            />
+          </label>
+          <span className="muted chart-range__note">
+            {customFrom && customTo && customFrom > customTo
+              ? 'The start date is after the end date, so no dates are shown. '
+              : ''}
+            Available records: {formatDate(available[0].date)} – {formatDate(available[available.length - 1].date)}.
+          </span>
+        </div>
+      )}
+
+      <div
+        className="chart-wrap"
         tabIndex={0}
         role="group"
-        aria-label="Daily usage. Use left and right arrows to inspect dates."
+        aria-label="Daily usage chart. Use left and right arrows to inspect dates. Press Enter to keep a date selected."
         onBlur={() => setHoverIndex(null)}
-        onKeyDown={event => {
-          if (!['ArrowRight', 'ArrowLeft'].includes(event.key)) return;
-          event.preventDefault();
-          const next = (hoverIndex ?? -1) + (event.key === 'ArrowRight' ? 1 : -1);
-          setHoverIndex(Math.max(0, Math.min(days.length - 1, next)));
-        }}>
+        onKeyDown={(event) => {
+          const current = activeIndex ?? -1;
+          if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+            event.preventDefault();
+            const next = current + (event.key === 'ArrowRight' ? 1 : -1);
+            setHoverIndex(Math.max(0, Math.min(days.length - 1, next)));
+          } else if (event.key === 'Home' || event.key === 'End') {
+            event.preventDefault();
+            setHoverIndex(event.key === 'Home' ? 0 : days.length - 1);
+          } else if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            if (activeIndex !== null && activeIndex < days.length) {
+              setSelectedIndex(selectedIndex === activeIndex ? null : activeIndex);
+            }
+          } else if (event.key === 'Escape') {
+            resetSelection();
+          }
+        }}
+      >
         <svg
           key={`${range}-${days[0].date}-${days.length}`}
           ref={svgRef}
@@ -121,12 +225,12 @@ export default function UsageTrend({ usage }) {
           role="img"
           aria-label={`Daily API requests for ${days.length} recorded days. Peak ${formatNumber(peak.requests)} requests on ${formatDate(peak.date)}.`}
           style={{ '--chart-line': `url(#${lineGradient})`, '--chart-area': `url(#${areaGradient})` }}
-          onPointerDown={event => {
+          onPointerDown={(event) => {
             if (event.pointerType === 'touch') event.currentTarget.parentElement.focus({ preventScroll: true });
             handlePointerMove(event);
           }}
           onPointerMove={handlePointerMove}
-          onPointerLeave={event => {
+          onPointerLeave={(event) => {
             if (event.pointerType !== 'touch') setHoverIndex(null);
           }}
         >
@@ -177,12 +281,14 @@ export default function UsageTrend({ usage }) {
               r={
                 index === activeIndex
                   ? 5
-                  : index === points.length - 1
-                    ? 4
-                    : 2.5
+                  : index === selectedIndex
+                    ? 5
+                    : index === points.length - 1
+                      ? 4
+                      : 2.5
               }
               className={
-                index === activeIndex || index === points.length - 1
+                index === activeIndex || index === selectedIndex || index === points.length - 1
                   ? 'chart__dot is-last'
                   : 'chart__dot'
               }
@@ -190,7 +296,9 @@ export default function UsageTrend({ usage }) {
           ))}
         </svg>
         <span className="sr-only" aria-live="polite">
-          {activeDay && formatDate(activeDay.date) + ': ' + formatNumber(activeDay.requests) + ' requests'}
+          {activeDay
+            ? `${formatDate(activeDay.date)}: ${formatNumber(activeDay.requests)} requests${selectedIndex === activeIndex ? ', selected' : ''}`
+            : ''}
         </span>
         {activeDay && activePoint ? (
           <div
@@ -218,7 +326,19 @@ export default function UsageTrend({ usage }) {
         </span>
         <span>{formatDate(days[days.length - 1].date)}</span>
       </div>
+
+      <p className="chart-compare">
+        {comparison.available
+          ? `Compared with the previous ${comparison.size} recorded ${comparison.size === 1 ? 'day' : 'days'} (${formatNumber(comparison.previousTotal)} requests): ${
+              comparison.deltaPct > 0 ? '+' : ''
+            }${comparison.deltaPct}% ${comparison.direction === 'flat' ? '(unchanged)' : comparison.direction}.`
+          : `Comparison unavailable: ${comparison.reason}`}
+      </p>
+
       <UsageData records={records} />
+      <p className="sr-only">
+        Summary: {summary.dayCount} measured {summary.dayCount === 1 ? 'day' : 'days'}, {formatNumber(total)} requests in the selected window.
+      </p>
     </>
   );
 }
