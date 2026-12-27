@@ -205,15 +205,16 @@ function pageForTenant(slug) {
         route: routeLabel('/roles'),
         path: '/roles',
         authenticated: true,
-        readyText: 'Name the role and choose the permissions it grants.',
+        readyText: 'Create the role first. It starts without permissions.',
         readySelector: '.role-editor',
         action: async (page) => {
           await page.getByRole('button', { name: 'Create custom role' }).click();
           await page.fill('#role-name', 'Custom reviewer');
-          await page.locator('.permission-group input').first().check();
-          await page.locator('.role-changes summary').click();
+          await page.fill('#role-key', 'custom_reviewer');
         },
-        description: 'Create custom role form with grouped permission checkboxes.',
+        // Filling the key scrolls the phone viewport. Reset it before the full-page capture.
+        afterReady: page => page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })),
+        description: 'Create a custom role with a permanent key and no initial grants.',
       },
       {
         id: 'permissions',
@@ -231,10 +232,12 @@ function pageForTenant(slug) {
         action: async (page) => {
           await page
             .locator('.role-list__item')
-            .filter({ has: page.locator('.role-list__label', { hasText: /^Manager$/ }) })
+            .filter({ has: page.locator('.role-list__label', { hasText: /^Billing Manager$/ }) })
             .click();
+          await page.locator('.permission-group input').first().check();
+          await page.locator('.role-changes summary').click();
         },
-        description: 'Permission groups for the Manager role with select-all controls.',
+        description: 'Review proposed permission additions to the custom Billing Manager role.',
       },
       {
         id: 'billing',

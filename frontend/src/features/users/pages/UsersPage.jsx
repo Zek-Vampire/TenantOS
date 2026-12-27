@@ -1,3 +1,4 @@
+import { assignable } from '../../roles/rolePolicy.js';
 import { orderMembers } from '../orderMembers';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import FilterChips from '../../../components/FilterChips.jsx';
@@ -150,6 +151,7 @@ export default function UsersPage({ filter, onFilter } = {}) {
       toast.notify(message);
       reload();
     } catch (err) {
+      if (err.code === 'MEMBERSHIP_ROLE_CONFLICT') reload();
       setRowError(err.message);
     } finally {
       setBusyId(null);
@@ -157,8 +159,11 @@ export default function UsersPage({ filter, onFilter } = {}) {
   }
 
   function changeRole(user, roleId) {
-    if (canAssign) return updateMember(user,
-      () => usersService.updateUserRole(user.id, roleId, slug), 'Role updated for ' + user.email);
+    const current = data.roles.items.find(role => role.id === user.roleId);
+    const target = data.roles.items.find(role => role.id === roleId);
+    if (canAssign && assignable(current) && assignable(target) && user.status === 'active' &&
+        user.id !== currentUser?.id) return updateMember(user,
+      () => usersService.updateUserRole(user.id, roleId, slug, current.key), 'Role updated for ' + user.email);
   }
 
   function toggleMembership(user) {
@@ -626,7 +631,8 @@ export default function UsersPage({ filter, onFilter } = {}) {
                           </div>
                         </td>
                         <td data-label="Role">
-                          {canAssign && user.email !== currentUser?.email ? (
+                          {canAssign && user.id !== currentUser?.id && user.email !== currentUser?.email &&
+                          user.status === 'active' && data.roles.items.some(r => r.id === user.roleId && assignable(r)) ? (
                             <select
                               className="table-select"
                               aria-label={`Role for ${user.email}`}
@@ -634,7 +640,7 @@ export default function UsersPage({ filter, onFilter } = {}) {
                               disabled={Boolean(busyId) || bulkBusy}
                               onChange={(event) => changeRole(user, event.target.value)}
                             >
-                              {data.roles.items.map((role) => (
+                              {data.roles.items.filter(assignable).map((role) => (
                                 <option key={role.id} value={role.id}>
                                   {role.name}
                                 </option>
@@ -763,7 +769,7 @@ export default function UsersPage({ filter, onFilter } = {}) {
 
       <InviteUserDialog
         open={canInvite && dialogOpen}
-        roles={data?.roles.items || []}
+        roles={data?.roles.items.filter(assignable) || []}
         onClose={() => setDialogOpen(false)}
         onInvited={(user) => {
           toast.notify(`Demo invitation recorded for ${user?.email || 'the new teammate'}.`);

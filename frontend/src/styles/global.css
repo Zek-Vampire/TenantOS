@@ -4260,3 +4260,17 @@ textarea[aria-invalid='true'] {
   .role-changes[open] ul { animation: access-review 150ms ease-out; }
   @keyframes access-review { from { opacity: .45; transform: translateY(-3px); } }
 }
+
+/* Workspace role inspection */
+.role-search { padding: 12px 16px; }
+.role-search input { width: 100%; min-width: 0; }
+.role-editor, .role-list__item, .role-editor__head > div, .permission-option span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.role-editor__head { flex-wrap: wrap; }
+.role-editor__head > div { flex: 1 1 230px; }
+.permission-key { display: block; color: var(--color-text-secondary); font-size: 0.8rem; }
+.role-editor .permission-group { min-inline-size: 0; }
+.role-review button { margin-top: 8px; }
+.role-editor .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }

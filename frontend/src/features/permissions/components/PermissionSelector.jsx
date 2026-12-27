@@ -1,9 +1,10 @@
+import { catalogue } from '../../roles/rolePolicy.js';
 import { useEffect, useRef } from 'react';
 
 function GroupCheckbox({ group, value, disabled, onChange }) {
   const ref = useRef(null);
   const checkedCount = group.permissions.filter((permission) => value.includes(permission.key)).length;
-  const allChecked = checkedCount === group.permissions.length;
+  const allChecked = group.permissions.length > 0 && checkedCount === group.permissions.length;
   const someChecked = checkedCount > 0 && !allChecked;
 
   useEffect(() => {
@@ -53,6 +54,8 @@ export default function PermissionSelector({ groups = [], value = [], onChange, 
   return (
     <div className="permission-groups">
       {groups.map((group) => {
+        const eligible = group.permissions.filter(p => !p.disabled &&
+          catalogue.includes(p.key.includes('.') ? p.key : group.resource + '.' + p.key));
         const groupCount = group.permissions.filter((permission) => value.includes(permission.key)).length;
         return (
           <fieldset key={group.resource} className="permission-group">
@@ -63,9 +66,9 @@ export default function PermissionSelector({ groups = [], value = [], onChange, 
               </span>
             </legend>
             <GroupCheckbox
-              group={group}
+              group={{ ...group, permissions: eligible }}
               value={value}
-              disabled={disabled}
+              disabled={disabled || !eligible.length}
               onChange={toggleGroup}
             />
             <div className="permission-group__items">
@@ -74,10 +77,10 @@ export default function PermissionSelector({ groups = [], value = [], onChange, 
                   <input
                     type="checkbox"
                     checked={value.includes(permission.key)}
-                    disabled={disabled}
+                    disabled={disabled || !eligible.includes(permission)}
                     onChange={() => toggle(permission.key)}
                   />
-                  <span>{permission.label}</span>
+                  <span>{permission.label}<small className="permission-key">{permission.key}</small></span>
                 </label>
               ))}
             </div>

@@ -2,8 +2,10 @@
  * Mock handlers for the endpoints the backend has not shipped yet (Week 3-4).
  * Their response shapes are local fixtures, not approved HTTP contracts.
  */
+import { assignable } from '../../features/roles/rolePolicy.js';
+import { mutateDemoRole, demoCatalogue } from './demoRoles.js';
 import { ApiError } from '../apiError.js';
-import { FEATURE_FLAGS, PERMISSIONS, RESOURCE_LABELS, getTenantDb, saveTenantDb } from './mockDb.js';
+import { FEATURE_FLAGS, getTenantDb, saveTenantDb } from './mockDb.js';
 
 /** Sentinel: no mock for this route, try the network instead. */
 export const MOCK_MISS = Symbol('mock-miss');
@@ -79,7 +81,7 @@ export function resolveDemoUser({ tenantSlug, email }) {
     email: stored.email,
     roleId: role?.id ?? stored.roleId,
     role: role?.name || stored.role,
-    permissions: Array.isArray(role?.permissions) ? [...role.permissions] : [],
+    permissions: role?.isActive && Array.isArray(role.permissions) ? [...role.permissions] : [],
   };
 }
 
@@ -341,7 +343,7 @@ const routes = [
         });
       }
       const role = db.roles.find((item) => item.id === body?.roleId);
-      if (!role) throw badRequest('Pick a role.', [{ field: 'roleId', message: 'Pick a role.' }]);
+      if (!assignable(role)) throw badRequest('Pick a role.', [{ field: 'roleId', message: 'Pick a role.' }]);
       const user = {
         id: `usr-${Date.now()}`,
         name: body?.name || titleCase(localPart(email)) || 'Teammate',
@@ -365,7 +367,14 @@ const routes = [
       if (!user) throw notFound('User');
       if (body?.roleId) {
         const role = db.roles.find((item) => item.id === body.roleId);
-        if (!role) throw badRequest('Unknown role.', [{ field: 'roleId', message: 'Pick a role.' }]);
+        const current = db.roles.find(item => item.id === user.roleId);
+        if (current?.key === 'owner' || role?.key === 'owner') throw forbidden('Ownership changes are protected.');
+        // Existing demo-only invitation edits have no membership precondition.
+        const legacyInvite = user.status === 'invited' && body.expectedRole === undefined;
+        if (!current || (!legacyInvite && user.status !== 'active') ||
+            (body.expectedRole !== undefined && body.expectedRole !== current.key))
+          throw new ApiError({ status: 409, code: 'MEMBERSHIP_ROLE_CONFLICT', message: 'Membership changed. Review the current role before assigning again.' });
+        if (!assignable(role)) throw badRequest('Unknown role.', [{ field: 'roleId', message: 'Pick a role.' }]);
         user.roleId = role.id;
         user.role = role.name;
       }
@@ -406,94 +415,22 @@ const routes = [
   {
     method: 'POST',
     match: /^\/roles\/?$/,
-    run({ tenantSlug, body }) {
-      const db = getTenantDb(tenantSlug);
-      const name = String(body?.name || '').trim();
-      if (!name)
-        throw badRequest('Role name is required.', [{ field: 'name', message: 'Enter a role name.' }]);
-      if (db.roles.some((role) => role.name.toLowerCase() === name.toLowerCase())) {
-        throw new ApiError({
-          status: 409,
-          code: 'ROLE_EXISTS',
-          message: 'A role with that name exists.',
-          details: [{ field: 'name', message: 'Name is taken.' }],
-        });
-      }
-      const role = {
-        id: `role-${Date.now()}`,
-        name,
-        description: body?.description || '',
-        isSystem: false,
-        permissions: Array.isArray(body?.permissions) ? body.permissions : [],
-      };
-      db.roles.push(role);
-      saveTenantDb(tenantSlug, db);
-      return { role: { ...role, memberCount: 0 } };
-    },
+    run: request => mutateDemoRole('create', request),
   },
   {
     method: 'PUT',
     match: /^\/roles\/([^/]+)\/?$/,
-    run({ tenantSlug, body, params }) {
-      const db = getTenantDb(tenantSlug);
-      const role = db.roles.find((item) => item.id === params[0]);
-      if (!role) throw notFound('Role');
-      if (role.isSystem && body?.name && body.name !== role.name) {
-        throw forbidden('System role names cannot change.');
-      }
-      if (body?.name !== undefined && (!body.name.trim() || db.roles.some(other =>
-        other.id !== role.id && other.name.toLowerCase() === body.name.trim().toLowerCase()
-      ))) throw badRequest('Choose a unique role name.');
-      Object.assign(role, {
-        name: body?.name ?? role.name,
-        description: body?.description ?? role.description,
-        permissions: Array.isArray(body?.permissions) ? body.permissions : role.permissions,
-      });
-      db.users.forEach((user) => {
-        if (user.roleId === role.id) user.role = role.name;
-      });
-      saveTenantDb(tenantSlug, db);
-      return {
-        role: {
-          ...role,
-          memberCount: db.users.filter((user) => user.roleId === role.id).length,
-        },
-      };
-    },
+    run: request => mutateDemoRole('update', request),
   },
   {
     method: 'DELETE',
     match: /^\/roles\/([^/]+)\/?$/,
-    run({ tenantSlug, params }) {
-      const db = getTenantDb(tenantSlug);
-      const role = db.roles.find((item) => item.id === params[0]);
-      if (!role) throw notFound('Role');
-      if (role.isSystem) throw forbidden('System roles cannot be deleted.');
-      if (db.users.some((user) => user.roleId === role.id)) {
-        throw new ApiError({
-          status: 409,
-          code: 'ROLE_IN_USE',
-          message: 'Move users to another role first.',
-        });
-      }
-      db.roles = db.roles.filter((item) => item.id !== role.id);
-      saveTenantDb(tenantSlug, db);
-      return { ok: true };
-    },
+    run: request => mutateDemoRole('delete', request),
   },
   {
     method: 'GET',
     match: /^\/permissions\/?$/,
-    run() {
-      return {
-        items: PERMISSIONS,
-        groups: Object.entries(RESOURCE_LABELS).map(([resource, label]) => ({
-          resource,
-          label,
-          permissions: PERMISSIONS.filter((permission) => permission.resource === resource),
-        })),
-      };
-    },
+    run: demoCatalogue,
   },
   {
     method: 'GET',

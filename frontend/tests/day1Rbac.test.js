@@ -4,21 +4,7 @@ import { OPERATIONS } from '../src/services/endpoints.js';
 import { PERMISSIONS } from '../src/services/mock/mockDb.js';
 import { resolveDemoUser } from '../src/services/mock/mockHandlers.js';
 
-// Test-only seed reference from M2 policy.js at e5820ee. Never a live grant source.
-const catalogue = [
-  'users.read', 'users.invite', 'users.update', 'users.remove',
-  'roles.read', 'roles.create', 'roles.update', 'roles.delete', 'roles.assign',
-  'projects.read', 'projects.create', 'projects.update', 'projects.delete',
-  'branding.read', 'branding.update', 'billing.read', 'billing.update',
-  'audit_logs.read', 'tenant_settings.read', 'tenant_settings.update',
-];
-const seed = {
-  owner: [...catalogue],
-  admin: [...catalogue],
-  manager: ['users.read', 'roles.read', 'projects.read', 'projects.create', 'projects.update', 'tenant_settings.read'],
-  viewer: ['users.read', 'roles.read', 'projects.read', 'tenant_settings.read'],
-  member: [], // provisional
-};
+import { catalogue, seed } from '../src/features/roles/rolePolicy.js';
 
 it('keeps the nine demo keys distinct from the twenty-key seed policy', () => {
   expect(catalogue).toHaveLength(20);

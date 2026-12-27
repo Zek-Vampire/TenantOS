@@ -46,7 +46,7 @@ try {
     for(const route of ['settings','roles']){
       await page.goto(base+'/'+route)
       if(route==='roles'){
-        await page.getByRole('button',{name:'Create custom role'}).click()
+        await page.locator('.role-list__item').filter({hasText:'Billing Manager'}).click()
         await page.locator('.permission-group input').first().check()
       }
       const control=page.locator(route==='roles'?'.permission-group input:checked':'.switch input:checked + .switch__track').first()

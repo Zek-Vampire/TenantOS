@@ -9,11 +9,12 @@ const server = await preview({ preview: {
 let browser;
 try {
   browser = await chromium.launch();
-  const page = await browser.newPage();
+  const context = await browser.newContext();
+  const page = await context.newPage();
   page.setDefaultTimeout(6000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.route('**/*', route => {
+  await context.route('**/*', route => {
     const url = new URL(route.request().url());
     return (url.hostname === 'localhost' || url.hostname.endsWith('.localhost')) &&
       !url.pathname.startsWith('/api/') ? route.continue() : route.abort();
@@ -83,6 +84,10 @@ try {
     await page.goto(origin + '/roles');
     await page.getByRole('button', { name: 'Create custom role' }).click();
     await page.fill('#role-name', 'QA reviewer');
+    await page.fill('#role-key', 'qa_reviewer');
+    await page.getByRole('button', { name: 'Create role', exact:true }).click();
+    await page.getByText('Edit role: QA reviewer').waitFor();
+    assert.equal(await page.locator('.permission-option input:checked').count(), 0);
     const permission = page.locator('.permission-group input').first();
     await permission.check();
     const review = page.locator('.role-changes summary');
@@ -93,8 +98,49 @@ try {
     await permission.uncheck();
     assert.equal(await review.count(), 0);
     await permission.check();
-    await page.getByRole('button', { name: 'Create role', exact:true }).click();
-    await page.getByText('Edit role: QA reviewer').waitFor();
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.locator('.role-editor__head').filter({hasText:'Revision 1'}).waitFor();
+    assert.equal(await page.locator('.permission-option input:checked').count(), 4);
+    await page.getByRole('searchbox', {name:'Search roles'}).fill('qa_reviewer');
+    assert.equal(await page.locator('.role-list__item').count(), 1);
+    // A second editor changes metadata after this tab has started a draft.
+    await page.fill('#role-name', 'Local draft');
+    const second = await context.newPage();
+    second.on('pageerror', error => errors.push(error.message));
+    second.setDefaultTimeout(6000);
+    try {
+      await second.goto(origin + '/roles');
+      await second.locator('.role-list__label').filter({hasText:'QA reviewer'}).click();
+      await second.fill('#role-description','Concurrent edit');
+      await second.getByRole('button',{name:'Save changes'}).click();
+      await second.locator('.role-editor__head').filter({hasText:'Revision 2'}).waitFor();
+    } finally {
+      await second.close();
+    }
+    const save = page.getByRole('button',{name:'Save changes'});
+    await save.click();
+    await page.getByRole('button',{name:'Load latest role'}).click();
+    const acknowledge = page.getByRole('button',{name:'I reviewed the changes'});
+    await acknowledge.waitFor();
+    assert.ok(await save.isDisabled());
+    assert.equal(await page.inputValue('#role-name'),'Local draft');
+    assert.equal(await page.inputValue('#role-description'),'Concurrent edit');
+    await acknowledge.press('Enter');
+    await save.click();
+    await page.locator('.role-editor__head').filter({hasText:'Revision 3'}).waitFor();
+    const removeRole = page.getByRole('button', { name:'Delete role', exact:true });
+    await removeRole.press('Enter');
+    await page.getByRole('dialog').waitFor();
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.activeElement.textContent.trim() === 'Delete role');
+    await page.getByRole('searchbox', {name:'Search roles'}).fill('');
+    await page.locator('.role-list__item').filter({hasText:'Billing Manager'}).click();
+    await removeRole.click();
+    await page.getByRole('dialog').getByRole('button',{name:'Delete role'}).click();
+    await page.getByText(/This role is still assigned/).waitFor();
+    await page.locator('.role-list__label').filter({hasText:/^Manager$/}).click();
+    assert.equal(await page.locator('.permission-option input:enabled').count(), 0);
+    assert.equal(await removeRole.count(), 0);
     await page.goto(origin + '/settings');
     await page.fill('#brand-name', 'Draft ' + slug);
     await page.getByText('Reset draft').click();

@@ -190,6 +190,13 @@ export function getTenantDb(slug) {
     db[slug] = seedTenant(slug);
     writeDb(db);
   }
+  // Upgrade old demo records in memory. The next explicit save persists them.
+  const builtins = { 'role-admin': 'admin', 'role-manager': 'manager', 'role-viewer': 'viewer', 'role-billing': 'billing_manager' };
+  for (const role of db[slug].roles) {
+    role.key ??= builtins[role.id] ?? 'custom_' + role.id.replace(/[^a-z0-9_-]/g, '_').slice(0, 57);
+    role.isActive ??= true;
+    role.revision ??= 0;
+  }
   return db[slug];
 }
 
