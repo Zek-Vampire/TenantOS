@@ -152,6 +152,8 @@ Agree a validation error mapping with Express before exposing registration.
 The transport helper also reports AUTH_DELIVERY_FAILED (503) after an unsuccessful
 cookie write. See [recovery behavior](AUTH_EXPRESS_INTEGRATION.md#delivery-failures).
 
+> Week 3 supersedes the earlier permission proposal below. See the [RBAC service contract](RBAC_SERVICE_CONTRACT.md) for approved seed definitions and evaluator behavior. Existing route restrictions remain until integration.
+
 ## Authorization decision
 
 The integrated role module defines provisional OWNER, ADMIN and MEMBER constants with lowercase

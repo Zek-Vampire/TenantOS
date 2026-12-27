@@ -1,5 +1,7 @@
 # RBAC permission decisions
 
+> Week 3 supersedes the earlier permission proposal below. See the [RBAC service contract](RBAC_SERVICE_CONTRACT.md) for approved seed definitions and evaluator behavior. Existing route restrictions remain until integration.
+
 ## Implemented boundary
 
 A verified Host determines tenant context. Authentication verifies JWT and
