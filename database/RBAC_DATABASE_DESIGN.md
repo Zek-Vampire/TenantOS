@@ -5,7 +5,7 @@
 Date: 27 December 2026
 Owner: M4 - Rojin
 Branch: Rojin
-Status: Proposed, pending service-contract alignment
+Status: Architecture direction approved by M2; final repository contract and explicit seed matrix pending alignment
 Baseline: 7e893c6
 
 ## 1. Objective
@@ -299,3 +299,251 @@ catalogue, role matrix and persistence interfaces.
 
 Day 1 changes are documentation only. No existing
 model, repository or authorization behavior is changed.
+
+## 15. M2 Approved Decisions
+
+Date: 27 December 2026
+
+M2 approved the overall database design direction,
+subject to the following implementation requirements.
+
+These decisions supersede conflicting proposals in
+earlier sections of this document.
+
+### 15.1 Approved permission catalogue
+
+| Resource | Actions |
+|---|---|
+| users | read, invite, update, remove |
+| roles | read, create, update, delete, assign |
+| projects | read, create, update, delete |
+| branding | read, update |
+| billing | read, update |
+| audit_logs | read |
+| tenant_settings | read, update |
+
+Total: 20 permissions.
+
+Permission keys use the exact resource.action format.
+
+Both permission key and resource/action pair must be
+unique within each tenant database.
+
+No additional permission identifiers may be introduced
+without M1 and M2 coordination.
+
+### 15.2 Default roles
+
+System role keys:
+
+- owner
+- admin
+- manager
+- viewer
+- member
+
+Owner is the highest tenant-level role.
+Admin supports organization and user/role management,
+excluding ownership transfer.
+Manager supports operational project management and
+appropriate read access.
+Viewer has read-only capabilities.
+Member preserves existing workspace membership behavior.
+
+All permissions must be explicitly assigned.
+
+No role hierarchy, wildcard grants or implicit inheritance.
+
+The exact permission arrays require M2 confirmation,
+particularly historical Member and project capabilities.
+Do not infer sensitive billing or audit permissions
+from a general read-only role description.
+
+### 15.3 Membership compatibility
+
+The current Membership.role field is a required string,
+not an ObjectId reference.
+
+M4 proposes retaining the existing string representation
+and resolving it against the tenant-local Role.key.
+
+- No destructive membership migration.
+- No automatic role conversion.
+- Preserve existing owner/admin/member values.
+- Preserve existing authentication principal format.
+- New role assignments require an existing active
+  tenant-local role.
+- Unknown roles grant no new fine-grained permissions.
+
+Historical role-only authorization remains unchanged
+until coordinated backend integration.
+
+### 15.4 Role protections
+
+- Owner cannot be deleted.
+- Default Admin, Manager and Viewer cannot be deleted.
+- Default system role definitions cannot be changed
+  through ordinary custom-role management.
+- Custom roles assigned to memberships cannot be deleted.
+- Check both active and suspended memberships.
+- Ownership transfer is a separate restricted operation.
+- The final Owner cannot be removed or demoted.
+- Custom roles receive explicit permissions only.
+
+M4 additionally proposes protecting the default Member
+role from deletion to preserve historical memberships.
+This conservative rule requires M2 confirmation.
+
+Ordinary membership role updates must not perform
+ownership transfers.
+
+### 15.5 Proposed exact Role repository contracts
+
+findById({ tenantId, roleId })
+
+findByKey({ tenantId, key })
+
+findAll({ tenantId })
+
+create({
+  tenantId,
+  key,
+  name,
+  description
+})
+
+update({
+  tenantId,
+  roleId,
+  name,
+  description,
+  expectedRevision
+})
+
+delete({
+  tenantId,
+  roleId,
+  expectedRevision
+})
+
+Role creation through the ordinary repository creates
+custom roles only. System role creation is restricted
+to approved internal seeding.
+
+Ordinary metadata updates cannot modify permission grants,
+role key, role kind or system status.
+
+M4 proposes logical deletion of eligible custom roles,
+retaining a disabled role record and its reserved key.
+
+### 15.6 Proposed exact Permission repository contracts
+
+findByKey({ tenantId, key })
+
+findByResourceAndAction({
+  tenantId,
+  resource,
+  action
+})
+
+findAll({ tenantId })
+
+findByIds({ tenantId, permissionIds })
+
+Permission records are created through the approved
+catalogue seeding process, not arbitrary client requests.
+
+### 15.7 Proposed role-permission repository contracts
+
+findPermissionsByRoleId({
+  tenantId,
+  roleId
+})
+
+assignPermissions({
+  tenantId,
+  roleId,
+  permissionIds,
+  expectedRevision
+})
+
+removePermission({
+  tenantId,
+  roleId,
+  permissionId,
+  expectedRevision
+})
+
+M4 proposes storing canonical permission keys inside
+the Role document.
+
+Permission IDs supplied to assignment operations must
+resolve to recognized active permissions within the
+same tenant.
+
+assignPermissions adds distinct permissions without
+creating duplicates. removePermission removes a
+specific permission.
+
+Permission mutations are protected by the role revision.
+
+The storage design does not implement a separate
+permission evaluator.
+
+### 15.8 Proposed Membership repository contracts
+
+findByUserAndTenant({
+  tenantId,
+  userId
+})
+
+updateRole({
+  tenantId,
+  userId,
+  roleKey,
+  expectedRole
+})
+
+findMembersByTenant({ tenantId })
+
+Preserve the existing findByUserId method for compatibility.
+
+Membership role updates must verify the target role,
+current membership and active tenant scope.
+
+Concurrent assignment and role deletion must be
+serialized through suitable transaction and write-fencing
+controls, rather than an unprotected read-then-write.
+
+### 15.9 Implementation acceptance requirements
+
+Before Day 2 is considered complete:
+
+- Final schema definitions and relationships.
+- Exact Membership.role compatibility behavior.
+- Agreed repository method signatures.
+- Approved explicit default role seed data.
+- Required unique indexes.
+- Cross-tenant isolation tests.
+- Duplicate permission tests.
+- Protected role tests.
+- Role deletion tests.
+- Membership assignment tests.
+
+M2 owns permission policy and evaluation.
+M4 owns schema design, persistence and integrity.
+
+No M1 middleware or M2 service code is modified
+by the M4 database implementation.
+
+### 15.10 Outstanding confirmation
+
+- Exact explicit permission arrays for all five roles.
+- Existing Member and project behavior.
+- Final repository signatures and mutation semantics.
+- Default Member deletion protection.
+- Logical custom-role deletion and permanent key reservation.
+- Repository record shapes and error codes.
+
+Day 1 remains design-only work.
+Model implementation begins on Day 2.
