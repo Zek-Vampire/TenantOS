@@ -13,7 +13,7 @@ function bind(repository, methods, tenantId) {
 }
 
 // Shared by auth and RBAC. Only registry-owned assignments reach the provider.
-async function resolveTenantModels({ master, provider, masterName }, tenantId) {
+async function resolveTenantAssignment({ master, masterName }, tenantId) {
   if (!isDatabaseName(masterName)) throw failure('CONFIGURATION_ERROR');
   if (!validId(tenantId)) throw failure('TENANT_MISMATCH');
   const tenant = await master.tenantRepository.findById({ tenantId });
@@ -26,7 +26,12 @@ async function resolveTenantModels({ master, provider, masterName }, tenantId) {
   if (!isDatabaseName(name) || ['admin', 'config', 'local', masterName.toLowerCase()].includes(name.toLowerCase())) {
     throw failure('REPOSITORY_FAILURE', undefined, 'Invalid tenant database');
   }
-  return provider.getTenantModels(tenant);
+  return tenant;
+}
+
+async function resolveTenantModels(deps, tenantId) {
+  const tenant = await resolveTenantAssignment(deps, tenantId);
+  return deps.provider.getTenantModels(tenant);
 }
 
 // The package owns all schemas, connection selection and transactional writes.
@@ -76,4 +81,4 @@ function createAuthStorage({ database, master, provider, masterName, registratio
   };
 }
 
-module.exports = { createAuthStorage, resolveTenantModels };
+module.exports = { createAuthStorage, resolveTenantAssignment, resolveTenantModels };

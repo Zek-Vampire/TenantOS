@@ -85,7 +85,8 @@ function fixture() {
 
 test('default hybrid adapter composes one container and supports the complete service flow with doubles', async () => {
   const { database, calls } = fixture();
-  const hooks = createDatabaseHooks(database, config, definitions, undefined, ({ name }) => ({ allowed: true, name }));
+  const hooks = createDatabaseHooks(database, config, definitions, undefined, ({ name }) => ({ allowed: true, name }),
+    assert.fail); // Auth-only exercise must never consult RBAC storage.
   const container = hooks.buildContainer({ masterConnection: {} });
   assert.throws(() => hooks.buildContainer({ masterConnection: {} }));
   assert.deepEqual(calls, ['master', 'manager', 'provider']);

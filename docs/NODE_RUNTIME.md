@@ -17,6 +17,9 @@ Godson’s config/env.js loads dotenv first. The service-only checkout reads pro
 Use loadBackendConfig(source) for standalone validation.
 The smaller `loadRuntimeConfig()` remains available for shared HTTP settings. Pass an environment object instead for isolated tests.
 Production requires [authentication configuration](AUTH_RBAC_SERVICE_CONTRACT.md#deployment-and-environment-example).
+Production also requires [RBAC persistence](RBAC_CROSS_BRANCH_HANDOFFS.md).
+The environment check cannot verify database exports. Missing RBAC support
+prevents container readiness even when check:config succeeds.
 Development enables authentication when any auth setting is present.
 Run npm run bench:auth to measure the local password profile.
 

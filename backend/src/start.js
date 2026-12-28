@@ -8,7 +8,8 @@ const { createTenantHandlers } = require('./tenant-handlers');
 
 let started = false;
 
-function start({ modelDefinitions, createAuthStorage, registrationPolicy, development = false } = {}) {
+function start({ modelDefinitions, createAuthStorage, registrationPolicy, rbacRepositoryProvider,
+  development = false } = {}) {
   if (started) throw new Error('Backend startup already initiated');
   const config = loadApplicationConfig();
   if (!config.isProduction && !(development && config.isDevelopment)) {
@@ -32,7 +33,8 @@ function start({ modelDefinitions, createAuthStorage, registrationPolicy, develo
   // Production registration goes through the trusted worker only, even if
   // a development fixture supplies a permissive public registration policy.
   const hooks = createDatabaseHooks({ ...database, normalizeFrontendOrigin }, config,
-    modelDefinitions, createAuthStorage, config.isProduction ? undefined : registrationPolicy);
+    modelDefinitions, createAuthStorage, config.isProduction ? undefined : registrationPolicy,
+    rbacRepositoryProvider);
   const server = createServerLifecycle({
     appConfig: config,
     runtime: appRuntime,

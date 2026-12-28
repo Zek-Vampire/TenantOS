@@ -1,20 +1,28 @@
 # RBAC cross-branch integration
 
-Inspected Siddharth a057004, Godson b871f0c and Rojin 3baf52c. M2 tested actual middleware with controlled storage. No deployed route or MongoDB RBAC integration is certified.
+Inspected Siddharth e5820ee plus the runtime changes, Godson b871f0c and Rojin 3baf52c. See the [runtime verification report](RBAC_RUNTIME_REPORT.md). HTTP routes and live RBAC persistence remain open.
 
 ## Godson · runtime and routes
 
-In backend/src/integration/tenant-registry.adapter.js, buildApplicationContainer currently returns a frozen tenant/auth wrapper. In its authenticated composition pass the following dependency into createServices alongside the tenant and branding repositories. Use the existing trusted master provider, tenant provider and validated master database name. Variable names below describe dependencies.
+Use the canonical src/start.js lifecycle with createDatabaseHooks. It publishes both services on the frozen process container. The standalone src/server.js path uses your tenant-registry.adapter.js instead. Its registry-only builder has no authentication and must stay outside protected routes. Its authenticated buildApplicationContainer uses an auth-only registry and drops both services. Prefer reusing the canonical hooks. If retaining the alternate builder, use the combined model definitions and the same M2 validation before publishing readiness.
 
 ```js
-const { createRbacRepositoryProvider } = require('../modules/rbac/repositories');
-const rbacRepositoryProvider = createRbacRepositoryProvider({
-  database, master, provider, masterName,
-});
+const { runtimeRbacProvider } = require('../modules/rbac/repositories');
+const rbacRepositoryProvider = runtimeRbacProvider(
+  { database, master, provider, masterName }, modelDefinitions, true
+);
 const composed = services.createServices({ ...repositories, rbacRepositoryProvider }, auth);
 ```
 
-Include permissionService: composed.permissionService in the returned frozen container. Keep the existing wrapped tenantService and authService. Expose roleService only to trusted controllers. Coordinate the same injection in M2's tenant-integration.js buildContainer when the tenant model registry is available. Use the existing process-wide appRuntime. Do not retain any tenant-specific repository there.
+Include both composed.permissionService and composed.roleService alongside your wrapped tenantService and authService. Keep the provider private and stop new requests on drain. Do not cache a tenant repository on appRuntime.
+
+```js
+const { permissionService, roleService } = appRuntime.getTenantContainer();
+const { allowed } = await permissionService.evaluate({
+  principal: { userId: req.auth.userId, tenantId: req.auth.tenantId, role: req.auth.role },
+  resource: 'roles', action: 'read',
+});
+```
 
 Mount verified Host resolution and registry lookup, authenticate, tenant match, then requirePermission({ resource, action }) before protected handlers. Pass the exact principal projection { userId, tenantId, role } to evaluate with the server-selected resource and action. Require roles.read/create/update/delete/assign as appropriate. Gate role grant changes at least as strictly as role updates. Agree delegation limits before exposing writes to custom actors to prevent self-escalation. Keep ownership transfer separate. Never use request data to populate the principal or tenant.
 
@@ -22,7 +30,9 @@ Expect boolean allowed only. Preserve AUTHENTICATION_REQUIRED 401, TENANT_CONTEX
 
 ## Rojin · repository and seeding requirements
 
-At 3baf52c the auth model list exports Membership and Session. The three RBAC factories are absent. Implement the following provisional adapter conventions or agree the projection changes before enabling the provider.
+At 3baf52c the auth model list exports Membership and Session. The three RBAC factories are absent. The M2 adapter already constructs the provider. Expose the following factories and models through database/src/index.js. The default CLI consumes the existing authModelDefinitions array of { name, schema, collection? }. Extend it with the three tenant schemas alongside Membership and Session, exactly once each. An embedder may alternatively supply extra modelDefinitions to start. No new database export name is assumed.
+
+The trusted injection alternative is rbacRepositoryProvider({ tenantId }) returning the four named repositories below, directly or via a promise. The runtime rechecks the active master assignment before calling it. A supplied provider must itself bind to that tenant only. Return matching tenantId metadata on the bundle and repositories where available. Repository projections with a conflicting tenantId are rejected. Keep the provider and connection private. Never derive a model, connection or database name from HTTP input.
 
 - Register Role, Permission and RolePermission with the existing tenant model registry. Export createRoleRepository({ tenantId, Role }), createPermissionRepository({ tenantId, Permission }), createRolePermissionRepository({ tenantId, RolePermission, Role, Permission }) and extend createMembershipRepository({ tenantId, Membership }). Obtain any additional transaction participants only from the same trusted connection.
 - Each new method accepts one object with tenantId plus the named arguments below. New operations return { ok: true, data }. Absent single lookups return null inside data. Lists return arrays. Throw typed codes from the [service contract](RBAC_SERVICE_CONTRACT.md). Existing findByUserId retains the raw auth projection.
@@ -36,6 +46,6 @@ At 3baf52c the auth model list exports Membership and Session. The three RBAC fa
 
 ## Day 3 verification
 
-First verify M4 exports, index options and repeat seeding with two tenant databases on a disposable transaction-capable MongoDB instance. Run competing revision writes, duplicate IDs, foreign IDs, stale expectedRole, assigned deletion, assignment versus deletion, suspended references and rollback tests. Then wire both composition paths and run real HTTP tests through authenticated protected routes. Verify immediate denial after demotion without changing tokens. Run the full auth suite and verify Member compatibility before enabling grants.
+Verify M4 exports, index options and repeat seeding with two tenant databases on a disposable transaction-capable MongoDB instance. Run competing revision writes, duplicate IDs, foreign IDs, stale expectedRole, assigned deletion, assignment versus deletion, suspended references and rollback tests. Then verify both composition paths and run real HTTP tests through authenticated protected routes. Verify immediate denial after demotion without changing tokens. Run the full auth suite and verify Member compatibility before enabling grants.
 
-For today's middleware contract check, assemble Godson backend/src and overlay Siddharth backend/src, backend/tests and backend/integration in a private temporary directory. Use the locked backend dependencies. Run `CLIENT_URL=http://tenantos.local:5173 node integration/rbac-middleware.js` there. This uses real authentication and permission middleware plus M2 services and a test-only provider. It does not mount a production route or connect to MongoDB.
+For today's middleware contract check, assemble Godson backend/src and overlay Siddharth backend/src, backend/tests and backend/integration in a private temporary directory. Use the locked backend dependencies. Run `CLIENT_URL=http://tenantos.local:5173 node integration/rbac-middleware.js` there. This exercises real middleware, direct service injection and hook composition with controlled storage. It does not mount a production route or connect to MongoDB.

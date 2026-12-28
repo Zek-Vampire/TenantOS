@@ -1,7 +1,7 @@
 'use strict';
 
 // Run in the approved combined checkout per DAY_6_SERVICES_INTEGRATION.md.
-// Only collection reads and connections are simulated.
+// Driver calls are simulated. Unrelated lifecycle probes fail on any RBAC storage access.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
@@ -230,6 +230,7 @@ test('Express, services, Mongoose queries and provider with simulated connection
   const provider = t.mock.method(database, 'createTenantDatabaseProvider');
   assert.equal(appRuntime.getReadiness().ready, false);
   const lifecycle = start({
+    rbacRepositoryProvider: assert.fail,
     modelDefinitions: [{ name: 'Example', schema: new mongoose.Schema({ label: String }) }],
   });
   t.after(() => lifecycle.shutdown());
@@ -238,7 +239,8 @@ test('Express, services, Mongoose queries and provider with simulated connection
   assert.deepEqual(await lifecycle.getInitialization(), { ready: true });
   const container = appRuntime.getTenantContainer();
   assert.deepEqual(Object.keys(container).sort(), [
-    'authService', 'brandingService', 'resolveTenantDatabase', 'tenantConfigService', 'tenantService',
+    'authService', 'brandingService', 'permissionService', 'resolveTenantDatabase', 'roleService',
+    'tenantConfigService', 'tenantService',
   ]);
   assert.equal(typeof container.authService.authenticateAccessToken, 'function');
   assert.equal(appRuntime.getTenantContainer().authService, container.authService);
@@ -377,7 +379,7 @@ test('Option C hooks prevent retries even when the official manager permits them
     ...database,
     createTenantConnectionManager: () => manager,
     closeMasterDatabase: () => attempts.push('master'),
-  }, config);
+  }, config, [], undefined, undefined, assert.fail);
   hooks.buildContainer({ masterConnection: mongoose.createConnection() });
   for (const id of ['a', 'b']) {
     await manager.getTenantConnection({ id: id.repeat(24), status: 'active', _internal: { database: 'db_' + id } });
@@ -406,7 +408,7 @@ test('Option C waits for a pending tenant open and never reacquires it during sh
     ...database,
     createTenantConnectionManager: () => manager,
     closeMasterDatabase: () => calls.push('master'),
-  }, loadBackendConfig());
+  }, loadBackendConfig(), [], undefined, undefined, assert.fail);
   hooks.buildContainer({ masterConnection: mongoose.createConnection() });
   const record = { id: 'a'.repeat(24), status: 'active', _internal: { database: 'db_a' } };
   const denied = assert.rejects(manager.getTenantConnection(record), /shutting down/);
@@ -433,7 +435,7 @@ test('startup signal handler sets nonzero exit status for failed cleanup without
     db.connectMasterDatabase = async () => {};
     db.getMasterConnection = () => require('mongoose').createConnection();
     db.closeMasterDatabase = async () => { throw Error('private-driver-value'); };
-    const lifecycle = require('./src/start').start();
+    const lifecycle = require('./src/start').start({ rbacRepositoryProvider: require('node:assert/strict').fail });
     lifecycle.getInitialization().then(result => {
       if (!result.ready) process.exit(2);
       process.emit('SIGTERM');

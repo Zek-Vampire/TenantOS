@@ -1,7 +1,8 @@
 'use strict';
 const { ServiceError } = require('../../utils/service-error');
 const { hasFields } = require('../auth/validation');
-const { resolveTenantModels } = require('../auth/storage-adapter');
+const { resolveTenantAssignment, resolveTenantModels } = require('../auth/storage-adapter');
+const { isDatabaseName } = require('../../config/runtime');
 
 const statuses = Object.freeze({
   ROLE_NOT_FOUND: 404, ROLE_PROTECTED: 403, ROLE_IN_USE: 409, ROLE_REVISION_CONFLICT: 409,
@@ -53,6 +54,37 @@ function bind(repositories, tenantId) {
   return Object.freeze(bound);
 }
 
+// Validate static capabilities before publishing readiness. Tenant-specific
+// models and repository methods can only be checked after registry resolution.
+function runtimeRbacProvider(deps, definitions, required, injected) {
+  const { database, master, provider, masterName } = deps;
+  const models = ['Role', 'Permission', 'RolePermission'];
+  const factories = models.map(name => 'create' + name + 'Repository');
+  const configured = factories.some(key => database[key] !== undefined) ||
+    definitions.some(item => models.includes(item?.name));
+  if (!required && injected === undefined && !configured) return undefined;
+
+  function invalid() {
+    throw new ServiceError({ code: 'RBAC_CONFIGURATION_ERROR',
+      message: 'Incomplete RBAC persistence dependencies', publicMessage: 'Authorization unavailable' });
+  }
+  if (!isDatabaseName(masterName) || typeof master?.tenantRepository?.findById !== 'function') invalid();
+  if (injected !== undefined) {
+    if (typeof injected !== 'function') invalid();
+    return async ({ tenantId }) => {
+      await resolveTenantAssignment(deps, tenantId);
+      return injected({ tenantId });
+    };
+  }
+  if (typeof provider?.getTenantModels !== 'function' ||
+      ![...factories, 'createMembershipRepository'].every(key => typeof database[key] === 'function')) invalid();
+  for (const name of [...models, 'Membership']) {
+    const matching = definitions.filter(item => item?.name === name);
+    if (matching.length !== 1 || !matching[0].schema) invalid();
+  }
+  return createRbacRepositoryProvider(deps);
+}
+
 function createRbacRepositoryProvider(deps) {
   return scope => storage(async () => {
     if (!hasFields(scope, ['tenantId'], [], true) || !id(scope.tenantId)) fail('TENANT_SCOPE_VIOLATION');
@@ -81,4 +113,4 @@ async function scoped(provider, tenantId) {
     return result.data;
   };
 }
-module.exports = { createRbacRepositoryProvider, scoped, fail, id };
+module.exports = { createRbacRepositoryProvider, runtimeRbacProvider, scoped, fail, id };

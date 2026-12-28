@@ -60,3 +60,26 @@ test('M1 authenticate and requirePermission use M2 services and the current tena
   assert.equal(failure.statusCode, 500);
   assert.ok(!JSON.stringify(failure).includes('private fixture detail'));
 });
+
+test('permission middleware consumes the production hook container and fails closed without RBAC', async t => {
+  const { runtimeFixture } = require('../tests/fixtures/rbac-runtime');
+  const { hooks, a, b, selected } = runtimeFixture();
+  const container = hooks().buildContainer({ masterConnection: {} });
+  appRuntime.setTenantContainer(container);
+  t.after(() => appRuntime.reset());
+  const tenantId = a.record.id;
+  const req = {
+    tenant: Object.freeze({ id: tenantId }),
+    auth: Object.freeze({ tenantId, userId: 'u', role: 'manager', sessionId: 's', tokenId: 't' }),
+  };
+  const gate = requirePermission({ resource: 'projects', action: 'create' });
+  const run = input => new Promise(resolve => gate(input, {}, resolve));
+  assert.equal((await run({ ...req, auth: { ...req.auth, tenantId: b.record.id } })).code, 'PERMISSION_DENIED');
+  assert.deepEqual(selected, []);
+  assert.equal(await run(req), undefined);
+  await container.roleService.assignRole({ tenantId, userId: 'u', expectedRole: 'manager', roleKey: 'viewer' });
+  assert.equal((await run(req)).code, 'PERMISSION_DENIED');
+  appRuntime.reset();
+  appRuntime.setTenantContainer(Object.freeze({ tenantService: container.tenantService }));
+  assert.equal((await run(req)).code, 'AUTHORIZATION_SERVICE_ERROR');
+});

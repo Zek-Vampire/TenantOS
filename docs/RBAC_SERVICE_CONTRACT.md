@@ -1,6 +1,6 @@
 # Week 3 Day 2 RBAC services
 
-M2 implements policy and business rules. The services are opt-in and do not expose new HTTP endpoints. The [handoffs](RBAC_CROSS_BRANCH_HANDOFFS.md) identify the remaining persistence, runtime and route work. Section 16 of Rojin's RBAC_DATABASE_DESIGN.md at 3baf52c supersedes the earlier embedded-grant proposal.
+M2 implements policy and business rules. The production startup hooks require RBAC persistence. Standalone service composition remains opt-in. No new HTTP endpoints are exposed. The [handoffs](RBAC_CROSS_BRANCH_HANDOFFS.md) identify the remaining persistence, runtime and route work. Section 16 of Rojin's RBAC_DATABASE_DESIGN.md at 3baf52c supersedes the earlier embedded-grant proposal.
 
 ## Catalogue and seed input
 
@@ -28,7 +28,7 @@ Each role has an explicit frozen array. No wildcard, hierarchy or automatic gran
 
 ## Composition and decisions
 
-Pass rbacRepositoryProvider on the first argument of createServices(repositories, auth). Without that property the existing services retain their shape. No in-memory fallback exists. With the property, the returned object includes permissionService and roleService alongside the previous services. Missing dependencies cannot authorize requests.
+Pass rbacRepositoryProvider on the first argument of createServices(repositories, auth). Without that property standalone callers retain the previous service shape. Production hooks reject absent dependencies before publishing the container. No in-memory fallback exists. With the property, the returned object includes permissionService and roleService alongside the previous services. Missing dependencies cannot authorize requests.
 
 ```js
 await permissionService.evaluate({

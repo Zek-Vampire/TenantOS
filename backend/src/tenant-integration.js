@@ -4,6 +4,7 @@ const { createServices } = require('./services');
 const { buildPublicTenantContext } = require('./modules/tenant/tenant.service');
 const { ServiceError } = require('./utils/service-error');
 const { createAuthStorage: bindAuth } = require('./modules/auth/storage-adapter');
+const { runtimeRbacProvider } = require('./modules/rbac/repositories');
 const { isDatabaseName } = require('./config/runtime');
 
 function invalidTenant() {
@@ -15,7 +16,8 @@ function invalidTenant() {
   });
 }
 
-function buildContainer({ master, provider, masterName, auth, normalizeFrontendOrigin, isDevelopment }) {
+function buildContainer({ master, provider, masterName, auth, normalizeFrontendOrigin, isDevelopment,
+  rbacRepositoryProvider }) {
   const {
     tenantRepository,
     tenantBrandingRepository: brandingRepository,
@@ -25,6 +27,7 @@ function buildContainer({ master, provider, masterName, auth, normalizeFrontendO
     normalizeFrontendOrigin,
     isDevelopment,
     brandingRepository,
+    rbacRepositoryProvider,
     // Check the normalized Mongo ID after lookup, outside the repository catch.
     isValidTenantId: (id) => /^[a-f0-9]{24}$/.test(id),
   }, auth);
@@ -93,12 +96,17 @@ function buildContainer({ master, provider, masterName, auth, normalizeFrontendO
     }),
     resolveTenantDatabase,
     ...(services.authService && { authService: services.authService }),
+    ...(services.permissionService && {
+      permissionService: services.permissionService,
+      roleService: services.roleService,
+    }),
   });
 }
 
 // Supply these hooks to Member 1's createServerLifecycle. The listener,
 // readiness transitions and HTTP drain stay under that lifecycle's control.
-function createDatabaseHooks(database, config, modelDefinitions = [], createAuthStorage, registrationPolicy) {
+function createDatabaseHooks(database, config, modelDefinitions = [], createAuthStorage, registrationPolicy,
+  rbacRepositoryProvider) {
   // Keep extra tenant models while registering the package-owned auth schemas exactly once.
   let definitions = modelDefinitions;
   if (config.auth && !createAuthStorage) {
@@ -154,12 +162,21 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
           database, masterConnection, master, provider, masterName: config.mongoDbName, registrationPolicy,
         }),
       } : undefined;
+      const repositories = runtimeRbacProvider({
+        database, master, provider: typeof raw?.getTenantModels === 'function' ? provider : undefined,
+        masterName: config.mongoDbName,
+      }, definitions, config.isProduction, rbacRepositoryProvider);
       return buildContainer({
+        rbacRepositoryProvider: repositories && (scope => {
+          if (draining) throw new Error('Tenant connections draining');
+          return repositories(scope);
+        }),
         auth, normalizeFrontendOrigin: database.normalizeFrontendOrigin, isDevelopment: config.isDevelopment,
         master, provider, masterName: config.mongoDbName,
       });
     } catch (error) {
-      if (error instanceof ServiceError && error.code === 'AUTH_CONFIGURATION_ERROR') throw error;
+      if (error instanceof ServiceError &&
+          ['AUTH_CONFIGURATION_ERROR', 'RBAC_CONFIGURATION_ERROR'].includes(error.code)) throw error;
       throw new Error('Tenant container initialization failed');
     }
   }
