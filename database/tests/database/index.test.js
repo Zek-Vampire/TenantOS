@@ -41,6 +41,13 @@ const expectedFunctions = [
   'createProvisioningOperationRepository',
   'createMembershipRepository',
   'createSessionRepository',
+  'createRoleModel',
+  'createPermissionModel',
+  'createRolePermissionModel',
+  'createRoleRepository',
+  'createPermissionRepository',
+  'createRolePermissionRepository',
+  'initializeTenantRbac',
 ];
 
 const expectedExports = [
@@ -65,12 +72,12 @@ test('exports exactly the expected public API', () => {
   );
 });
 
-test('exports Membership and Session definitions in the backend contract format', () => {
+test('exports all five authentication and RBAC model definitions', () => {
   assert.equal(Array.isArray(database.authModelDefinitions), true);
 
   assert.deepEqual(
     database.authModelDefinitions.map(({ name }) => name),
-    ['Membership', 'Session']
+    ['Membership', 'Session', 'Role', 'Permission', 'RolePermission']
   );
 
   for (const definition of database.authModelDefinitions) {
@@ -91,4 +98,26 @@ test('auth model definitions reuse the existing model schemas', () => {
     database.authModelDefinitions[1].schema,
     session.sessionSchema
   );
+});
+
+test('RBAC model definitions reuse the canonical schemas', () => {
+  const expected = {
+    Role: require('../../src/models/role.model').roleSchema,
+    Permission:
+      require('../../src/models/permission.model').permissionSchema,
+    RolePermission:
+      require('../../src/models/role-permission.model')
+        .rolePermissionSchema,
+  };
+
+  for (const [name, schema] of Object.entries(expected)) {
+    assert.ok(schema instanceof mongoose.Schema);
+
+    const definition = database.authModelDefinitions.find(
+      (entry) => entry.name === name
+    );
+
+    assert.ok(definition);
+    assert.strictEqual(definition.schema, schema);
+  }
 });

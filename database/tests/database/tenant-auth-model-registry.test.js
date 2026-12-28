@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const mongoose = require('mongoose');
 const test = require('node:test');
@@ -39,7 +39,7 @@ function createFakeConnection() {
   return connection;
 }
 
-test('registers Membership and Session models', () => {
+test('registers all five authentication and RBAC models', () => {
   const registry = createTenantAuthModelRegistry();
   const connection = createFakeConnection();
 
@@ -53,7 +53,7 @@ test('registers Membership and Session models', () => {
 
   assert.deepEqual(
     connection.registrations,
-    ['Membership', 'Session']
+    ['Membership', 'Session', 'Role', 'Permission', 'RolePermission']
   );
 });
 
@@ -108,7 +108,7 @@ test('reuses auth models for the same tenant connection', () => {
   assert.strictEqual(first.Membership, second.Membership);
   assert.strictEqual(first.Session, second.Session);
 
-  assert.equal(connection.registrations.length, 2);
+  assert.equal(connection.registrations.length, 5);
 });
 
 test('reuses auth models already registered on the connection', () => {
@@ -130,7 +130,7 @@ test('reuses auth models already registered on the connection', () => {
   assert.strictEqual(models.Membership, existingMembership);
   assert.strictEqual(models.Session, existingSession);
 
-  assert.equal(connection.registrations.length, 2);
+  assert.equal(connection.registrations.length, 5);
 });
 
 test('rejects an invalid tenant connection', () => {
@@ -199,7 +199,7 @@ test('registers real Mongoose auth models on separate connections', async (t) =>
   );
 });
 
-test('registers only two real Mongoose models per tenant connection', async (t) => {
+test('registers exactly five real Mongoose models per tenant connection', async (t) => {
   const connection = mongoose.createConnection();
 
   t.after(async () => {
@@ -215,6 +215,55 @@ test('registers only two real Mongoose models per tenant connection', async (t) 
   assert.strictEqual(first.Session, second.Session);
   assert.deepEqual(
     connection.modelNames().sort(),
-    ['Membership', 'Session']
+    ['Membership', 'Permission', 'Role', 'RolePermission', 'Session']
+  );
+});
+
+test('RBAC models are tenant-local and reused within one connection', async (t) => {
+  const registry = createTenantAuthModelRegistry();
+
+  const tenantA = mongoose.createConnection();
+  const tenantB = mongoose.createConnection();
+
+  t.after(async () => {
+    await Promise.all([
+      tenantA.close(),
+      tenantB.close(),
+    ]);
+  });
+
+  const first = registry.getModels(tenantA);
+  const repeated = registry.getModels(tenantA);
+  const second = registry.getModels(tenantB);
+
+  assert.strictEqual(first, repeated);
+
+  const names = [
+    'Membership',
+    'Session',
+    'Role',
+    'Permission',
+    'RolePermission',
+  ];
+
+  for (const name of names) {
+    assert.ok(first[name]);
+    assert.ok(second[name]);
+
+    assert.strictEqual(first[name], repeated[name]);
+    assert.notStrictEqual(first[name], second[name]);
+
+    assert.strictEqual(first[name].db, tenantA);
+    assert.strictEqual(second[name].db, tenantB);
+  }
+
+  assert.deepEqual(
+    tenantA.modelNames().sort(),
+    [...names].sort()
+  );
+
+  assert.deepEqual(
+    tenantB.modelNames().sort(),
+    [...names].sort()
   );
 });
