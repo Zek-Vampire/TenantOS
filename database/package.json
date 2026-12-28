@@ -1,0 +1,17 @@
+
+{
+  "name": "tenantos-database",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TenantOS MongoDB database layer",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "mongoose": "^9.13.4"
+  },
+  "overrides": {
+    "minimatch": "^11.0.12"
+  }
+}

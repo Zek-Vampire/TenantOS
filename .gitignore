@@ -1,0 +1,3 @@
+# Kilo/OMA agent infrastructure - temporary session state
+.agents/
+.agents/**

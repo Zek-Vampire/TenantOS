@@ -1,0 +1,122 @@
+'use strict';
+
+const {
+  connectMasterDatabase,
+  getMasterConnection,
+  closeMasterDatabase,
+} = require('./database/master-connection');
+
+const {
+  createMasterDatabaseProvider,
+} = require('./database/master-database-provider');
+
+const {
+  createTenantConnectionManager,
+} = require('./database/tenant-connection-manager');
+
+const {
+  createTenantDatabaseProvider,
+} = require('./database/tenant-database-provider');
+
+const {
+  withRegistration,
+} = require('./database/registration');
+
+const {
+  createTenantModel,
+} = require('./models/tenant.model');
+
+const {
+  createTenantBrandingModel,
+} = require('./models/tenant-branding.model');
+
+const {
+  createUserModel,
+} = require('./models/user.model');
+
+const {
+  createIdentityModel,
+} = require('./models/identity.model');
+
+const {
+  membershipSchema,
+  createMembershipModel,
+} = require('./models/membership.model');
+
+const {
+  sessionSchema,
+  createSessionModel,
+} = require('./models/session.model');
+
+const {
+  createTenantModelRegistry,
+} = require('./models/tenant-model-registry');
+
+const {
+  createTenantAuthModelRegistry,
+} = require('./models/tenant-auth-model-registry');
+
+const {
+  createTenantRepository,
+} = require('./repositories/tenant.repository');
+
+const {
+  createTenantBrandingRepository,
+} = require('./repositories/tenant-branding.repository');
+
+const {
+  createUserRepository,
+} = require('./repositories/user.repository');
+
+const {
+  createIdentityRepository,
+} = require('./repositories/identity.repository');
+
+const {
+  createMembershipRepository,
+} = require('./repositories/membership.repository');
+
+const {
+  createSessionRepository,
+} = require('./repositories/session.repository');
+
+const authModelDefinitions = [
+  {
+    name: 'Membership',
+    schema: membershipSchema,
+  },
+  {
+    name: 'Session',
+    schema: sessionSchema,
+  },
+];
+
+module.exports = {
+  connectMasterDatabase,
+  getMasterConnection,
+  closeMasterDatabase,
+
+  createMasterDatabaseProvider,
+
+  createTenantConnectionManager,
+  createTenantDatabaseProvider,
+  withRegistration,
+
+  createTenantModel,
+  createTenantBrandingModel,
+  createUserModel,
+  createIdentityModel,
+  createMembershipModel,
+  createSessionModel,
+
+  createTenantModelRegistry,
+  createTenantAuthModelRegistry,
+  authModelDefinitions,
+
+  createTenantRepository,
+  createTenantBrandingRepository,
+  createUserRepository,
+  createIdentityRepository,
+  createMembershipRepository,
+  createSessionRepository,
+};
