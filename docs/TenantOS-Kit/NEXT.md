@@ -1,5 +1,35 @@
 # Nitesh working tree
 
+## Pre-merge verification continuation (2026-12-28)
+
+780/787 verified, 7 blocked (`U19`, `U27`, `U35`, `F07`, `F17`, `F26`, `RG`), 0 open, 0 invalid.
+
+Nitesh HEAD `f8d0a6466dc9beb5a7d41b0e875f24f26ee67b26` (Godson `b871f0c`, Siddharth `7579974`, Rojin `8d0c85f`, main `65ccd6f`). See `docs/FRONTEND_PREMERGE_REPORT.md` and `docs/FRONTEND_PREMERGE_TEAM_HANDOFF.md`.
+
+Verified in this pass:
+- `npm test`: **36/36 files, 387/387 tests passed (exit 0)**.
+- `npm run build` (restored production build) + `reference-lab/audit-bundle.mjs`: **PASS (exit 0, `598,594 B`)**.
+- `git diff --check`: **PASS (exit 0)**.
+- `check-workflows.mjs`, `check-phase5-verification.mjs` (3 engines × 2 tenants), `check-theme-refinement.mjs` (3 engines): **PASS (exit 0)**.
+- Real disposable MongoDB 6.0.14 replica set + cached Node `v26.13.1` + integrated assembly:
+  - Canonical production `buildContainer` **now succeeds** with `permissionService` and `roleService` (**`RBAC_CONFIGURATION_ERROR` resolved**).
+  - Isolated two-tenant RBAC seeding (`acme`, `globex`): 20 permissions, 5 roles, 50 associations each, repeat idempotent (`0, 0, 0`).
+  - `permissionService.evaluate`: manager allow/deny, member deny, cross-tenant deny all PASS.
+  - `check-integrated-auth.mjs` (Chromium): **PASS (exit 0)**.
+  - `check-phase6-multitab.mjs` (Chromium, Firefox, WebKit): **PASS 3/3 engines (exit 0)**.
+  - `auth-live.js`: **15/21 passed** (6 failures match the 5 open Godson HTTP defects).
+  - New live findings for Siddharth: `browser-live.js` fails with `ROLE_NOT_FOUND` (Globex `'editor'` membership without custom role), `frontend-origin-live.js` fails with `RBAC_CONFIGURATION_ERROR` (missing `authModelDefinitions` in test mode), `auth-repositories.js` 1/2 fails (`AUTH_REPOSITORY_FAILURE` vs `AUTH_CONFIGURATION_ERROR`).
+- `frontend/nginx.conf.example` fixed (removed invalid `npm` token and duplicate `Cache-Control` header; TLS/HSTS, `Host`-only forwarding, security headers, upstream note).
+
+Remaining blocked gates (run `node docs/TenantOS-Kit/queue.mjs . --strict` from root; exit 1 expected):
+- **U19, F07, F17** — NVDA not installed; macOS VoiceOver unavailable. Follow `docs/FRONTEND_PREMERGE_ACCESSIBILITY.md`.
+- **U27** — Start Docker Desktop (`C:\Program Files\Docker\Docker\Docker Desktop.exe`) and run `nginx -t`, plus staging deploy/monitoring/rollback evidence.
+- **U35** — Live persistence + `permissionService.evaluate` verified, but Godson `b871f0c` mounts no protected RBAC HTTP routes and no isolated Phase 8C deployment exists.
+- **F26** — Depends on `F07`, `F17`, and `U35`.
+- **RG** — Lockfile SPDX licenses clean (`195/195` + `2/2`, 0 missing); unreachable external design links and gitignored reference extracts remain open.
+
+## Earlier checkpoints, superseded by the entry above
+
 ## Local verification and external gates
 
 780/787 verified. Outstanding IDs U19, U27, U35, F07, F17, F26, RG.

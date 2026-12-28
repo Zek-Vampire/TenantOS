@@ -1,33 +1,99 @@
-# Production reverse proxy for the TenantOS SPA.
-# Copy to your nginx config, serve the built dist/ folder, and set your own
-# certificate paths and upstream API address. The wildcard server_name keeps
-# acme.tenantos.local/roles and acme.tenantos.local/billing on index.html.
+# Production reverse proxy example for the TenantOS SPA and API.
+# Copy to your nginx configuration, serve the built dist/ folder, and supply
+# your own domain, TLS certificate paths, and private upstream API address.
+# The wildcard server_name keeps <tenant>.tenantos.example/roles and /billing
+# on index.html while preserving the tenant Host header for the backend.
+#
+# NOTE: Replace tenantos.local with your production base domain before deploy.
+# Validate with `nginx -t` on the target host or in a disposable container.
 
-server {npm 
+# Redirect plain HTTP to HTTPS in production so Secure HttpOnly refresh cookies
+# and SameSite=Lax session protections work properly.
+server {
     listen 80;
+    listen [::]:80;
     server_name tenantos.local *.tenantos.local;
+    server_tokens off;
+
+    # Keep ACME HTTP-01 challenges reachable if using Let's Encrypt.
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name tenantos.local *.tenantos.local;
+    server_tokens off;
+
+    # Replace with real wildcard certificate and private key paths.
+    ssl_certificate     /etc/letsencrypt/live/tenantos.local/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/tenantos.local/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_session_cache   shared:SSL:10m;
+    ssl_session_timeout 1d;
 
     root /usr/share/nginx/html;
     index index.html;
 
-    # Deep links: the SPA router owns every path.
-    location / {
-        try_files $uri $uri/ /index.html;
+    # Baseline security headers (repeated in locations that define add_header
+    # because nginx drops inherited add_header directives inside child blocks).
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    # Do not expose dotfiles (e.g. .env, .git).
+    location ~ /\. {
+        deny all;
+        access_log off;
+        log_not_found off;
+    }
+
+    # Never cache the SPA entrypoint so rollbacks and deploys take effect immediately.
+    location = /index.html {
+        add_header Cache-Control "no-cache, no-store, must-revalidate" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    }
+
+    # Hashed Vite build assets are immutable.
+    location /assets/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     }
 
     # Public API proxy. Keep the real upstream private.
+    # The backend derives the tenant strictly from the raw Host header and
+    # ignores X-Forwarded-Host, so forward Host unchanged and do not send
+    # X-Forwarded-Host. Ensure "api" resolves (Docker network / /etc/hosts)
+    # or replace with your private upstream host/upstream block before nginx -t.
     location /api/ {
         proxy_pass http://api:5000;
+        proxy_http_version 1.1;
         proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-Host $host;
         proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_read_timeout 30s;
+        proxy_send_timeout 30s;
     }
 
-    # Hashed assets are immutable.
-    location /assets/ {
-        try_files $uri =404;
-        expires 1y;
-        add_header Cache-Control "public, immutable";
+    # Deep links: the SPA router owns every non-API path.
+    location / {
+        try_files $uri $uri/ /index.html;
     }
 }

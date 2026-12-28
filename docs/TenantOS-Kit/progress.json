@@ -12277,7 +12277,7 @@
   },
   "U27": {
     "status": "blocked",
-    "reason": "No deployment environment or monitoring evidence. The preserved nginx example has an invalid npm token. Validate a corrected deployment copy with nginx -t and test rollback and tenant routing after deployment.",
+    "reason": "frontend/nginx.conf.example is fixed and hardened (invalid npm token removed, duplicate Cache-Control header removed, TLS/HSTS, Host-only forwarding, security headers, upstream api resolution note). Gate remains blocked because Docker Desktop daemon is not running and nginx is not installed locally for nginx -t, and no deployment/monitoring/rollback evidence exists yet.",
     "files": [
       "docs/FRONTEND_REFERENCE_REPORT.md",
       "docs/TenantOS-Kit/evidence/audit.json",
@@ -12286,7 +12286,7 @@
   },
   "U35": {
     "status": "blocked",
-    "reason": "Only docs and frontend directories are present. Verify server-side authorization with a dedicated isolated Phase 8C deployment and permitted test accounts. Never target shared data.",
+    "reason": "LIVE verified on disposable MongoDB 6.0.14 replica set + Node v26.13.1: canonical production buildContainer now succeeds with permissionService and roleService (RBAC_CONFIGURATION_ERROR resolved), isolated two-tenant seeding creates 20/5/50 idempotently, and permissionService.evaluate passes allow/deny/member/cross-tenant checks. Gate remains blocked because Godson b871f0c mounts no protected RBAC HTTP routes using requirePermission, and no isolated Phase 8C deployment with permitted test accounts exists.",
     "files": [
       "docs/FRONTEND_REFERENCE_REPORT.md",
       "docs/TenantOS-Kit/evidence/audit.json",
