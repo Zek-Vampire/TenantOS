@@ -1,5 +1,8 @@
 'use strict';
 
+const { allowedFrontendOrigin, isSerializedOrigin } = require('./frontend-origin');
+
+const { hasFields } = require('../auth/validation');
 const { ServiceError } = require('../../utils/service-error');
 
 /**
@@ -179,122 +182,6 @@ function buildPublicTenantContext(record) {
 }
 
 /**
- * Validates a tenant id used to address a tenant record. It is a nonempty
- * string and must never be accepted from the request body; it originates
- * from the verified tenant context only.
- *
- * @param {unknown} tenantId
- * @returns {string} the validated tenant id
- */
-function validateTenantId(tenantId) {
-  if (tenantId === undefined || tenantId === null) {
-    throw new ServiceError({
-      code: 'INVALID_TENANT_ID',
-      message: 'Tenant id is required',
-      statusCode: 400,
-    });
-  }
-
-  if (typeof tenantId !== 'string' || tenantId.trim().length === 0) {
-    throw new ServiceError({
-      code: 'INVALID_TENANT_ID',
-      message: 'Tenant id must be a nonempty string',
-      statusCode: 400,
-    });
-  }
-
-  return tenantId;
-}
-
-/**
- * Validates and normalizes a frontend origin. An empty or blank value clears
- * the origin (returns undefined). A non-empty value must be an http(s) origin
- * URL without credentials, path, query string, or fragment.
- *
- * @param {unknown} value
- * @returns {string|undefined} the normalized origin, or undefined to clear
- */
-function validateFrontendOrigin(value) {
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-
-  if (typeof value !== 'string') {
-    throw new ServiceError({
-      code: 'INVALID_FRONTEND_ORIGIN',
-      message: 'Frontend origin must be a string',
-      statusCode: 400,
-    });
-  }
-
-  const trimmed = value.trim();
-  if (trimmed === '') {
-    return undefined;
-  }
-
-  let url;
-  try {
-    url = new URL(trimmed);
-  } catch {
-    throw new ServiceError({
-      code: 'INVALID_FRONTEND_ORIGIN',
-      message: 'Frontend origin must be a valid URL',
-      statusCode: 400,
-    });
-  }
-
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new ServiceError({
-      code: 'INVALID_FRONTEND_ORIGIN',
-      message: 'Frontend origin must use http or https',
-      statusCode: 400,
-    });
-  }
-
-  if (url.username || url.password) {
-    throw new ServiceError({
-      code: 'INVALID_FRONTEND_ORIGIN',
-      message: 'Frontend origin must not include credentials',
-      statusCode: 400,
-    });
-  }
-
-  if (url.port === '0') {
-    throw new ServiceError({
-      code: 'INVALID_FRONTEND_ORIGIN',
-      message: 'Frontend origin port must be valid',
-      statusCode: 400,
-    });
-  }
-
-  if (url.pathname && url.pathname !== '/' && url.pathname !== '') {
-    throw new ServiceError({
-      code: 'INVALID_FRONTEND_ORIGIN',
-      message: 'Frontend origin must not include a path',
-      statusCode: 400,
-    });
-  }
-
-  if (url.search) {
-    throw new ServiceError({
-      code: 'INVALID_FRONTEND_ORIGIN',
-      message: 'Frontend origin must not include a query string',
-      statusCode: 400,
-    });
-  }
-
-  if (url.hash) {
-    throw new ServiceError({
-      code: 'INVALID_FRONTEND_ORIGIN',
-      message: 'Frontend origin must not include a fragment',
-      statusCode: 400,
-    });
-  }
-
-  return trimmed;
-}
-
-/**
  * Factory that creates a tenant business service. The tenant repository
  * dependency is injected explicitly so the service remains independent of
  * Member 4's MongoDB implementation and can be tested in isolation.
@@ -314,7 +201,7 @@ function createTenantService(params) {
     });
   }
 
-  const { tenantRepository, isValidTenantId } = params;
+  const { tenantRepository, isValidTenantId, normalizeFrontendOrigin, isDevelopment } = params;
   if (isValidTenantId !== undefined && typeof isValidTenantId !== 'function') {
     throw new ServiceError({
       code: 'SERVICE_CONFIGURATION_ERROR',
@@ -356,6 +243,12 @@ function createTenantService(params) {
     try {
       record = await tenantRepository.findBySlug(slug);
     } catch (error) {
+      if (error?.code === 'INVALID_TENANT_RECORD') {
+        throw new ServiceError({
+          code: 'INVALID_TENANT_RECORD', statusCode: 500, cause: error,
+          message: 'Malformed registry record', publicMessage: 'Tenant configuration is unavailable',
+        });
+      }
       throw new ServiceError({
         code: 'TENANT_REPOSITORY_FAILURE',
         message: 'Tenant repository lookup failed',
@@ -422,83 +315,83 @@ function createTenantService(params) {
     return buildPublicTenantContext(record);
   }
 
-  /**
-   * Updates a tenant's frontend origin. The tenant is addressed by its verified
-   * id (never by a client-supplied id). Repository failures are sanitized at
-   * the boundary: the original error is preserved only as an internal cause,
-   * never exposed publicly.
-   *
-   * @param {object} params
-   * @param {string} params.tenantId - verified tenant id
-   * @param {string|undefined} params.frontendOrigin - origin to set, or blank to clear
-   * @returns {Promise<object>} the updated public tenant context
-   */
-  async function updateFrontendOrigin({ tenantId, frontendOrigin } = {}) {
-    const id = validateTenantId(tenantId);
-    const origin = validateFrontendOrigin(frontendOrigin);
+  // The caller derives slug from the verified Host. Never accept a browser-
+  // supplied tenant record or reuse a decision across requests.
+  async function allowsBrowserOrigin(slug, origin, tenantId) {
+    if (!isSerializedOrigin(origin)) return false;
+    const tenant = await getActiveTenant(slug);
+    if (tenantId !== undefined && tenant.id !== tenantId) return false;
+    return origin === allowedFrontendOrigin(tenant.frontendOrigin, normalizeFrontendOrigin, isDevelopment, slug);
+  }
 
-    if (typeof tenantRepository.updateFrontendOrigin !== 'function') {
-      throw new ServiceError({
-        code: 'SERVICE_CONFIGURATION_ERROR',
-        message: 'Tenant repository must expose updateFrontendOrigin({ tenantId, frontendOrigin })',
-        statusCode: 500,
-      });
+  async function updateFrontendOrigin(input) {
+    const { tenantId, slug, frontendOrigin } = validateOriginUpdate(input);
+    if (typeof normalizeFrontendOrigin !== 'function' ||
+        typeof tenantRepository.updateFrontendOrigin !== 'function') {
+      throw new ServiceError({ code: 'SERVICE_CONFIGURATION_ERROR', message: 'Origin updates unavailable' });
+    }
+    // Only an explicit public null becomes an own undefined property for M4.
+    const normalized = frontendOrigin === null ? undefined :
+      allowedFrontendOrigin(frontendOrigin, normalizeFrontendOrigin, isDevelopment, slug);
+    if (frontendOrigin !== null && (!normalized || normalized !== URL.parse(frontendOrigin)?.origin)) {
+      throw invalidOrigin();
     }
 
-    let record;
+    // Recheck the host binding immediately before the ID-only repository write.
+    const tenant = await getActiveTenant(slug);
+    if (tenant.id !== tenantId) {
+      throw new ServiceError({ code: 'FORBIDDEN', statusCode: 403,
+        message: 'Tenant mismatch', publicMessage: 'Forbidden' });
+    }
+    let updated;
     try {
-      record = await tenantRepository.updateFrontendOrigin({ tenantId: id, frontendOrigin: origin });
-    } catch (error) {
-      throw new ServiceError({
-        code: 'TENANT_REPOSITORY_FAILURE',
-        message: 'Tenant repository update failed',
-        statusCode: 503,
-        publicMessage: 'Unable to update tenant',
-        cause: error,
-      });
+      updated = await tenantRepository.updateFrontendOrigin({ tenantId, frontendOrigin: normalized });
+    } catch (cause) {
+      if (cause?.code === 'INVALID_TENANT_RECORD') {
+        throw new ServiceError({ code: 'INVALID_TENANT_RECORD', message: 'Malformed update result', cause });
+      }
+      throw new ServiceError({ code: 'TENANT_REPOSITORY_FAILURE', statusCode: 503,
+        message: 'Origin update failed', publicMessage: 'Unable to update tenant', cause });
     }
-
-    if (
-      record === null ||
-      record === undefined ||
-      typeof record !== 'object' ||
-      Array.isArray(record)
-    ) {
-      throw new ServiceError({
-        code: 'TENANT_NOT_FOUND',
-        message: 'Tenant not found',
-        statusCode: 404,
-        publicMessage: 'Tenant not found',
-      });
+    if (updated === null) {
+      throw new ServiceError({ code: 'TENANT_NOT_FOUND', statusCode: 404, message: 'Tenant not found' });
     }
-
-    if (
-      typeof record.id !== 'string' ||
-      record.id.trim().length === 0 ||
-      record.id !== id
-    ) {
-      throw new ServiceError({
-        code: 'INVALID_TENANT_RECORD',
-        message: 'Tenant record id is malformed or does not match the requested id',
-        statusCode: 500,
-      });
+    if (!hasFields(updated, REQUIRED_FIELDS, ['frontendOrigin']) ||
+        updated.id !== tenantId || updated.frontendOrigin !== normalized) {
+      throw new ServiceError({ code: 'INVALID_TENANT_RECORD', message: 'Unexpected origin update result' });
     }
-
-    return buildPublicTenantContext(record);
+    validateTenantRecord(updated, slug);
+    if (updated.status !== ACTIVE_STATUS) {
+      throw new ServiceError({ code: 'TENANT_INACTIVE', statusCode: 403, message: 'Tenant is not active' });
+    }
+    return { ...buildPublicTenantContext(updated), frontendOrigin: normalized ?? null };
   }
 
   return {
     getTenantBySlug,
     getActiveTenant,
     getPublicTenantContext,
+    allowsBrowserOrigin,
     updateFrontendOrigin,
   };
 }
 
-module.exports = {
-  createTenantService,
-  validateSlug,
-  buildPublicTenantContext,
-  validateTenantId,
-  validateFrontendOrigin,
-};
+function invalidOrigin() {
+  return new ServiceError({ code: 'INVALID_FRONTEND_ORIGIN', statusCode: 400,
+    message: 'Invalid frontend origin', publicMessage: 'Invalid frontend origin' });
+}
+
+function validateOriginUpdate(input) {
+  if (!hasFields(input, ['frontendOrigin'], ['tenantId', 'slug'], true)) throw invalidOrigin();
+  const { frontendOrigin } = input;
+  if (frontendOrigin !== null && (typeof frontendOrigin !== 'string' ||
+      !/^https?:\/\/[^\s\\/?#@]+\/?$/i.test(frontendOrigin.trim()) ||
+      !isSerializedOrigin(URL.parse(frontendOrigin)?.origin))) throw invalidOrigin();
+  if (!Object.hasOwn(input, 'tenantId') || typeof input.tenantId !== 'string' || !input.tenantId.trim()) {
+    throw new ServiceError({ code: 'FORBIDDEN', statusCode: 403,
+      message: 'Verified tenant required', publicMessage: 'Forbidden' });
+  }
+  return { tenantId: input.tenantId, slug: Object.hasOwn(input, 'slug') ? input.slug : undefined, frontendOrigin };
+}
+
+module.exports = { createTenantService, validateSlug, buildPublicTenantContext, validateOriginUpdate };

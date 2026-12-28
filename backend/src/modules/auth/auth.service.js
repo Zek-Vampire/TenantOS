@@ -1,5 +1,6 @@
 'use strict';
 
+const { auditDeadline } = require('./retention');
 const { validPassword } = require('./password');
 const { createRepositories } = require('./repositories');
 const { failure, requireMethods, validId } = require('./errors');
@@ -25,6 +26,16 @@ function activeSession(row, expected = {}) {
   return row;
 }
 
+// Keep the raw refresh credential available to the HTTP owner but off JSON and spreads.
+function grant(access, refreshToken, session, user) {
+  return Object.freeze(Object.defineProperties({ ...access, ...(user && { user }) }, {
+    refreshToken: { value: refreshToken },
+    refreshExpiresAt: { value: session.expiresAt.getTime() },
+    // The existing Express writer reads a Date. Return a fresh private copy.
+    expiresAt: { get() { return new Date(this.refreshExpiresAt); } },
+  }));
+}
+
 function createAuthService(deps = {}) {
   const repositories = createRepositories(deps);
   const { passwordService, tokenService, refreshService } = deps;
@@ -32,6 +43,26 @@ function createAuthService(deps = {}) {
   requireMethods(tokenService, ['sign', 'verify']);
   requireMethods(refreshService, ['generate', 'digest', 'deadline']);
   const verified = new WeakSet();
+  if (deps.recordSecurityEvent !== undefined) requireMethods(deps, ['recordSecurityEvent']);
+
+  // Revocation has committed. Never retry it or leak sink errors on audit failure.
+  async function logoutReceipt(tenantId, actorId, revokedCount) {
+    const bulk = revokedCount !== undefined;
+    const receipt = { loggedOut: true };
+    if (bulk) Object.defineProperty(receipt, 'revokedCount', { value: revokedCount });
+    if (deps.recordSecurityEvent) {
+      const createdAt = new Date();
+      let recorded = false;
+      try {
+        recorded = await deps.recordSecurityEvent(Object.freeze({
+          tenantId, actorId, type: bulk ? 'session.logout-all' : 'session.logout',
+          revokedCount: bulk ? revokedCount : 1, createdAt, retentionUntil: auditDeadline(createdAt),
+        })) === true;
+      } catch { /* Only the internal acknowledgement exposes delivery uncertainty. */ }
+      Object.defineProperty(receipt, 'auditRecorded', { value: recorded });
+    }
+    return Object.freeze(receipt);
+  }
 
   async function current(tenantId, userId, identity) {
     if (!validId(tenantId) || !validId(userId)) throw failure('INVALID_CREDENTIALS');
@@ -105,7 +136,7 @@ function createAuthService(deps = {}) {
       userId: user.id, refreshTokenHash, expiresAt: new Date(expiresAt),
     }), { userId: user.id, expiresAt });
     try {
-      return { ...tokenService.sign(session), refreshToken, user, expiresAt: session.expiresAt };
+      return grant(tokenService.sign(session), refreshToken, session, user);
     } catch (error) {
       await sessions.revoke({ sessionId: session.sessionId });
       throw error;
@@ -120,12 +151,13 @@ function createAuthService(deps = {}) {
     await current(tenantId, session.userId);
     const next = refreshService.generate();
     const access = tokenService.sign(session);
+    // The store must compare the old digest, active state and deadline in ONE write.
     const updated = await sessions.rotate({
-      sessionId: session.sessionId, expiresAt: session.expiresAt,
+      sessionId: session.sessionId, expiresAt: new Date(session.expiresAt),
       oldTokenHash, newTokenHash: next.refreshTokenHash,
     });
-    activeSession(updated, { sessionId: session.sessionId, userId: session.userId });
-    return { ...access, refreshToken: next.refreshToken, expiresAt: session.expiresAt };
+    activeSession(updated, session);
+    return grant(access, next.refreshToken, updated, undefined);
   }
 
   async function logoutSession(value) {
@@ -138,7 +170,7 @@ function createAuthService(deps = {}) {
         !(result.revokedAt instanceof Date) || !Number.isFinite(result.revokedAt.getTime())) {
       throw failure('SESSION_INVALID');
     }
-    return { loggedOut: true };
+    return logoutReceipt(tenantId, userId);
   }
 
   // Internal call after verified Host and Bearer middleware. Never accept a target from HTTP input.
@@ -149,7 +181,7 @@ function createAuthService(deps = {}) {
     requireMethods(sessions, ['revokeAllForUser']);
     activeSession(await sessions.findById({ sessionId }), { sessionId, userId });
     await current(tenantId, userId);
-    await sessions.revokeAllForUser({ userId });
+    const revokedCount = await sessions.revokeAllForUser({ userId });
     // A zero count can be legitimate after a competing logout. Never acknowledge
     // a bulk write if the caller's own session is still usable.
     const after = await sessions.findById({ sessionId });
@@ -157,10 +189,10 @@ function createAuthService(deps = {}) {
         (after.revokedAt === null && after.expiresAt.getTime() > Date.now())) {
       throw failure('REPOSITORY_FAILURE');
     }
-    return { loggedOut: true };
+    return logoutReceipt(tenantId, userId, revokedCount);
   }
 
-  function verifyAccessToken(value) {
+  async function verifyAccessToken(value) {
     const { token } = input(value, ['token'], [], 'TOKEN_INVALID');
     const claims = Object.freeze(tokenService.verify(token));
     verified.add(claims);
@@ -176,11 +208,12 @@ function createAuthService(deps = {}) {
     if (tenantId !== tokenContext.tenantId) throw failure('TENANT_MISMATCH');
     const { sub: userId, sid: sessionId, jti: tokenId } = tokenContext;
     const sessions = await repositories.sessions(tenantId);
-    const session = activeSession(await sessions.findById({ sessionId }), { sessionId, userId });
+    const session = activeSession(await sessions.findById({ sessionId }), session);
     if (tokenContext.exp * 1000 > session.expiresAt.getTime()) throw failure('SESSION_INVALID');
     const { role } = await current(tenantId, userId);
     // Identity and membership reads may overlap revocation. Recheck before release.
-    activeSession(await sessions.findById({ sessionId }), { sessionId, userId });
+    activeSession(await sessions.findById({ sessionId }), session);
+    if (tokenContext.exp <= Date.now() / 1000) throw failure('TOKEN_INVALID');
     return { userId, sessionId, tenantId, role, tokenId };
   }
 

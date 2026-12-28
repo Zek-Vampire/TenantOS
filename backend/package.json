@@ -1,17 +1,21 @@
 {
-  "name": "backend",
+  "name": "tenantos-backend",
   "version": "1.0.0",
   "description": "",
   "main": "src/server.js",
+  "private": true,
+  "type": "commonjs",
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "check:config": "node src/config/runtime.js --backend",
+    "provision": "node src/provision-worker.js",
+    "bench:auth": "node scripts/benchmark-auth.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
   "dependencies": {
     "argon2": "0.45.3",
     "cors": "^2.8.6",

@@ -36,10 +36,18 @@ function createSessionHandoff(authService, writeRefresh, clearRefresh) {
   }
 
   async function endSession(tenantId, principal, operation) {
-    if (!principal || principal.tenantId !== tenantId) throw failure('TENANT_MISMATCH');
+    if (!hasFields(principal, ['tenantId', 'userId', 'sessionId'], ['role', 'tokenId'], true) ||
+        !validId(tenantId) || principal.tenantId !== tenantId) throw failure('TENANT_MISMATCH');
     const { userId, sessionId } = principal;
+    if (!validId(userId) || !validId(sessionId)) throw failure('SESSION_INVALID');
     const result = await authService[operation]({ tenantId, userId, sessionId });
-    if (result?.loggedOut !== true) throw failure('REPOSITORY_FAILURE');
+    const bulk = operation === 'logoutAllSessions';
+    const fields = bulk ? ['loggedOut', 'revokedCount'] : ['loggedOut'];
+    if (!hasFields(result, fields, ['auditRecorded'], true) || result.loggedOut !== true ||
+        (bulk && (!Number.isSafeInteger(result.revokedCount) || result.revokedCount < 0)) ||
+        (Object.hasOwn(result, 'auditRecorded') && typeof result.auditRecorded !== 'boolean')) {
+      throw failure('REPOSITORY_FAILURE');
+    }
     try {
       await clearRefresh();
     } catch {

@@ -1,20 +1,5 @@
 'use strict';
 
-// ServiceError is the shared business-layer error contract.
-//
-// Sanitized instance fields:
-// - `message` is the public-safe message.
-// - `internalMessage` is the private diagnostic. It is non-enumerable.
-// - `cause` is the original error. It is non-enumerable.
-// - `publicMessage` is kept for compatibility with existing callers.
-// - The brand uses the shared global symbol `tenantos.ServiceError`.
-//
-// The constructor accepts the shared Member 2 shape:
-//   { code, message, statusCode, cause, publicMessage }
-// `message` supplies the private diagnostic. `publicMessage` supplies the
-// explicit public text. Legacy client codes may use `message` as the public
-// text when no explicit `publicMessage` is provided.
-
 const SERVICE_ERROR_BRAND = Symbol.for('tenantos.ServiceError');
 
 // Preserve the original client-error contract for tenant lookup callers.
@@ -48,7 +33,9 @@ class ServiceError extends Error {
   }
 
   /**
-   * Returns approved client text, or null when none was provided.
+   * Returns approved client text or null if none was provided. Internal cause
+   * details (including database credentials and connection strings) are
+   * never exposed here.
    */
   getPublicMessage() {
     return this.publicMessage;
@@ -64,8 +51,8 @@ class ServiceError extends Error {
   }
 
   /**
-   * Plain-object representation suitable for API error bodies. It never
-   * includes internal diagnostics, causes, or stack traces.
+   * Plain-object representation suitable for API error bodies matching
+   * the project's error response convention. Uses the public-safe message.
    */
   toJSON() {
     return {

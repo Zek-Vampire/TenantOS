@@ -44,7 +44,9 @@ function fixture() {
       return true;
     },
     findPending(key) {
-      return key.digest === state.row?.digest ? { ...state.row } : null;
+      if (key.digest !== state.row?.digest) return null;
+      const { digest, email, ...pending } = state.row;
+      return pending;
     },
     consumeAndResetGlobally: consume, consumeAndVerifyEmail: consume,
   };
@@ -191,4 +193,32 @@ test('wrong recovery retention fails closed before and after the conditional wri
   await assert.rejects(service.verifyEmail(next), unavailable);
   await assert.rejects(service.verifyEmail(next), invalid);
   assert.equal(state.writes, 1);
+});
+
+test('verification rejects stale, future and overbroad consumption receipts', async () => {
+  for (const patch of [{ consumedAt: new Date(0) }, { consumedAt: new Date(Date.now() + 60000) },
+    { invalidatedAt: new Date() }, { identityId: 'different' }]) {
+    const { service, repository, issue } = fixture();
+    const input = await issue();
+    const consume = repository.consumeAndVerifyEmail;
+    repository.consumeAndVerifyEmail = args => {
+      const result = { ...consume(args), ...patch };
+      result.retentionUntil = new Date(+result.consumedAt + 90 * 86400000);
+      return result;
+    };
+    await assert.rejects(service.verifyEmail(input), unavailable);
+    await assert.rejects(service.verifyEmail(input), invalid);
+  }
+});
+
+test('loss of eligibility between queue and dispatch never persists or delivers a credential', async () => {
+  for (const purpose of [RESET, VERIFY]) {
+    const { service, repository, messages, jobs } = fixture();
+    await service.request({ tenantId, purpose, email });
+    // The repository returns null for missing identity or inactive membership.
+    repository.resolveEligible = () => null;
+    repository.issueIfCurrent = assert.fail;
+    await service.dispatch(jobs.shift());
+    assert.equal(messages.length, 0);
+  }
 });

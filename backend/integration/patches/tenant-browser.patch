@@ -1,0 +1,160 @@
+--- a/tests/auth.routes.test.js
++++ b/tests/auth.routes.test.js
+@@ -249,3 +249,3 @@
+         user: { id: USER_ID, email: 'user@example.com', role: 'member' },
+-        expiresAt: new Date(Date.now() + 7 * 86400000),
++        refreshExpiresAt: Date.now() + 7 * 86400000,
+       };
+@@ -300,2 +300,5 @@
+ const validTenantService = {
++  async allowsBrowserOrigin(slug, origin) {
++    return slug === "acme" && origin === "http://tenantos.local:5173";
++  },
+   async getActiveTenant(slug) {
+@@ -312,2 +315,3 @@
+ const suspendedTenantService = {
++  async allowsBrowserOrigin() { return false; },
+   async getActiveTenant(slug) {
+@@ -1109,3 +1113,3 @@
+           user: { id: USER_ID, email: 'user@example.com', role: 'member' },
+-          expiresAt: new Date(Date.now() + 14 * 86400000),
++          refreshExpiresAt: Date.now() + 14 * 86400000,
+         };
+@@ -1273,2 +1277,3 @@
+         refreshToken: next.refreshToken,
++        refreshExpiresAt: session.expiresAt.getTime(),
+       };
+@@ -1989,3 +1994,3 @@
+         refreshToken: next.refreshToken,
+-        expiresAt: new Date(session.expiresAt),
++        refreshExpiresAt: session.expiresAt.getTime(),
+       };
+--- a/tests/tenant-resolution.cors.test.js
++++ b/tests/tenant-resolution.cors.test.js
+@@ -93,2 +93,8 @@
+ test.before(async () => {
++  const { appRuntime } = require("../src/runtime/app-runtime");
++  appRuntime.setTenantContainer({ tenantService: {
++    async allowsBrowserOrigin(slug, origin) {
++      return slug === "acme" && origin === "http://tenantos.local:5173";
++    },
++  } });
+   server = app.listen(0, '127.0.0.1');
+--- a/src/integration/tenant-registry.adapter.js
++++ b/src/integration/tenant-registry.adapter.js
+@@ -292,2 +292,4 @@
+     status,
++    ...(Object.hasOwn(record, 'frontendOrigin') && typeof record.frontendOrigin === 'string'
++      ? { frontendOrigin: record.frontendOrigin } : {}),
+   });
+--- a/src/app.js
++++ b/src/app.js
+@@ -4,3 +4,2 @@
+ const helmet = require('helmet');
+-const cors = require('cors');
+ const morgan = require('morgan');
+@@ -9,3 +8,2 @@
+ const routes = require('./routes');
+-const { isAllowedOrigin } = require('./utils/origin-policy');
+ const { rateLimiters } = require('./middleware/rate-limit.middleware');
+@@ -24,19 +22,2 @@
+ app.use(helmet());
+-
+-// Origins are checked per request: only the exact CLIENT_URL origin is
+-// trusted, plus localhost in development. Never "*".
+-app.use(
+-  cors({
+-    origin: (origin, callback) => {
+-      const allowed = isAllowedOrigin(origin, {
+-        clientUrl: config.clientUrl,
+-        allowLocalDevelopmentHosts: config.isDevelopment,
+-      });
+-
+-      // Denied origins get no CORS headers. They are not an error response.
+-      callback(null, allowed);
+-    },
+-    credentials: true,
+-  })
+-);
+ 
+--- a/src/routes/index.js
++++ b/src/routes/index.js
+@@ -42,2 +42,4 @@
+ router.use(tenantResolution);
++const { tenantCors } = require('../tenant-browser').createTenantBrowser(appRuntime);
++router.use(tenantCors);
+ 
+--- a/src/routes/auth.routes.js
++++ b/src/routes/auth.routes.js
+@@ -14,3 +14,3 @@
+ const config = require('../config/env');
+-const { isAllowedOrigin } = require('../utils/origin-policy');
++const { validateOrigin } = require('../tenant-browser').createTenantBrowser(appRuntime);
+ const { ServiceError } = require('../utils/service-error');
+@@ -44,36 +44,2 @@
+   });
+-
+-  // CSRF/origin validation for cookie-authenticated state-changing requests.
+-  function validateOrigin(req, res, next) {
+-    const origin = req.headers.origin;
+-
+-    if (!origin) {
+-      return next(
+-        new ServiceError({
+-          code: 'FORBIDDEN',
+-          message: 'Origin header required',
+-          statusCode: 403,
+-          publicMessage: 'Forbidden',
+-        })
+-      );
+-    }
+-
+-    const allowed = isAllowedOrigin(origin, {
+-      clientUrl: config.clientUrl,
+-      allowLocalDevelopmentHosts: config.isDevelopment,
+-    });
+-
+-    if (!allowed) {
+-      return next(
+-        new ServiceError({
+-          code: 'FORBIDDEN',
+-          message: 'Origin not allowed',
+-          statusCode: 403,
+-          publicMessage: 'Forbidden',
+-        })
+-      );
+-    }
+-
+-    next();
+-  }
+ 
+@@ -139,3 +105,3 @@
+ 
+-    setRefreshCookie(res, result.refreshToken, result.expiresAt);
++    setRefreshCookie(res, result.refreshToken, new Date(result.refreshExpiresAt));
+ 
+@@ -227,3 +193,3 @@
+ 
+-      setRefreshCookie(res, result.refreshToken, result.expiresAt);
++      setRefreshCookie(res, result.refreshToken, new Date(result.refreshExpiresAt));
+ 
+--- a/src/middleware/tenant-resolution.middleware.js
++++ b/src/middleware/tenant-resolution.middleware.js
+@@ -58,3 +58,3 @@
+ /**
+- * Copies exactly the four approved identity fields into a new frozen object.
++ * Copies approved identity fields and optional frontend origin into a new frozen object.
+  * Private fields such as `_internal.database` are never copied.
+@@ -113,3 +113,6 @@
+ 
+-  return Object.freeze({ id, slug, name, status });
++  return Object.freeze({ id, slug, name, status,
++    ...(hasOwn(record, 'frontendOrigin') && typeof record.frontendOrigin === 'string'
++      ? { frontendOrigin: record.frontendOrigin } : {}),
++  });
+ };
+@@ -122,3 +125,3 @@
+  * queries the master registry. On success it attaches frozen `req.tenant` with
+- * exactly id, slug, name and status. It never attaches database configuration.
++ * id, slug, name, status and optional frontendOrigin. It never attaches database configuration.
+  * On failure it attaches no `req.tenant`.
