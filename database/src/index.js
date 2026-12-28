@@ -11,6 +11,10 @@ const {
 } = require('./database/master-database-provider');
 
 const {
+  createMasterTransactionRunner,
+} = require('./database/master-transaction');
+
+const {
   createTenantConnectionManager,
 } = require('./database/tenant-connection-manager');
 
@@ -39,6 +43,14 @@ const {
 } = require('./models/identity.model');
 
 const {
+  createProvisioningOperationModel,
+} = require('./models/provisioning-operation.model');
+
+const {
+  createProvisioningIdempotencyModel,
+} = require('./models/provisioning-idempotency.model');
+
+const {
   membershipSchema,
   createMembershipModel,
 } = require('./models/membership.model');
@@ -57,6 +69,18 @@ const {
 } = require('./models/tenant-auth-model-registry');
 
 const {
+  createRoleModel,
+} = require('./models/role.model');
+
+const {
+  createPermissionModel,
+} = require('./models/permission.model');
+
+const {
+  createRolePermissionModel,
+} = require('./models/role-permission.model');
+
+const {
   createTenantRepository,
 } = require('./repositories/tenant.repository');
 
@@ -73,12 +97,42 @@ const {
 } = require('./repositories/identity.repository');
 
 const {
+  createProvisioningOperationRepository,
+} = require('./repositories/provisioning-operation.repository');
+
+const {
+  createProvisioningIdempotencyRepository,
+} = require('./repositories/provisioning-idempotency.repository');
+
+const {
   createMembershipRepository,
 } = require('./repositories/membership.repository');
 
 const {
   createSessionRepository,
 } = require('./repositories/session.repository');
+
+const {
+  createRoleRepository,
+} = require('./repositories/role.repository');
+
+const {
+  createPermissionRepository,
+} = require('./repositories/permission.repository');
+
+const {
+  createRolePermissionRepository,
+} = require('./repositories/role-permission.repository');
+
+const {
+  initializeTenantRbac,
+} = require('./database/rbac-seed');
+
+const {
+  PERMISSION_KEYS,
+  PERMISSION_CATALOGUE,
+  SYSTEM_ROLE_SEEDS,
+} = require('./database/rbac-policy');
 
 const authModelDefinitions = [
   {
@@ -89,9 +143,33 @@ const authModelDefinitions = [
     name: 'Session',
     schema: sessionSchema,
   },
+  {
+    name: 'Role',
+    schema: require('./models/role.model').roleSchema,
+  },
+  {
+    name: 'Permission',
+    schema: require('./models/permission.model').permissionSchema,
+  },
+  {
+    name: 'RolePermission',
+    schema: require('./models/role-permission.model').rolePermissionSchema,
+  },
 ];
 
 module.exports = {
+  createRoleModel,
+  createPermissionModel,
+  createRolePermissionModel,
+  createRoleRepository,
+  createPermissionRepository,
+  createRolePermissionRepository,
+  initializeTenantRbac,
+  createMasterTransactionRunner,
+  PERMISSION_KEYS,
+  PERMISSION_CATALOGUE,
+  SYSTEM_ROLE_SEEDS,
+
   connectMasterDatabase,
   getMasterConnection,
   closeMasterDatabase,
@@ -106,6 +184,8 @@ module.exports = {
   createTenantBrandingModel,
   createUserModel,
   createIdentityModel,
+  createProvisioningOperationModel,
+  createProvisioningIdempotencyModel,
   createMembershipModel,
   createSessionModel,
 
@@ -117,6 +197,8 @@ module.exports = {
   createTenantBrandingRepository,
   createUserRepository,
   createIdentityRepository,
+  createProvisioningOperationRepository,
+  createProvisioningIdempotencyRepository,
   createMembershipRepository,
   createSessionRepository,
 };

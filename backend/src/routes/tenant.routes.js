@@ -9,6 +9,7 @@ const { rateLimiters } = require('../middleware/rate-limit.middleware');
 const { appRuntime } = require('../runtime/app-runtime');
 const { authenticate } = require('../middleware/auth.middleware');
 const { requireRole } = require('../middleware/authorization.middleware');
+const { requirePermission } = require('../middleware/permission.middleware');
 const { validateBody } = require('../validators/validation');
 const { tenantAwareCors, validateTenantOrigin } = require('../middleware/tenant-cors.middleware');
 const { createTenantIntegration } = require('../tenant-integration');
@@ -123,6 +124,7 @@ router.patch(
   matchAuthenticatedTenant,
   validateTenantOrigin,
   requireRole(OWNER, ADMIN),
+  requirePermission({ resource: 'tenant_settings', action: 'update' }),
   validateBody(frontendOriginBodySchema),
   async (req, res) => {
     const container = appRuntime.getTenantContainer();

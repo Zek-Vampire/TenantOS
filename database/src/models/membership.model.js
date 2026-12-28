@@ -38,6 +38,13 @@ membershipSchema.index(
   { unique: true }
 );
 
+membershipSchema.index(
+  { role: 1, status: 1 },
+  {
+    name: 'rbac_membership_role_status',
+  }
+);
+
 function createMembershipModel(tenantConnection) {
   if (
     !tenantConnection ||

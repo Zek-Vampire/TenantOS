@@ -6,21 +6,25 @@
 //   official database package (Rojin): database/src/index.js
 //     -> createMasterDatabaseProvider({ masterConnection })
 //     -> tenantRepository, tenantBrandingRepository
+//     -> createTenantConnectionManager, createTenantAuthModelRegistry, createTenantDatabaseProvider
+//     -> RBAC repository factories (createRoleRepository, createPermissionRepository,
+//        createRolePermissionRepository, createMembershipRepository)
 //   tenant business services (Siddharth): backend/src/services.js
-//     -> createServices({ tenantRepository, brandingRepository })
-//     -> tenantService.getActiveTenant(slug)
+//     -> createServices({ tenantRepository, brandingRepository, rbacRepositoryProvider })
+//     -> tenantService.getActiveTenant(slug), permissionService.evaluate(...), roleService
 //
 // The official modules are required lazily inside the loader functions. Importing
 // this module in an incomplete checkout does not import missing files. Tests and
 // the server lifecycle can inject both modules explicitly.
 //
-// Express code receives only a frozen container with a wrapped tenantService.
-// The provider, repository and any `_internal.database` fields stay inside this
+// Express code receives only a frozen container with wrapped services. The
+// provider, repository and any `_internal.database` fields stay inside this
 // adapter.
 
 const path = require('node:path');
 const { validateAuthConfig } = require('../config/runtime');
 const { ServiceError } = require('../utils/service-error');
+const { createRbacRepositoryProvider } = require('../modules/rbac/repositories');
 
 const OFFICIAL_DATABASE_RELATIVE_PATH = 'database/src/index.js';
 const OFFICIAL_DATABASE_PATH = path.resolve(
@@ -501,6 +505,32 @@ function buildApplicationContainer(params, onProviderCreated) {
     onProviderCreated(provider);
   }
 
+  // The RBAC repository provider scopes every repository call to the verified
+  // tenant ID. It is built from M4's exported repository factories and the
+  // shared tenant connection manager / model provider already in use.
+  // When the database package omits the RBAC factories the container is built
+  // without permissionService/roleService (standalone, fail-closed mode).
+  let rbacRepositoryProvider;
+  const hasRbacFactories = [
+    'createRoleRepository',
+    'createPermissionRepository',
+    'createRolePermissionRepository',
+    'createMembershipRepository',
+  ].every(name => typeof database[name] === 'function');
+
+  if (hasRbacFactories) {
+    try {
+      rbacRepositoryProvider = createRbacRepositoryProvider({
+        database,
+        master,
+        provider,
+        masterName,
+      });
+    } catch (error) {
+      throw applicationConfigurationError('RBAC repository provider initialization failed', error);
+    }
+  }
+
   let auth;
   if (authConfig !== undefined) {
     let storage;
@@ -531,6 +561,7 @@ function buildApplicationContainer(params, onProviderCreated) {
   const repositories = {
     tenantRepository: master.tenantRepository,
     brandingRepository: master.tenantBrandingRepository,
+    rbacRepositoryProvider,
   };
 
   let composed;
@@ -561,7 +592,12 @@ function buildApplicationContainer(params, onProviderCreated) {
   });
 
   if (!auth) {
-    return Object.freeze({ tenantService });
+    return Object.freeze({
+      tenantService,
+      permissionService: composed.permissionService,
+      roleService: composed.roleService,
+      initializeTenantRbac: composed.initializeTenantRbac,
+    });
   }
 
   const authService = composed && composed.authService;
@@ -574,6 +610,9 @@ function buildApplicationContainer(params, onProviderCreated) {
   return Object.freeze({
     tenantService,
     authService,
+    permissionService: composed.permissionService,
+    roleService: composed.roleService,
+    initializeTenantRbac: composed.initializeTenantRbac,
   });
 }
 

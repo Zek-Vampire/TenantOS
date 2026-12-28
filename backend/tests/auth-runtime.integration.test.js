@@ -242,6 +242,18 @@ function createFakeDatabasePackage({ calls = [], closeAllError = null } = {}) {
       calls.push(['createSessionRepository', tenantId, Boolean(Session)]);
       return sessionRepository;
     },
+    createRoleRepository() {
+      return { findById: assert.fail, findByKey: assert.fail, findAll: assert.fail,
+        create: assert.fail, update: assert.fail, delete: assert.fail };
+    },
+    createPermissionRepository() {
+      return { findByKey: assert.fail, findByResourceAndAction: assert.fail,
+        findAll: assert.fail, findByIds: assert.fail };
+    },
+    createRolePermissionRepository() {
+      return { findPermissionsByRoleId: assert.fail, assignPermissions: assert.fail,
+        removePermission: assert.fail };
+    },
     async withRegistration() {
       calls.push(['withRegistration']);
       throw new Error('Registration is disabled');
@@ -266,7 +278,7 @@ test('runtime container is frozen, exposes only services, and composes providers
   const container = buildContainer(fake);
 
   assert.equal(Object.isFrozen(container), true);
-  assert.deepEqual(Object.keys(container).sort(), ['authService', 'tenantService']);
+  assert.deepEqual(Object.keys(container).sort(), ['authService', 'initializeTenantRbac', 'permissionService', 'roleService', 'tenantService']);
   assert.equal(Object.isFrozen(container.tenantService), true);
   assert.deepEqual(Object.keys(container.tenantService), ['getActiveTenant', 'updateFrontendOrigin']);
   assert.equal(Object.isFrozen(container.authService), true);

@@ -95,8 +95,9 @@ function createFakeAuthService({ principal = null, error = null } = {}) {
   };
 }
 
-function installContainer(tenantService, authService) {
-  appRuntime.setTenantContainer({ tenantService, authService });
+function installContainer(tenantService, authService, permissionService) {
+  appRuntime.setTenantContainer({ tenantService, authService,
+    permissionService: permissionService || undefined });
 }
 
 function request(port, path, { host = 'acme.tenantos.local', headers = {}, body, method = 'PATCH', token = 'valid-token' } = {}) {
@@ -171,7 +172,7 @@ test.after(() => {
 test('PATCH frontend-origin: owner returns updated public tenant data', async () => {
   const tenantService = createFakeTenantService();
   const authService = createFakeAuthService();
-  installContainer(tenantService, authService);
+  installContainer(tenantService, authService, { evaluate: async () => ({ allowed: true }) });
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant/frontend-origin', {
@@ -194,7 +195,7 @@ test('PATCH frontend-origin: owner returns updated public tenant data', async ()
 test('PATCH frontend-origin: admin is allowed', async () => {
   const tenantService = createFakeTenantService();
   const authService = createFakeAuthService({ principal: { userId: 'u2', sessionId: 's2', tenantId: TENANT_ID, role: ADMIN, tokenId: 't2' } });
-  installContainer(tenantService, authService);
+  installContainer(tenantService, authService, { evaluate: async () => ({ allowed: true }) });
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant/frontend-origin', {
@@ -209,7 +210,7 @@ test('PATCH frontend-origin: admin is allowed', async () => {
 test('PATCH frontend-origin: optional origin omitted clears the value', async () => {
   const tenantService = createFakeTenantService();
   const authService = createFakeAuthService();
-  installContainer(tenantService, authService);
+  installContainer(tenantService, authService, { evaluate: async () => ({ allowed: true }) });
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant/frontend-origin', {
@@ -226,7 +227,7 @@ test('PATCH frontend-origin: optional origin omitted clears the value', async ()
 test('PATCH frontend-origin: empty string origin clears the value', async () => {
   const tenantService = createFakeTenantService();
   const authService = createFakeAuthService();
-  installContainer(tenantService, authService);
+  installContainer(tenantService, authService, { evaluate: async () => ({ allowed: true }) });
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant/frontend-origin', {
@@ -242,7 +243,7 @@ test('PATCH frontend-origin: empty string origin clears the value', async () => 
 test('PATCH frontend-origin: normalizes an origin with a trailing slash', async () => {
   const tenantService = createFakeTenantService();
   const authService = createFakeAuthService();
-  installContainer(tenantService, authService);
+  installContainer(tenantService, authService, { evaluate: async () => ({ allowed: true }) });
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant/frontend-origin', {
@@ -259,7 +260,7 @@ test('PATCH frontend-origin: normalizes an origin with a trailing slash', async 
 test('PATCH frontend-origin: rejects a non-http(s) scheme', async () => {
   const tenantService = createFakeTenantService();
   const authService = createFakeAuthService();
-  installContainer(tenantService, authService);
+  installContainer(tenantService, authService, { evaluate: async () => ({ allowed: true }) });
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant/frontend-origin', {
@@ -276,7 +277,7 @@ test('PATCH frontend-origin: rejects a non-http(s) scheme', async () => {
 test('PATCH frontend-origin: rejects an origin with a path', async () => {
   const tenantService = createFakeTenantService();
   const authService = createFakeAuthService();
-  installContainer(tenantService, authService);
+  installContainer(tenantService, authService, { evaluate: async () => ({ allowed: true }) });
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant/frontend-origin', {
@@ -292,7 +293,7 @@ test('PATCH frontend-origin: rejects an origin with a path', async () => {
 test('PATCH frontend-origin: rejects an origin with a query string', async () => {
   const tenantService = createFakeTenantService();
   const authService = createFakeAuthService();
-  installContainer(tenantService, authService);
+  installContainer(tenantService, authService, { evaluate: async () => ({ allowed: true }) });
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant/frontend-origin', {
@@ -307,7 +308,7 @@ test('PATCH frontend-origin: rejects an origin with a query string', async () =>
 test('PATCH frontend-origin: rejects an origin with credentials', async () => {
   const tenantService = createFakeTenantService();
   const authService = createFakeAuthService();
-  installContainer(tenantService, authService);
+  installContainer(tenantService, authService, { evaluate: async () => ({ allowed: true }) });
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant/frontend-origin', {
@@ -322,7 +323,7 @@ test('PATCH frontend-origin: rejects an origin with credentials', async () => {
 test('PATCH frontend-origin: rejects port zero', async () => {
   const tenantService = createFakeTenantService();
   const authService = createFakeAuthService();
-  installContainer(tenantService, authService);
+  installContainer(tenantService, authService, { evaluate: async () => ({ allowed: true }) });
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant/frontend-origin', {
@@ -337,7 +338,7 @@ test('PATCH frontend-origin: rejects port zero', async () => {
 test('PATCH frontend-origin: rejects a non-URL value', async () => {
   const tenantService = createFakeTenantService();
   const authService = createFakeAuthService();
-  installContainer(tenantService, authService);
+  installContainer(tenantService, authService, { evaluate: async () => ({ allowed: true }) });
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant/frontend-origin', {
@@ -424,6 +425,59 @@ test('PATCH frontend-origin: member is forbidden', async () => {
   });
 });
 
+// --- RBAC permission middleware (HTTP level) ---
+
+test('PATCH frontend-origin: permission denied returns 403', async () => {
+  const tenantService = createFakeTenantService();
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService, { evaluate: async () => ({ allowed: false }) });
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/tenant/frontend-origin', {
+      body: JSON.stringify({ frontendOrigin: 'https://acme.example.com' }),
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'PERMISSION_DENIED');
+    assert.equal(tenantService.updateCalls.length, 0);
+  });
+});
+
+test('PATCH frontend-origin: permission service unavailable returns 500', async () => {
+  const tenantService = createFakeTenantService();
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService);
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/tenant/frontend-origin', {
+      body: JSON.stringify({ frontendOrigin: 'https://acme.example.com' }),
+    });
+
+    assert.equal(response.status, 500);
+    assert.equal(response.body.error.code, 'AUTHORIZATION_SERVICE_ERROR');
+    assert.equal(tenantService.updateCalls.length, 0);
+  });
+});
+
+test('PATCH frontend-origin: RBAC repository failure returns 500', async () => {
+  const tenantService = createFakeTenantService();
+  const authService = createFakeAuthService();
+  installContainer(tenantService, authService, {
+    evaluate: async () => { throw new Error('repository failure'); },
+  });
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/tenant/frontend-origin', {
+      body: JSON.stringify({ frontendOrigin: 'https://acme.example.com' }),
+    });
+
+    assert.equal(response.status, 500);
+    assert.equal(response.body.error.code, 'AUTHORIZATION_SERVICE_ERROR');
+    assert.equal(tenantService.updateCalls.length, 0);
+  });
+});
+
+
 // --- missing / inactive tenants ---
 
 test('PATCH frontend-origin: missing tenant returns 404', async () => {
@@ -461,7 +515,7 @@ test('PATCH frontend-origin: inactive tenant returns 403', async () => {
 test('PATCH frontend-origin: never exposes private fields', async () => {
   const tenantService = createFakeTenantService();
   const authService = createFakeAuthService();
-  installContainer(tenantService, authService);
+  installContainer(tenantService, authService, { evaluate: async () => ({ allowed: true }) });
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant/frontend-origin', {
@@ -480,7 +534,7 @@ test('PATCH frontend-origin: never exposes private fields', async () => {
 test('PATCH frontend-origin: uses the verified tenant id, not a body-supplied id', async () => {
   const tenantService = createFakeTenantService();
   const authService = createFakeAuthService();
-  installContainer(tenantService, authService);
+  installContainer(tenantService, authService, { evaluate: async () => ({ allowed: true }) });
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant/frontend-origin', {
@@ -500,7 +554,7 @@ test('PATCH frontend-origin: uses the verified tenant id, not a body-supplied id
 test('PATCH frontend-origin: rejects unknown body fields', async () => {
   const tenantService = createFakeTenantService();
   const authService = createFakeAuthService();
-  installContainer(tenantService, authService);
+  installContainer(tenantService, authService, { evaluate: async () => ({ allowed: true }) });
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant/frontend-origin', {
@@ -517,7 +571,7 @@ test('PATCH frontend-origin: rejects unknown body fields', async () => {
 test('PATCH frontend-origin: missing body clears origin', async () => {
   const tenantService = createFakeTenantService();
   const authService = createFakeAuthService();
-  installContainer(tenantService, authService);
+  installContainer(tenantService, authService, { evaluate: async () => ({ allowed: true }) });
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant/frontend-origin', {
@@ -536,7 +590,7 @@ test('PATCH frontend-origin: missing body clears origin', async () => {
 test('PATCH frontend-origin: empty body clears origin', async () => {
   const tenantService = createFakeTenantService();
   const authService = createFakeAuthService();
-  installContainer(tenantService, authService);
+  installContainer(tenantService, authService, { evaluate: async () => ({ allowed: true }) });
 
   await withServer(async (port) => {
     const response = await request(port, '/api/v1/tenant/frontend-origin', {
