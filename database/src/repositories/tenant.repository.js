@@ -144,7 +144,11 @@ function createTenantRepository({ Tenant } = {}) {
 
   function toTenantRecord(
     tenant,
-    { expectedSlug, expectedTenantId } = {}
+    {
+      expectedSlug,
+      expectedTenantId,
+      includeDetails = false,
+    } = {}
   ) {
     if (!tenant) {
       return null;
@@ -174,7 +178,7 @@ function createTenantRepository({ Tenant } = {}) {
           ? undefined
           : validateFrontendOrigin(tenant.frontendOrigin);
 
-      if (expectedTenantId !== undefined) {
+      if (expectedTenantId !== undefined && !includeDetails) {
         const record = {
           id,
           status,
@@ -410,17 +414,30 @@ function createTenantRepository({ Tenant } = {}) {
     }
   }
 
-  async function updateFrontendOrigin({
-    tenantId,
-    frontendOrigin,
-  } = {}) {
+  async function updateFrontendOrigin(input = {}) {
+    const { tenantId, frontendOrigin } = input;
+
     const normalizedTenantId =
       validateTenantId(tenantId);
 
-    const normalizedFrontendOrigin =
-      validateFrontendOrigin(frontendOrigin);
+    // An omitted property is invalid. An explicitly supplied
+    // undefined value requests removal of the configured origin.
 
-    if (normalizedFrontendOrigin === undefined) {
+    if (!Object.hasOwn(input, 'frontendOrigin')) {
+      throw new TypeError(
+        'A valid frontend origin is required'
+      );
+    }
+
+    const normalizedFrontendOrigin =
+      frontendOrigin === undefined
+        ? undefined
+        : normalizeFrontendOrigin(frontendOrigin);
+
+    if (
+      frontendOrigin !== undefined &&
+      !normalizedFrontendOrigin
+    ) {
       throw new TypeError(
         'A valid frontend origin is required'
       );
@@ -448,17 +465,25 @@ function createTenantRepository({ Tenant } = {}) {
       current._internal.database
     );
 
+    const update =
+      normalizedFrontendOrigin === undefined
+        ? { $unset: { frontendOrigin: 1 } }
+        : {
+            $set: {
+              frontendOrigin: normalizedFrontendOrigin,
+            },
+          };
+
+    // Keep the active status and exact database binding in
+    // the atomic write predicate to prevent lifecycle races.
+
     const updated = await Tenant.findOneAndUpdate(
       {
         _id: normalizedTenantId,
         status: 'active',
         '_internal.database': verifiedDatabase,
       },
-      {
-        $set: {
-          frontendOrigin: normalizedFrontendOrigin,
-        },
-      },
+      update,
       {
         returnDocument: 'after',
         runValidators: true,
@@ -473,6 +498,7 @@ function createTenantRepository({ Tenant } = {}) {
 
     return toTenantRecord(updated, {
       expectedTenantId: normalizedTenantId,
+      includeDetails: true,
     });
   }
 

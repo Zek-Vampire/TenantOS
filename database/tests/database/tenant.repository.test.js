@@ -310,6 +310,8 @@ test('updateFrontendOrigin atomically updates and returns the tenant', async () 
 
   assert.deepEqual(result, {
     id: 'tenant-acme-001',
+    slug: createTenantRecord().slug,
+    name: createTenantRecord().name,
     status: 'active',
     frontendOrigin: 'https://portal.acme.example',
     _internal: {
@@ -350,7 +352,7 @@ test('updateFrontendOrigin rejects an invalid origin before querying', async () 
     }),
     {
       name: 'TypeError',
-      message: 'A valid HTTP(S) frontend origin is required',
+      message: 'A valid frontend origin is required',
     }
   );
 });
@@ -732,4 +734,109 @@ test('origin update rejects a database reassignment race', async () => {
   );
 
   assert.equal(Tenant.read().frontendOrigin, before);
+});
+
+test('explicit frontend origin removal uses a protected atomic unset', async () => {
+  const stored = createTenantRecord({
+    frontendOrigin: 'https://portal.acme.example',
+  });
+
+  const updated = { ...stored };
+  delete updated.frontendOrigin;
+
+  function query(record) {
+    return {
+      select() {
+        return this;
+      },
+      async lean() {
+        return record;
+      },
+    };
+  }
+
+  let writes = 0;
+
+  const Tenant = {
+    findOne() {
+      return query(stored);
+    },
+    findOneAndUpdate(filter, update, options) {
+      writes += 1;
+
+      assert.deepEqual(filter, {
+        _id: 'tenant-acme-001',
+        status: 'active',
+        '_internal.database': 'db_acme',
+      });
+
+      assert.deepEqual(update, {
+        $unset: { frontendOrigin: 1 },
+      });
+
+      assert.equal(options.runValidators, true);
+      assert.equal(options.returnDocument, 'after');
+
+      return query(updated);
+    },
+  };
+
+  const repository = createTenantRepository({ Tenant });
+
+  const result = await repository.updateFrontendOrigin({
+    tenantId: 'tenant-acme-001',
+    frontendOrigin: undefined,
+  });
+
+  assert.equal(writes, 1);
+  assert.equal(result.id, 'tenant-acme-001');
+  assert.equal(result.slug, stored.slug);
+  assert.equal(result.name, stored.name);
+  assert.equal(result.status, 'active');
+  assert.equal(Object.hasOwn(result, 'frontendOrigin'), false);
+});
+
+test('explicit frontend origin removal rejects a lifecycle race', async () => {
+  const stored = createTenantRecord({
+    frontendOrigin: 'https://portal.acme.example',
+  });
+
+  function query(record) {
+    return {
+      select() {
+        return this;
+      },
+      async lean() {
+        return record;
+      },
+    };
+  }
+
+  const Tenant = {
+    findOne() {
+      return query(stored);
+    },
+    findOneAndUpdate(filter, update) {
+      assert.equal(filter.status, 'active');
+      assert.equal(filter['_internal.database'], 'db_acme');
+      assert.deepEqual(update, {
+        $unset: { frontendOrigin: 1 },
+      });
+
+      return query(null);
+    },
+  };
+
+  const repository = createTenantRepository({ Tenant });
+
+  const result = await repository.updateFrontendOrigin({
+    tenantId: 'tenant-acme-001',
+    frontendOrigin: undefined,
+  });
+
+  assert.equal(result, null);
+  assert.equal(
+    stored.frontendOrigin,
+    'https://portal.acme.example'
+  );
 });
