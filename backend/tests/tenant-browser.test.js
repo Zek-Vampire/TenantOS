@@ -11,7 +11,7 @@ function fixture() {
   const tenantService = createTenantService({
     tenantRepository: {
       findBySlug: () => record,
-      updateFrontendOrigin: ({ frontendOrigin }) => ({ id: 'a', status: 'active', frontendOrigin }),
+      updateFrontendOrigin: ({ frontendOrigin }) => ({ ...record, frontendOrigin }),
     },
     normalizeFrontendOrigin: value => value,
   });

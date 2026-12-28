@@ -1,7 +1,9 @@
 'use strict';
 
 const { createServices } = require('./services');
-const { buildPublicTenantContext } = require('./modules/tenant/tenant.service');
+const { hasFields } = require('./modules/auth/validation');
+const { isSerializedOrigin } = require('./modules/tenant/frontend-origin');
+const { buildPublicTenantContext, validateSlug, validateOriginUpdate } = require('./modules/tenant/tenant.service');
 const { ServiceError } = require('./utils/service-error');
 const { createAuthStorage: bindAuth } = require('./modules/auth/storage-adapter');
 const { runtimeRbacProvider } = require('./modules/rbac/repositories');
@@ -164,7 +166,7 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
       } : undefined;
       const repositories = runtimeRbacProvider({
         database, master, provider: typeof raw?.getTenantModels === 'function' ? provider : undefined,
-        masterName: config.mongoDbName,
+        masterName: config.mongoDbName, isDraining: () => draining,
       }, definitions, config.isProduction, rbacRepositoryProvider);
       return buildContainer({
         rbacRepositoryProvider: repositories && (scope => {
@@ -236,18 +238,26 @@ function createTenantIntegration({ tenantService } = {}) {
     throw new ServiceError({ code: 'SERVICE_CONFIGURATION_ERROR', message: 'Missing origin service' });
   }
   return Object.freeze({
-    async updateFrontendOrigin({ tenantId, slug, frontendOrigin } = {}) {
+    async updateFrontendOrigin(input) {
+      let { tenantId, slug, frontendOrigin } = validateOriginUpdate(input);
       if (slug === undefined && typeof tenantService.resolveOriginSlug === 'function') {
         slug = await tenantService.resolveOriginSlug(tenantId);
       }
-      if (typeof tenantId !== 'string' || !tenantId || typeof slug !== 'string' || !slug) {
+      if (slug === undefined) {
         throw new ServiceError({ code: 'FORBIDDEN', statusCode: 403,
           message: 'Verified tenant required', publicMessage: 'Forbidden' });
       }
+      validateSlug(slug);
       const record = await tenantService.updateFrontendOrigin({ tenantId, slug, frontendOrigin });
-      if (record?.slug !== slug || record.status !== 'active' ||
-          typeof record.frontendOrigin !== 'string' || !record.frontendOrigin) throw invalidTenant();
-      return buildPublicTenantContext(record);
+      if (!hasFields(record, ['slug', 'name', 'status', 'frontendOrigin'], ['id']) ||
+          record.slug !== slug || record.status !== 'active' ||
+          (Object.hasOwn(record, 'id') && record.id !== tenantId) ||
+          typeof record.name !== 'string' || !record.name.trim() ||
+          (frontendOrigin === null ? record.frontendOrigin !== null :
+            !isSerializedOrigin(record.frontendOrigin) || record.frontendOrigin !== URL.parse(frontendOrigin)?.origin)) {
+        throw invalidTenant();
+      }
+      return { ...buildPublicTenantContext(record), frontendOrigin: record.frontendOrigin };
     },
   });
 }

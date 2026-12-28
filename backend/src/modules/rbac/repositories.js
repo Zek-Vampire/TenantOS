@@ -35,7 +35,7 @@ function checkScope(record, tenantId) {
 }
 
 // Bind again at the service boundary so injected providers have the same checks.
-function bind(repositories, tenantId) {
+function bind(repositories, tenantId, isDraining) {
   checkScope(repositories, tenantId);
   const bound = {};
   for (const [name, operations] of Object.entries(methods)) {
@@ -45,6 +45,7 @@ function bind(repositories, tenantId) {
     for (const method of operations) {
       if (typeof repo?.[method] !== 'function') fail();
       bound[name][method] = args => storage(async () => {
+        if (isDraining?.()) fail();
         checkScope(args, tenantId);
         return repo[method]({ ...args, tenantId });
       });
@@ -73,7 +74,8 @@ function runtimeRbacProvider(deps, definitions, required, injected) {
     if (typeof injected !== 'function') invalid();
     return async ({ tenantId }) => {
       await resolveTenantAssignment(deps, tenantId);
-      return injected({ tenantId });
+      if (deps.isDraining?.()) fail();
+      return bind(await injected({ tenantId }), tenantId, deps.isDraining);
     };
   }
   if (typeof provider?.getTenantModels !== 'function' ||
@@ -98,7 +100,7 @@ function createRbacRepositoryProvider(deps) {
       permissionRepository: await database.createPermissionRepository({ tenantId, Permission }),
       rolePermissionRepository: await database.createRolePermissionRepository({ tenantId, RolePermission, Role, Permission }),
       membershipRepository: await database.createMembershipRepository({ tenantId, Membership }),
-    }, tenantId);
+    }, tenantId, deps.isDraining);
   });
 }
 

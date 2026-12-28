@@ -1,48 +1,59 @@
 # TenantOS — Node.js service contracts
 
-## Phase 3 frontend origin
+## Frontend origin · Godson HTTP handoff
 
-See the [Phase 5 handoff](PHASE_5_AUTH.md) for the current integration.
-Godson's tenant router owns PATCH /api/v1/tenant/frontend-origin.
-Siddharth's start.js registers GET /config only.
-The Host-derived registry lookup supplies the active tenant. Godson's
-authenticate verifies the Bearer token and principal tenant binding before
-requireRole(OWNER, ADMIN). The requester explicitly approved both exact
-roles for this action. No role inheritance or other grant follows.
+Keep one `PATCH /api/v1/tenant/frontend-origin` in `backend/src/routes/tenant.routes.js`.
+The current `frontendOriginBodySchema` is optional. In
+`backend/src/validators/validation.js`, validateCompiled treats null as absent.
+The route then passes undefined to M2. Until the validator preserves null,
+a valid removal request will fail with 400.
 
-Send JSON with the single field below and a valid Bearer token.
+Use a route-specific schema or an opt-in nullable field in the schema compiler
+and validator. Require an own frontendOrigin field on a plain JSON object.
+Preserve explicit null through req.validated.body. Otherwise require a nonblank
+string. Reject missing bodies, {}, undefined, arrays, other types, unknown fields
+and body-supplied identity or database selectors with 400. Keep other schemas'
+null behavior unchanged.
+
+Run registry tenant resolution from the verified Host, tenant CORS,
+authentication, principal tenant match, current Origin validation and exact
+owner/admin authorization before mutation. Keep the current call to
+createTenantIntegration({ tenantService }).updateFrontendOrigin with
+tenantId from req.tenant.id and frontendOrigin from req.validated.body.
+The canonical runtime resolves a missing slug privately by ID. Only trusted
+server code may supply a verified slug. The alternate tenant-registry.adapter.js
+must use the canonical hooks or preserve the resolver, forward the slug and
+inject the same database normalizer.
+
+| Request body | Expected HTTP result after authorization |
+|---|---|
+| `{"frontendOrigin":"https://Workspace.example:8443/"}` | 200 with `https://workspace.example:8443` |
+| `{"frontendOrigin":null}` | 200 with explicit null |
+| Missing, `{}`, `{"frontendOrigin":""}`, malformed URL or extra field | 400 without a write |
+
+Removal success must serialize as
 
 ```json
-{"frontendOrigin":"https://Workspace.example:8443/"}
+{"success":true,"data":{"tenant":{"slug":"acme","name":"Acme","status":"active","frontendOrigin":null}}}
 ```
 
-The original Siddharth handler returns HTTP 200. Godson's nested envelope still needs reconciliation.
+The M2 service uses the canonical normalizer for strings. HTTPS is required
+except explicit development HTTP on localhost, 127.0.0.1 or the matching
+tenant.localhost. Null bypasses normalization. Both operations recheck
+the active slug and ID. The repository receives { tenantId, frontendOrigin }
+with an own undefined value only for removal. Rojin 585cfa2 matches ID,
+active status and the exact database assignment in the atomic write.
+A missed predicate yields 404. An inactive precheck yields 403. Malformed
+receipts fail with 500 and repository outages with 503. The response uses
+the confirmed post-write public fields. Ordinary reads may omit an unset origin.
 
-```json
-{"success":true,"data":{"slug":"acme","name":"Acme","status":"active","frontendOrigin":"https://workspace.example:8443"}}
-```
-
-The handler takes tenantId and slug from req.tenant. Extra fields, including
-tenantId and role, are rejected. The wrapper delegates to
-tenantService.updateFrontendOrigin({ tenantId, slug, frontendOrigin }).
-The database model's normalizeFrontendOrigin is injected during startup.
-Only HTTPS is accepted except HTTP localhost, 127.0.0.1 and the matching tenant.localhost under explicit
-development mode. No global origin fallback. A missing optional origin is
-omitted from the public projection.
-
-The service rechecks active status and ID before calling the existing
-tenantRepository.updateFrontendOrigin({ tenantId, frontendOrigin }). Its
-return projection has no name or slug. The response uses the verified
-identity plus the confirmed normalized origin. It excludes IDs, database
-assignments and repository metadata. A malformed origin returns 400,
-invalid or foreign Bearer 401, unauthorized role or inactive tenant 403,
-unknown tenant 404, invalid record 500 and storage outage 503.
-
-Rojin's current write matches only _id. Suspension racing the precheck can
-still permit a write even if the returned status causes a denial. Rojin
-should add an active-status predicate to the atomic update. The published
-Express router uses CLIENT_URL until the [integration patch](AUTH_INTEGRATION_GAPS.md)
-is applied. The patched router checks the stored tenant origin.
+Add route regressions for both authorized roles, omitted body, empty object,
+empty string, explicit null, invalid strings, wrong tenant, missing credentials,
+Member denial, stale Origin, private-field exclusion and normalized responses.
+Use a trusted slug resolver and current service fixtures. Assert a successful
+status before testing redaction. Removal disables subsequent browser writes
+from the old origin. Agree on a trusted recovery path before rollout.
+Never fall back to CLIENT_URL or exempt a missing Origin.
 
 ## Current handoff for Godson
 

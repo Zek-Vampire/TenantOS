@@ -2,6 +2,7 @@
 
 const { allowedFrontendOrigin, isSerializedOrigin } = require('./frontend-origin');
 
+const { hasFields } = require('../auth/validation');
 const { ServiceError } = require('../../utils/service-error');
 
 /**
@@ -323,15 +324,17 @@ function createTenantService(params) {
     return origin === allowedFrontendOrigin(tenant.frontendOrigin, normalizeFrontendOrigin, isDevelopment, slug);
   }
 
-  async function updateFrontendOrigin({ tenantId, slug, frontendOrigin } = {}) {
+  async function updateFrontendOrigin(input) {
+    const { tenantId, slug, frontendOrigin } = validateOriginUpdate(input);
     if (typeof normalizeFrontendOrigin !== 'function' ||
         typeof tenantRepository.updateFrontendOrigin !== 'function') {
       throw new ServiceError({ code: 'SERVICE_CONFIGURATION_ERROR', message: 'Origin updates unavailable' });
     }
-    const normalized = allowedFrontendOrigin(frontendOrigin, normalizeFrontendOrigin, isDevelopment, slug);
-    if (!normalized) {
-      throw new ServiceError({ code: 'INVALID_FRONTEND_ORIGIN', statusCode: 400,
-        message: 'Invalid frontend origin', publicMessage: 'Invalid frontend origin' });
+    // Only an explicit public null becomes an own undefined property for M4.
+    const normalized = frontendOrigin === null ? undefined :
+      allowedFrontendOrigin(frontendOrigin, normalizeFrontendOrigin, isDevelopment, slug);
+    if (frontendOrigin !== null && (!normalized || normalized !== URL.parse(frontendOrigin)?.origin)) {
+      throw invalidOrigin();
     }
 
     // Recheck the host binding immediately before the ID-only repository write.
@@ -353,13 +356,15 @@ function createTenantService(params) {
     if (updated === null) {
       throw new ServiceError({ code: 'TENANT_NOT_FOUND', statusCode: 404, message: 'Tenant not found' });
     }
-    if (updated?.id !== tenantId || updated.frontendOrigin !== normalized) {
+    if (!hasFields(updated, REQUIRED_FIELDS, ['frontendOrigin']) ||
+        updated.id !== tenantId || updated.frontendOrigin !== normalized) {
       throw new ServiceError({ code: 'INVALID_TENANT_RECORD', message: 'Unexpected origin update result' });
     }
+    validateTenantRecord(updated, slug);
     if (updated.status !== ACTIVE_STATUS) {
       throw new ServiceError({ code: 'TENANT_INACTIVE', statusCode: 403, message: 'Tenant is not active' });
     }
-    return { ...buildPublicTenantContext(tenant), frontendOrigin: normalized };
+    return { ...buildPublicTenantContext(updated), frontendOrigin: normalized ?? null };
   }
 
   return {
@@ -371,4 +376,22 @@ function createTenantService(params) {
   };
 }
 
-module.exports = { createTenantService, validateSlug, buildPublicTenantContext };
+function invalidOrigin() {
+  return new ServiceError({ code: 'INVALID_FRONTEND_ORIGIN', statusCode: 400,
+    message: 'Invalid frontend origin', publicMessage: 'Invalid frontend origin' });
+}
+
+function validateOriginUpdate(input) {
+  if (!hasFields(input, ['frontendOrigin'], ['tenantId', 'slug'], true)) throw invalidOrigin();
+  const { frontendOrigin } = input;
+  if (frontendOrigin !== null && (typeof frontendOrigin !== 'string' ||
+      !/^https?:\/\/[^\s\\/?#@]+\/?$/i.test(frontendOrigin.trim()) ||
+      !isSerializedOrigin(URL.parse(frontendOrigin)?.origin))) throw invalidOrigin();
+  if (!Object.hasOwn(input, 'tenantId') || typeof input.tenantId !== 'string' || !input.tenantId.trim()) {
+    throw new ServiceError({ code: 'FORBIDDEN', statusCode: 403,
+      message: 'Verified tenant required', publicMessage: 'Forbidden' });
+  }
+  return { tenantId: input.tenantId, slug: Object.hasOwn(input, 'slug') ? input.slug : undefined, frontendOrigin };
+}
+
+module.exports = { createTenantService, validateSlug, buildPublicTenantContext, validateOriginUpdate };

@@ -587,7 +587,7 @@ test('public origin is optional and updates return only safe tenant fields', asy
     updateFrontendOrigin(args) {
       writes.push(args);
       record.frontendOrigin = args.frontendOrigin;
-      return { id: record.id, status: record.status, frontendOrigin: record.frontendOrigin, _internal: record._internal };
+      return { ...record };
     },
   };
   // Stub the normalizer boundary only. The MongoDB harness uses the actual model.

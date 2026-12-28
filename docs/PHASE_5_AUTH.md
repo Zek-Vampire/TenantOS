@@ -17,14 +17,15 @@ createTenantIntegration. The latter accepts { tenantService } and exposes
 updateFrontendOrigin({ tenantId, slug, frontendOrigin }). The ID comes from req.tenant.
 When slug is omitted the canonical container resolves it from the master
 Tenant model and verifies the active binding before writing. The response
-uses data.tenant. Rojin still needs an atomic active-status predicate.
-No origin clearing is supported.
+uses data.tenant. Rojin 585cfa2 checks active status and the database assignment atomically.
+Only explicit null requests removal. See the [HTTP handoff](NODE_SERVICE_CONTRACTS.md)
+for validation and response requirements.
 
 Use the injected lifecycle container or expose the same tenant service
 capabilities in Godson's runtime wrapper. Preserve getActiveTenant, public
 context, updateFrontendOrigin and allowsBrowserOrigin(slug, origin, tenantId).
 Inject the canonical database normalizeFrontendOrigin and explicit isDevelopment.
-Preserve optional frontendOrigin in the frozen verified identity. Godson's alternate adapter still strips it. Never copy private assignments to a request.
+Preserve optional frontendOrigin in the frozen verified identity. The alternate adapter retains it but still needs the verified slug resolver for writes. Never copy private assignments to a request.
 
 Run tenantCors after raw Host parsing for tenant paths, including OPTIONS.
 Replace the global credentialed grant on those paths. Preflight must not

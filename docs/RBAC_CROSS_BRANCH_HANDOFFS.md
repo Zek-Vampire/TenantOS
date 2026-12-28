@@ -1,6 +1,6 @@
 # RBAC cross-branch integration
 
-Inspected Siddharth e5820ee plus the runtime changes, Godson b871f0c and Rojin 3baf52c. See the [runtime verification report](RBAC_RUNTIME_REPORT.md). HTTP routes and live RBAC persistence remain open.
+Inspected Siddharth 99b82bf plus the origin and drain changes, Godson b871f0c and Rojin 585cfa2. See the [integration report](ORIGIN_RBAC_READINESS.md). HTTP routes and live RBAC persistence remain open.
 
 ## Godson · runtime and routes
 
@@ -30,7 +30,7 @@ Expect boolean allowed only. Preserve AUTHENTICATION_REQUIRED 401, TENANT_CONTEX
 
 ## Rojin · repository and seeding requirements
 
-At 3baf52c the auth model list exports Membership and Session. The three RBAC factories are absent. The M2 adapter already constructs the provider. Expose the following factories and models through database/src/index.js. The default CLI consumes the existing authModelDefinitions array of { name, schema, collection? }. Extend it with the three tenant schemas alongside Membership and Session, exactly once each. An embedder may alternatively supply extra modelDefinitions to start. No new database export name is assumed.
+At 585cfa2 only the tenant repository and its tests changed since 3baf52c. Section 16 of database/RBAC_DATABASE_DESIGN.md remains the approved design. The current database/src/index.js auth model list exports Membership and Session. There are no Role, Permission or RolePermission schemas, matching factories, combined tenant RBAC provider or seed implementation. The existing repositories/membership.repository.js exposes findByUserId, create and createForProvisioning only. Add the models under database/src/models and the repositories under database/src/repositories. Extend the existing Membership repository in place. The M2 adapter already constructs the provider. Expose the following factories and models through database/src/index.js. The default CLI consumes the existing authModelDefinitions array of { name, schema, collection? }. Extend it with the three tenant schemas alongside Membership and Session, exactly once each. An embedder may alternatively supply extra modelDefinitions to start. No new database export name is assumed.
 
 The trusted injection alternative is rbacRepositoryProvider({ tenantId }) returning the four named repositories below, directly or via a promise. The runtime rechecks the active master assignment before calling it. A supplied provider must itself bind to that tenant only. Return matching tenantId metadata on the bundle and repositories where available. Repository projections with a conflicting tenantId are rejected. Keep the provider and connection private. Never derive a model, connection or database name from HTTP input.
 
@@ -44,7 +44,11 @@ The trusted injection alternative is rbacRepositoryProvider({ tenantId }) return
 - Unique indexes cover roles.key, permissions.key, permissions(resource, action), rolepermissions(roleId, permissionId) and memberships.userId. Add a nonunique memberships(role, status) index. Tenant databases are isolated.
 - Consume catalogue and defaultRoles from backend/src/modules/rbac/policy.js. Seed 20 permissions and five protected roles using stable IDs and upsert local associations. No embedded grants. Repeat without duplication or changes to custom roles or historical memberships. Confirm provisional Member compatibility before rollout.
 
-## Day 3 verification
+Role creation starts active, custom, with revision zero, no grants and no deletion date. Validate exact tenant-local IDs for membership, role and permission reads and writes. One Membership.role string refers to Role.key. Keep ordinary Owner assignment and demotion prohibited. Metadata updates and logical deletion increment revision once. Repeated association additions and removal of absent associations at the current revision do not advance revision. No stale request can succeed. Protect system rows and prevent all deletion while referenced.
+
+Use typed exceptions with codes ROLE_NOT_FOUND, ROLE_PROTECTED, ROLE_IN_USE, ROLE_REVISION_CONFLICT, PERMISSION_NOT_FOUND, MEMBERSHIP_NOT_FOUND, MEMBERSHIP_ROLE_CONFLICT, TENANT_SCOPE_VIOLATION, DUPLICATE_RECORD or DATABASE_OPERATION_FAILED. Never return driver text. M2 maps missing evaluation records to denial and other storage faults to AUTHORIZATION_SERVICE_ERROR.
+
+## Required verification
 
 Verify M4 exports, index options and repeat seeding with two tenant databases on a disposable transaction-capable MongoDB instance. Run competing revision writes, duplicate IDs, foreign IDs, stale expectedRole, assigned deletion, assignment versus deletion, suspended references and rollback tests. Then verify both composition paths and run real HTTP tests through authenticated protected routes. Verify immediate denial after demotion without changing tokens. Run the full auth suite and verify Member compatibility before enabling grants.
 

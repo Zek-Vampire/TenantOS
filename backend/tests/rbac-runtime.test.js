@@ -109,3 +109,28 @@ test('runtime rejects missing models, incomplete methods and private driver fail
       error.code === unavailable.code && !error.cause && !JSON.stringify(error).includes('private'));
   }
 });
+
+test('draining during registry or membership lookup prevents subsequent RBAC storage calls', async () => {
+  const { hooks, master, a } = runtimeFixture();
+  const input = request(a.record.id);
+  let calls = 0;
+  const injected = hooks(() => { calls++; return a.repositories; });
+  const lookup = master.tenantRepository.findById;
+  master.tenantRepository.findById = args => {
+    injected.stopAcceptingTenantConnections();
+    return lookup(args);
+  };
+  await assert.rejects(build(injected).permissionService.evaluate(input), unavailable);
+  assert.equal(calls, 0);
+  master.tenantRepository.findById = lookup;
+  for (const provider of [undefined, () => a.repositories]) {
+    const lifecycle = hooks(provider);
+    a.repositories.membershipRepository.findByUserAndTenant = () => {
+      lifecycle.stopAcceptingTenantConnections();
+      return { ok: true, data: a.members[0] };
+    };
+    a.repositories.roleRepository.findByKey = () => { calls++; return { ok: true, data: null }; };
+    await assert.rejects(build(lifecycle).permissionService.evaluate(input), unavailable);
+    assert.equal(calls, 0);
+  }
+});

@@ -175,7 +175,7 @@ test('live hybrid authentication through canonical startup', async t => {
     });
     const { accessToken: token } = await login();
     const patch = (frontendOrigin, options = {}) => call('tenant/frontend-origin', {
-      token, body: { frontendOrigin }, ...options,
+      token, origin: initial, body: { frontendOrigin }, ...options,
     });
     const initial = 'https://acme.tenantos.example';
     const target = 'https://NEW.example:8443/';
@@ -191,7 +191,7 @@ test('live hybrid authentication through canonical startup', async t => {
     assert.equal((await patch(target)).status, 401);
     await Membership.updateOne({ userId }, { status: 'active' });
     for (const value of ['http://localhost:5173', 'http://example.org', 'https://*.example',
-      'https://user@example.org', 'https://a.example/path', 'https://a.example?q=1', null]) {
+      'https://user@example.org', 'https://a.example/path', 'https://a.example?q=1', '']) {
       assert.equal((await patch(value)).status, 400);
     }
     await Tenant.updateOne({ _id: tenantId }, { status: 'suspended' });
@@ -209,7 +209,15 @@ test('live hybrid authentication through canonical startup', async t => {
     assert.equal((await call('tenant/config')).json.data.frontendOrigin, updated.json.data.tenant.frontendOrigin);
     assert.equal((await Tenant.findById(tenants.globex.tenantId)).frontendOrigin, 'https://globex.tenantos.example');
     await Membership.updateOne({ userId }, { role: 'owner' });
-    assert.equal((await patch(initial)).status, 200);
+    assert.equal((await patch(initial, { origin: 'https://new.example:8443' })).status, 200);
+    for (const body of [undefined, {}]) assert.equal((await patch(initial, { body })).status, 400);
+    const removed = await patch(null);
+    assert.equal(removed.status, 200);
+    assert.deepEqual(removed.json, { success: true, data: { tenant: {
+      name: 'acme', slug: 'acme', status: 'active', frontendOrigin: null,
+    } } });
+    assert.equal((await Tenant.findById(tenantId)).frontendOrigin, undefined);
+    assert.equal(await container.tenantService.allowsBrowserOrigin('acme', initial), false);
     await Membership.updateOne({ userId }, { role: 'member' });
   });
   if (process.argv.includes('--frontend-origin')) return;
