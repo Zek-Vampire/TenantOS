@@ -1,4 +1,5 @@
-﻿'use strict';
+
+'use strict';
 
 const {
   SESSION_RETENTION_MS,
@@ -147,7 +148,9 @@ function createSessionRepository({ Session, tenantId } = {}) {
     validateTenantScope(requestedTenantId);
     validateSessionId(sessionId);
 
-    const session = await Session.findOne({ sessionId }).lean();
+    const session = await Session.findOne({
+      sessionId,
+    }).lean();
 
     return toSessionRecord(session);
   }
@@ -169,18 +172,20 @@ function createSessionRepository({ Session, tenantId } = {}) {
   async function rotate({
     tenantId: requestedTenantId,
     sessionId,
-    expiresAt,
     oldTokenHash,
     newTokenHash,
+    expiresAt,
   } = {}) {
     validateTenantScope(requestedTenantId);
     validateSessionId(sessionId);
-    validateExpiry(expiresAt);
     validateTokenHash(oldTokenHash);
     validateTokenHash(newTokenHash);
+    validateExpiry(expiresAt);
 
     if (oldTokenHash === newTokenHash) {
-      throw new TypeError('New refresh token hash must be different');
+      throw new TypeError(
+        'Old and new refresh token hashes must be different'
+      );
     }
 
     const now = new Date();
@@ -191,8 +196,14 @@ function createSessionRepository({ Session, tenantId } = {}) {
         refreshTokenHash: oldTokenHash,
         revokedAt: null,
         $and: [
-          { expiresAt },
-          { expiresAt: { $gt: now } },
+          {
+            expiresAt,
+          },
+          {
+            expiresAt: {
+              $gt: now,
+            },
+          },
         ],
       },
       {
@@ -222,7 +233,9 @@ function createSessionRepository({ Session, tenantId } = {}) {
       {
         sessionId,
         revokedAt: null,
-        expiresAt: { $gt: now },
+        expiresAt: {
+          $gt: now,
+        },
       },
       buildRevocationPipeline(now),
       {

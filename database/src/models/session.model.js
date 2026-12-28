@@ -1,4 +1,5 @@
-﻿'use strict';
+
+'use strict';
 
 const mongoose = require('mongoose');
 const { randomUUID } = require('node:crypto');
@@ -70,6 +71,12 @@ const sessionSchema = new mongoose.Schema(
       unique: true,
       minlength: 64,
       maxlength: 64,
+    },
+
+    sessionGeneration: {
+      type: String,
+      select: false,
+      immutable: true,
     },
 
     expiresAt: {

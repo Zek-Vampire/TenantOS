@@ -1,3 +1,4 @@
+
 'use strict';
 
 const test = require('node:test');
@@ -25,7 +26,6 @@ function createFakeSessionModel() {
     findOne: [],
     findOneAndUpdate: [],
     create: [],
-    updateMany: [],
   };
 
   const session = {
@@ -73,14 +73,6 @@ function createFakeSessionModel() {
       return {
         sessionId: SESSION_ID,
         ...data,
-      };
-    },
-
-    updateMany(filter, update, options) {
-      calls.updateMany.push({ filter, update, options });
-      return {
-        acknowledged: true,
-        modifiedCount: 0,
       };
     },
   };

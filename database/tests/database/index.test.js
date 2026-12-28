@@ -1,0 +1,94 @@
+
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const mongoose = require('mongoose');
+
+const database = require('../../src');
+
+const expectedFunctions = [
+  'createMasterTransactionRunner',
+  'createRecoveryCredentialModel',
+  'createRecoveryCredentialRepository',
+  'createGenerationAuthRepository',
+  'findAuthenticationIdentity',
+  'createSecurityAuditEventModel',
+  'createSecurityAuditRepository',
+  'createSecurityPersistenceProvider',
+  'connectMasterDatabase',
+  'getMasterConnection',
+  'closeMasterDatabase',
+  'createMasterDatabaseProvider',
+  'createTenantConnectionManager',
+  'createTenantDatabaseProvider',
+  'withRegistration',
+  'createTenantModel',
+  'createTenantBrandingModel',
+  'createUserModel',
+  'createIdentityModel',
+  'createProvisioningIdempotencyModel',
+  'createProvisioningIdempotencyRepository',
+  'createProvisioningOperationModel',
+  'createMembershipModel',
+  'createSessionModel',
+  'createTenantModelRegistry',
+  'createTenantAuthModelRegistry',
+  'createTenantRepository',
+  'createTenantBrandingRepository',
+  'createUserRepository',
+  'createIdentityRepository',
+  'createProvisioningOperationRepository',
+  'createMembershipRepository',
+  'createSessionRepository',
+];
+
+const expectedExports = [
+  ...expectedFunctions,
+  'authModelDefinitions',
+];
+
+test('exports every public database function', () => {
+  for (const exportName of expectedFunctions) {
+    assert.equal(
+      typeof database[exportName],
+      'function',
+      `${exportName} must be exported as a function`
+    );
+  }
+});
+
+test('exports exactly the expected public API', () => {
+  assert.deepEqual(
+    Object.keys(database).sort(),
+    [...expectedExports].sort()
+  );
+});
+
+test('exports Membership and Session definitions in the backend contract format', () => {
+  assert.equal(Array.isArray(database.authModelDefinitions), true);
+
+  assert.deepEqual(
+    database.authModelDefinitions.map(({ name }) => name),
+    ['Membership', 'Session']
+  );
+
+  for (const definition of database.authModelDefinitions) {
+    assert.ok(definition.schema instanceof mongoose.Schema);
+  }
+});
+
+test('auth model definitions reuse the existing model schemas', () => {
+  const membership = require('../../src/models/membership.model');
+  const session = require('../../src/models/session.model');
+
+  assert.equal(
+    database.authModelDefinitions[0].schema,
+    membership.membershipSchema
+  );
+
+  assert.equal(
+    database.authModelDefinitions[1].schema,
+    session.sessionSchema
+  );
+});

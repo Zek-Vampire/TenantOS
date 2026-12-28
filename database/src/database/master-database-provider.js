@@ -1,3 +1,4 @@
+
 'use strict';
 
 const {
@@ -13,6 +14,14 @@ const {
 } = require('../models/identity.model');
 
 const {
+  createProvisioningOperationModel,
+} = require('../models/provisioning-operation.model');
+
+const {
+  createProvisioningIdempotencyModel,
+} = require('../models/provisioning-idempotency.model');
+
+const {
   createTenantRepository,
 } = require('../repositories/tenant.repository');
 
@@ -23,6 +32,18 @@ const {
 const {
   createIdentityRepository,
 } = require('../repositories/identity.repository');
+
+const {
+  createProvisioningOperationRepository,
+} = require('../repositories/provisioning-operation.repository');
+
+const {
+  createProvisioningIdempotencyRepository,
+} = require('../repositories/provisioning-idempotency.repository');
+
+const {
+  createSecurityPersistenceProvider,
+} = require('./security-persistence-provider');
 
 function createMasterDatabaseProvider({ masterConnection } = {}) {
   if (
@@ -36,6 +57,11 @@ function createMasterDatabaseProvider({ masterConnection } = {}) {
   const Tenant = createTenantModel(masterConnection);
   const TenantBranding = createTenantBrandingModel(masterConnection);
   const Identity = createIdentityModel(masterConnection);
+  const ProvisioningOperation =
+    createProvisioningOperationModel(masterConnection);
+
+  const ProvisioningIdempotency =
+    createProvisioningIdempotencyModel(masterConnection);
 
   const tenantRepository = createTenantRepository({
     Tenant,
@@ -49,13 +75,35 @@ function createMasterDatabaseProvider({ masterConnection } = {}) {
     Identity,
   });
 
+  const provisioningIdempotencyRepository =
+    createProvisioningIdempotencyRepository({
+      ProvisioningIdempotency,
+    });
+
+  const provisioningOperationRepository =
+    createProvisioningOperationRepository({
+      ProvisioningOperation,
+      provisioningIdempotencyRepository,
+    });
+
   return {
     Tenant,
     TenantBranding,
     Identity,
+    ProvisioningOperation,
+    ProvisioningIdempotency,
     tenantRepository,
     tenantBrandingRepository,
     identityRepository,
+    provisioningOperationRepository,
+    provisioningIdempotencyRepository,
+
+    createSecurityPersistence(options = {}) {
+      return createSecurityPersistenceProvider({
+        ...options,
+        masterConnection,
+      });
+    },
   };
 }
 

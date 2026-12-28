@@ -15,12 +15,26 @@ function createTenantBrandingRepository({ TenantBranding }) {
       throw new TypeError('A valid tenant ID is required');
     }
 
+    const normalizedTenantId = tenantId.trim();
+
     const record = await TenantBranding.findOne({
-      tenantId: tenantId.trim(),
+      tenantId: normalizedTenantId,
     }).lean();
 
     if (!record) {
       return null;
+    }
+
+    if (
+      record.tenantId !== undefined &&
+      record.tenantId !== normalizedTenantId
+    ) {
+      const error = new Error(
+        'Tenant branding record does not match the requested tenant'
+      );
+
+      error.code = 'INVALID_TENANT_BRANDING_RECORD';
+      throw error;
     }
 
     return {

@@ -1,3 +1,4 @@
+
 'use strict';
 
 const {
@@ -39,6 +40,14 @@ const {
 } = require('./models/identity.model');
 
 const {
+  createProvisioningOperationModel,
+} = require('./models/provisioning-operation.model');
+
+const {
+  createProvisioningIdempotencyModel,
+} = require('./models/provisioning-idempotency.model');
+
+const {
   membershipSchema,
   createMembershipModel,
 } = require('./models/membership.model');
@@ -73,12 +82,49 @@ const {
 } = require('./repositories/identity.repository');
 
 const {
+  createProvisioningOperationRepository,
+} = require('./repositories/provisioning-operation.repository');
+
+const {
+  createProvisioningIdempotencyRepository,
+} = require('./repositories/provisioning-idempotency.repository');
+
+const {
   createMembershipRepository,
 } = require('./repositories/membership.repository');
 
 const {
   createSessionRepository,
 } = require('./repositories/session.repository');
+
+const {
+  createMasterTransactionRunner,
+} = require('./database/master-transaction');
+
+const {
+  createRecoveryCredentialModel,
+} = require('./models/recovery-credential.model');
+
+const {
+  createRecoveryCredentialRepository,
+} = require('./repositories/recovery-credential.repository');
+
+const {
+  createGenerationAuthRepository,
+  findAuthenticationIdentity,
+} = require('./repositories/generation-auth.repository');
+
+const {
+  createSecurityAuditEventModel,
+} = require('./models/security-audit-event.model');
+
+const {
+  createSecurityAuditRepository,
+} = require('./repositories/security-audit.repository');
+
+const {
+  createSecurityPersistenceProvider,
+} = require('./database/security-persistence-provider');
 
 const authModelDefinitions = [
   {
@@ -92,6 +138,14 @@ const authModelDefinitions = [
 ];
 
 module.exports = {
+  createMasterTransactionRunner,
+  createRecoveryCredentialModel,
+  createRecoveryCredentialRepository,
+  createGenerationAuthRepository,
+  findAuthenticationIdentity,
+  createSecurityAuditEventModel,
+  createSecurityAuditRepository,
+  createSecurityPersistenceProvider,
   connectMasterDatabase,
   getMasterConnection,
   closeMasterDatabase,
@@ -106,6 +160,8 @@ module.exports = {
   createTenantBrandingModel,
   createUserModel,
   createIdentityModel,
+  createProvisioningOperationModel,
+  createProvisioningIdempotencyModel,
   createMembershipModel,
   createSessionModel,
 
@@ -117,6 +173,8 @@ module.exports = {
   createTenantBrandingRepository,
   createUserRepository,
   createIdentityRepository,
+  createProvisioningOperationRepository,
+  createProvisioningIdempotencyRepository,
   createMembershipRepository,
   createSessionRepository,
 };

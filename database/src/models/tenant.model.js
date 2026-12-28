@@ -11,6 +11,7 @@ function normalizeFrontendOrigin(value) {
 
   const trimmedValue = value.trim();
 
+  // Reject credentials, including empty credentials such as https://@example.com.
   const authority = trimmedValue.match(/^https?:\/\/([^/?#]*)/i);
 
   if (!authority || authority[1].includes('@')) {
@@ -74,8 +75,7 @@ const tenantSchema = new mongoose.Schema(
           return value;
         }
 
-        const normalized = normalizeFrontendOrigin(value);
-        return normalized !== null ? normalized : value;
+        return normalizeFrontendOrigin(value) || value;
       },
       validate: {
         validator(value) {
@@ -97,10 +97,19 @@ const tenantSchema = new mongoose.Schema(
       default: 'provisioning',
     },
 
+    provisioningOperationId: {
+      type: String,
+      immutable: true,
+      trim: true,
+      minlength: 1,
+      maxlength: 256,
+    },
+
     _internal: {
       database: {
         type: String,
         required: false,
+        trim: true,
         select: false,
       },
     },
@@ -114,6 +123,28 @@ const tenantSchema = new mongoose.Schema(
 
 tenantSchema.index({ slug: 1 }, { unique: true });
 
+tenantSchema.index(
+  { provisioningOperationId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      provisioningOperationId: { $type: 'string' },
+    },
+  }
+);
+
+// Prevent multiple tenants from being assigned to the same database.
+// Tenants without a database assignment are excluded from this index.
+tenantSchema.index(
+  { '_internal.database': 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      '_internal.database': { $type: 'string' },
+    },
+  }
+);
+
 function createTenantModel(masterConnection) {
   if (!masterConnection || typeof masterConnection.model !== 'function') {
     throw new TypeError('A valid master database connection is required');
@@ -126,6 +157,7 @@ function createTenantModel(masterConnection) {
 }
 
 module.exports = {
+  tenantSchema,
   createTenantModel,
   normalizeFrontendOrigin,
 };
