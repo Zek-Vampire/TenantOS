@@ -10,7 +10,7 @@ import { usePermission } from '../../../hooks/usePermission.js';
 import { useTenant } from '../../../hooks/useTenant.js';
 import { brandingService } from '../services/branding.service.js';
 
-import { HEX_PATTERN, brandContrastReport, onAccent, safeLogo } from '../../../utils/branding.js';
+import { HEX_PATTERN, accentInk, brandContrastReport, onAccent, safeLogo } from '../../../utils/branding.js';
 import ConfirmDialog from '../../../components/ConfirmDialog.jsx';
 
 export default function BrandingSettingsPage() {
@@ -444,6 +444,8 @@ function WorkspaceSettings() {
                     '--preview-primary': previewPrimary,
                     '--preview-secondary': previewSecondary,
                     '--preview-on-primary': onAccent(previewPrimary),
+                    '--preview-accent-light': accentInk(previewPrimary, false),
+                    '--preview-accent-dark': accentInk(previewPrimary, true),
                   }}
                 >
                   {previewContext === 'signin' ? (

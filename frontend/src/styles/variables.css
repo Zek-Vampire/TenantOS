@@ -48,11 +48,11 @@
   --color-surface-raised: #ffffff;
   --color-surface-hover: #f5f8fd;
   --color-border: #d9e3f1;
-  --color-border-strong: #b9c8dd;
+  --color-border-strong: #77859a;
   --color-text: #0b1528;
   --color-text-secondary: #3e4f68;
   --color-muted: #52637d;
-  --color-faint: #61718a;
+  --color-faint: #586980;
 
   /* Semantic colours */
   --color-success: #13733e;
@@ -73,22 +73,26 @@
   --color-accent-hover: #1d4ed8;
   --color-switch-knob: #ffffff;
   --color-image-plate: #ffffff;
-  --color-overlay: rgba(7, 13, 25, 0.52);
-  --color-scrim: rgba(7, 13, 25, 0.52);
-  --color-auth-panel: #071120;
-  --color-auth-panel-text: #f4f8ff;
-  --color-auth-panel-muted: #a9bcd6;
-  --color-auth-panel-border: rgba(147, 188, 255, 0.16);
-  --color-mark-bg: #0b1a33;
+  --color-overlay: rgba(0, 0, 0, 0.52);
+  --color-scrim: rgba(0, 0, 0, 0.52);
+  --color-auth-panel: #111111;
+  --color-auth-panel-text: #fafafa;
+  --color-auth-panel-muted: #a3a3a3;
+  --color-auth-panel-border: rgba(255, 255, 255, 0.12);
+  --color-mark-bg: #111111;
   --color-mark-text: #ffffff;
 
-  /* Dark navy application chrome (used in both themes for the sidebar). */
-  --chrome-bg: #081326;
-  --chrome-bg-top: #0d1d38;
-  --chrome-border: rgba(132, 174, 255, 0.16);
-  --chrome-text: #f3f8ff;
-  --chrome-text-secondary: #c5d5ec;
-  --chrome-muted: #91a7c7;
+  /* Application chrome (sidebar and topbar). Light by default; dark overrides below. */
+  --chrome-bg: #ffffff;
+  --chrome-bg-top: #ffffff;
+  --chrome-bg-subtle: #f3f6fb;
+  --chrome-hover: #e9f0f8;
+  --chrome-border: #d9e3f1;
+  --chrome-border-strong: #b9c8dd;
+  --chrome-text: #0b1528;
+  --chrome-text-secondary: #3e4f68;
+  --chrome-muted: #52637d;
+  --chrome-faint: #61718a;
 
   /* Shape */
   --radius-xs: 4px;
@@ -100,10 +104,10 @@
   --radius-full: 999px;
 
   /* Elevation */
-  --shadow-xs: 0 1px 2px rgba(11, 21, 40, 0.05);
-  --shadow-sm: 0 2px 4px rgba(11, 21, 40, 0.05), 0 1px 3px rgba(11, 21, 40, 0.04);
-  --shadow-md: 0 12px 28px -12px rgba(11, 21, 40, 0.18), 0 2px 6px rgba(11, 21, 40, 0.05);
-  --shadow-lg: 0 30px 60px -20px rgba(7, 13, 25, 0.32), 0 6px 16px rgba(7, 13, 25, 0.08);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 12px 28px -12px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 30px 60px -20px rgba(0, 0, 0, 0.32), 0 6px 16px rgba(0, 0, 0, 0.08);
   --shadow-glow: 0 12px 28px -12px color-mix(in srgb, var(--tenant-primary) 62%, transparent);
 
   /* Spacing (4px scale) */
@@ -133,7 +137,7 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --selection-symbol: #071120;
+  --selection-symbol: #080808;
   --accent-ink: var(--accent-dark, #93c5fd);
 
   --tenant-primary: #3b82f6;
@@ -144,20 +148,20 @@
   --color-highlight-soft: color-mix(in srgb, var(--color-highlight) 16%, transparent);
   --color-highlight-ink: #182100;
   --gradient-primary: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%);
-  --gradient-surface: linear-gradient(180deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-surface) 90%, var(--color-bg)) 100%);
-  --glass-surface: color-mix(in srgb, var(--color-surface) 78%, transparent);
+  --gradient-surface: linear-gradient(180deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-surface) 92%, var(--color-bg)) 100%);
+  --glass-surface: color-mix(in srgb, var(--color-surface) 80%, transparent);
 
-  --color-bg: #070d19;
-  --color-bg-subtle: #0b1424;
-  --color-surface: #0d1729;
-  --color-surface-raised: #122036;
-  --color-surface-hover: #142540;
-  --color-border: #20314d;
-  --color-border-strong: #30466a;
-  --color-text: #f2f7ff;
-  --color-text-secondary: #c9d7ec;
-  --color-muted: #9bafc9;
-  --color-faint: #8fa4c1;
+  --color-bg: #080808;
+  --color-bg-subtle: #111111;
+  --color-surface: #141414;
+  --color-surface-raised: #1c1c1c;
+  --color-surface-hover: #262626;
+  --color-border: #303030;
+  --color-border-strong: #737373;
+  --color-text: #fafafa;
+  --color-text-secondary: #d4d4d4;
+  --color-muted: #a3a3a3;
+  --color-faint: #8f8f8f;
 
   --color-success: #4ade80;
   --color-success-bg: rgba(34, 197, 94, 0.12);
@@ -172,19 +176,27 @@
   --color-info-bg: rgba(59, 130, 246, 0.12);
   --color-info-border: rgba(96, 165, 250, 0.3);
 
-  --color-overlay: rgba(2, 6, 14, 0.72);
-  --color-scrim: rgba(2, 6, 14, 0.66);
-  --color-auth-panel: #050b16;
-  --color-auth-panel-text: #f4f8ff;
-  --color-auth-panel-muted: #9fb4d0;
-  --color-mark-bg: #f2f7ff;
-  --color-mark-text: #071120;
+  --color-overlay: rgba(0, 0, 0, 0.72);
+  --color-scrim: rgba(0, 0, 0, 0.66);
+  --color-auth-panel: #111111;
+  --color-auth-panel-text: #fafafa;
+  --color-auth-panel-muted: #a3a3a3;
+  --color-auth-panel-border: rgba(255, 255, 255, 0.12);
+  --color-mark-bg: #fafafa;
+  --color-mark-text: #080808;
   --color-accent-hover: #60a5fa;
-  --color-image-plate: #0d1729;
+  --color-image-plate: #141414;
 
-  --chrome-bg: #060e1c;
-  --chrome-bg-top: #0a1830;
-  --chrome-border: rgba(132, 174, 255, 0.14);
+  --chrome-bg: #111111;
+  --chrome-bg-top: #151515;
+  --chrome-bg-subtle: #1a1a1a;
+  --chrome-hover: #262626;
+  --chrome-border: #2c2c2c;
+  --chrome-border-strong: #404040;
+  --chrome-text: #fafafa;
+  --chrome-text-secondary: #d4d4d4;
+  --chrome-muted: #a3a3a3;
+  --chrome-faint: #8f8f8f;
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.38);
   --shadow-sm: 0 2px 5px rgba(0, 0, 0, 0.36), 0 1px 3px rgba(0, 0, 0, 0.28);

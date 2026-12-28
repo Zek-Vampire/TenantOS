@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { HEX_PATTERN, accentInk, onAccent } from '../utils/branding.js';
 
@@ -21,15 +21,34 @@ function initialTheme() {
 
 function syncThemeColor(theme) {
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', theme === 'dark' ? '#070d19' : '#eef3fa');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#080808' : '#eef3fa');
+}
+
+function applyRootTheme(theme) {
+  const root = document.documentElement;
+  root.setAttribute('data-theme', theme);
+  root.style.colorScheme = theme;
+  root.style.backgroundColor = theme === 'dark' ? '#080808' : '#eef3fa';
+  syncThemeColor(theme);
 }
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(initialTheme);
+  const appliedTheme = useRef(null);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    syncThemeColor(theme);
+    const root = document.documentElement;
+    const changed = appliedTheme.current !== null && appliedTheme.current !== theme;
+    appliedTheme.current = theme;
+    // Snap every colour while the theme attribute changes so no element keeps a
+    // mid-transition colour pair. Hover and state transitions stay unchanged.
+    if (changed) root.classList.add('theme-switching');
+    applyRootTheme(theme);
+    if (changed) {
+      // Flush styles while transitions are disabled, then restore them.
+      void root.offsetWidth;
+      root.classList.remove('theme-switching');
+    }
   }, [theme]);
 
   /**

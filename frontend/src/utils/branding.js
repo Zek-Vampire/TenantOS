@@ -35,8 +35,8 @@ export function contrastRatio(foreground, background) {
 
 const LIGHT_SURFACE = '#ffffff';
 const LIGHT_PAGE = '#eef3fa';
-const DARK_SURFACE = '#0d1729';
-const DARK_PAGE = '#070d19';
+const DARK_SURFACE = '#141414';
+const DARK_PAGE = '#080808';
 
 /**
  * Contrast feedback for intended UI colour pairings. Covers selected pairs only

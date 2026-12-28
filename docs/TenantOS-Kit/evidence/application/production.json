@@ -1,30 +1,30 @@
 {
-  "bytes": 597868,
+  "bytes": 598594,
   "assets": [
     {
-      "file": "billing.service-DN90W7_l.js",
+      "file": "billing.service-CN2eObR7.js",
       "bytes": 10740,
-      "gzip": 3761
+      "gzip": 3765
     },
     {
-      "file": "BillingPage-Dt-nCJTI.js",
+      "file": "BillingPage-B3XJmjNX.js",
       "bytes": 13951,
-      "gzip": 4464
+      "gzip": 4463
     },
     {
-      "file": "BrandingSettingsPage-KfsHrnZK.js",
-      "bytes": 16650,
-      "gzip": 4891
+      "file": "BrandingSettingsPage-BU4dKTuj.js",
+      "bytes": 16720,
+      "gzip": 4914
     },
     {
-      "file": "ConfirmDialog-e88eY9sD.js",
+      "file": "ConfirmDialog-DWkUryX0.js",
       "bytes": 1270,
-      "gzip": 654
+      "gzip": 655
     },
     {
-      "file": "DashboardPage-CyQ35Sgn.js",
+      "file": "DashboardPage-V5S4pmZi.js",
       "bytes": 34174,
-      "gzip": 10521
+      "gzip": 10522
     },
     {
       "file": "format-D4YkdBFq.js",
@@ -32,29 +32,29 @@
       "gzip": 554
     },
     {
-      "file": "GuidedTour-VikSkADC.js",
+      "file": "GuidedTour-R461-h8a.js",
       "bytes": 4396,
-      "gzip": 1628
+      "gzip": 1630
     },
     {
-      "file": "HelpCentre-CWcEFT-r.js",
+      "file": "HelpCentre-Bn-tQsdR.js",
       "bytes": 12472,
-      "gzip": 4332
+      "gzip": 4334
     },
     {
-      "file": "index-BSnhbbOz.js",
-      "bytes": 303009,
-      "gzip": 95235
+      "file": "index-3swynyL3.css",
+      "bytes": 147314,
+      "gzip": 25030
     },
     {
-      "file": "index-CxJNLJNB.css",
-      "bytes": 146965,
-      "gzip": 25327
+      "file": "index-BoKUkKZR.js",
+      "bytes": 303316,
+      "gzip": 95315
     },
     {
-      "file": "NotificationCentre-DIDJyrmR.js",
+      "file": "NotificationCentre-DR9PELQm.js",
       "bytes": 4556,
-      "gzip": 1639
+      "gzip": 1640
     },
     {
       "file": "preferences-DydOGBw1.js",
@@ -62,29 +62,29 @@
       "gzip": 1434
     },
     {
-      "file": "PreferencesCentre-HyV79Lwx.js",
+      "file": "PreferencesCentre-CUGf9Gug.js",
       "bytes": 6402,
-      "gzip": 1758
+      "gzip": 1761
     },
     {
-      "file": "roles.service-AFJoM9qW.js",
+      "file": "roles.service-DFkSGcq1.js",
       "bytes": 1305,
-      "gzip": 613
+      "gzip": 616
     },
     {
-      "file": "RolesPage-aVGjxQ8Y.js",
+      "file": "RolesPage-DvSCQF0G.js",
       "bytes": 12703,
-      "gzip": 4467
+      "gzip": 4463
     },
     {
-      "file": "useApiResource-kZUizq61.js",
+      "file": "useApiResource-DfyDN0He.js",
       "bytes": 827,
-      "gzip": 472
+      "gzip": 474
     },
     {
-      "file": "UsersPage-BMiZVSx4.js",
+      "file": "UsersPage-DZQx_3ap.js",
       "bytes": 23487,
-      "gzip": 7647
+      "gzip": 7644
     }
   ]
 }

@@ -931,6 +931,11 @@ async function main() {
             await pageConfig.afterReady(page);
             await page.waitForTimeout(180);
           }
+          if (pageConfig.fullPage !== false) {
+            // Actions can scroll the page; sticky and fixed chrome repeats in full-page shots if it is not at the top.
+            await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+            await page.waitForTimeout(60);
+          }
           await checkOverflow(page, label);
 
           const destination = path.join(viewport.dir, pageConfig.file);
