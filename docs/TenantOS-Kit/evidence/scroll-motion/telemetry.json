@@ -1,0 +1,206 @@
+{
+  "capturedAt": "2026-12-29T15:10:02.767Z",
+  "chromium": {
+    "dashboardTop": {
+      "scrollable": "true",
+      "scaleX": 0,
+      "trackDisplay": "block",
+      "topbarTop": 0,
+      "sidebarTop": 0,
+      "scrollY": 0,
+      "maxScroll": 1694,
+      "overflowX": 0
+    },
+    "dashboardInitialReveal": {
+      "total": 29,
+      "pending": 25,
+      "visible": 4,
+      "opacityZero": 25
+    },
+    "dashboardMid": {
+      "scrollable": "true",
+      "scaleX": 0.5502,
+      "trackDisplay": "block",
+      "topbarTop": 0,
+      "sidebarTop": 0,
+      "scrollY": 932,
+      "maxScroll": 1694,
+      "overflowX": 0
+    },
+    "dashboardBottom": {
+      "scrollable": "true",
+      "scaleX": 1,
+      "trackDisplay": "block",
+      "topbarTop": 0,
+      "sidebarTop": 0,
+      "scrollY": 1694,
+      "maxScroll": 1694,
+      "overflowX": 0
+    },
+    "dashboardBottomReveal": {
+      "total": 29,
+      "pending": 0,
+      "visible": 29,
+      "opacityZero": 0
+    },
+    "dashboardReverse": {
+      "scrollable": "true",
+      "scaleX": 0,
+      "trackDisplay": "block",
+      "topbarTop": 0,
+      "sidebarTop": 0,
+      "scrollY": 0,
+      "maxScroll": 1694,
+      "overflowX": 0
+    },
+    "dashboardReverseReveal": {
+      "total": 29,
+      "pending": 0,
+      "visible": 29,
+      "opacityZero": 0
+    },
+    "roles": {
+      "state": {
+        "scrollable": "true",
+        "scaleX": 0.4493,
+        "trackDisplay": "block",
+        "topbarTop": 0,
+        "sidebarTop": 0,
+        "scrollY": 306,
+        "maxScroll": 681,
+        "overflowX": 0
+      },
+      "reveal": {
+        "total": 9,
+        "pending": 2,
+        "visible": 7,
+        "opacityZero": 2
+      }
+    },
+    "billing": {
+      "state": {
+        "scrollable": "true",
+        "scaleX": 0.3997,
+        "trackDisplay": "block",
+        "topbarTop": 0,
+        "sidebarTop": 0,
+        "scrollY": 470,
+        "maxScroll": 1176,
+        "overflowX": 0
+      },
+      "reveal": {
+        "total": 9,
+        "pending": 0,
+        "visible": 9,
+        "opacityZero": 0
+      }
+    },
+    "branding": {
+      "state": {
+        "scrollable": "true",
+        "scaleX": 0,
+        "trackDisplay": "block",
+        "topbarTop": 0,
+        "sidebarTop": 0,
+        "scrollY": 0,
+        "maxScroll": 500,
+        "overflowX": 0
+      },
+      "reveal": {
+        "total": 8,
+        "pending": 5,
+        "visible": 3,
+        "opacityZero": 5
+      }
+    },
+    "users": {
+      "rowRevealAttrs": 0,
+      "rowAnimationName": "none"
+    },
+    "scrollStepDeltasMs": [
+      57,
+      48,
+      47,
+      46,
+      47,
+      46,
+      45,
+      47,
+      47,
+      47,
+      47,
+      47,
+      46,
+      47
+    ],
+    "errors": []
+  },
+  "engines": {
+    "chromium": {
+      "status": "PASS",
+      "version": "160.0.8195.19",
+      "startScaleX": 0,
+      "endScaleX": 1,
+      "topbarTop": 0,
+      "sidebarTop": 0,
+      "overflowX": 0,
+      "revealEnd": {
+        "total": 29,
+        "pending": 0,
+        "visible": 29,
+        "opacityZero": 0
+      }
+    },
+    "firefox": {
+      "status": "PASS",
+      "version": "162.0",
+      "startScaleX": 0,
+      "endScaleX": 1,
+      "topbarTop": 0,
+      "sidebarTop": 0,
+      "overflowX": 0,
+      "revealEnd": {
+        "total": 29,
+        "pending": 0,
+        "visible": 29,
+        "opacityZero": 0
+      }
+    },
+    "webkit": {
+      "status": "ERROR",
+      "error": "webkit hidden elements at bottom"
+    }
+  },
+  "mobile": {
+    "scrollable": "true",
+    "scaleX": 0.4,
+    "trackDisplay": "block",
+    "topbarTop": 0,
+    "sidebarTop": 0,
+    "scrollY": 1753,
+    "maxScroll": 4382,
+    "overflowX": 0
+  },
+  "reducedMotion": {
+    "state": {
+      "scrollable": "false",
+      "scaleX": 0,
+      "trackDisplay": "none",
+      "topbarTop": 0,
+      "sidebarTop": 0,
+      "scrollY": 0,
+      "maxScroll": 1694,
+      "overflowX": 0
+    },
+    "reveal": {
+      "total": 29,
+      "pending": 0,
+      "visible": 0,
+      "opacityZero": 0
+    }
+  },
+  "video": {
+    "file": "scroll-motion-demo.webm",
+    "bytes": 5038280
+  }
+}

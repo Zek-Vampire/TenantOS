@@ -127,7 +127,13 @@ export default function RoleEditor({
   }
 
   return (
-    <form className="card role-editor" noValidate onSubmit={event => { event.preventDefault(); submit(); }} aria-labelledby="role-editor-title">
+    <form
+      className="card role-editor"
+      data-scroll-reveal="right"
+      noValidate
+      onSubmit={event => { event.preventDefault(); submit(); }}
+      aria-labelledby="role-editor-title"
+    >
       <div className="role-editor__head">
         <div>
           <h3 id="role-editor-title" className="card__title">

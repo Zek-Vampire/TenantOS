@@ -105,7 +105,11 @@ export default function SetupChecklist({
   }
 
   return (
-    <section className="card setup-checklist" aria-labelledby="setup-checklist-title">
+    <section
+      className="card setup-checklist"
+      aria-labelledby="setup-checklist-title"
+      data-scroll-reveal="right"
+    >
       <div className="setup-checklist__head">
         <div>
           <div className="eyebrow">Get started</div>
@@ -122,10 +126,15 @@ export default function SetupChecklist({
       </div>
 
       <ul className="setup-list">
-        {tasks.map((task) => {
+        {tasks.map((task, index) => {
           const done = Boolean(state.done[task.id]);
           return (
-            <li key={task.id} className={`setup-item${done ? ' is-done' : ''}`}>
+            <li
+              key={task.id}
+              className={`setup-item${done ? ' is-done' : ''}`}
+              data-scroll-reveal="item"
+              style={{ '--reveal-index': Math.min(index, 6) }}
+            >
               <input
                 type="checkbox"
                 checked={done}

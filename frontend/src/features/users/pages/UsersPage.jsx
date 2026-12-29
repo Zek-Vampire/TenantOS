@@ -437,8 +437,8 @@ export default function UsersPage({ filter, onFilter } = {}) {
         </div>
       ) : null}
 
-      <div className="card card--flush">
-        <div className="table-toolbar">
+      <div className="card card--flush users-card" data-scroll-reveal="up">
+        <div className="table-toolbar" data-scroll-reveal="item">
           <div className="search-field">
             <Icon name="search" size={16} className="search-field__icon" />
             <input
@@ -693,7 +693,7 @@ export default function UsersPage({ filter, onFilter } = {}) {
         </div>
 
         {sortedUsers.length > pageSize ? (
-          <div className="pagination" role="navigation" aria-label="Member pages">
+          <div className="pagination" role="navigation" aria-label="Member pages" data-scroll-reveal="up">
             <button
               type="button"
               className="btn btn--secondary btn--sm"

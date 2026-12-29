@@ -63,7 +63,7 @@ export default function BillingPage() {
                 <button className="btn" onClick={reload}>Retry</button>
               </div>
             )}
-            {data.subscription && <section className="card subscription-card">
+            {data.subscription && <section className="card subscription-card" data-scroll-reveal="up">
               <div className="card__head">
                 <div className="card__title-group">
                   <span className="icon-plate" aria-hidden="true">
@@ -98,19 +98,19 @@ export default function BillingPage() {
               </div>
 
               <div className="info-grid">
-                <div className="info-tile">
+                <div className="info-tile" data-scroll-reveal="item" style={{ '--reveal-index': 0 }}>
                   <span className="info-tile__label">Seats</span>
                   <span className="info-tile__value">
                     {formatNumber(data.subscription.seats)} included
                   </span>
                 </div>
-                <div className="info-tile">
+                <div className="info-tile" data-scroll-reveal="item" style={{ '--reveal-index': 1 }}>
                   <span className="info-tile__label">Billing cycle</span>
                   <span className="info-tile__value">
                     {data.subscription.interval ? titleCase(data.subscription.interval) + 'ly' : 'Unknown'}
                   </span>
                 </div>
-                <div className="info-tile">
+                <div className="info-tile" data-scroll-reveal="item" style={{ '--reveal-index': 2 }}>
                   <span className="info-tile__label">Payment method</span>
                   <span className="info-tile__value">
                     {data.subscription.paymentMethod

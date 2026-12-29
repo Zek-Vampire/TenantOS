@@ -56,7 +56,7 @@ export default function UsageReport({ usage, demo = false, slug = 'workspace' })
 
   if (!all.length) {
     return (
-      <section className="card report-card" aria-labelledby="usage-report-title">
+      <section className="card report-card" aria-labelledby="usage-report-title" data-scroll-reveal="up">
         <div className="card__head">
           <div>
             <h3 id="usage-report-title" className="card__title">Usage report</h3>
@@ -68,7 +68,7 @@ export default function UsageReport({ usage, demo = false, slug = 'workspace' })
   }
 
   return (
-    <section className="card report-card" aria-labelledby="usage-report-title">
+    <section className="card report-card" aria-labelledby="usage-report-title" data-scroll-reveal="up">
       <div className="card__head">
         <div>
           <h3 id="usage-report-title" className="card__title">Usage report</h3>

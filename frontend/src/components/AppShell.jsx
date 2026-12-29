@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useAuthContext } from '../contexts/AuthContext.jsx';
 import useDialogFocus from '../hooks/useDialogFocus.js';
+import { useScrollRevealScope } from '../hooks/useScrollReveal.js';
 import { ToastProvider } from './ToastProvider.jsx';
 import { useTenant } from '../hooks/useTenant.js';
 import PreferencesProvider from '../features/preferences/PreferencesProvider.jsx';
@@ -37,7 +38,9 @@ export default function AppShell({ notice }) {
 
   const desktop = useMediaQuery('(min-width: 961px)');
   const drawer = useRef(null);
+  const contentRef = useRef(null);
   useDialogFocus({ open: mobileOpen, containerRef: drawer, onClose: () => setMobileOpen(false) });
+  useScrollRevealScope(contentRef, { routeKey: location.pathname });
 
   // Lock page scroll and close the drawer on Escape while it is open.
   useEffect(() => {
@@ -94,7 +97,7 @@ export default function AppShell({ notice }) {
         ) : null}
         <div className="app-main" inert={mobileOpen ? "" : undefined}>
           <Topbar mobileOpen={mobileOpen} onOpenMenu={() => setMobileOpen(true)} />
-          <main className="app-content" id="workspace-content" tabIndex={-1}>
+          <main ref={contentRef} className="app-content" id="workspace-content" tabIndex={-1}>
             {notice}
             <PageBoundary key={location.pathname}>
               <div className="route-stage" key={location.pathname}>

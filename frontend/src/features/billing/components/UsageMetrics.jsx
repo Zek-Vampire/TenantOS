@@ -113,7 +113,7 @@ export default function UsageMetrics({ usage }) {
         : 'Within quota';
 
   return (
-    <section className="card usage-card">
+    <section className="card usage-card" data-scroll-reveal="up">
       <div className="card__head">
         <div className="card__title-group">
           <span className="icon-plate" aria-hidden="true">
@@ -134,7 +134,7 @@ export default function UsageMetrics({ usage }) {
       </div>
 
       <div className="meter-grid">
-        <div className="meter-panel">
+        <div className="meter-panel" data-scroll-reveal="item" style={{ '--reveal-index': 0 }}>
           <Meter
             label="API requests this period"
             used={usage.usedRequests}
@@ -153,7 +153,7 @@ export default function UsageMetrics({ usage }) {
         </div>
 
         {typeof usage.seatsIncluded === 'number' && usage.seatsIncluded > 0 ? (
-          <div className="meter-panel">
+          <div className="meter-panel" data-scroll-reveal="item" style={{ '--reveal-index': 1 }}>
             <Meter
               label="Team seats"
               used={usage.seatsUsed}
@@ -182,7 +182,7 @@ export default function UsageMetrics({ usage }) {
         <span className="muted usage-status-row__note">Status labels use local display thresholds. They are not billing actions.</span>
       </div>
 
-      <div className="usage-charts">
+      <div className="usage-charts" data-scroll-reveal="up">
         <DailyBars days={usage.daily} />
         <BarList
           title="Top routes"

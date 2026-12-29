@@ -230,7 +230,13 @@ function WorkspaceSettings() {
       >
         {form ? (
           <div className="settings-grid">
-            <form ref={formRef} className="card brand-form" onSubmit={saveBranding} noValidate>
+            <form
+              ref={formRef}
+              className="card brand-form"
+              data-scroll-reveal="left"
+              onSubmit={saveBranding}
+              noValidate
+            >
               <div className="card__head">
                 <div className="card__title-group">
                   <span className="icon-plate" aria-hidden="true">
@@ -363,7 +369,7 @@ function WorkspaceSettings() {
             </form>
 
             <div className="stack">
-              <section className="card brand-preview-card">
+              <section className="card brand-preview-card" data-scroll-reveal="right">
                 <div className="card__head">
                   <div>
                     <h3 className="card__title">Live preview</h3>
@@ -560,7 +566,7 @@ function WorkspaceSettings() {
                   </p>
                 ) : null}
 
-                <div className="brand-contrast" aria-label="Colour contrast feedback">
+                <div className="brand-contrast" aria-label="Colour contrast feedback" data-scroll-reveal="up">
                   <div className="brand-contrast__head">
                     <h4 className="brand-contrast__title">Contrast feedback</h4>
                     <span className="badge">Preview colours</span>

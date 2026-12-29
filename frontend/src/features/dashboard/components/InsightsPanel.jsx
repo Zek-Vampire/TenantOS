@@ -32,8 +32,13 @@ export default function InsightsPanel({ stats, usage, subscription }) {
 
       {insights.length ? (
         <ul className="insight-list">
-          {insights.map((insight) => (
-            <li className="insight" key={insight.id}>
+          {insights.map((insight, index) => (
+            <li
+              className="insight"
+              key={insight.id}
+              data-scroll-reveal="item"
+              style={{ '--reveal-index': Math.min(index, 6) }}
+            >
               <div className="insight__head">
                 <span className="insight__title">{insight.title}</span>
                 <span className={`badge ${insight.source === 'DERIVED' ? 'badge--brand' : 'badge--pending'}`}>

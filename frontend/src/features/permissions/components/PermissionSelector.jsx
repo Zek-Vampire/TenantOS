@@ -53,12 +53,17 @@ export default function PermissionSelector({ groups = [], value = [], onChange, 
 
   return (
     <div className="permission-groups">
-      {groups.map((group) => {
+      {groups.map((group, index) => {
         const eligible = group.permissions.filter(p => !p.disabled &&
           catalogue.includes(p.key.includes('.') ? p.key : group.resource + '.' + p.key));
         const groupCount = group.permissions.filter((permission) => value.includes(permission.key)).length;
         return (
-          <fieldset key={group.resource} className="permission-group">
+          <fieldset
+            key={group.resource}
+            className="permission-group"
+            data-scroll-reveal="item"
+            style={{ '--reveal-index': Math.min(index, 6) }}
+          >
             <legend className="permission-group__title">
               {group.label}
               <span className="permission-group__count">

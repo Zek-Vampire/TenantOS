@@ -122,7 +122,7 @@ export default function RolesPage() {
       >
         {data ? (
           <div className="split">
-            <nav className="card role-list" aria-label="Roles">
+            <nav className="card role-list" aria-label="Roles" data-scroll-reveal="left">
               <div className="role-list__head">
                 <span className="role-list__title">Roles</span>
                 <span className="badge">{data.roles.items.length}</span>

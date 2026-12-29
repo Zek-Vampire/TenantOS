@@ -1,0 +1,90 @@
+{
+  "bytes": 598594,
+  "assets": [
+    {
+      "file": "billing.service-CN2eObR7.js",
+      "bytes": 10740,
+      "gzip": 3765
+    },
+    {
+      "file": "BillingPage-B3XJmjNX.js",
+      "bytes": 13951,
+      "gzip": 4463
+    },
+    {
+      "file": "BrandingSettingsPage-BU4dKTuj.js",
+      "bytes": 16720,
+      "gzip": 4914
+    },
+    {
+      "file": "ConfirmDialog-DWkUryX0.js",
+      "bytes": 1270,
+      "gzip": 655
+    },
+    {
+      "file": "DashboardPage-V5S4pmZi.js",
+      "bytes": 34174,
+      "gzip": 10522
+    },
+    {
+      "file": "format-D4YkdBFq.js",
+      "bytes": 1005,
+      "gzip": 554
+    },
+    {
+      "file": "GuidedTour-R461-h8a.js",
+      "bytes": 4396,
+      "gzip": 1630
+    },
+    {
+      "file": "HelpCentre-Bn-tQsdR.js",
+      "bytes": 12472,
+      "gzip": 4334
+    },
+    {
+      "file": "index-3swynyL3.css",
+      "bytes": 147314,
+      "gzip": 25030
+    },
+    {
+      "file": "index-BoKUkKZR.js",
+      "bytes": 303316,
+      "gzip": 95315
+    },
+    {
+      "file": "NotificationCentre-DR9PELQm.js",
+      "bytes": 4556,
+      "gzip": 1640
+    },
+    {
+      "file": "preferences-DydOGBw1.js",
+      "bytes": 3956,
+      "gzip": 1434
+    },
+    {
+      "file": "PreferencesCentre-CUGf9Gug.js",
+      "bytes": 6402,
+      "gzip": 1761
+    },
+    {
+      "file": "roles.service-DFkSGcq1.js",
+      "bytes": 1305,
+      "gzip": 616
+    },
+    {
+      "file": "RolesPage-DvSCQF0G.js",
+      "bytes": 12703,
+      "gzip": 4463
+    },
+    {
+      "file": "useApiResource-DfyDN0He.js",
+      "bytes": 827,
+      "gzip": 474
+    },
+    {
+      "file": "UsersPage-DZQx_3ap.js",
+      "bytes": 23487,
+      "gzip": 7644
+    }
+  ]
+}

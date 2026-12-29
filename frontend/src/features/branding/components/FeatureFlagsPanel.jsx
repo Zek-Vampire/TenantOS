@@ -8,7 +8,7 @@ export default function FeatureFlagsPanel({ flags = [], canEdit = false, pending
   const enabledCount = flags.filter((flag) => flag.enabled).length;
 
   return (
-    <section className="card">
+    <section className="card" data-scroll-reveal="right">
       <div className="card__head">
         <div className="card__title-group">
           <span className="icon-plate" aria-hidden="true">
@@ -36,8 +36,13 @@ export default function FeatureFlagsPanel({ flags = [], canEdit = false, pending
         <p className="muted">No feature flags are available.</p>
       ) : (
         <ul className="flag-list">
-          {flags.map((flag) => (
-            <li className="flag" key={flag.key}>
+          {flags.map((flag, index) => (
+            <li
+              className="flag"
+              key={flag.key}
+              data-scroll-reveal="item"
+              style={{ '--reveal-index': Math.min(index, 6) }}
+            >
               <div className="flag__body">
                 <div className="flag__name" id={`flag-${flag.key}-label`}>
                   {flag.label}

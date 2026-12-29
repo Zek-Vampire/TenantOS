@@ -5,6 +5,7 @@ import { routePermissions } from '../utils/authorization.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Icon from './Icon.jsx';
+import ScrollProgress from './ScrollProgress.jsx';
 import { useAuthContext } from '../contexts/AuthContext.jsx';
 import { useThemeContext } from '../contexts/ThemeContext.jsx';
 import { useTenant } from '../hooks/useTenant.js';
@@ -351,6 +352,7 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
           </div>
         ) : null}
       </div>
+      <ScrollProgress routeKey={pathname} />
     </header>
   );
 }

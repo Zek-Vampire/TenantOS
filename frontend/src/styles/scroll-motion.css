@@ -1,0 +1,188 @@
+/* TenantOS scroll-driven motion layer.
+ * Loaded after premium.css; extends Phase 2.5 without modifying existing themes,
+ * palettes, typography, grid geometry, or sticky shell behavior.
+ */
+
+:root {
+  --scroll-motion-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --scroll-reveal-duration: 560ms;
+  --scroll-reveal-column-duration: 600ms;
+  --scroll-reveal-item-duration: 500ms;
+  --scroll-reveal-stagger: 75ms;
+  --scroll-reveal-distance: 28px;
+  --scroll-reveal-item-distance: 20px;
+  --scroll-reveal-x: 16px;
+  --scroll-reveal-scale: 0.97;
+  --scroll-reveal-item-scale: 0.975;
+}
+
+/* Clip horizontal reveal offsets without breaking position: sticky on topbar. */
+.app-main {
+  overflow-x: clip;
+}
+
+/* ---------- Scroll progress indicator (below topbar) ---------- */
+
+.scroll-progress {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  z-index: 1;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms var(--scroll-motion-ease);
+}
+
+.scroll-progress[data-scrollable='true'] {
+  opacity: 1;
+}
+
+.scroll-progress__bar {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--tenant-primary), var(--tenant-secondary));
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+/* ---------- Scroll-triggered reveal system ---------- */
+/* Only elements explicitly armed by JS (`data-reveal-state="pending"`) start
+ * offset/transparent so content always stays visible if observers are missing
+ * or JS fails. Elements already above the fold start visible immediately. */
+
+[data-scroll-reveal][data-reveal-state] {
+  animation: none;
+}
+
+[data-scroll-reveal][data-reveal-state='pending'] {
+  opacity: 0;
+  will-change: opacity, transform;
+  transform: translate3d(0, var(--scroll-reveal-distance), 0) scale(var(--scroll-reveal-scale));
+}
+
+[data-scroll-reveal='left'][data-reveal-state='pending'] {
+  transform: translate3d(calc(var(--scroll-reveal-x) * -1), var(--scroll-reveal-distance), 0)
+    scale(var(--scroll-reveal-scale));
+}
+
+[data-scroll-reveal='right'][data-reveal-state='pending'] {
+  transform: translate3d(var(--scroll-reveal-x), var(--scroll-reveal-distance), 0)
+    scale(var(--scroll-reveal-scale));
+}
+
+[data-scroll-reveal='item'][data-reveal-state='pending'] {
+  transform: translate3d(0, var(--scroll-reveal-item-distance), 0)
+    scale(var(--scroll-reveal-item-scale));
+}
+
+[data-scroll-reveal][data-reveal-state='visible'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity var(--scroll-reveal-duration) var(--scroll-motion-ease),
+    transform var(--scroll-reveal-duration) var(--scroll-motion-ease);
+  transition-delay: calc(var(--reveal-batch, 0) * var(--scroll-reveal-stagger) + var(--reveal-index, 0) * 35ms);
+}
+
+[data-scroll-reveal='left'][data-reveal-state='visible'],
+[data-scroll-reveal='right'][data-reveal-state='visible'] {
+  transition-duration: var(--scroll-reveal-column-duration);
+}
+
+[data-scroll-reveal='item'][data-reveal-state='visible'] {
+  transition-duration: var(--scroll-reveal-item-duration);
+  transition-delay: calc(var(--reveal-index, var(--reveal-batch, 0)) * var(--scroll-reveal-stagger));
+}
+
+[data-scroll-reveal][data-reveal-instant='true'] {
+  transition-duration: 0ms;
+  transition-delay: 0ms;
+}
+
+/* Preserve existing hover transforms once revealed on fine pointers. */
+@media (hover: hover) and (pointer: fine) {
+  .setup-item[data-scroll-reveal][data-reveal-state='visible']:hover {
+    transform: translateX(3px);
+    transition:
+      background var(--transition-fast),
+      border-color var(--transition-fast),
+      transform var(--transition-fast);
+    transition-delay: 0ms;
+  }
+
+  .quick-actions__link[data-scroll-reveal][data-reveal-state='visible']:hover {
+    transform: translateX(3px);
+    transition:
+      background var(--transition-fast),
+      border-color var(--transition-fast),
+      transform var(--transition-fast);
+    transition-delay: 0ms;
+  }
+}
+
+/* Keep Users table rows calm during scrolling (do not animate every row). */
+.users-card .table tbody tr {
+  animation: none;
+}
+
+/* ---------- Responsive motion (tablet & mobile) ---------- */
+
+@media (max-width: 760px) {
+  :root {
+    --scroll-reveal-duration: 460ms;
+    --scroll-reveal-column-duration: 480ms;
+    --scroll-reveal-item-duration: 420ms;
+    --scroll-reveal-stagger: 45ms;
+    --scroll-reveal-distance: 18px;
+    --scroll-reveal-item-distance: 14px;
+    --scroll-reveal-x: 0px;
+    --scroll-reveal-scale: 0.985;
+    --scroll-reveal-item-scale: 0.985;
+  }
+
+  [data-scroll-reveal='left'][data-reveal-state='pending'],
+  [data-scroll-reveal='right'][data-reveal-state='pending'] {
+    transform: translate3d(0, var(--scroll-reveal-distance), 0) scale(var(--scroll-reveal-scale));
+  }
+
+  [data-scroll-reveal='item'][data-reveal-state='visible'] {
+    transition-delay: calc(var(--reveal-index, var(--reveal-batch, 0)) * var(--scroll-reveal-stagger));
+  }
+}
+
+/* ---------- Reduced motion (system + TenantOS personal preference) ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-progress {
+    display: none !important;
+  }
+
+  [data-scroll-reveal],
+  [data-scroll-reveal][data-reveal-state],
+  [data-scroll-reveal][data-reveal-state='pending'],
+  [data-scroll-reveal][data-reveal-state='visible'] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+    will-change: auto !important;
+  }
+}
+
+:root[data-motion='reduce'] .scroll-progress {
+  display: none !important;
+}
+
+:root[data-motion='reduce'] [data-scroll-reveal],
+:root[data-motion='reduce'] [data-scroll-reveal][data-reveal-state],
+:root[data-motion='reduce'] [data-scroll-reveal][data-reveal-state='pending'],
+:root[data-motion='reduce'] [data-scroll-reveal][data-reveal-state='visible'] {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+  animation: none !important;
+  will-change: auto !important;
+}

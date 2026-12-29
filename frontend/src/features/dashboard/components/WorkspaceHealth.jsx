@@ -72,8 +72,13 @@ export default function WorkspaceHealth({
       </div>
 
       <ul className="health-list">
-        {categories.map((category) => (
-          <li className="health-item" key={category.id}>
+        {categories.map((category, index) => (
+          <li
+            className="health-item"
+            key={category.id}
+            data-scroll-reveal="item"
+            style={{ '--reveal-index': Math.min(index, 6) }}
+          >
             <div className="health-item__head">
               <span className="health-item__title">{category.title}</span>
               <span className={`badge ${STATUS_BADGE[category.status] || 'badge'}`}>

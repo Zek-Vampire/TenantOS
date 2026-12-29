@@ -67,7 +67,7 @@ function AccountOverview() {
       <div data-tour="overview">
         <h2 className="page__title">Welcome back, {displayName(user)}</h2>
       </div>
-      <section className="card">
+      <section className="card" data-scroll-reveal="up">
         <h3 className="card__title">{tenant.name}</h3>
         <p>{user.email} · {user.role}</p>
         <p className="muted">Workspace permissions and analytics are awaiting integration.</p>
@@ -209,25 +209,42 @@ function DemoDashboard() {
   const mainWidgets = visibleWidgets(prefs, 'main', canUse);
   const sideWidgets = visibleWidgets(prefs, 'side', canUse);
 
-  function renderMainWidget(id) {
+  function renderMainWidget(id, index = 0) {
     if (id === 'usage-trend') {
       if (!data.usage) return null;
       return (
-        <section className="card" key={id} data-widget="usage-trend">
+        <section
+          className="card"
+          key={id}
+          data-widget="usage-trend"
+          data-scroll-reveal="left"
+          style={{ '--reveal-index': Math.min(index, 6) }}
+        >
           <UsageTrend key={slug} usage={data.usage} />
         </section>
       );
     }
     if (id === 'insights') {
       return (
-        <div key={id} data-widget="insights">
+        <div
+          key={id}
+          data-widget="insights"
+          data-scroll-reveal="left"
+          style={{ '--reveal-index': Math.min(index, 6) }}
+        >
           <InsightsPanel stats={data.stats} usage={data.usage} subscription={data.subscription} />
         </div>
       );
     }
     if (id === 'activity') {
       return (
-        <section className="card" key={id} data-widget="activity">
+        <section
+          className="card"
+          key={id}
+          data-widget="activity"
+          data-scroll-reveal="left"
+          style={{ '--reveal-index': Math.min(index, 6) }}
+        >
           <div className="card__head">
             <div>
               <h3 className="card__title">Recent activity</h3>
@@ -258,8 +275,13 @@ function DemoDashboard() {
           </div>
           {filteredActivity.length ? (
             <div className="activity-groups">
-              {Object.entries(groupedActivity).map(([date, items]) => (
-                <section key={date} className="activity-group">
+              {Object.entries(groupedActivity).map(([date, items], groupIndex) => (
+                <section
+                  key={date}
+                  className="activity-group"
+                  data-scroll-reveal="item"
+                  style={{ '--reveal-index': Math.min(groupIndex, 6) }}
+                >
                   <h4 className="activity-group__title">{date}</h4>
                   <ul className="timeline">
                     {items.map((item) => {
@@ -309,10 +331,15 @@ function DemoDashboard() {
     return null;
   }
 
-  function renderSideWidget(id) {
+  function renderSideWidget(id, index = 0) {
     if (id === 'workspace-health') {
       return (
-        <div key={id} data-widget="workspace-health">
+        <div
+          key={id}
+          data-widget="workspace-health"
+          data-scroll-reveal="right"
+          style={{ '--reveal-index': Math.min(index, 6) }}
+        >
           <WorkspaceHealth
             tenant={tenant}
             workspaceHost={workspaceHost}
@@ -341,7 +368,13 @@ function DemoDashboard() {
     }
     if (id === 'workspace-card') {
       return (
-        <section className="card workspace-card" key={id} data-widget="workspace-card">
+        <section
+          className="card workspace-card"
+          key={id}
+          data-widget="workspace-card"
+          data-scroll-reveal="right"
+          style={{ '--reveal-index': Math.min(index, 6) }}
+        >
           <div className="workspace-card__head">
             <div className="workspace-card__mark" aria-hidden="true">
               {safeLogo(branding?.logoUrl) ? (
@@ -424,7 +457,13 @@ function DemoDashboard() {
     }
     if (id === 'quick-actions') {
       return (
-        <section className="card" key={id} data-widget="quick-actions">
+        <section
+          className="card"
+          key={id}
+          data-widget="quick-actions"
+          data-scroll-reveal="right"
+          style={{ '--reveal-index': Math.min(index, 6) }}
+        >
           <div className="card__head">
             <div>
               <h3 className="card__title">Quick actions</h3>
@@ -433,10 +472,12 @@ function DemoDashboard() {
           </div>
           {actions.length ? (
             <div className="quick-actions">
-              {actions.map((action) => (
+              {actions.map((action, actionIndex) => (
                 <Link
                   key={action.to}
                   className="quick-actions__link"
+                  data-scroll-reveal="item"
+                  style={{ '--reveal-index': Math.min(actionIndex, 6) }}
                   to={{ pathname: action.to, search: tenantSearch }}
                 >
                   <span className="quick-actions__icon" aria-hidden="true">
@@ -554,8 +595,8 @@ function DemoDashboard() {
             />
 
             <div className="dashboard-grid">
-              <div className="stack">{mainWidgets.map((widget) => renderMainWidget(widget.id))}</div>
-              <div className="stack">{sideWidgets.map((widget) => renderSideWidget(widget.id))}</div>
+              <div className="stack">{mainWidgets.map((widget, index) => renderMainWidget(widget.id, index))}</div>
+              <div className="stack">{sideWidgets.map((widget, index) => renderSideWidget(widget.id, index))}</div>
             </div>
           </>
         ) : null}
