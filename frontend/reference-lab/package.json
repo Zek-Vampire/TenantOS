@@ -1,0 +1,9 @@
+{
+  "name": "tenantos-reference-lab",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.19.3",
+    "three": "0.180.0"
+  }
+}

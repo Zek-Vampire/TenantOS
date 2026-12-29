@@ -1,0 +1,191 @@
+[
+  {
+    "id": "R11-001",
+    "effect": "Crosshair with coordinates",
+    "trigger": "Fine pointer or keyboard",
+    "timing": "180ms",
+    "fallback": "Static preview with native cursor",
+    "link": "https://www.animata.design/docs/container/cursor-tracker",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-002",
+    "effect": "Compass rotates toward pointer",
+    "trigger": "Fine pointer or keyboard",
+    "timing": "180ms",
+    "fallback": "Static preview with native cursor",
+    "link": "https://www.animata.design/docs/icon/hover-interaction",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-003",
+    "effect": "Icon click launches ring",
+    "trigger": "Activate by button or keyboard",
+    "timing": "360ms",
+    "fallback": "Static confirmation",
+    "link": "https://www.animata.design/docs/icon/icon-ripple",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-004",
+    "effect": "Trailing dot train",
+    "trigger": "Fine pointer or keyboard",
+    "timing": "180ms",
+    "fallback": "Static preview with native cursor",
+    "link": "https://glintui.vercel.app/components/after-cursor",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-005",
+    "effect": "Lightning travels along frame",
+    "trigger": "Fine pointer or keyboard",
+    "timing": "180ms",
+    "fallback": "Static preview with native cursor",
+    "link": "https://glintui.vercel.app/components/arc-frame",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-006",
+    "effect": "Damped pendulum strap",
+    "trigger": "Activate by button or keyboard",
+    "timing": "360ms",
+    "fallback": "Static confirmation",
+    "link": "https://glintui.vercel.app/components/badge-strap",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-007",
+    "effect": "Elastic selection bead",
+    "trigger": "Activate by button or keyboard",
+    "timing": "360ms",
+    "fallback": "Static confirmation",
+    "link": "https://glintui.vercel.app/components/bead-tray",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-008",
+    "effect": "Paper buckles and disappears",
+    "trigger": "Activate by button or keyboard",
+    "timing": "360ms",
+    "fallback": "Static confirmation",
+    "link": "https://glintui.vercel.app/components/crumple-delete",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-009",
+    "effect": "Tab drop stretches to active label",
+    "trigger": "Activate by button or keyboard",
+    "timing": "360ms",
+    "fallback": "Static confirmation",
+    "link": "https://glintui.vercel.app/components/droplet-tabs",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-010",
+    "effect": "Outlined pointer with offset",
+    "trigger": "Fine pointer or keyboard",
+    "timing": "180ms",
+    "fallback": "Static preview with native cursor",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/pointer/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-011",
+    "effect": "Eased cursor tracking",
+    "trigger": "Fine pointer or keyboard",
+    "timing": "180ms",
+    "fallback": "Static preview with native cursor",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/smooth-cursor/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-012",
+    "effect": "Spark follows interaction",
+    "trigger": "Activate by button or keyboard",
+    "timing": "360ms",
+    "fallback": "Static confirmation",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/cool-mode/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-013",
+    "effect": "Confetti cannon",
+    "trigger": "Activate by button or keyboard",
+    "timing": "900ms",
+    "fallback": "Static confirmation",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/confetti/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-014",
+    "effect": "Magnetic tile",
+    "trigger": "Fine pointer or keyboard",
+    "timing": "180ms",
+    "fallback": "Static preview with native cursor",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/interactive/magnetic.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-015",
+    "effect": "Circular mask follows pointer",
+    "trigger": "Fine pointer or keyboard",
+    "timing": "180ms",
+    "fallback": "Static preview with native cursor",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/effects/premium-effects.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-016",
+    "effect": "Local star burst",
+    "trigger": "Activate by button or keyboard",
+    "timing": "900ms",
+    "fallback": "Static confirmation",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/interactive/confetti.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-017",
+    "effect": "Viewport confetti shower",
+    "trigger": "Activate by button or keyboard",
+    "timing": "900ms",
+    "fallback": "Static confirmation",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/interactive/confetti.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-018",
+    "effect": "Switch pointer shapes",
+    "trigger": "Activate by button or keyboard",
+    "timing": "360ms",
+    "fallback": "Static confirmation",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/README.md#all-components",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-019",
+    "effect": "Gooey merged trailing blobs",
+    "trigger": "Fine pointer or keyboard",
+    "timing": "180ms",
+    "fallback": "Static preview with native cursor",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/README.md#all-components",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-020",
+    "effect": "Near and far layers",
+    "trigger": "Fine pointer or keyboard",
+    "timing": "180ms",
+    "fallback": "Static preview with native cursor",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/README.md#all-components",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R11-021",
+    "effect": "Hover exposes details",
+    "trigger": "Fine pointer or keyboard",
+    "timing": "180ms",
+    "fallback": "Static preview with native cursor",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/README.md#all-components",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  }
+]

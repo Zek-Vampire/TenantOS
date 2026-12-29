@@ -1,0 +1,583 @@
+[
+  {
+    "id": "R05-001",
+    "effect": "Animated Gradient Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-002",
+    "effect": "Blur Out Up",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-003",
+    "effect": "Bold Copy",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-004",
+    "effect": "Bottom-Up Letters",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-005",
+    "effect": "Circular Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-006",
+    "effect": "Counter",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-007",
+    "effect": "Cycle Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-008",
+    "effect": "Double Underline",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-009",
+    "effect": "Fade Through",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-010",
+    "effect": "Focus Blur Resolve",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-011",
+    "effect": "Gibberish Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-012",
+    "effect": "Glitch text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-013",
+    "effect": "Jitter Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-014",
+    "effect": "Jumping Text (Instagram)",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-015",
+    "effect": "Kinetic Center Build",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-016",
+    "effect": "Line-by-Line Slide",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-017",
+    "effect": "Mask Reveal Up",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-018",
+    "effect": "Metis text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-019",
+    "effect": "Micro Scale Fade",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-020",
+    "effect": "Mirror Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-021",
+    "effect": "Per-Character Rise",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-022",
+    "effect": "Per-Word Crossfade",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-023",
+    "effect": "Roll text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-024",
+    "effect": "Scale Down Fade",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-025",
+    "effect": "Scroll Reveal",
+    "trigger": "Scroll or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-026",
+    "effect": "Shared Axis Y",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-027",
+    "effect": "Shared Axis Z",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-028",
+    "effect": "Shimmer Sweep",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-029",
+    "effect": "Short Slide Down",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-030",
+    "effect": "Short Slide Right",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-031",
+    "effect": "Soft Blur In",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-032",
+    "effect": "Split Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-033",
+    "effect": "Spring Scale In",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-034",
+    "effect": "Swap Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-035",
+    "effect": "Text Border Animation",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-036",
+    "effect": "Text Explode (iMessage)",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-037",
+    "effect": "Text Flip",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-038",
+    "effect": "Ticker",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-039",
+    "effect": "Top-Down Letters",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-040",
+    "effect": "Typing Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-041",
+    "effect": "Underline hover text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-042",
+    "effect": "Wave Reveal",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-043",
+    "effect": "Text Animate",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-044",
+    "effect": "Typewriter",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-045",
+    "effect": "Pixel Heading (Char)",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-046",
+    "effect": "Pixel Heading (Word)",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-047",
+    "effect": "Pixel Paragraph",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-048",
+    "effect": "Pixel Paragraph Inv",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-049",
+    "effect": "Text Gif",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-050",
+    "effect": "Gradient Heading",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-051",
+    "effect": "Neumorph Eyebrow",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-052",
+    "effect": "LightBoard",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-053",
+    "effect": "Afterimage Type",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-054",
+    "effect": "ASCII Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-055",
+    "effect": "Letter Rise",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-056",
+    "effect": "Animated Gradient Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-057",
+    "effect": "Animated Shiny Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-058",
+    "effect": "Aurora Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-059",
+    "effect": "Comic Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-060",
+    "effect": "Dia Text Reveal",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-061",
+    "effect": "Highlighter",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-062",
+    "effect": "Hyper Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-063",
+    "effect": "Kinetic Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-064",
+    "effect": "Line Shadow Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-065",
+    "effect": "Morphing Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-066",
+    "effect": "Sparkles Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-067",
+    "effect": "Spinning Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-068",
+    "effect": "Text 3D Flip",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-069",
+    "effect": "Text Animate",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-070",
+    "effect": "Text Reveal",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-071",
+    "effect": "Typing Animation",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-072",
+    "effect": "Video Text",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-073",
+    "effect": "Word Rotate",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-074",
+    "effect": "TextScramble",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-075",
+    "effect": "SpringText",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-076",
+    "effect": "VariableFontText",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-077",
+    "effect": "MorphingText",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-078",
+    "effect": "Text Clip Scroll",
+    "trigger": "Scroll or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-079",
+    "effect": "Text Repetition Effect",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-080",
+    "effect": "Scroll Blur Typography",
+    "trigger": "Scroll or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-081",
+    "effect": "Sliced Text Effect",
+    "trigger": "Play or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-082",
+    "effect": "On Scroll Text Highlight",
+    "trigger": "Scroll or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  },
+  {
+    "id": "R05-083",
+    "effect": "On Scroll Letter Animations",
+    "trigger": "Scroll or scrub",
+    "duration": 1400,
+    "fallback": "Final text, manual scrub"
+  }
+]

@@ -1,0 +1,242 @@
+[
+  {
+    "check": "verify",
+    "exit": 0,
+    "last": "F11.1 reduce PASS"
+  },
+  {
+    "check": "check-buttons",
+    "exit": 0,
+    "last": "R01-033 reduce Pull activated"
+  },
+  {
+    "check": "check-controls",
+    "exit": 0,
+    "last": "FX04-03 reduce Three columns, keyboard start, completion and reopen, pointer drag to Done"
+  },
+  {
+    "check": "check-surfaces",
+    "exit": 0,
+    "last": "R03-031 reduce 3"
+  },
+  {
+    "check": "check-navigation",
+    "exit": 0,
+    "last": "R04-027 reduce Expanded from keyboard and closed"
+  },
+  {
+    "check": "check-type",
+    "exit": 0,
+    "last": "R05-083 reduce PASS"
+  },
+  {
+    "check": "check-fields",
+    "exit": 0,
+    "last": "R06-047 reduce PASS"
+  },
+  {
+    "check": "check-filters",
+    "exit": 0,
+    "last": "R07-024 reduce PASS"
+  },
+  {
+    "check": "check-fallback",
+    "exit": 0,
+    "last": "24 fallbacks passed"
+  },
+  {
+    "check": "check-heroes",
+    "exit": 0,
+    "last": "R08-016 reduce PASS"
+  },
+  {
+    "check": "check-lifecycle",
+    "exit": 0,
+    "last": "]"
+  },
+  {
+    "check": "check-access",
+    "exit": 0,
+    "last": "]"
+  },
+  {
+    "check": "check-budget",
+    "exit": 0,
+    "last": "}"
+  },
+  {
+    "check": "check-foundations",
+    "exit": 0,
+    "last": "F2.2 320 PASS"
+  },
+  {
+    "check": "check-layouts",
+    "exit": 0,
+    "last": "F4.3 320 PASS"
+  },
+  {
+    "check": "check-feedback",
+    "exit": 0,
+    "last": "F5.6 320 PASS"
+  },
+  {
+    "check": "check-data",
+    "exit": 0,
+    "last": "F6.5 320 PASS"
+  },
+  {
+    "check": "check-feed",
+    "exit": 0,
+    "last": "U13 320 PASS"
+  },
+  {
+    "check": "check-avatars",
+    "exit": 0,
+    "last": "FX05-01 320 PASS"
+  },
+  {
+    "check": "check-analytics",
+    "exit": 0,
+    "last": "F10.3 320 PASS"
+  },
+  {
+    "check": "check-hooks",
+    "exit": 0,
+    "last": "F15.2 320 PASS"
+  },
+  {
+    "check": "check-recipes",
+    "exit": 0,
+    "last": "F16.4 320 PASS"
+  },
+  {
+    "check": "check-directory",
+    "exit": 0,
+    "last": "FX01-07 320 PASS"
+  },
+  {
+    "check": "check-access-forms",
+    "exit": 0,
+    "last": "FX02-09 320 PASS"
+  },
+  {
+    "check": "check-delivery",
+    "exit": 0,
+    "last": "FX03-07 320 PASS"
+  },
+  {
+    "check": "check-records",
+    "exit": 0,
+    "last": "FX04-08 320 PASS"
+  },
+  {
+    "check": "check-collaboration",
+    "exit": 0,
+    "last": "FX05-06 320 PASS"
+  },
+  {
+    "check": "check-reporting",
+    "exit": 0,
+    "last": "FX06-06 320 PASS"
+  },
+  {
+    "check": "check-overlays",
+    "exit": 0,
+    "last": "FX07-05 320 PASS"
+  },
+  {
+    "check": "check-writing",
+    "exit": 0,
+    "last": "FX08-05 320 PASS"
+  },
+  {
+    "check": "check-media-tools",
+    "exit": 0,
+    "last": "FX09-05 320 PASS"
+  },
+  {
+    "check": "check-textures",
+    "exit": 0,
+    "last": "FX10-07 320 PASS"
+  },
+  {
+    "check": "check-scroll",
+    "exit": 0,
+    "last": "R09-021 reduce PASS"
+  },
+  {
+    "check": "check-gallery",
+    "exit": 0,
+    "last": "R10-016 reduce PASS"
+  },
+  {
+    "check": "check-pointer",
+    "exit": 0,
+    "last": "R11-021 reduce PASS"
+  },
+  {
+    "check": "check-vectors",
+    "exit": 0,
+    "last": "R12-020 reduce PASS"
+  },
+  {
+    "check": "check-onboarding",
+    "exit": 0,
+    "last": "R13-019 reduce PASS"
+  },
+  {
+    "check": "check-status",
+    "exit": 0,
+    "last": "R14-024 reduce PASS"
+  },
+  {
+    "check": "check-charts",
+    "exit": 0,
+    "last": "R15-017 reduce PASS"
+  },
+  {
+    "check": "check-widgets",
+    "exit": 0,
+    "last": "R16-059 reduce PASS"
+  },
+  {
+    "check": "check-chat",
+    "exit": 0,
+    "last": "R17-012 reduce PASS"
+  },
+  {
+    "check": "check-devices",
+    "exit": 0,
+    "last": "R18-010 reduce PASS"
+  },
+  {
+    "check": "check-geometry",
+    "exit": 0,
+    "last": "R19-029 reduce PASS"
+  },
+  {
+    "check": "check-lighting",
+    "exit": 0,
+    "last": "R20-030 reduce PASS"
+  },
+  {
+    "check": "check-simulation",
+    "exit": 0,
+    "last": "R21-021 reduce PASS"
+  },
+  {
+    "check": "check-viewport-fallback",
+    "exit": 0,
+    "last": "77 fallback checks"
+  },
+  {
+    "check": "check-compositions",
+    "exit": 0,
+    "last": "RX4 reduce Project navigation by touch and keyboard"
+  },
+  {
+    "check": "check-index",
+    "exit": 0,
+    "last": "{ catalogue: 787, interactive: 692, motion: 571 }"
+  }
+]

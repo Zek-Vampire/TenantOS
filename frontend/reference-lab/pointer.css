@@ -1,0 +1,34 @@
+.pointer-study{max-width:440px;margin:auto}
+.pointer-study .pointer-field{position:relative;display:grid;place-items:center;overflow:hidden;width:100%;height:220px;background:#0a3041;color:#a1f1e2;font-size:36px;isolation:isolate;padding:0;border-radius:16px;touch-action:pan-y}
+.pointer-field>*{pointer-events:none}
+.pointer-field span,.pointer-field strong,.pointer-field b,.pointer-field path{transition:transform .18s,opacity .18s,stroke-dashoffset .18s}
+.pointer-mark,.trail i{position:absolute;translate:-50% -50%}
+.pointer-field .smooth,.trail i{transition:left .18s ease-out,top .18s ease-out}
+.trail,.mask-text{position:absolute;inset:0}
+.trail i{height:24px;width:24px;background:#a1f1e2;border-radius:50%}
+.goo{background:#000;filter:blur(5px) contrast(19);mix-blend-mode:screen}
+.goo i{height:52px;width:52px}
+.strap{position:absolute;top:0;width:6px;height:100px;background:#ffbf78;transform-origin:top}
+.strap b{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:18px;background:#fff;color:#14354b;padding:16px}
+.beads,.drops{display:flex;position:relative;font-size:15px}
+.beads span,.drops span{display:grid;place-items:center;width:60px;height:50px;z-index:1;color:white}
+.beads b,.drops b{position:absolute;width:60px;height:50px;border-radius:32px;background:#126658;transition:transform .36s cubic-bezier(.2,1.6,.5,1),left .36s}
+.drops b{border-radius:50% 50% 50% 10%;transform:rotate(-12deg)}
+.paper,.magnet{background:#f6edda;color:#133341;padding:25px;font-size:18px;transition:transform .36s,clip-path .36s,opacity .36s;clip-path:inset(0)}
+.paper.crumpled{clip-path:polygon(5% 32%,40% 1%,83% 24%,99% 71%,68% 90%,10% 85%);transform:rotate(88deg) scale(.12) translateY(80px);opacity:0}
+.ripple-ring{position:absolute;width:40px;height:40px;border-radius:50%;border:1px solid;animation:ring-expand .36s forwards}
+@keyframes ring-expand{to{transform:scale(4);opacity:0}}
+.spark{animation:spark-spin .36s}
+@keyframes spark-spin{50%{transform:rotate(135deg) scale(2)}}
+.bursts{position:absolute;inset:0;pointer-events:none}
+.bursts i{position:absolute;top:50%;font-size:16px;animation:scatter .78s ease-out forwards}
+.burst-13 i{top:85%}
+.burst-17{position:fixed;overflow:hidden;z-index:20}
+.burst-17 i{top:-20px}
+@keyframes scatter{to{transform:translate(var(--tx),var(--ty)) rotate(430deg);opacity:0}}
+.mask-text{display:grid;place-items:center;background:linear-gradient(135deg,#036563,#944159);color:white}
+.p20 .pointer-field>*{position:absolute}
+.pointer-study.static *{transition:none!important;animation:none!important}
+.pointer-field .drops button{width:60px;height:50px;background:transparent;color:white;z-index:1;pointer-events:auto;border:none}
+.drops:has([aria-selected=true]:last-child) b{border-radius:50% 50% 10% 50%;transform:rotate(12deg)}
+.pointer-field [role=tabpanel]{font-size:18px}

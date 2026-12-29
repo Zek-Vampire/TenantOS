@@ -1,0 +1,182 @@
+[
+  {
+    "id": "R12-001",
+    "effect": "Rounded dash train",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://www.animata.design/docs/container/animated-border-trail",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R12-002",
+    "effect": "Perimeter glow framing editable input",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://www.cult-ui.com/docs/components/border-beam-input",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R12-003",
+    "effect": "Chip branches illuminate inward",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://www.cult-ui.com/docs/components/circuit-board",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R12-004",
+    "effect": "Two integration bubbles merge around icons",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://www.cult-ui.com/docs/components/merging-bubbles",
+    "review": "Public description reviewed. Original local interpretation."
+  },
+  {
+    "id": "R12-005",
+    "effect": "Curved beam between nodes",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/animated-beam/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R12-006",
+    "effect": "Bright point races around frame",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/border-beam/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R12-007",
+    "effect": "Diagonal highlight crosses outline",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/shine-border/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R12-008",
+    "effect": "Soft light behind panel",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/backlight/",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R12-009",
+    "effect": "Counter-rotating edge lights",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/interactive/border-beam.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R12-010",
+    "effect": "Rotating gradient outline",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/interactive/border-beam.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R12-011",
+    "effect": "Pulsing halo on rim",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/interactive/border-beam.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R12-012",
+    "effect": "Two paths exchange packets",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/interactive/animated-beam.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R12-013",
+    "effect": "Cubic contour morph",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/svg/animated-svg.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R12-014",
+    "effect": "Text follows scrolling arc",
+    "trigger": "Play or scrub or scroll",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/svg/animated-svg.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R12-015",
+    "effect": "Stroke draws then fills",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/svg/animated-svg.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R12-016",
+    "effect": "Vector rays disperse",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/svg/animated-svg.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R12-017",
+    "effect": "Channel split with displacement",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/svg/animated-svg.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R12-018",
+    "effect": "Sine-warped flag",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/svg/animated-svg.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R12-019",
+    "effect": "Sliding multistop vector fill",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/svg/animated-svg.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R12-020",
+    "effect": "Sequential circuit nodes",
+    "trigger": "Play or scrub",
+    "timing": "1600ms",
+    "fallback": "Static final frame",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/svg/animated-svg.tsx",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  }
+]

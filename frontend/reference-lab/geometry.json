@@ -1,0 +1,263 @@
+[
+  {
+    "id": "R19-001",
+    "effect": "Primitive solids",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/geometries",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-002",
+    "effect": "Convex hull",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/geometry-convex",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-003",
+    "effect": "Boolean difference",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/geometry-csg",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-004",
+    "effect": "Rational weighted surface",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/geometry-nurbs",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-005",
+    "effect": "Move spline control",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/geometry-spline-editor",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-006",
+    "effect": "Extruded glyphs",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/geometry-text",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-007",
+    "effect": "CPU cube selection",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/interactive-cubes",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-008",
+    "effect": "GPU color ID picking",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/interactive-cubes-gpu",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-009",
+    "effect": "Instance ray intersection",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/instancing-raycast",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-010",
+    "effect": "Surface scatter",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/instancing-scatter",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-011",
+    "effect": "Decode glTF",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/loader-gltf",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-012",
+    "effect": "Material variants",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/loader-gltf-variants",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-013",
+    "effect": "Imported instances",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/loader-gltf-instancing",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-014",
+    "effect": "Gzip glTF decode",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/loader-gltf-compressed",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-015",
+    "effect": "Extrude SVG",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/loader-svg",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-016",
+    "effect": "Distance LOD",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/lod",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-017",
+    "effect": "Metaball isosurface",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/marchingcubes",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-018",
+    "effect": "Bend tube",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/modifier-curve",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-019",
+    "effect": "Interpolate targets",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/morphtargets",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-020",
+    "effect": "Weighted skeleton",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/animation-skinning-blending",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-021",
+    "effect": "Two-link IK",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/animation-skinning-ik",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-022",
+    "effect": "Alternating gait",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/animation-walk",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-023",
+    "effect": "Transfer joint angles",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/animation-retargeting",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-024",
+    "effect": "Camera orbit",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/camera",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-025",
+    "effect": "Camera array",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/camera-array",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-026",
+    "effect": "Split views",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/multiple-views",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-027",
+    "effect": "Buoyant shapes",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/README.md#all-components",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-028",
+    "effect": "Globe orbit",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/README.md#all-components",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R19-029",
+    "effect": "Sphere to helix particles",
+    "trigger": "Slider or keyboard",
+    "timing": "Direct frame control",
+    "fallback": "Static diagram",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/README.md#all-components",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  }
+]

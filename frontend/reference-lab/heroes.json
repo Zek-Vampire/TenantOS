@@ -1,0 +1,114 @@
+[
+  {
+    "id": "R08-001",
+    "effect": "Headline highlights on hover or focus",
+    "trigger": "Hover, focus or press",
+    "duration": 180,
+    "fallback": "Manual final state, static coast for media and GPU"
+  },
+  {
+    "id": "R08-002",
+    "effect": "Feature ledger expands",
+    "trigger": "Expand",
+    "duration": 200,
+    "fallback": "Manual final state, static coast for media and GPU"
+  },
+  {
+    "id": "R08-003",
+    "effect": "Circle morphs to diamond",
+    "trigger": "Transform",
+    "duration": 330,
+    "fallback": "Manual final state, static coast for media and GPU"
+  },
+  {
+    "id": "R08-004",
+    "effect": "Team tiles assemble",
+    "trigger": "Introduce",
+    "duration": 450,
+    "fallback": "Manual final state, static coast for media and GPU"
+  },
+  {
+    "id": "R08-005",
+    "effect": "Dither shader shifts coastline",
+    "trigger": "Change tide",
+    "duration": 0,
+    "fallback": "Manual final state, static coast for media and GPU"
+  },
+  {
+    "id": "R08-006",
+    "effect": "Colored panels fan out",
+    "trigger": "Spread",
+    "duration": 320,
+    "fallback": "Manual final state, static coast for media and GPU"
+  },
+  {
+    "id": "R08-007",
+    "effect": "Activity cells light by day",
+    "trigger": "Next week",
+    "duration": 220,
+    "fallback": "Manual final state, static coast for media and GPU"
+  },
+  {
+    "id": "R08-008",
+    "effect": "Metal contours flow",
+    "trigger": "Flow",
+    "duration": 600,
+    "fallback": "Manual final state, static coast for media and GPU"
+  },
+  {
+    "id": "R08-009",
+    "effect": "Static radial wash with details",
+    "trigger": "Details",
+    "duration": 0,
+    "fallback": "Manual final state, static coast for media and GPU"
+  },
+  {
+    "id": "R08-010",
+    "effect": "Local video playback",
+    "trigger": "Play",
+    "duration": "clip",
+    "fallback": "Manual final state, static coast for media and GPU"
+  },
+  {
+    "id": "R08-011",
+    "effect": "Analytics bars grow",
+    "trigger": "Compare",
+    "duration": 320,
+    "fallback": "Manual final state, static coast for media and GPU"
+  },
+  {
+    "id": "R08-012",
+    "effect": "Pinned heading across feature scroll",
+    "trigger": "Scroll or advance",
+    "duration": "scroll",
+    "fallback": "Manual final state, static coast for media and GPU"
+  },
+  {
+    "id": "R08-013",
+    "effect": "Slide feature cards",
+    "trigger": "Next feature",
+    "duration": 300,
+    "fallback": "Manual final state, static coast for media and GPU"
+  },
+  {
+    "id": "R08-014",
+    "effect": "Shift partner marks",
+    "trigger": "More partners",
+    "duration": 330,
+    "fallback": "Manual final state, static coast for media and GPU"
+  },
+  {
+    "id": "R08-015",
+    "effect": "Switch centered and split hero",
+    "trigger": "Change layout",
+    "duration": 0,
+    "fallback": "Manual final state, static coast for media and GPU"
+  },
+  {
+    "id": "R08-016",
+    "effect": "Reorder editorial campaign and proof",
+    "trigger": "Change campaign",
+    "duration": 0,
+    "fallback": "Manual final state, static coast for media and GPU"
+  }
+]

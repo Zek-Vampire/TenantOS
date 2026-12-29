@@ -1,0 +1,191 @@
+[
+  {
+    "id": "R09-001",
+    "effect": "Circle radius opens from centre",
+    "trigger": "Scroll panel or operate progress slider",
+    "timing": "Direct scroll fraction",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://www.animata.design/docs/scroll/aperture-reveal",
+    "review": "No usable source implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R09-002",
+    "effect": "Three cards stack with offset",
+    "trigger": "Scroll panel or operate progress slider",
+    "timing": "Direct scroll fraction",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://www.animata.design/docs/scroll/stacked-sections",
+    "review": "No usable source implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R09-003",
+    "effect": "Reading meter tracks extent",
+    "trigger": "Scroll panel or operate progress slider",
+    "timing": "Direct scroll fraction",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/scroll-progress/",
+    "review": "No usable source implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R09-004",
+    "effect": "Ticker spacing responds to signed speed",
+    "trigger": "Scroll panel or operate progress slider",
+    "timing": "Velocity relaxes after 180ms",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/scroll-based-velocity/",
+    "review": "No usable source implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R09-005",
+    "effect": "Defocus clears with opacity",
+    "trigger": "Scroll panel or operate progress slider",
+    "timing": "Direct scroll fraction",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/blur-fade/",
+    "review": "No usable source implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R09-006",
+    "effect": "Crossing viewport threshold brings card in",
+    "trigger": "Scroll panel or operate progress slider",
+    "timing": "Direct scroll fraction",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/interactive/scroll-reveal.tsx",
+    "review": "No usable source implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R09-007",
+    "effect": "Three delayed child rises",
+    "trigger": "Scroll panel or operate progress slider",
+    "timing": "Direct scroll fraction",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/interactive/scroll-reveal.tsx",
+    "review": "No usable source implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R09-008",
+    "effect": "Words appear at separate scroll intervals",
+    "trigger": "Scroll panel or operate progress slider",
+    "timing": "Direct scroll fraction",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/interactive/scroll-reveal.tsx",
+    "review": "No usable source implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R09-009",
+    "effect": "Pinned overview changes through three scenes",
+    "trigger": "Scroll panel or operate progress slider",
+    "timing": "Direct scroll fraction",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/scroll/scroll-orchestrator.tsx",
+    "review": "No usable source implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R09-010",
+    "effect": "Normalize middle 50% into progress arc",
+    "trigger": "Scroll panel or operate progress slider",
+    "timing": "Direct scroll fraction",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/scroll/scroll-orchestrator.tsx",
+    "review": "No usable source implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R09-011",
+    "effect": "Speed tilts and compresses tile",
+    "trigger": "Scroll panel or operate progress slider",
+    "timing": "Velocity relaxes after 180ms",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/scroll/scroll-orchestrator.tsx",
+    "review": "No usable source implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R09-012",
+    "effect": "Diagonal polygon wipes across image",
+    "trigger": "Scroll panel or operate progress slider",
+    "timing": "Direct scroll fraction",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/scroll/scroll-orchestrator.tsx",
+    "review": "No usable source implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R09-013",
+    "effect": "Perspective landscape with different layer speeds",
+    "trigger": "Scroll panel or operate progress slider",
+    "timing": "Direct scroll fraction",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/scroll/scroll-orchestrator.tsx",
+    "review": "No usable source implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R09-014",
+    "effect": "Independent Z layer approaches viewer",
+    "trigger": "Scroll panel or operate progress slider",
+    "timing": "Direct scroll fraction",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/scroll/scroll-orchestrator.tsx",
+    "review": "No usable source implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R09-015",
+    "effect": "Scrub 12 local image frames",
+    "trigger": "Scroll panel or operate progress slider",
+    "timing": "Direct scroll fraction",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/scroll/scroll-orchestrator.tsx",
+    "review": "No usable source implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R09-016",
+    "effect": "Seeded tile noise dissolves scenes",
+    "trigger": "Activate local transition",
+    "timing": "650ms",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/README.md#all-components",
+    "review": "No usable source implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R09-017",
+    "effect": "Animate local view navigation",
+    "trigger": "Activate local transition",
+    "timing": "650ms",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/README.md#all-components",
+    "review": "No usable source implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R09-018",
+    "effect": "Progress curtain lifts to reveal content",
+    "trigger": "Activate local transition",
+    "timing": "650ms",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/README.md#all-components",
+    "review": "No usable source implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R09-019",
+    "effect": "Turn perspective gallery on Y axis",
+    "trigger": "Scroll panel or operate progress slider",
+    "timing": "Direct scroll fraction",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://github.com/codrops/3DCarousel",
+    "review": "GitHub description reviewed. Original interpretation."
+  },
+  {
+    "id": "R09-020",
+    "effect": "Expand landscape between words",
+    "trigger": "Scroll panel or operate progress slider",
+    "timing": "Direct scroll fraction",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://github.com/codrops/ImageExpansionTypography",
+    "review": "GitHub description reviewed. Original interpretation."
+  },
+  {
+    "id": "R09-021",
+    "effect": "Letters rotate out sequentially",
+    "trigger": "Scroll panel or operate progress slider",
+    "timing": "Direct scroll fraction",
+    "fallback": "Reduced mode shows static composition, navigation remains available. Pause freezes animation.",
+    "link": "https://github.com/codrops/OnScrollTypoAnimations",
+    "review": "GitHub description reviewed. Original interpretation."
+  }
+]

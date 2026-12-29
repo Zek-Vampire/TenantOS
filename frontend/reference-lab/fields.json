@@ -1,0 +1,331 @@
+[
+  {
+    "id": "R06-001",
+    "effect": "Moving connection or light path.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-002",
+    "effect": "Soft blurred ambient shape.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-003",
+    "effect": "Flocking simulation.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-004",
+    "effect": "Diagonal pattern.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-005",
+    "effect": "Dotted background.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-006",
+    "effect": "Grid pattern.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-007",
+    "effect": "Reactive grid.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-008",
+    "effect": "Drifting colors.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-009",
+    "effect": "Animated star streaks.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-010",
+    "effect": "Zigzag pattern.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-011",
+    "effect": "Light moving across grid.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-012",
+    "effect": "Recursive geometric pattern.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-013",
+    "effect": "Canvas-rendered pattern.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-014",
+    "effect": "Striped layout guides.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-015",
+    "effect": "Vector decorative shapes.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-016",
+    "effect": "Moving vector shapes.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-017",
+    "effect": "Decorative vector bands.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-018",
+    "effect": "Surface texture.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-019",
+    "effect": "Textured overlay.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-020",
+    "effect": "Colored dot field.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-021",
+    "effect": "Moving SVG ribbons.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-022",
+    "effect": "Animated equalizer-like bars.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-023",
+    "effect": "Dithered wave field.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-024",
+    "effect": "Moving grid accents.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-025",
+    "effect": "Dotted backdrop.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-026",
+    "effect": "Changing cell illumination.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-027",
+    "effect": "Geometric backdrop.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-028",
+    "effect": "Hexagonal grid.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-029",
+    "effect": "Pointer-responsive grid.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-030",
+    "effect": "Radiating highlights.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-031",
+    "effect": "Grain overlay.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-032",
+    "effect": "Perspective grid.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-033",
+    "effect": "Expanding rings.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-034",
+    "effect": "Striped background.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-035",
+    "effect": "Moving streaks.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-036",
+    "effect": "Warped surface.",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-037",
+    "effect": "Flowing colored light.  [Source file]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-038",
+    "effect": "Focused ambient light.  [Source file]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-039",
+    "effect": "Moving streaks.  [Source file]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-040",
+    "effect": "Grid field.  [Source file]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-041",
+    "effect": "Interactive color field.  [Source file]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-042",
+    "effect": "Extended grid backdrop.  [Source file]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-043",
+    "effect": "Soft gradient layer.  [Source file]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-044",
+    "effect": "Animated color mesh.  [Source file]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-045",
+    "effect": "Repeating dots.  [Source file]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-046",
+    "effect": "Repeating grid.  [Source file]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  },
+  {
+    "id": "R06-047",
+    "effect": "Surface grain.  [Source file]",
+    "trigger": "Pointer position or keyboard frame slider. Explicit play advances the field.",
+    "duration": 6000,
+    "fallback": "Static local render with manual frame selection"
+  }
+]

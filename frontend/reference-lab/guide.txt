@@ -1,0 +1,3 @@
+Workspace guide
+
+Review member roles before changing access. Use the status filter to find pending invitations. Open Usage to inspect readings, then choose the table for exact values.

@@ -1,0 +1,2942 @@
+[
+  {
+    "slug": "acme",
+    "engine": "chromium",
+    "version": "160.0.8195.19",
+    "layouts": [
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1920,
+        "overflow": 0
+      }
+    ],
+    "focus": true,
+    "reconnected": true,
+    "logout": true
+  },
+  {
+    "slug": "globex",
+    "engine": "chromium",
+    "version": "160.0.8195.19",
+    "layouts": [
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1920,
+        "overflow": 0
+      }
+    ],
+    "focus": true,
+    "reconnected": true,
+    "logout": true
+  },
+  {
+    "slug": "acme",
+    "engine": "firefox",
+    "version": "162.0",
+    "layouts": [
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1920,
+        "overflow": 0
+      }
+    ],
+    "focus": true,
+    "reconnected": true,
+    "logout": true
+  },
+  {
+    "slug": "globex",
+    "engine": "firefox",
+    "version": "162.0",
+    "layouts": [
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1920,
+        "overflow": 0
+      }
+    ],
+    "focus": true,
+    "reconnected": true,
+    "logout": true
+  },
+  {
+    "slug": "acme",
+    "engine": "webkit",
+    "version": "27.2",
+    "layouts": [
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1920,
+        "overflow": 0
+      }
+    ],
+    "focus": true,
+    "reconnected": true,
+    "logout": true
+  },
+  {
+    "slug": "globex",
+    "engine": "webkit",
+    "version": "27.2",
+    "layouts": [
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "dashboard",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "billing",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "settings",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "roles",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "light",
+        "route": "users",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "dashboard",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "billing",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "settings",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "roles",
+        "width": 1920,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 320,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 375,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 390,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 768,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1024,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1280,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1440,
+        "overflow": 0
+      },
+      {
+        "theme": "dark",
+        "route": "users",
+        "width": 1920,
+        "overflow": 0
+      }
+    ],
+    "focus": true,
+    "reconnected": true,
+    "logout": true
+  }
+]

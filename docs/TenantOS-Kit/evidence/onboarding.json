@@ -1,0 +1,211 @@
+{
+  "R13-001": {
+    "effect": "HSL sliders and hex swatch",
+    "no-preference": {
+      "before": "Hue\nSaturation\nLightness\nHex\nOcean blue\n#339999",
+      "end": "Hue\nSaturation\nLightness\nHex\nOcean blue\n#2755cc"
+    },
+    "reduce": {
+      "before": "Hue\nSaturation\nLightness\nHex\nOcean blue\n#339999",
+      "end": "Hue\nSaturation\nLightness\nHex\nOcean blue\n#2755cc"
+    }
+  },
+  "R13-002": {
+    "effect": "Invalid halo text",
+    "no-preference": {
+      "before": "Workspace name\nAt least two characters.\nValidate",
+      "end": "Workspace name\nEnter two or more characters.\nValidate"
+    },
+    "reduce": {
+      "before": "Workspace name\nAt least two characters.\nValidate",
+      "end": "Workspace name\nEnter two or more characters.\nValidate"
+    }
+  },
+  "R13-003": {
+    "effect": "Described field and error",
+    "no-preference": {
+      "before": "Description\nAt least two characters.\nValidate",
+      "end": "Description\nAt least two characters.\nValidate\nAccepted"
+    },
+    "reduce": {
+      "before": "Description\nAt least two characters.\nValidate",
+      "end": "Description\nAt least two characters.\nValidate\nAccepted"
+    }
+  },
+  "R13-004": {
+    "effect": "Loading state and staggered selection",
+    "no-preference": {
+      "before": "Role\nViewer\nOwner\nViewer",
+      "end": "Role\nViewer\nOwner\nOwner"
+    },
+    "reduce": {
+      "before": "Role\nViewer\nOwner\nViewer",
+      "end": "Role\nViewer\nOwner\nOwner"
+    }
+  },
+  "R13-005": {
+    "effect": "Elastic switch thumb",
+    "no-preference": {
+      "before": "Weekly report \nDisabled",
+      "end": "Weekly report \nEnabled"
+    },
+    "reduce": {
+      "before": "Weekly report \nDisabled",
+      "end": "Weekly report \nEnabled"
+    }
+  },
+  "R13-006": {
+    "effect": "Segmented time window",
+    "no-preference": {
+      "before": "Day\nWeek\nYear",
+      "end": "Day\nWeek\nYear"
+    },
+    "reduce": {
+      "before": "Day\nWeek\nYear",
+      "end": "Day\nWeek\nYear"
+    }
+  },
+  "R13-007": {
+    "effect": "Exclusive alignment buttons",
+    "no-preference": {
+      "before": "Left\nCenter\nRight",
+      "end": "Left\nCenter\nRight"
+    },
+    "reduce": {
+      "before": "Left\nCenter\nRight",
+      "end": "Left\nCenter\nRight"
+    }
+  },
+  "R13-008": {
+    "effect": "Keyboard or dropped text file",
+    "no-preference": {
+      "before": "Attach local text",
+      "end": "Attach local text\n▤ sample.txt"
+    },
+    "reduce": {
+      "before": "Attach local text",
+      "end": "Attach local text\n▤ sample.txt"
+    }
+  },
+  "R13-009": {
+    "effect": "Feature tour and workspace choice",
+    "no-preference": {
+      "before": "Start\nGoal\nUsage\nMembers\nContinue",
+      "end": "Complete\nPrevious"
+    },
+    "reduce": {
+      "before": "Start\nGoal\nUsage\nMembers\nContinue",
+      "end": "Complete\nPrevious"
+    }
+  },
+  "R13-010": {
+    "effect": "Intro dialog with session dismissal",
+    "no-preference": {
+      "before": "Start introduction",
+      "end": "Review introduction"
+    },
+    "reduce": {
+      "before": "Review introduction",
+      "end": "Review introduction"
+    }
+  },
+  "R13-011": {
+    "effect": "Expandable validated wizard",
+    "no-preference": {
+      "before": "Configure workspace",
+      "end": "Configure workspace\nComplete\nPrevious"
+    },
+    "reduce": {
+      "before": "Configure workspace",
+      "end": "Configure workspace\nComplete\nPrevious"
+    }
+  },
+  "R13-012": {
+    "effect": "Plus reveals floating actions",
+    "no-preference": {
+      "before": "＋",
+      "end": "＋\nCreate reportCreate list\nNew list"
+    },
+    "reduce": {
+      "before": "＋",
+      "end": "＋\nCreate reportCreate list\nNew list"
+    }
+  },
+  "R13-013": {
+    "effect": "Shader avatar and local prompt",
+    "no-preference": {
+      "before": "Message\nAttach local text\nPreview message",
+      "end": "Message\nAttach local text\n▤ sample.txt\nPreview message\nLocal preview · Review usage please"
+    },
+    "reduce": {
+      "before": "Message\nAttach local text\nPreview message",
+      "end": "Message\nAttach local text\n▤ sample.txt\nPreview message\nLocal preview · Review usage please"
+    }
+  },
+  "R13-014": {
+    "effect": "Animated lookup and clear",
+    "no-preference": {
+      "before": "Search roles\nClear search\nOwner, Editor, Viewer",
+      "end": "Search roles\nClear search\nOwner, Editor, Viewer"
+    },
+    "reduce": {
+      "before": "Search roles\nClear search\nOwner, Editor, Viewer",
+      "end": "Search roles\nClear search\nOwner, Editor, Viewer"
+    }
+  },
+  "R13-015": {
+    "effect": "Floating label with validation",
+    "no-preference": {
+      "before": "Workspace name\nAt least two characters.\nValidate",
+      "end": "Workspace name\nAt least two characters.\nValidate\nAccepted"
+    },
+    "reduce": {
+      "before": "Workspace name\nAt least two characters.\nValidate",
+      "end": "Workspace name\nAt least two characters.\nValidate\nAccepted"
+    }
+  },
+  "R13-016": {
+    "effect": "Three-stage progress",
+    "no-preference": {
+      "before": "Start\nDraft\nCheck\nPublish\nPublished\nContinue",
+      "end": "Complete\n✓ Draft\n✓ Check\n✓ Publish\nPublished\nPrevious"
+    },
+    "reduce": {
+      "before": "Start\nDraft\nCheck\nPublish\nPublished\nContinue",
+      "end": "Complete\n✓ Draft\n✓ Check\n✓ Publish\nPublished\nPrevious"
+    }
+  },
+  "R13-017": {
+    "effect": "Expandable prompt with attachment",
+    "no-preference": {
+      "before": "Ask locally",
+      "end": "Ask locally\nMessage\nAttach local text\n▤ sample.txt\nPreview message\nLocal preview · Review usage please"
+    },
+    "reduce": {
+      "before": "Ask locally",
+      "end": "Ask locally\nMessage\nAttach local text\n▤ sample.txt\nPreview message\nLocal preview · Review usage please"
+    }
+  },
+  "R13-018": {
+    "effect": "Grow-to-fit chat message",
+    "no-preference": {
+      "before": "Message\nPreview message",
+      "end": "Message\nPreview message\nLocal preview · Review usage please"
+    },
+    "reduce": {
+      "before": "Message\nPreview message",
+      "end": "Message\nPreview message\nLocal preview · Review usage please"
+    }
+  },
+  "R13-019": {
+    "effect": "Input focus underline",
+    "no-preference": {
+      "before": "Workspace name\nAt least two characters.\nValidate",
+      "end": "Workspace name\nAt least two characters.\nValidate\nAccepted"
+    },
+    "reduce": {
+      "before": "Workspace name\nAt least two characters.\nValidate",
+      "end": "Workspace name\nAt least two characters.\nValidate\nAccepted"
+    }
+  }
+}

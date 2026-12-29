@@ -1,0 +1,16 @@
+[
+  {
+    "slug": "acme",
+    "routeMs": 399.80899999999974,
+    "lcpMs": 460,
+    "layoutShiftSum": 0,
+    "maxEventMs": 56
+  },
+  {
+    "slug": "globex",
+    "routeMs": 357.83919999999944,
+    "lcpMs": 580,
+    "layoutShiftSum": 0,
+    "maxEventMs": 64
+  }
+]

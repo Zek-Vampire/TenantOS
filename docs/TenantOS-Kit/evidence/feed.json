@@ -1,0 +1,5 @@
+{
+  "F9.2": "Sorted oldest first and expanded from 3 to 6 dated events.",
+  "FX04-07": "Empty person selection recovered to three matching Asha events.",
+  "U13": "Heartbeat, replay, late insert, backoff, event cursor, expiry, paused polling and manual reconnect passed."
+}

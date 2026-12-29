@@ -1,0 +1,23 @@
+{
+  "initial": {
+    "bytes": 1559219,
+    "heavy": [],
+    "elapsed": 3411.399999976158
+  },
+  "metrics": [
+    {
+      "name": "LayoutCount",
+      "value": 17
+    },
+    {
+      "name": "ScriptDuration",
+      "value": 1.226149
+    },
+    {
+      "name": "TaskDuration",
+      "value": 3.58035
+    }
+  ],
+  "failedMedia": "static fallback operable",
+  "throttle": "4x CPU, 50ms, 900000 bytes/s"
+}

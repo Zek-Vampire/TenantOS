@@ -1,0 +1,2770 @@
+{
+  "F1.1": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F1.2": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F1.3": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F10.1": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F10.2": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F10.3": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F11.1": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F15.1": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F15.2": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F16.1": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F16.2": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F16.3": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F16.4": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F2.1": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F2.2": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F3.1": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F3.2": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F3.3": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F3.4": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F4.1": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F4.2": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F4.3": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F5.1": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F5.2": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F5.3": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F5.4": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F5.5": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F5.6": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F6.1": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F6.2": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F6.3": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F6.4": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F6.5": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F7.1": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F7.2": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F7.3": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F7.4": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F8.1": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F8.2": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F8.3": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F9.1": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F9.2": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "F9.3": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FA1": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FA2": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FA3": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FA4": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FA5": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FA6": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX01-01": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX01-02": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX01-03": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX01-04": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX01-05": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX01-06": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX01-07": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX02-01": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX02-02": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX02-03": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX02-04": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX02-05": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX02-06": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX02-07": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX02-08": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX02-09": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX03-01": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX03-02": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX03-03": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX03-04": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX03-05": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX03-06": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX03-07": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX04-01": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX04-02": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX04-03": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX04-04": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX04-05": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX04-06": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX04-07": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX04-08": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX05-01": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX05-02": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX05-03": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX05-04": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX05-05": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX05-06": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX06-01": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX06-02": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX06-03": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX06-04": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX06-05": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX06-06": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX07-01": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX07-02": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX07-03": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX07-04": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX07-05": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX07-06": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX07-07": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX08-01": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX08-02": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX08-03": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX08-04": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX08-05": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX09-01": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX09-02": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX09-03": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX09-04": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX09-05": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX10-01": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX10-02": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX10-03": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX10-04": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX10-05": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX10-06": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "FX10-07": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-013": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-014": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-015": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-016": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-017": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-018": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-019": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-020": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-021": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-022": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-023": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-024": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-025": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-026": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-027": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-028": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-029": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-030": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-031": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-032": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R01-033": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R02-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R02-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R02-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R02-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R02-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R02-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R02-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R02-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R02-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R02-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R02-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-013": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-014": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-015": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-016": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-017": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-018": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-019": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-020": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-021": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-022": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-023": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-024": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-025": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-026": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-027": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-028": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-029": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-030": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R03-031": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-013": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-014": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-015": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-016": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-017": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-018": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-019": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-020": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-021": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-022": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-023": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-024": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-025": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-026": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R04-027": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-013": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-014": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-015": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-016": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-017": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-018": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-019": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-020": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-021": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-022": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-023": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-024": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-025": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-026": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-027": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-028": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-029": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-030": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-031": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-032": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-033": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-034": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-035": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-036": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-037": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-038": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-039": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-040": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-041": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-042": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-043": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-044": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-045": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-046": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-047": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-048": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-049": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-050": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-051": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-052": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-053": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-054": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-055": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-056": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-057": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-058": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-059": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-060": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-061": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-062": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-063": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-064": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-065": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-066": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-067": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-068": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-069": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-070": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-071": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-072": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-073": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-074": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-075": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-076": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-077": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-078": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-079": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-080": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-081": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-082": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R05-083": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-013": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-014": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-015": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-016": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-017": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-018": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-019": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-020": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-021": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-022": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-023": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-024": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-025": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-026": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-027": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-028": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-029": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-030": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-031": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-032": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-033": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-034": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-035": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-036": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-037": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-038": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-039": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-040": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-041": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-042": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-043": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-044": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-045": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-046": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R06-047": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-013": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-014": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-015": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-016": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-017": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-018": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-019": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-020": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-021": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-022": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-023": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R07-024": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R08-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R08-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R08-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R08-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R08-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R08-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R08-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R08-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R08-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R08-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R08-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R08-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R08-013": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R08-014": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R08-015": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R08-016": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-013": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-014": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-015": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-016": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-017": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-018": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-019": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-020": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R09-021": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R10-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R10-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R10-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R10-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R10-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R10-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R10-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R10-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R10-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R10-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R10-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R10-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R10-013": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R10-014": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R10-015": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R10-016": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-013": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-014": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-015": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-016": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-017": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-018": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-019": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-020": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R11-021": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-013": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-014": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-015": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-016": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-017": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-018": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-019": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R12-020": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-013": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-014": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-015": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-016": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-017": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-018": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R13-019": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-013": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-014": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-015": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-016": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-017": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-018": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-019": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-020": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-021": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-022": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-023": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R14-024": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R15-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R15-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R15-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R15-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R15-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R15-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R15-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R15-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R15-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R15-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R15-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R15-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R15-013": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R15-014": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R15-015": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R15-016": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R15-017": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-013": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-014": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-015": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-016": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-017": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-018": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-019": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-020": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-021": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-022": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-023": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-024": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-025": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-026": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-027": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-028": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-029": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-030": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-031": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-032": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-033": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-034": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-035": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-036": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-037": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-038": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-039": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-040": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-041": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-042": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-043": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-044": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-045": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-046": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-047": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-048": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-049": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-050": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-051": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-052": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-053": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-054": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-055": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-056": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-057": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-058": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R16-059": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R17-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R17-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R17-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R17-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R17-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R17-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R17-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R17-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R17-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R17-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R17-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R17-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R18-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R18-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R18-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R18-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R18-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R18-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R18-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R18-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R18-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R18-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-013": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-014": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-015": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-016": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-017": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-018": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-019": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-020": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-021": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-022": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-023": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-024": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-025": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-026": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-027": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-028": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R19-029": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-013": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-014": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-015": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-016": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-017": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-018": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-019": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-020": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-021": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-022": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-023": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-024": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-025": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-026": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-027": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-028": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-029": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R20-030": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-001": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-002": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-003": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-004": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-005": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-006": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-007": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-008": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-009": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-010": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-011": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-012": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-013": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-014": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-015": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-016": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-017": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-018": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-019": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-020": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "R21-021": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "RX1": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "RX2": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "RX3": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "RX4": {
+    "keyboardReset": true,
+    "touchReset": true
+  },
+  "U13": {
+    "keyboardReset": true,
+    "touchReset": true
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "R07-001": {
+    "result": "R07-001 · frame changed and reached 100%",
+    "checks": "Lens-like blur effect. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-002": {
+    "result": "R07-002 · frame changed and reached 100%",
+    "checks": "Refractive appearance. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-003": {
+    "result": "R07-003 · frame changed and reached 100%",
+    "checks": "Softened edges. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-004": {
+    "result": "R07-004 · frame changed and reached 100%",
+    "checks": "Dithered image surface. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-005": {
+    "result": "R07-005 · frame changed and reached 100%",
+    "checks": "Ribbed glass appearance. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-006": {
+    "result": "R07-006 · frame changed and reached 100%",
+    "checks": "Procedural noise.  [Source file] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-007": {
+    "result": "R07-007 · frame changed and reached 100%",
+    "checks": "Flowing reflective-style material.  [Source file] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-008": {
+    "result": "R07-008 · frame changed and reached 100%",
+    "checks": "Procedural waves.  [Source file] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-009": {
+    "result": "R07-009 · frame changed and reached 100%",
+    "checks": "Animated energy-like color.  [Source file] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-010": {
+    "result": "R07-010 · frame changed and reached 100%",
+    "checks": "Refractive glass treatment.  [Source file] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-011": {
+    "result": "R07-011 · frame changed and reached 100%",
+    "checks": "Gradual edge blur.  [Source file] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-012": {
+    "result": "R07-012 · frame changed and reached 100%",
+    "checks": "Radial prismatic motion.  [Pack index] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-013": {
+    "result": "R07-013 · frame changed and reached 100%",
+    "checks": "Soft spectral glow.  [Pack index] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-014": {
+    "result": "R07-014 · frame changed and reached 100%",
+    "checks": "Slow layered noise.  [Pack index] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-015": {
+    "result": "R07-015 · frame changed and reached 100%",
+    "checks": "Wet-ink diffusion.  [Pack index] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-016": {
+    "result": "R07-016 · frame changed and reached 100%",
+    "checks": "Refraction rings.  [Pack index] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-017": {
+    "result": "R07-017 · frame changed and reached 100%",
+    "checks": "Pink-violet breathing.  [Pack index] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-018": {
+    "result": "R07-018 · frame changed and reached 100%",
+    "checks": "Rotating spectrum bands.  [Pack index] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-019": {
+    "result": "R07-019 · frame changed and reached 100%",
+    "checks": "Dusk color drift.  [Pack index] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-020": {
+    "result": "R07-020 · frame changed and reached 100%",
+    "checks": "Subtle paper texture.  [Pack index] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-021": {
+    "result": "R07-021 · frame changed and reached 100%",
+    "checks": "Warm wave displacement.  [Pack index] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-022": {
+    "result": "R07-022 · frame changed and reached 100%",
+    "checks": "Woven texture.  [Pack index] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-023": {
+    "result": "R07-023 · frame changed and reached 100%",
+    "checks": "Color fringing.  [Pack index] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R07-024": {
+    "result": "R07-024 · frame changed and reached 100%",
+    "checks": "Cellular pattern.  [Pack index] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  }
+}

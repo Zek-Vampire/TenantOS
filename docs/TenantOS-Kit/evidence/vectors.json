@@ -1,0 +1,222 @@
+{
+  "R12-001": {
+    "effect": "Rounded dash train",
+    "no-preference": {
+      "before": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"0\" stroke-dasharray=\"9 2 5 2 2 80\"></rect>",
+      "end": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"-50\" stroke-dasharray=\"9 2 5 2 2 80\"></rect>"
+    },
+    "reduce": {
+      "before": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"-100\" stroke-dasharray=\"9 2 5 2 2 80\"></rect>",
+      "end": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"-100\" stroke-dasharray=\"9 2 5 2 2 80\"></rect>"
+    }
+  },
+  "R12-002": {
+    "effect": "Perimeter glow framing editable input",
+    "no-preference": {
+      "before": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"0\" stroke-dasharray=\"28 72\" filter=\"url(#r2glow)\"></rect>",
+      "end": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"-50\" stroke-dasharray=\"28 72\" filter=\"url(#r2glow)\"></rect>"
+    },
+    "reduce": {
+      "before": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"-100\" stroke-dasharray=\"28 72\" filter=\"url(#r1aglow)\"></rect>",
+      "end": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"-100\" stroke-dasharray=\"28 72\" filter=\"url(#r1aglow)\"></rect>"
+    }
+  },
+  "R12-003": {
+    "effect": "Chip branches illuminate inward",
+    "no-preference": {
+      "before": "<path d=\"M110 16V38H118V72\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"0\" pathLength=\"100\" stroke-dasharray=\"24 76\" filter=\"url(#r4glow)\"></path>",
+      "end": "<path d=\"M110 16V38H118V72\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"-50\" pathLength=\"100\" stroke-dasharray=\"24 76\" filter=\"url(#r4glow)\"></path>"
+    },
+    "reduce": {
+      "before": "<path d=\"M110 16V38H118V72\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"-100\" pathLength=\"100\" stroke-dasharray=\"24 76\" filter=\"url(#r1cglow)\"></path>",
+      "end": "<path d=\"M110 16V38H118V72\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"-100\" pathLength=\"100\" stroke-dasharray=\"24 76\" filter=\"url(#r1cglow)\"></path>"
+    }
+  },
+  "R12-004": {
+    "effect": "Two integration bubbles merge around icons",
+    "no-preference": {
+      "before": "<circle cx=\"53\" cy=\"90\" r=\"33\" fill=\"#ffd395\"></circle>",
+      "end": "<circle cx=\"73\" cy=\"90\" r=\"33\" fill=\"#ffd395\"></circle>"
+    },
+    "reduce": {
+      "before": "<circle cx=\"93\" cy=\"90\" r=\"33\" fill=\"#ffd395\"></circle>",
+      "end": "<circle cx=\"93\" cy=\"90\" r=\"33\" fill=\"#ffd395\"></circle>"
+    }
+  },
+  "R12-005": {
+    "effect": "Curved beam between nodes",
+    "no-preference": {
+      "before": "<path d=\"M28 115Q105 12 180 115\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"0\" stroke-dasharray=\"12 88\"></path>",
+      "end": "<path d=\"M28 115Q105 12 180 115\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"-50\" stroke-dasharray=\"12 88\"></path>"
+    },
+    "reduce": {
+      "before": "<path d=\"M28 115Q105 12 180 115\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"-100\" stroke-dasharray=\"12 88\"></path>",
+      "end": "<path d=\"M28 115Q105 12 180 115\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"-100\" stroke-dasharray=\"12 88\"></path>"
+    }
+  },
+  "R12-006": {
+    "effect": "Bright point races around frame",
+    "no-preference": {
+      "before": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"6\" stroke-dashoffset=\"0\" stroke-linecap=\"round\" stroke-dasharray=\"1 99\"></rect>",
+      "end": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"6\" stroke-dashoffset=\"-50\" stroke-linecap=\"round\" stroke-dasharray=\"1 99\"></rect>"
+    },
+    "reduce": {
+      "before": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"6\" stroke-dashoffset=\"-100\" stroke-linecap=\"round\" stroke-dasharray=\"1 99\"></rect>",
+      "end": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"6\" stroke-dashoffset=\"-100\" stroke-linecap=\"round\" stroke-dasharray=\"1 99\"></rect>"
+    }
+  },
+  "R12-007": {
+    "effect": "Diagonal highlight crosses outline",
+    "no-preference": {
+      "before": "<linearGradient id=\"rccolor\" gradientTransform=\"translate(-0.8 .1) rotate(20)\" spreadMethod=\"reflect\"><stop stop-color=\"#268096\"></stop><stop offset=\".48\" stop-color=\"#fff4c6\"></stop><stop offset=\"1\" stop-color",
+      "end": "<linearGradient id=\"rccolor\" gradientTransform=\"translate(0 .1) rotate(20)\" spreadMethod=\"reflect\"><stop stop-color=\"#268096\"></stop><stop offset=\".48\" stop-color=\"#fff4c6\"></stop><stop offset=\"1\" stop-color=\"#"
+    },
+    "reduce": {
+      "before": "<linearGradient id=\"r1kcolor\" gradientTransform=\"translate(0.8 .1) rotate(20)\" spreadMethod=\"reflect\"><stop stop-color=\"#268096\"></stop><stop offset=\".48\" stop-color=\"#fff4c6\"></stop><stop offset=\"1\" stop-color",
+      "end": "<linearGradient id=\"r1kcolor\" gradientTransform=\"translate(0.8 .1) rotate(20)\" spreadMethod=\"reflect\"><stop stop-color=\"#268096\"></stop><stop offset=\".48\" stop-color=\"#fff4c6\"></stop><stop offset=\"1\" stop-color"
+    }
+  },
+  "R12-008": {
+    "effect": "Soft light behind panel",
+    "no-preference": {
+      "before": "<ellipse cx=\"55\" cy=\"90\" rx=\"52\" ry=\"45\" fill=\"#85e7ff\" filter=\"url(#resoft)\"></ellipse>",
+      "end": "<ellipse cx=\"110\" cy=\"90\" rx=\"52\" ry=\"45\" fill=\"#85e7ff\" filter=\"url(#resoft)\"></ellipse>"
+    },
+    "reduce": {
+      "before": "<ellipse cx=\"165\" cy=\"90\" rx=\"52\" ry=\"45\" fill=\"#85e7ff\" filter=\"url(#r1msoft)\"></ellipse>",
+      "end": "<ellipse cx=\"165\" cy=\"90\" rx=\"52\" ry=\"45\" fill=\"#85e7ff\" filter=\"url(#r1msoft)\"></ellipse>"
+    }
+  },
+  "R12-009": {
+    "effect": "Counter-rotating edge lights",
+    "no-preference": {
+      "before": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#ffca80\" stroke-width=\"3\" stroke-dashoffset=\"0\" stroke-dasharray=\"11 89\"></rect>",
+      "end": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#ffca80\" stroke-width=\"3\" stroke-dashoffset=\"-50\" stroke-dasharray=\"11 89\"></rect>"
+    },
+    "reduce": {
+      "before": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#ffca80\" stroke-width=\"3\" stroke-dashoffset=\"-100\" stroke-dasharray=\"11 89\"></rect>",
+      "end": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#ffca80\" stroke-width=\"3\" stroke-dashoffset=\"-100\" stroke-dasharray=\"11 89\"></rect>"
+    }
+  },
+  "R12-010": {
+    "effect": "Rotating gradient outline",
+    "no-preference": {
+      "before": "<linearGradient id=\"ricolor\" gradientTransform=\"rotate(0 .5 .5)\" spreadMethod=\"reflect\"><stop stop-color=\"#268096\"></stop><stop offset=\".48\" stop-color=\"#fff4c6\"></stop><stop offset=\"1\" stop-color=\"#734587\"></s",
+      "end": "<linearGradient id=\"ricolor\" gradientTransform=\"rotate(180 .5 .5)\" spreadMethod=\"reflect\"><stop stop-color=\"#268096\"></stop><stop offset=\".48\" stop-color=\"#fff4c6\"></stop><stop offset=\"1\" stop-color=\"#734587\"><"
+    },
+    "reduce": {
+      "before": "<linearGradient id=\"r1qcolor\" gradientTransform=\"rotate(360 .5 .5)\" spreadMethod=\"reflect\"><stop stop-color=\"#268096\"></stop><stop offset=\".48\" stop-color=\"#fff4c6\"></stop><stop offset=\"1\" stop-color=\"#734587\">",
+      "end": "<linearGradient id=\"r1qcolor\" gradientTransform=\"rotate(360 .5 .5)\" spreadMethod=\"reflect\"><stop stop-color=\"#268096\"></stop><stop offset=\".48\" stop-color=\"#fff4c6\"></stop><stop offset=\"1\" stop-color=\"#734587\">"
+    }
+  },
+  "R12-011": {
+    "effect": "Pulsing halo on rim",
+    "no-preference": {
+      "before": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#ffcf8c\" opacity=\"0.4\" stroke-width=\"2\" filter=\"url(#rkglow)\"></rect>",
+      "end": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#ffcf8c\" opacity=\"1\" stroke-width=\"7\" filter=\"url(#rkglow)\"></rect>"
+    },
+    "reduce": {
+      "before": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#ffcf8c\" opacity=\"0.4000000000000001\" stroke-width=\"2.0000000000000004\" filter=\"url(#r1sglow)\"></rect>",
+      "end": "<rect x=\"24\" y=\"50\" width=\"172\" height=\"80\" rx=\"14\" pathLength=\"100\" fill=\"none\" stroke=\"#ffcf8c\" opacity=\"0.4000000000000001\" stroke-width=\"2.0000000000000004\" filter=\"url(#r1sglow)\"></rect>"
+    }
+  },
+  "R12-012": {
+    "effect": "Two paths exchange packets",
+    "no-preference": {
+      "before": "<path d=\"M28 115Q105 12 180 115\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"0\" stroke-dasharray=\"12 88\"></path>",
+      "end": "<path d=\"M28 115Q105 12 180 115\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"-50\" stroke-dasharray=\"12 88\"></path>"
+    },
+    "reduce": {
+      "before": "<path d=\"M28 115Q105 12 180 115\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"-100\" stroke-dasharray=\"12 88\"></path>",
+      "end": "<path d=\"M28 115Q105 12 180 115\" pathLength=\"100\" fill=\"none\" stroke=\"#99ead8\" stroke-width=\"3\" stroke-dashoffset=\"-100\" stroke-dasharray=\"12 88\"></path>"
+    }
+  },
+  "R12-013": {
+    "effect": "Cubic contour morph",
+    "no-preference": {
+      "before": "<path fill=\"#8be6d6\" d=\"M110 22 C158 25 207 115 144 133 S26 154 38 96 S49 90 110 22Z\"></path>",
+      "end": "<path fill=\"#8be6d6\" d=\"M110 22 C181 25 207 115 144 148 S46 154 38 96 S49 50 110 22Z\"></path>"
+    },
+    "reduce": {
+      "before": "<path fill=\"#8be6d6\" d=\"M110 22 C204 25 207 115 144 163 S66 154 38 96 S49 10 110 22Z\"></path>",
+      "end": "<path fill=\"#8be6d6\" d=\"M110 22 C204 25 207 115 144 163 S66 154 38 96 S49 10 110 22Z\"></path>"
+    }
+  },
+  "R12-014": {
+    "effect": "Text follows scrolling arc",
+    "no-preference": {
+      "before": "<textPath href=\"#rqarc\" startOffset=\"5%\">FOLLOW THE TIDE</textPath>",
+      "end": "<textPath href=\"#rqarc\" startOffset=\"37.407407407407405%\">FOLLOW THE TIDE</textPath>"
+    },
+    "reduce": {
+      "before": "<textPath href=\"#r22arc\" startOffset=\"55%\">FOLLOW THE TIDE</textPath>",
+      "end": "<textPath href=\"#r22arc\" startOffset=\"55%\">FOLLOW THE TIDE</textPath>"
+    }
+  },
+  "R12-015": {
+    "effect": "Stroke draws then fills",
+    "no-preference": {
+      "before": "<path d=\"M110 14L187 128H33Z\" stroke=\"#bdf6ed\" stroke-width=\"3\" pathLength=\"100\" stroke-dasharray=\"100\" stroke-dashoffset=\"100\" fill=\"#59dfbd\" fill-opacity=\"0\"></path>",
+      "end": "<path d=\"M110 14L187 128H33Z\" stroke=\"#bdf6ed\" stroke-width=\"3\" pathLength=\"100\" stroke-dasharray=\"100\" stroke-dashoffset=\"22.5\" fill=\"#59dfbd\" fill-opacity=\"0\"></path>"
+    },
+    "reduce": {
+      "before": "<path d=\"M110 14L187 128H33Z\" stroke=\"#bdf6ed\" stroke-width=\"3\" pathLength=\"100\" stroke-dasharray=\"100\" stroke-dashoffset=\"0\" fill=\"#59dfbd\" fill-opacity=\"1\"></path>",
+      "end": "<path d=\"M110 14L187 128H33Z\" stroke=\"#bdf6ed\" stroke-width=\"3\" pathLength=\"100\" stroke-dasharray=\"100\" stroke-dashoffset=\"0\" fill=\"#59dfbd\" fill-opacity=\"1\"></path>"
+    }
+  },
+  "R12-016": {
+    "effect": "Vector rays disperse",
+    "no-preference": {
+      "before": "<circle cx=\"110\" cy=\"90\" r=\"5\" fill=\"#ffd395\"></circle>",
+      "end": "<circle cx=\"110\" cy=\"62.5\" r=\"3.5\" fill=\"#ffd395\"></circle>"
+    },
+    "reduce": {
+      "before": "<circle cx=\"110\" cy=\"35\" r=\"2\" fill=\"#ffd395\"></circle>",
+      "end": "<circle cx=\"110\" cy=\"35\" r=\"2\" fill=\"#ffd395\"></circle>"
+    }
+  },
+  "R12-017": {
+    "effect": "Channel split with displacement",
+    "no-preference": {
+      "before": "<feDisplacementMap in=\"SourceGraphic\" in2=\"noise\" scale=\"0\"></feDisplacementMap>",
+      "end": "<feDisplacementMap in=\"SourceGraphic\" in2=\"noise\" scale=\"20\"></feDisplacementMap>"
+    },
+    "reduce": {
+      "before": "<feDisplacementMap in=\"SourceGraphic\" in2=\"noise\" scale=\"2.4492935982947065e-15\"></feDisplacementMap>",
+      "end": "<feDisplacementMap in=\"SourceGraphic\" in2=\"noise\" scale=\"2.4492935982947065e-15\"></feDisplacementMap>"
+    }
+  },
+  "R12-018": {
+    "effect": "Sine-warped flag",
+    "no-preference": {
+      "before": "<path fill=\"#8de9cf\" d=\"M30 62 L32 63.756452813394795 L34 65.49167396929391 L36 67.1846884543179 L38 68.815031441056 L40 70.36299566289054 L42 71.80986963157494 L44 73.13816381803771 L46 74.33182206238351 L48 7",
+      "end": "<path fill=\"#8de9cf\" d=\"M30 62 L32 60.243547186605205 L34 58.50832603070609 L36 56.81531154568211 L38 55.18496855894401 L40 53.63700433710946 L42 52.19013036842506 L44 50.86183618196229 L46 49.66817793761649 L4"
+    },
+    "reduce": {
+      "before": "<path fill=\"#8de9cf\" d=\"M30 61.99999999999999 L32 63.7564528133948 L34 65.4916739692939 L36 67.1846884543179 L38 68.815031441056 L40 70.36299566289054 L42 71.80986963157494 L44 73.1381638180377 L46 74.331822062",
+      "end": "<path fill=\"#8de9cf\" d=\"M30 61.99999999999999 L32 63.7564528133948 L34 65.4916739692939 L36 67.1846884543179 L38 68.815031441056 L40 70.36299566289054 L42 71.80986963157494 L44 73.1381638180377 L46 74.331822062"
+    }
+  },
+  "R12-019": {
+    "effect": "Sliding multistop vector fill",
+    "no-preference": {
+      "before": "<linearGradient id=\"r14color\" gradientTransform=\"translate(-0.8 .1) rotate(20)\" spreadMethod=\"reflect\"><stop stop-color=\"#268096\"></stop><stop offset=\".48\" stop-color=\"#fff4c6\"></stop><stop offset=\"1\" stop-colo",
+      "end": "<linearGradient id=\"r14color\" gradientTransform=\"translate(0 .1) rotate(20)\" spreadMethod=\"reflect\"><stop stop-color=\"#268096\"></stop><stop offset=\".48\" stop-color=\"#fff4c6\"></stop><stop offset=\"1\" stop-color=\""
+    },
+    "reduce": {
+      "before": "<linearGradient id=\"r2ccolor\" gradientTransform=\"translate(0.8 .1) rotate(20)\" spreadMethod=\"reflect\"><stop stop-color=\"#268096\"></stop><stop offset=\".48\" stop-color=\"#fff4c6\"></stop><stop offset=\"1\" stop-color",
+      "end": "<linearGradient id=\"r2ccolor\" gradientTransform=\"translate(0.8 .1) rotate(20)\" spreadMethod=\"reflect\"><stop stop-color=\"#268096\"></stop><stop offset=\".48\" stop-color=\"#fff4c6\"></stop><stop offset=\"1\" stop-color"
+    }
+  },
+  "R12-020": {
+    "effect": "Sequential circuit nodes",
+    "no-preference": {
+      "before": "<circle cx=\"110\" cy=\"16\" r=\"7\" fill=\"#ffd395\"></circle>",
+      "end": "<circle cx=\"110\" cy=\"16\" r=\"3\" fill=\"#ffd395\"></circle>"
+    },
+    "reduce": {
+      "before": "<circle cx=\"110\" cy=\"16\" r=\"7\" fill=\"#ffd395\"></circle>",
+      "end": "<circle cx=\"110\" cy=\"16\" r=\"7\" fill=\"#ffd395\"></circle>"
+    }
+  }
+}

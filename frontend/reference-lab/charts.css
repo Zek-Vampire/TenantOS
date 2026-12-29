@@ -1,0 +1,12 @@
+.data-study{display:grid;gap:12px;margin:auto;max-width:350px;grid-template-columns:minmax(0,1fr)}
+.data-study svg{background:#102536;border-radius:12px;width:100%}
+.data-study text{fill:white;text-anchor:middle;font-size:12px}
+.data-study :is(rect,circle,line,polyline,.number-window div,.spatial div){transition:all .3s ease-out}
+.data-study pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.number-window,.data-study time{font-size:32px;line-height:48px;height:48px;overflow:hidden;font-variant-numeric:tabular-nums}
+.data-study .number-window div{transition-timing-function:cubic-bezier(.2,1.2,.45,1)}
+.spatial{perspective:450px;display:grid;place-items:center}
+.spatial div{width:86px;height:72px;background:linear-gradient(45deg,#16578d,#10a286);box-shadow:8px 8px #143047}
+.report-scroll{height:80px;overflow:auto}
+.report-scroll p+p{margin-top:200px}
+.data-study.still *{transition:none!important}

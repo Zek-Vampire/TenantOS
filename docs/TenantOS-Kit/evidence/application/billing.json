@@ -1,0 +1,16 @@
+[
+  {
+    "slug": "acme",
+    "rows": 14,
+    "value": 57,
+    "width": 57,
+    "motion": "0.25s"
+  },
+  {
+    "slug": "globex",
+    "rows": 14,
+    "value": 57,
+    "width": 57,
+    "motion": "0s"
+  }
+]

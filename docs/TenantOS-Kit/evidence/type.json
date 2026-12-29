@@ -1,0 +1,334 @@
+{
+  "R05-001": {
+    "result": "Animated Gradient Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Animated Gradient Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-002": {
+    "result": "Blur Out Up · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Blur Out Up · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-003": {
+    "result": "Bold Copy · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Bold Copy · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-004": {
+    "result": "Bottom-Up Letters · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Bottom-Up Letters · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-005": {
+    "result": "Circular Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Circular Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-006": {
+    "result": "Counter · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Counter · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-007": {
+    "result": "Cycle Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Cycle Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-008": {
+    "result": "Double Underline · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Double Underline · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-009": {
+    "result": "Fade Through · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Fade Through · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-010": {
+    "result": "Focus Blur Resolve · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Focus Blur Resolve · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-011": {
+    "result": "Gibberish Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Gibberish Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-012": {
+    "result": "Glitch text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Glitch text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-013": {
+    "result": "Jitter Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Jitter Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-014": {
+    "result": "Jumping Text (Instagram) · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Jumping Text (Instagram) · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-015": {
+    "result": "Kinetic Center Build · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Kinetic Center Build · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-016": {
+    "result": "Line-by-Line Slide · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Line-by-Line Slide · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-017": {
+    "result": "Mask Reveal Up · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Mask Reveal Up · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-018": {
+    "result": "Metis text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Metis text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-019": {
+    "result": "Micro Scale Fade · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Micro Scale Fade · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-020": {
+    "result": "Mirror Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Mirror Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-021": {
+    "result": "Per-Character Rise · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Per-Character Rise · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-022": {
+    "result": "Per-Word Crossfade · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Per-Word Crossfade · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-023": {
+    "result": "Roll text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Roll text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-024": {
+    "result": "Scale Down Fade · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Scale Down Fade · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-025": {
+    "result": "Scroll Reveal · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Scroll Reveal · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-026": {
+    "result": "Shared Axis Y · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Shared Axis Y · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-027": {
+    "result": "Shared Axis Z · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Shared Axis Z · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-028": {
+    "result": "Shimmer Sweep · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Shimmer Sweep · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-029": {
+    "result": "Short Slide Down · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Short Slide Down · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-030": {
+    "result": "Short Slide Right · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Short Slide Right · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-031": {
+    "result": "Soft Blur In · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Soft Blur In · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-032": {
+    "result": "Split Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Split Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-033": {
+    "result": "Spring Scale In · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Spring Scale In · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-034": {
+    "result": "Swap Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Swap Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-035": {
+    "result": "Text Border Animation · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Text Border Animation · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-036": {
+    "result": "Text Explode (iMessage) · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Text Explode (iMessage) · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-037": {
+    "result": "Text Flip · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Text Flip · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-038": {
+    "result": "Ticker · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Ticker · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-039": {
+    "result": "Top-Down Letters · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Top-Down Letters · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-040": {
+    "result": "Typing Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Typing Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-041": {
+    "result": "Underline hover text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Underline hover text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-042": {
+    "result": "Wave Reveal · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Wave Reveal · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-043": {
+    "result": "Text Animate · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Text Animate · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-044": {
+    "result": "Typewriter · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Typewriter · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-045": {
+    "result": "Pixel Heading (Char) · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Pixel Heading (Char) · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-046": {
+    "result": "Pixel Heading (Word) · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Pixel Heading (Word) · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-047": {
+    "result": "Pixel Paragraph · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Pixel Paragraph · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-048": {
+    "result": "Pixel Paragraph Inv · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Pixel Paragraph Inv · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-049": {
+    "result": "Text Gif · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Text Gif · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-050": {
+    "result": "Gradient Heading · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Gradient Heading · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-051": {
+    "result": "Neumorph Eyebrow · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Neumorph Eyebrow · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-052": {
+    "result": "LightBoard · scrubbed with keyboard and checked autoplay completion",
+    "checks": "LightBoard · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-053": {
+    "result": "Afterimage Type · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Afterimage Type · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-054": {
+    "result": "ASCII Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "ASCII Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-055": {
+    "result": "Letter Rise · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Letter Rise · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-056": {
+    "result": "Animated Gradient Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Animated Gradient Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-057": {
+    "result": "Animated Shiny Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Animated Shiny Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-058": {
+    "result": "Aurora Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Aurora Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-059": {
+    "result": "Comic Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Comic Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-060": {
+    "result": "Dia Text Reveal · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Dia Text Reveal · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-061": {
+    "result": "Highlighter · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Highlighter · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-062": {
+    "result": "Hyper Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Hyper Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-063": {
+    "result": "Kinetic Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Kinetic Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-064": {
+    "result": "Line Shadow Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Line Shadow Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-065": {
+    "result": "Morphing Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Morphing Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-066": {
+    "result": "Sparkles Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Sparkles Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-067": {
+    "result": "Spinning Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Spinning Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-068": {
+    "result": "Text 3D Flip · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Text 3D Flip · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-069": {
+    "result": "Text Animate · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Text Animate · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-070": {
+    "result": "Text Reveal · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Text Reveal · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-071": {
+    "result": "Typing Animation · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Typing Animation · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-072": {
+    "result": "Video Text · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Video Text · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-073": {
+    "result": "Word Rotate · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Word Rotate · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-074": {
+    "result": "TextScramble · scrubbed with keyboard and checked autoplay completion",
+    "checks": "TextScramble · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-075": {
+    "result": "SpringText · scrubbed with keyboard and checked autoplay completion",
+    "checks": "SpringText · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-076": {
+    "result": "VariableFontText · scrubbed with keyboard and checked autoplay completion",
+    "checks": "VariableFontText · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-077": {
+    "result": "MorphingText · scrubbed with keyboard and checked autoplay completion",
+    "checks": "MorphingText · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-078": {
+    "result": "Text Clip Scroll · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Text Clip Scroll · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-079": {
+    "result": "Text Repetition Effect · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Text Repetition Effect · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-080": {
+    "result": "Scroll Blur Typography · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Scroll Blur Typography · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-081": {
+    "result": "Sliced Text Effect · scrubbed with keyboard and checked autoplay completion",
+    "checks": "Sliced Text Effect · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-082": {
+    "result": "On Scroll Text Highlight · scrubbed with keyboard and checked autoplay completion",
+    "checks": "On Scroll Text Highlight · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  },
+  "R05-083": {
+    "result": "On Scroll Letter Animations · scrubbed with keyboard and checked autoplay completion",
+    "checks": "On Scroll Letter Animations · start, midpoint change, end, manual fallback at desktop and reduced 320px"
+  }
+}

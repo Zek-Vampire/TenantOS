@@ -1,0 +1,793 @@
+{
+  "R19-001": {
+    "effect": "Primitive solids",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "3"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "3"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "3"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "3"
+      }
+    }
+  },
+  "R19-002": {
+    "effect": "Convex hull",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R19-003": {
+    "effect": "Boolean difference",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R19-004": {
+    "effect": "Rational weighted surface",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R19-005": {
+    "effect": "Move spline control",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "2"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "2"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "2"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "2"
+      }
+    }
+  },
+  "R19-006": {
+    "effect": "Extruded glyphs",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "2"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "2"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "2"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "2"
+      }
+    }
+  },
+  "R19-007": {
+    "effect": "CPU cube selection",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "9"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "9"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "9"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "9"
+      }
+    }
+  },
+  "R19-008": {
+    "effect": "GPU color ID picking",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "9"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "9"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "9"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "9"
+      }
+    }
+  },
+  "R19-009": {
+    "effect": "Instance ray intersection",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R19-010": {
+    "effect": "Surface scatter",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "2"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "2"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "2"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "2"
+      }
+    }
+  },
+  "R19-011": {
+    "effect": "Decode glTF",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R19-012": {
+    "effect": "Material variants",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R19-013": {
+    "effect": "Imported instances",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R19-014": {
+    "effect": "Gzip glTF decode",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "decoded": "1959",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "decoded": "1959",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "decoded": "1959",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "decoded": "1959",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R19-015": {
+    "effect": "Extrude SVG",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R19-016": {
+    "effect": "Distance LOD",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "lod": "0",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "lod": "0",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "lod": "0",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "lod": "0",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R19-017": {
+    "effect": "Metaball isosurface",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R19-018": {
+    "effect": "Bend tube",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R19-019": {
+    "effect": "Interpolate targets",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R19-020": {
+    "effect": "Weighted skeleton",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R19-021": {
+    "effect": "Two-link IK",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "2"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "2"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "2"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "2"
+      }
+    }
+  },
+  "R19-022": {
+    "effect": "Alternating gait",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "10"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "10"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "10"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "10"
+      }
+    }
+  },
+  "R19-023": {
+    "effect": "Transfer joint angles",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "2"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "2"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "2"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "2"
+      }
+    }
+  },
+  "R19-024": {
+    "effect": "Camera orbit",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "3"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "3"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "3"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "3"
+      }
+    }
+  },
+  "R19-025": {
+    "effect": "Camera array",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "6"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "6"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "6"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "6"
+      }
+    }
+  },
+  "R19-026": {
+    "effect": "Split views",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "3"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "3"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "3"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "3"
+      }
+    }
+  },
+  "R19-027": {
+    "effect": "Buoyant shapes",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "3"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "3"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "3"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "3"
+      }
+    }
+  },
+  "R19-028": {
+    "effect": "Globe orbit",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "69"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "69"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "69"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "69"
+      }
+    }
+  },
+  "R19-029": {
+    "effect": "Sphere to helix particles",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+.gallery-study{max-width:400px;margin:auto}
+.gallery-study :is(video,img,canvas){width:100%;height:auto;display:block;aspect-ratio:8/5;object-fit:cover;border-radius:10px}
+.gallery-study button{margin-top:10px}
+.gallery-study dialog{width:min(90vw,460px);border:none;border-radius:14px}
+.gallery-study dialog[open]{animation:open-player .24s ease-out}
+@keyframes open-player{from{transform:scale(.75);opacity:0}}
+.gallery-study dialog::backdrop{background:#081b29bc}
+.g-space{position:relative;height:240px;background:#102835;display:flex;align-items:center;justify-content:center;gap:2%;perspective:600px;overflow:hidden;border-radius:14px}
+.g-space img{transition:transform .24s,opacity .24s,clip-path .24s,left .18s;max-height:100%}
+.study-2 img,.study-15 img{width:31%;height:64%;object-fit:cover}
+.study-3 img{transition-duration:.1s}
+.study-15 img{transition-duration:.12s}
+.study-16 img{transition-duration:.5s}
+.g-ratio{width:100%;aspect-ratio:8/5;background:#375769}
+.g-lens{position:absolute;transform:translateX(-50%);border:2px solid white;border-radius:50%;width:90px;height:90px;background-size:800px auto}
+.g-blur{position:absolute;inset:0;backdrop-filter:blur(12px);mask-image:linear-gradient(transparent,#000);transition:opacity .24s}
+.g-space canvas{image-rendering:pixelated}
+.gallery-study.static *{transition:none!important;animation:none!important}
+.gallery-study input{max-width:90%;display:block}

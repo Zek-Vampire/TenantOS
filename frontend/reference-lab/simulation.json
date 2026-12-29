@@ -1,0 +1,191 @@
+[
+  {
+    "id": "R21-001",
+    "effect": "Drifting stars",
+    "trigger": "Advance fixed step using touch or keyboard",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://github.com/itsjwill/motion-primitives-website/blob/main/src/components/backgrounds/particles.tsx",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-002",
+    "effect": "Swirling point background",
+    "trigger": "Advance fixed step using touch or keyboard",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://yousefkadah.github.io/react-animation-library/docs/components/particles/",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-003",
+    "effect": "Falling bead collisions",
+    "trigger": "Advance fixed step using touch or keyboard",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://glintui.vercel.app/components/bead-bin",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-004",
+    "effect": "Flock neighbor steering",
+    "trigger": "Advance fixed step using touch or keyboard",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/compute-birds",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-005",
+    "effect": "Pinned cloth constraints",
+    "trigger": "Advance fixed step using touch or keyboard",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/compute-cloth",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-006",
+    "effect": "GPU vortex integration",
+    "trigger": "Advance fixed step using touch or keyboard",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/compute-particles",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-007",
+    "effect": "Particle density pressure",
+    "trigger": "Advance fixed step using touch or keyboard",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/compute-particles-fluid",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-008",
+    "effect": "Rain and ground reset",
+    "trigger": "Advance fixed step using touch or keyboard",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/compute-particles-rain",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-009",
+    "effect": "Wind biased falling snow",
+    "trigger": "Advance fixed step using touch or keyboard",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/compute-particles-snow",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-010",
+    "effect": "Finite difference ripples",
+    "trigger": "Advance fixed step using touch or keyboard",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/compute-water",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-011",
+    "effect": "Audio samples to GPU spectrum",
+    "trigger": "Load local audio and activate Play",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/compute-audio",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-012",
+    "effect": "Points in orbit",
+    "trigger": "Advance fixed step using touch or keyboard",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/particles",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-013",
+    "effect": "Superposed ocean swells",
+    "trigger": "Advance fixed step using touch or keyboard",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/ocean",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-014",
+    "effect": "Instanced rigid bodies",
+    "trigger": "Advance fixed step using touch or keyboard",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/rapier-instancing",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-015",
+    "effect": "Spherical joint pendulum",
+    "trigger": "Advance fixed step using touch or keyboard",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/rapier-joints",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-016",
+    "effect": "Heightfield collision",
+    "trigger": "Advance fixed step using touch or keyboard",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/rapier-terrain",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-017",
+    "effect": "Vehicle suspension and drive",
+    "trigger": "Advance fixed step using touch or keyboard",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/rapier-vehicle-controller",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-018",
+    "effect": "Spatial panning",
+    "trigger": "Load local audio and activate Play",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/orientation",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-019",
+    "effect": "Frequency analysis",
+    "trigger": "Load local audio and activate Play",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/visualizer",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-020",
+    "effect": "Scheduled audio start",
+    "trigger": "Load local audio and activate Play",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/timing",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  },
+  {
+    "id": "R21-021",
+    "effect": "Filter experimentation",
+    "trigger": "Load local audio and activate Play",
+    "timing": "Manual frames or media time",
+    "fallback": "No automatic playback. Static diagram when WebGL unavailable.",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/sandbox",
+    "review": "Original local implementation from kit description. Direct demo unavailable."
+  }
+]

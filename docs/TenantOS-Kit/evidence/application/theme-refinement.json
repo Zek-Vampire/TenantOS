@@ -1,0 +1,20 @@
+{
+  "generatedAt": "2026-12-28T09:09:31.724Z",
+  "engines": [
+    {
+      "engine": "chromium",
+      "version": "160.0.8195.19",
+      "checks": "passed"
+    },
+    {
+      "engine": "firefox",
+      "version": "162.0",
+      "checks": "passed"
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "checks": "passed"
+    }
+  ]
+}

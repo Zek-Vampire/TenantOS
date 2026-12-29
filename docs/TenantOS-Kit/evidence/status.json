@@ -1,0 +1,266 @@
+{
+  "R14-001": {
+    "effect": "Split curtain",
+    "no-preference": {
+      "before": "Ready to preview",
+      "end": "Overview"
+    },
+    "reduce": {
+      "before": "Ready to preview",
+      "end": "Overview"
+    }
+  },
+  "R14-002": {
+    "effect": "Vertical tiles",
+    "no-preference": {
+      "before": "Ready to preview",
+      "end": "Workspace"
+    },
+    "reduce": {
+      "before": "Ready to preview",
+      "end": "Workspace"
+    }
+  },
+  "R14-003": {
+    "effect": "Progress timeline",
+    "no-preference": {
+      "before": "Ready to preview",
+      "end": "Stage 1 of 3"
+    },
+    "reduce": {
+      "before": "Ready to preview",
+      "end": "Stage 1 of 3"
+    }
+  },
+  "R14-004": {
+    "effect": "Rotating arc",
+    "no-preference": {
+      "before": "Loading sample",
+      "end": "Members ready"
+    },
+    "reduce": {
+      "before": "Loading sample",
+      "end": "Members ready"
+    }
+  },
+  "R14-005": {
+    "effect": "Indented code skeleton",
+    "no-preference": {
+      "before": "Loading sample",
+      "end": "const total = 218"
+    },
+    "reduce": {
+      "before": "Loading sample",
+      "end": "const total = 218"
+    }
+  },
+  "R14-006": {
+    "effect": "Banner and button skeleton",
+    "no-preference": {
+      "before": "Loading sample",
+      "end": "Cookie choices"
+    },
+    "reduce": {
+      "before": "Loading sample",
+      "end": "Cookie choices"
+    }
+  },
+  "R14-007": {
+    "effect": "Avatar row skeleton",
+    "no-preference": {
+      "before": "Loading sample",
+      "end": "Three team members"
+    },
+    "reduce": {
+      "before": "Loading sample",
+      "end": "Three team members"
+    }
+  },
+  "R14-008": {
+    "effect": "Receipt skeleton",
+    "no-preference": {
+      "before": "Loading sample",
+      "end": "Receipt · $32"
+    },
+    "reduce": {
+      "before": "Loading sample",
+      "end": "Receipt · $32"
+    }
+  },
+  "R14-009": {
+    "effect": "Bar report skeleton",
+    "no-preference": {
+      "before": "Loading sample",
+      "end": "Report · 218 views"
+    },
+    "reduce": {
+      "before": "Loading sample",
+      "end": "Report · 218 views"
+    }
+  },
+  "R14-010": {
+    "effect": "Landscape card skeleton",
+    "no-preference": {
+      "before": "Loading sample",
+      "end": "Workspace summary"
+    },
+    "reduce": {
+      "before": "Loading sample",
+      "end": "Workspace summary"
+    }
+  },
+  "R14-011": {
+    "effect": "Pulsing numeric badge",
+    "no-preference": {
+      "before": "Ready to preview",
+      "end": "5 active"
+    },
+    "reduce": {
+      "before": "Ready to preview",
+      "end": "5 active"
+    }
+  },
+  "R14-012": {
+    "effect": "Indeterminate then determinate fill",
+    "no-preference": {
+      "before": "Ready to preview",
+      "end": "75% complete"
+    },
+    "reduce": {
+      "before": "Ready to preview",
+      "end": "75% complete"
+    }
+  },
+  "R14-013": {
+    "effect": "Undo toast",
+    "no-preference": {
+      "before": "Ready to preview",
+      "end": "View saved"
+    },
+    "reduce": {
+      "before": "Ready to preview",
+      "end": "View saved"
+    }
+  },
+  "R14-014": {
+    "effect": "Dismissible report notice",
+    "no-preference": {
+      "before": "Ready to preview",
+      "end": "Report ready"
+    },
+    "reduce": {
+      "before": "Ready to preview",
+      "end": "Report ready"
+    }
+  },
+  "R14-015": {
+    "effect": "Expanding status pill",
+    "no-preference": {
+      "before": "Ready to preview",
+      "end": "Now reviewing invitations"
+    },
+    "reduce": {
+      "before": "Ready to preview",
+      "end": "Now reviewing invitations"
+    }
+  },
+  "R14-016": {
+    "effect": "Status chip",
+    "no-preference": {
+      "before": "Ready to preview",
+      "end": "Approved"
+    },
+    "reduce": {
+      "before": "Ready to preview",
+      "end": "Approved"
+    }
+  },
+  "R14-017": {
+    "effect": "Connection dot",
+    "no-preference": {
+      "before": "Ready to preview",
+      "end": "Connected"
+    },
+    "reduce": {
+      "before": "Ready to preview",
+      "end": "Connected"
+    }
+  },
+  "R14-018": {
+    "effect": "Release note disclosure",
+    "no-preference": {
+      "before": "Ready to preview",
+      "end": "New permission report"
+    },
+    "reduce": {
+      "before": "Ready to preview",
+      "end": "New permission report"
+    }
+  },
+  "R14-019": {
+    "effect": "Radial progress",
+    "no-preference": {
+      "before": "Ready to preview",
+      "end": "75% complete"
+    },
+    "reduce": {
+      "before": "Ready to preview",
+      "end": "75% complete"
+    }
+  },
+  "R14-020": {
+    "effect": "Staggering list",
+    "no-preference": {
+      "before": "Ready to preview",
+      "end": "Three updates"
+    },
+    "reduce": {
+      "before": "Ready to preview",
+      "end": "Three updates"
+    }
+  },
+  "R14-021": {
+    "effect": "Metric interpolation",
+    "no-preference": {
+      "before": "Ready to preview",
+      "end": "218 requests"
+    },
+    "reduce": {
+      "before": "Ready to preview",
+      "end": "218 requests"
+    }
+  },
+  "R14-022": {
+    "effect": "Scroll-triggered count",
+    "no-preference": {
+      "before": "Ready to preview",
+      "end": "218 requests"
+    },
+    "reduce": {
+      "before": "Ready to preview",
+      "end": "218 requests"
+    }
+  },
+  "R14-023": {
+    "effect": "Typing dots",
+    "no-preference": {
+      "before": "Ready to preview",
+      "end": "Asha is typing"
+    },
+    "reduce": {
+      "before": "Ready to preview",
+      "end": "Asha is typing"
+    }
+  },
+  "R14-024": {
+    "effect": "Transient message banner",
+    "no-preference": {
+      "before": "Ready to preview",
+      "end": "Message from Asha"
+    },
+    "reduce": {
+      "before": "Ready to preview",
+      "end": "Message from Asha"
+    }
+  }
+}

@@ -1,0 +1,257 @@
+{
+  "generatedAt": "2026-12-28T09:10:58.174Z",
+  "environment": {
+    "mode": "mock build",
+    "preview": "http://localhost:3211",
+    "browsers": [
+      {
+        "name": "chromium",
+        "version": "160.0.8195.19",
+        "fullFlow": "acme"
+      }
+    ]
+  },
+  "timingsMs": {
+    "notificationOpen": 69,
+    "tourStart": 146,
+    "quickJumpPreferenceOpen": 111,
+    "helpOpen": 216,
+    "brandPreviewSwitch": 73
+  },
+  "csv": {
+    "filtered": {
+      "filename": "tenantos-demo-usage-acme-2026-12-01-to-2026-12-01.csv",
+      "rows": 1,
+      "bytes": 32
+    },
+    "complete": {
+      "filename": "tenantos-demo-usage-acme-2026-12-01-to-2026-12-14.csv",
+      "rows": 14,
+      "bytes": 253
+    },
+    "note": "Cell escaping and formula neutralisation are unit-tested in tests/phase4Analytics.test.js; report rows contain only date and numeric request count."
+  },
+  "preferenceIsolation": {
+    "demoKey": "tenantos.dashboard.v1.demo.acme.usr-1",
+    "legacyKeyMigrated": "tenantos.dashboard.v1.acme.usr-1",
+    "legacyRemoved": true,
+    "liveKeyExpectedPrefix": "tenantos.dashboard.v1.live.acme."
+  },
+  "notifications": {
+    "key": "tenantos.notices.v1.demo.acme.usr-1",
+    "dedupedDerivedId": "invites:pending",
+    "connectivityPersisted": false,
+    "dismissedAfterReload": true
+  },
+  "tour": {
+    "firstStepLabel": "Step 1 of 9",
+    "skippedWithEscape": true,
+    "completedAfterNextClicks": 8,
+    "completionToast": "Tutorial viewed. This does not confirm server configuration.",
+    "storageKey": "tenantos.tour.v1.demo.acme.usr-1",
+    "storedFields": [
+      "version",
+      "status",
+      "step"
+    ]
+  },
+  "preferences": {
+    "key": "tenantos.preferences.v1.demo.acme.usr-1",
+    "controlsApplied": [
+      "density=compact",
+      "motion=reduce"
+    ],
+    "persistedAfterReload": true,
+    "systemPrecedence": "system reduce kept data-motion=reduce after switch off",
+    "resetIndividual": true,
+    "quickJumpOpenMs": 111
+  },
+  "branding": {
+    "previewContexts": [
+      "workspace",
+      "signin"
+    ],
+    "previewSizes": [
+      "desktop",
+      "mobile"
+    ],
+    "previewThemes": [
+      "light",
+      "dark"
+    ],
+    "contrastPairs": 6,
+    "singleAlertOnValidation": true,
+    "beforeUnloadPrevented": true,
+    "discardCancelKeepsDraft": true,
+    "discardRemovesDraft": true,
+    "longMixedScript320Overflow": 0,
+    "logoFailureFallback": true,
+    "previewSwitchMs": 73
+  },
+  "help": {
+    "topics": true,
+    "shortcuts": true,
+    "contextualSearch": true,
+    "viewerFilteredExportTopic": true,
+    "viewerQuickJumpHidesBilling": true
+  },
+  "account": {
+    "verifiedRows": [
+      "Workspace name",
+      "Workspace",
+      "Session"
+    ],
+    "inventedFields": false,
+    "menuKeyboard": "ArrowDown/Escape passed"
+  },
+  "responsive": [
+    {
+      "width": 320,
+      "dashboardOverflow": 0,
+      "notificationPanel": true,
+      "preferencesDialog": true,
+      "helpDialog": true,
+      "tourCard": true
+    },
+    {
+      "width": 375,
+      "dashboardOverflow": 0,
+      "notificationPanel": true,
+      "preferencesDialog": true,
+      "helpDialog": true,
+      "tourCard": true
+    },
+    {
+      "width": 430,
+      "dashboardOverflow": 0,
+      "notificationPanel": true,
+      "preferencesDialog": true,
+      "helpDialog": true,
+      "tourCard": true
+    },
+    {
+      "width": 768,
+      "dashboardOverflow": 0,
+      "notificationPanel": true,
+      "preferencesDialog": true,
+      "helpDialog": true,
+      "tourCard": true
+    },
+    {
+      "width": 1024,
+      "dashboardOverflow": 0,
+      "notificationPanel": true,
+      "preferencesDialog": true,
+      "helpDialog": true,
+      "tourCard": true
+    },
+    {
+      "width": 1440,
+      "dashboardOverflow": 0,
+      "notificationPanel": true,
+      "preferencesDialog": true,
+      "helpDialog": true,
+      "tourCard": true
+    },
+    {
+      "width": 1920,
+      "dashboardOverflow": 0,
+      "notificationPanel": true,
+      "preferencesDialog": true,
+      "helpDialog": true,
+      "tourCard": true
+    }
+  ],
+  "reducedMotion": {
+    "systemAnimationName": "none",
+    "previewTransitionDuration": "0s",
+    "longContent320Overflow": 0
+  },
+  "engines": [
+    {
+      "engine": "chromium",
+      "version": "160.0.8195.19",
+      "slug": "acme",
+      "notification": true,
+      "tour": true,
+      "preferences": true,
+      "help": true,
+      "brandingPreview": true,
+      "csv": {
+        "filename": "tenantos-demo-usage-acme-2026-12-01-to-2026-12-01.csv",
+        "bytes": 32
+      }
+    },
+    {
+      "engine": "chromium",
+      "version": "160.0.8195.19",
+      "slug": "globex",
+      "notification": true,
+      "tour": true,
+      "preferences": true,
+      "help": true,
+      "brandingPreview": true,
+      "csv": {
+        "filename": "tenantos-demo-usage-globex-2026-12-01-to-2026-12-01.csv",
+        "bytes": 32
+      }
+    },
+    {
+      "engine": "firefox",
+      "version": "162.0",
+      "slug": "acme",
+      "notification": true,
+      "tour": true,
+      "preferences": true,
+      "help": true,
+      "brandingPreview": true,
+      "csv": {
+        "filename": "tenantos-demo-usage-acme-2026-12-01-to-2026-12-01.csv",
+        "bytes": 32
+      }
+    },
+    {
+      "engine": "firefox",
+      "version": "162.0",
+      "slug": "globex",
+      "notification": true,
+      "tour": true,
+      "preferences": true,
+      "help": true,
+      "brandingPreview": true,
+      "csv": {
+        "filename": "tenantos-demo-usage-globex-2026-12-01-to-2026-12-01.csv",
+        "bytes": 32
+      }
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "slug": "acme",
+      "notification": true,
+      "tour": true,
+      "preferences": true,
+      "help": true,
+      "brandingPreview": true,
+      "csv": {
+        "filename": "tenantos-demo-usage-acme-2026-12-01-to-2026-12-01.csv",
+        "bytes": 32
+      }
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "slug": "globex",
+      "notification": true,
+      "tour": true,
+      "preferences": true,
+      "help": true,
+      "brandingPreview": true,
+      "csv": {
+        "filename": "tenantos-demo-usage-globex-2026-12-01-to-2026-12-01.csv",
+        "bytes": 32
+      }
+    }
+  ],
+  "errors": []
+}

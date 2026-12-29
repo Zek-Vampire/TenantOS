@@ -1,0 +1,74 @@
+{
+  "F8.1": {
+    "result": "Rejected invalid type, failed midway, cancelled retry, completed, nested drag highlight, two-file drop and named removal",
+    "checks": "Rejected invalid type, failed midway, cancelled retry, completed, nested drag highlight, two-file drop and named removal at 1280 and reduced-motion 390px"
+  },
+  "F8.2": {
+    "result": "Rejected invalid type, failed midway, cancelled retry, completed, nested drag highlight, two-file drop and named removal",
+    "checks": "Rejected invalid type, failed midway, cancelled retry, completed, nested drag highlight, two-file drop and named removal at 1280 and reduced-motion 390px"
+  },
+  "F8.3": {
+    "result": "Rejected invalid type, failed midway, cancelled retry, completed, nested drag highlight, two-file drop and named removal",
+    "checks": "Rejected invalid type, failed midway, cancelled retry, completed, nested drag highlight, two-file drop and named removal at 1280 and reduced-motion 390px"
+  },
+  "FX02-08": {
+    "result": "Rejected invalid type, failed midway, cancelled retry, completed, nested drag highlight, two-file drop and named removal",
+    "checks": "Rejected invalid type, failed midway, cancelled retry, completed, nested drag highlight, two-file drop and named removal at 1280 and reduced-motion 390px"
+  },
+  "FX09-04": {
+    "result": "Rejected invalid type, failed midway, cancelled retry, completed, nested drag highlight, two-file drop and named removal",
+    "checks": "Rejected invalid type, failed midway, cancelled retry, completed, nested drag highlight, two-file drop and named removal at 1280 and reduced-motion 390px"
+  },
+  "F7.2": {
+    "result": "Escape restored focus and ArrowDown skipped disabled item",
+    "checks": "Escape restored focus and ArrowDown skipped disabled item at 1280 and reduced-motion 390px"
+  },
+  "FX07-06": {
+    "result": "Escape restored focus and ArrowDown skipped disabled item",
+    "checks": "Escape restored focus and ArrowDown skipped disabled item at 1280 and reduced-motion 390px"
+  },
+  "F7.3": {
+    "result": "Roving focus wrapped to Activity",
+    "checks": "Roving focus wrapped to Activity at 1280 and reduced-motion 390px"
+  },
+  "F7.4": {
+    "result": "Expanded monthly billing disclosure",
+    "checks": "Expanded monthly billing disclosure at 1280 and reduced-motion 390px"
+  },
+  "F7.1": {
+    "result": "Modal Escape restored trigger, reopened and selected Remove",
+    "checks": "Modal Escape restored trigger, reopened and selected Remove at 1280 and reduced-motion 390px"
+  },
+  "FX07-01": {
+    "result": "Modal Escape restored trigger, reopened and selected Billing",
+    "checks": "Modal Escape restored trigger, reopened and selected Billing at 1280 and reduced-motion 390px"
+  },
+  "FX07-02": {
+    "result": "Modal Escape restored trigger, reopened and selected Billing",
+    "checks": "Modal Escape restored trigger, reopened and selected Billing at 1280 and reduced-motion 390px"
+  },
+  "FX07-07": {
+    "result": "Modal Escape restored trigger, reopened and selected Remove",
+    "checks": "Modal Escape restored trigger, reopened and selected Remove at 1280 and reduced-motion 390px"
+  },
+  "FX01-02": {
+    "result": "Modal Escape restored trigger, reopened and selected Billing",
+    "checks": "Modal Escape restored trigger, reopened and selected Billing at 1280 and reduced-motion 390px"
+  },
+  "F3.4": {
+    "result": "Keyboard shortcut, wrap, activation, permission filter, empty result and Escape return",
+    "checks": "Keyboard shortcut, wrap, activation, permission filter, empty result and Escape return at 1280 and reduced-motion 390px"
+  },
+  "FX01-03": {
+    "result": "Keyboard shortcut, wrap, activation, permission filter, empty result and Escape return",
+    "checks": "Keyboard shortcut, wrap, activation, permission filter, empty result and Escape return at 1280 and reduced-motion 390px"
+  },
+  "F9.1": {
+    "result": "Three columns, keyboard start, completion and reopen, pointer drag to Done",
+    "checks": "Three columns, keyboard start, completion and reopen, pointer drag to Done at 1280 and reduced-motion 390px"
+  },
+  "FX04-03": {
+    "result": "Three columns, keyboard start, completion and reopen, pointer drag to Done",
+    "checks": "Three columns, keyboard start, completion and reopen, pointer drag to Done at 1280 and reduced-motion 390px"
+  }
+}

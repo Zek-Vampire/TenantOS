@@ -1,0 +1,30 @@
+[
+  {
+    "slug": "acme",
+    "width": 1440,
+    "keyboard": true,
+    "tap": true,
+    "titles": true
+  },
+  {
+    "slug": "acme",
+    "width": 320,
+    "keyboard": true,
+    "tap": true,
+    "titles": true
+  },
+  {
+    "slug": "globex",
+    "width": 1440,
+    "keyboard": true,
+    "tap": true,
+    "titles": true
+  },
+  {
+    "slug": "globex",
+    "width": 320,
+    "keyboard": true,
+    "tap": true,
+    "titles": true
+  }
+]

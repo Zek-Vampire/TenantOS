@@ -1,0 +1,134 @@
+{
+  "R17-001": {
+    "effect": "Filter and insert saved prompts",
+    "no-preference": {
+      "before": "Local only · no model or remote tools\nBrowse prompts\nDraft\nSave locally\n2 saved prompts",
+      "end": "Local only · no model or remote tools\nBrowse prompts\nDraft\nSave locally\n3 saved prompts"
+    },
+    "reduce": {
+      "before": "Local only · no model or remote tools\nBrowse prompts\nDraft\nSave locally\n2 saved prompts",
+      "end": "Local only · no model or remote tools\nBrowse prompts\nDraft\nSave locally\n3 saved prompts"
+    }
+  },
+  "R17-002": {
+    "effect": "Create and toggle instructions",
+    "no-preference": {
+      "before": "Local only · no model or remote tools\nBrowse instructions\nDraft\nSave locally",
+      "end": "Local only · no model or remote tools\nBrowse instructions\nDraft\nSave locally\nSummarize roles"
+    },
+    "reduce": {
+      "before": "Local only · no model or remote tools\nBrowse instructions\nDraft\nSave locally",
+      "end": "Local only · no model or remote tools\nBrowse instructions\nDraft\nSave locally\nSummarize roles"
+    }
+  },
+  "R17-003": {
+    "effect": "GPU avatar warp",
+    "no-preference": {
+      "before": "Local only · no model or remote tools\nStart warp",
+      "end": "Local only · no model or remote tools\nStart warp"
+    },
+    "reduce": {
+      "before": "Local only · no model or remote tools\nStart warp\nStatic avatar",
+      "end": "Local only · no model or remote tools\nStart warp\nStatic avatar"
+    }
+  },
+  "R17-004": {
+    "effect": "Commit validated local suggestion",
+    "no-preference": {
+      "before": "Local only · no model or remote tools\nTrim extra spaces\nSuggested title\nApply suggestion",
+      "end": "Local only · no model or remote tools\nTrim extra spaces\nSuggested title\nApply suggestion\nSaved locally · Access"
+    },
+    "reduce": {
+      "before": "Local only · no model or remote tools\nTrim extra spaces\nSuggested title\nApply suggestion",
+      "end": "Local only · no model or remote tools\nTrim extra spaces\nSuggested title\nApply suggestion\nSaved locally · Access"
+    }
+  },
+  "R17-005": {
+    "effect": "SVG speech tail",
+    "no-preference": {
+      "before": "Local only · no model or remote tools\nSpeech",
+      "end": "Local only · no model or remote tools\nSpeech\n\nReview"
+    },
+    "reduce": {
+      "before": "Local only · no model or remote tools\nSpeech",
+      "end": "Local only · no model or remote tools\nSpeech\n\nReview"
+    }
+  },
+  "R17-006": {
+    "effect": "Package command switch and copy",
+    "no-preference": {
+      "before": "Local only · no model or remote tools\nPackage manager\nnpm\npnpm\nyarn\nnpm run build\nCopy command",
+      "end": "Local only · no model or remote tools\nPackage manager\nnpm\npnpm\nyarn\npnpm build\nCopy command\nCopied"
+    },
+    "reduce": {
+      "before": "Local only · no model or remote tools\nPackage manager\nnpm\npnpm\nyarn\nnpm run build\nCopy command",
+      "end": "Local only · no model or remote tools\nPackage manager\nnpm\npnpm\nyarn\npnpm build\nCopy command\nCopied"
+    }
+  },
+  "R17-007": {
+    "effect": "Computed local terminal",
+    "no-preference": {
+      "before": "Local only · no model or remote tools\nLocal input\nUppercase\nLength",
+      "end": "Local only · no model or remote tools\nLocal input\nUppercase\nLength\n$ Uppercase\nATLAS"
+    },
+    "reduce": {
+      "before": "Local only · no model or remote tools\nLocal input\nUppercase\nLength",
+      "end": "Local only · no model or remote tools\nLocal input\nUppercase\nLength\n$ Uppercase\nATLAS"
+    }
+  },
+  "R17-008": {
+    "effect": "Sticky chat history",
+    "no-preference": {
+      "before": "Local only · no model or remote tools\n\nLocal entry 1\n\nLocal entry 2\n\nLocal entry 3\n\nLocal entry 4\n\nLocal entry 5\n\nLocal entry 6\n\nLocal entry 7\n\nLocal entry 8\n\nMessage\nPost locally",
+      "end": "Local only · no model or remote tools\n\nLocal entry 1\n\nLocal entry 2\n\nLocal entry 3\n\nLocal entry 4\n\nLocal entry 5\n\nLocal entry 6\n\nLocal entry 7\n\nLocal entry 8\n\nReview team\n\nMessage\nPost locally"
+    },
+    "reduce": {
+      "before": "Local only · no model or remote tools\n\nLocal entry 1\n\nLocal entry 2\n\nLocal entry 3\n\nLocal entry 4\n\nLocal entry 5\n\nLocal entry 6\n\nLocal entry 7\n\nLocal entry 8\n\nMessage\nPost locally",
+      "end": "Local only · no model or remote tools\n\nLocal entry 1\n\nLocal entry 2\n\nLocal entry 3\n\nLocal entry 4\n\nLocal entry 5\n\nLocal entry 6\n\nLocal entry 7\n\nLocal entry 8\n\nReview team\n\nMessage\nPost locally"
+    }
+  },
+  "R17-009": {
+    "effect": "Enter message",
+    "no-preference": {
+      "before": "Local only · no model or remote tools\nMessage\nPost locally",
+      "end": "Local only · no model or remote tools\n\nReview team\n\nMessage\nPost locally"
+    },
+    "reduce": {
+      "before": "Local only · no model or remote tools\nMessage\nPost locally",
+      "end": "Local only · no model or remote tools\n\nReview team\n\nMessage\nPost locally"
+    }
+  },
+  "R17-010": {
+    "effect": "Read local file stream",
+    "no-preference": {
+      "before": "Local only · no model or remote tools\nLocal text stream",
+      "end": "Local only · no model or remote tools\nLocal text stream\nRead 11 bytes\nLocal bytes"
+    },
+    "reduce": {
+      "before": "Local only · no model or remote tools\nLocal text stream",
+      "end": "Local only · no model or remote tools\nLocal text stream\nRead 11 bytes\nLocal bytes"
+    }
+  },
+  "R17-011": {
+    "effect": "Message reaction",
+    "no-preference": {
+      "before": "Local only · no model or remote tools\n\nAccess report prepared\n\nHelpful\nNo reactions",
+      "end": "Local only · no model or remote tools\n\nAccess report prepared\n\nHelpful\n1 reaction"
+    },
+    "reduce": {
+      "before": "Local only · no model or remote tools\n\nAccess report prepared\n\nHelpful\nNo reactions",
+      "end": "Local only · no model or remote tools\n\nAccess report prepared\n\nHelpful\n1 reaction"
+    }
+  },
+  "R17-012": {
+    "effect": "Local analysis card",
+    "no-preference": {
+      "before": "Local only · no model or remote tools\nLocal text\nAnalyze locally",
+      "end": "Local only · no model or remote tools\nLocal text\nAnalyze locally\nLocal calculation\n2 words · 11 characters"
+    },
+    "reduce": {
+      "before": "Local only · no model or remote tools\nLocal text\nAnalyze locally",
+      "end": "Local only · no model or remote tools\nLocal text\nAnalyze locally\nLocal calculation\n2 words · 11 characters"
+    }
+  }
+}

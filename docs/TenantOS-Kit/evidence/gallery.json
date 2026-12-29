@@ -1,0 +1,178 @@
+{
+  "R10-001": {
+    "effect": "Open twin shutters over image",
+    "no-preference": {
+      "before": "inset(0px 42%)",
+      "end": "inset(0px)"
+    },
+    "reduce": {
+      "before": "inset(0px 42%)",
+      "end": "inset(0px)"
+    }
+  },
+  "R10-002": {
+    "effect": "Three images rise in sequence",
+    "no-preference": {
+      "before": "matrix(1, 0, 0, 1, 0, 122.875)",
+      "end": "matrix(1, 0, 0, 1, 0, 0)"
+    },
+    "reduce": {
+      "before": "matrix(1, 0, 0, 1, 0, 122.875)",
+      "end": "matrix(1, 0, 0, 1, 0, 0)"
+    }
+  },
+  "R10-003": {
+    "effect": "Skew follows horizontal position",
+    "no-preference": {
+      "before": "matrix(0.8, 0, 0, 0.8, 0, 0)",
+      "end": "matrix(0.8, 0, 0.331371, 0.8, 0, 0)"
+    },
+    "reduce": {
+      "before": "none",
+      "end": "none"
+    }
+  },
+  "R10-004": {
+    "effect": "Cover swings flat",
+    "no-preference": {
+      "before": "matrix3d(0.631072, -0.122019, -0.441881, 0, 0.099952, 0.770397, -0.0699872, 0, 0.573576, 0, 0.819152, 0, 0, 0, 0, 1)",
+      "end": "none"
+    },
+    "reduce": {
+      "before": "matrix3d(0.631072, -0.122019, -0.441881, 0, 0.099952, 0.770397, -0.0699872, 0, 0.573576, 0, 0.819152, 0, 0, 0, 0, 1)",
+      "end": "none"
+    }
+  },
+  "R10-005": {
+    "effect": "Trailing print follows pointer",
+    "no-preference": {
+      "before": "92.9062px",
+      "end": "144px"
+    },
+    "reduce": {
+      "before": "92.9062px",
+      "end": "92.9062px"
+    }
+  },
+  "R10-006": {
+    "effect": "Spatial carousel turns one face",
+    "no-preference": {
+      "before": "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 78, 1)",
+      "end": "matrix3d(0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, -78, 0, 0, 1)"
+    },
+    "reduce": {
+      "before": "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 78, 1)",
+      "end": "matrix3d(0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, -78, 0, 0, 1)"
+    }
+  },
+  "R10-007": {
+    "effect": "Silent thumbnail preview",
+    "no-preference": {
+      "before": true,
+      "end": false
+    },
+    "reduce": {
+      "before": true,
+      "end": false
+    }
+  },
+  "R10-008": {
+    "effect": "Poster opens offline player dialog",
+    "no-preference": {
+      "before": true,
+      "end": false
+    },
+    "reduce": {
+      "before": true,
+      "end": false
+    }
+  },
+  "R10-009": {
+    "effect": "Tips advance with loading progress",
+    "no-preference": {
+      "before": "Use filters to narrow results",
+      "end": "Tab to the next field"
+    },
+    "reduce": {
+      "before": "Use filters to narrow results",
+      "end": "Tab to the next field"
+    }
+  },
+  "R10-010": {
+    "effect": "Fixed ratio resolves from skeleton",
+    "no-preference": {
+      "before": "true",
+      "end": "false"
+    },
+    "reduce": {
+      "before": "true",
+      "end": "false"
+    }
+  },
+  "R10-011": {
+    "effect": "Magnifier follows selection",
+    "no-preference": {
+      "before": "192px",
+      "end": "338px"
+    },
+    "reduce": {
+      "before": "127px",
+      "end": "208px"
+    }
+  },
+  "R10-012": {
+    "effect": "Sample pixels on a small canvas",
+    "no-preference": {
+      "before": 480,
+      "end": 24
+    },
+    "reduce": {
+      "before": 480,
+      "end": 24
+    }
+  },
+  "R10-013": {
+    "effect": "Masked blur ramps vertically",
+    "no-preference": {
+      "before": "0",
+      "end": "1"
+    },
+    "reduce": {
+      "before": "0",
+      "end": "1"
+    }
+  },
+  "R10-014": {
+    "effect": "Alternate iris and slide reveals",
+    "no-preference": {
+      "before": "circle(18%)",
+      "end": "circle(80%)"
+    },
+    "reduce": {
+      "before": "circle(18%)",
+      "end": "circle(80%)"
+    }
+  },
+  "R10-015": {
+    "effect": "Nearest print moves toward cursor",
+    "no-preference": {
+      "before": "matrix(1, 0, 0, 1, 0, -2)|matrix(1, 0, 0, 1, 0, -35)|matrix(1, 0, 0, 1, 0, -2)",
+      "end": "matrix(1, 0, 0, 1, 0, 0)|matrix(1, 0, 0, 1, 0, 0)|matrix(1, 0, 0, 1, 0, -18)"
+    },
+    "reduce": {
+      "before": "matrix(1, 0, 0, 1, 0, 0)|matrix(1, 0, 0, 1, 0, 0)|matrix(1, 0, 0, 1, 0, 0)",
+      "end": "matrix(1, 0, 0, 1, 0, 0)|matrix(1, 0, 0, 1, 0, 0)|matrix(1, 0, 0, 1, 0, 0)"
+    }
+  },
+  "R10-016": {
+    "effect": "Flip prints across two piles",
+    "no-preference": {
+      "before": "matrix(0.987688, 0.156434, -0.156434, 0.987688, -40.1328, 0)|matrix(0.994522, 0.104528, -0.104528, 0.994522, -40.1328, 0)|matrix(0.99863, 0.052336, -0.052336, 0.99863, -40.1328, 0)|matrix(1, 0, 0, 1, -40.1328, 0)",
+      "end": "matrix(0.987688, 0.156434, -0.156434, 0.987688, -40.1328, 0)|matrix(0.994522, 0.104528, -0.104528, 0.994522, -40.1328, 0)|matrix(0.99863, 0.052336, -0.052336, 0.99863, -40.1328, 0)|matrix3d(-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 40.1328, 0, 0, 1)"
+    },
+    "reduce": {
+      "before": "matrix(0.987688, 0.156434, -0.156434, 0.987688, -40.1328, 0)|matrix(0.994522, 0.104528, -0.104528, 0.994522, -40.1328, 0)|matrix(0.99863, 0.052336, -0.052336, 0.99863, -40.1328, 0)|matrix(1, 0, 0, 1, -40.1328, 0)",
+      "end": "matrix(0.987688, 0.156434, -0.156434, 0.987688, -40.1328, 0)|matrix(0.994522, 0.104528, -0.104528, 0.994522, -40.1328, 0)|matrix(0.99863, 0.052336, -0.052336, 0.99863, -40.1328, 0)|matrix3d(-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 40.1328, 0, 0, 1)"
+    }
+  }
+}

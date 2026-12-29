@@ -1,0 +1,22 @@
+[
+  {
+    "slug": "acme",
+    "query": "",
+    "reload": true,
+    "back": true,
+    "invalidIgnored": true,
+    "privateSearch": true,
+    "individualFilters": true,
+    "sortRestored": true
+  },
+  {
+    "slug": "globex",
+    "query": "?tenant=globex",
+    "reload": true,
+    "back": true,
+    "invalidIgnored": true,
+    "privateSearch": true,
+    "individualFilters": true,
+    "sortRestored": true
+  }
+]

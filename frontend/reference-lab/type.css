@@ -1,0 +1,16 @@
+.specimen{width:100%;min-height:240px;display:grid;place-items:center;overflow:hidden;font-size:clamp(26px,11cqw,76px);font-weight:800;letter-spacing:-.05em}
+.letters{display:flex;align-items:center;justify-content:center;position:relative}
+.letters span{display:inline-block;white-space:pre}
+.t16 .letters{flex-direction:column}
+:is(.t5,.t67){font-size:34px}
+:is(.t46,.t47,.t48,.t22){font-size:clamp(16px,9cqw,44px)}
+.t47 .letters,.t48 .letters{flex-wrap:wrap;justify-content:flex-start}
+.t38 .letters{overflow:hidden}
+.scrollType{width:100%;height:60px;overflow:auto;background:var(--canvas)}
+.scrollType div{height:280px;padding:10px;text-align:center}
+
+.t81 span{position:relative;color:transparent}
+.t81 span:before,.t81 span:after{content:attr(data-letter);position:absolute;inset:0;color:var(--ink);clip-path:inset(0 0 50% 0);transform:translateX(var(--offset))}
+.t81 span:after{clip-path:inset(50% 0 0);transform:translateX(calc(-1 * var(--offset)))}
+
+.t47 .letters{font-size:clamp(12px,5cqw,26px);gap:.3em;line-height:1.2}

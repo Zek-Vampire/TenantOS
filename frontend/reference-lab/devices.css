@@ -1,0 +1,25 @@
+.hardware{display:grid;gap:16px;max-width:460px;grid-template-columns:minmax(0,1fr);margin:auto;text-align:center}
+.device-frame{width:96%;margin:auto;padding:9px;background:linear-gradient(130deg,#acb7be,#576173);border-radius:16px;box-sizing:border-box}
+.screen{display:grid;align-content:center;gap:16px;background:#0b2f42;color:#e2f8fa;min-height:168px;position:relative;border-radius:10px;padding:16px 6px}
+.screen p{margin:0;animation:screen-in .22s ease-out}
+.screen strong{font-size:36px;transition:transform .22s}
+.tabs-shell,.address{background:#224965;padding:6px;font-size:12px}
+.address{border-radius:20px}
+.d2 .device-frame,.d7 .device-frame,.d9 .device-frame{max-width:182px;padding:6px;border-radius:32px}
+.d2 .screen,.d7 .screen,.d9 .screen{height:300px;border-radius:26px}
+.camera-cut{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:48px;height:14px;border-radius:14px;background:#000}
+.d7 .camera-cut{width:12px;height:12px}
+.d9 .camera-cut{top:0;width:78px;border-radius:0 0 10px 10px}
+.d4 .device-frame{max-width:184px;border-radius:42px;box-shadow:10px 0 0 -5px #db8a45}
+.d4 .screen{border-radius:34px}
+.d5 .device-frame{max-width:270px;padding:22px 22px 52px;background:#d0cabf;border-bottom:10px solid #9d948c}
+.d5 .screen{border-radius:28px;background:#203332;color:#b0f4cf}
+.d6 .device-frame{padding:5px;margin-bottom:30px;box-shadow:0 68px 0 -40px #9cabb5}
+.dock,.keys{display:flex;justify-content:center;gap:6px}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px;background:#b1bbc1;border-radius:15px}
+.keys button{padding:8px 0;min-height:42px}
+.keys [aria-pressed=true]{transform:translateY(3px);background:#134f65;color:white}
+.dock b{transition:transform .22s;padding:6px;background:#204c65}
+.dock .raised{transform:translateY(-6px)}
+.hardware.static *{animation:none!important;transition:none!important}
+@keyframes screen-in{from{opacity:0;transform:translateX(10px)}}

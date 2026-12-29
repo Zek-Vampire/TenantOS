@@ -1,0 +1,812 @@
+{
+  "R20-001": {
+    "effect": "Clearcoat strength",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-002": {
+    "effect": "Refracted ray density",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "7"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "7"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "7"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "7"
+      }
+    }
+  },
+  "R20-003": {
+    "effect": "Dynamic cube capture",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "5"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "5"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "5"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "5"
+      }
+    }
+  },
+  "R20-004": {
+    "effect": "Mix cube textures",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-005": {
+    "effect": "Depth fog",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-006": {
+    "effect": "Height fog",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-007": {
+    "effect": "HDR tone mapping",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-008": {
+    "effect": "Spherical harmonic probe",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-009": {
+    "effect": "Moving point light",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-010": {
+    "effect": "IES intensity distribution",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-011": {
+    "effect": "Physical point intensity",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-012": {
+    "effect": "Rectangular emitter",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-013": {
+    "effect": "Metal roughness comparison",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-014": {
+    "effect": "Generated matcap",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-015": {
+    "effect": "Quantized shading ramp",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-016": {
+    "effect": "Transmission",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "7"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "7"
+      }
+    }
+  },
+  "R20-017": {
+    "effect": "Environment reflection",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-018": {
+    "effect": "Vertex displacement",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-019": {
+    "effect": "Thickness scattering",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-020": {
+    "effect": "Silent video map",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-021": {
+    "effect": "HTML canvas texture",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-022": {
+    "effect": "Planar reflection",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "4"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "4"
+      }
+    }
+  },
+  "R20-023": {
+    "effect": "Bloom",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R20-024": {
+    "effect": "Threshold selective bloom",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R20-025": {
+    "effect": "Afterimage history",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R20-026": {
+    "effect": "Bokeh focus",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R20-027": {
+    "effect": "Screen space ambient occlusion",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R20-028": {
+    "effect": "Chromatic glitch",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R20-029": {
+    "effect": "Radial light shafts",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  },
+  "R20-030": {
+    "effect": "3D color lookup",
+    "no-preference": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    },
+    "reduce": {
+      "before": {
+        "engine": "ready",
+        "frame": "0",
+        "calls": "1"
+      },
+      "end": {
+        "engine": "ready",
+        "frame": "1",
+        "calls": "1"
+      }
+    }
+  }
+}

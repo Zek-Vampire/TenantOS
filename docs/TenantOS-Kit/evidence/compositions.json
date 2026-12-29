@@ -1,0 +1,18 @@
+{
+  "RX1": {
+    "no-preference": "Scroll narrative, 3D renderer, touch CTA and Escape",
+    "reduce": "Scroll narrative, 3D renderer, touch CTA and Escape"
+  },
+  "RX2": {
+    "no-preference": "Keyboard carousel, touch marquee and static alternative",
+    "reduce": "Keyboard carousel, touch marquee and static alternative"
+  },
+  "RX3": {
+    "no-preference": "Real local response, abort, attachment list, retained draft, retry, focus and announcements",
+    "reduce": "Real local response, abort, attachment list, retained draft, retry, focus and announcements"
+  },
+  "RX4": {
+    "no-preference": "Project navigation by touch and keyboard",
+    "reduce": "Project navigation by touch and keyboard"
+  }
+}

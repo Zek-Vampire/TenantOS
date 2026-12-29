@@ -1,0 +1,13 @@
+.chat-study,.chat-study form{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;max-width:400px;margin:auto}
+.chat-study :is(textarea,input:not([type=checkbox]),select){width:100%;min-width:0;box-sizing:border-box;padding:10px}
+.chat-study dialog{width:min(360px,90vw)}
+.chat-study dialog>*{display:block;margin-block:8px}
+.chat-study canvas{width:148px;height:148px;border-radius:50%;background:linear-gradient(120deg,#337e9d,#65d8bc)}
+.chat-study :is(.bubble,output,.analysis-result,pre){animation:chat-entry .22s ease-out}
+.chat-study .bubble{background:#164866;color:white;border-radius:15px;padding:12px;position:relative}
+.chat-study .bubble svg{position:absolute;left:18px;bottom:-12px}
+.chat-study pre{white-space:pre-wrap;max-height:240px;overflow:auto}
+.chat-study .suggestion{padding:18px;border-radius:16px;border:1px solid;box-shadow:0 5px #578798,0 10px #376778}
+.chat-study .transcript{height:176px;overflow:auto;padding:10px}
+.chat-study.static *{animation:none!important}
+@keyframes chat-entry{from{opacity:.2;transform:translateY(8px)}}

@@ -1,0 +1,8 @@
+.vector-study{max-width:340px;margin:auto}
+.vector-space{position:relative;background:#092333;border-radius:12px}
+.vector-space svg{display:block;width:100%}
+.vector-space input{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:68%;min-width:0}
+.vector-study label{display:block}
+.vector-study input[type=range]{width:95%}
+.vector-scroll{height:48px;overflow-y:auto}
+.vector-scroll p{height:180px}

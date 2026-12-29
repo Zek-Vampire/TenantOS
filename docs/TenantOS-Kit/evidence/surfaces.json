@@ -1,0 +1,170 @@
+{
+  "R02-001": {
+    "result": "Multi-tile feature grid. · 8 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R02-002": {
+    "result": "Gradient-accented feature layout. · 4 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R02-003": {
+    "result": "Compact three-tile layout. · 3 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R02-004": {
+    "result": "Illustrated feature grid. · 4 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R02-005": {
+    "result": "Code-focused marketing feature. · 2 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R02-006": {
+    "result": "Social proof grid. · 6 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R02-007": {
+    "result": "Modular feature tiles. · 5 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R02-008": {
+    "result": "Feature overview tiles. · 4 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R02-009": {
+    "result": "Variable-height layout. · 6 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R02-010": {
+    "result": "Product capability display. · 4 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R02-011": {
+    "result": "Grid hover and entrance motion.  [Port if needed] · 6 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-001": {
+    "result": "Comment-oriented card. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-002": {
+    "result": "Cards spread apart. · 3 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-003": {
+    "result": "Layered card arrangement. · 3 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-004": {
+    "result": "Project summary. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-005": {
+    "result": "Collaboration content. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-006": {
+    "result": "Two-sided reveal. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-007": {
+    "result": "Luminous surface. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-008": {
+    "result": "LED-inspired display. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-009": {
+    "result": "Changing card copy. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-010": {
+    "result": "Restrained content container. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-011": {
+    "result": "Cutout-shaped surface. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-012": {
+    "result": "Textured panel. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-013": {
+    "result": "Shifting card interaction. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-014": {
+    "result": "Folded visual surface. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-015": {
+    "result": "Depth through shadows. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-016": {
+    "result": "Organic visual treatment. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-017": {
+    "result": "Compact organic surface. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-018": {
+    "result": "Theme-aware card. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-019": {
+    "result": "Animated edge. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-020": {
+    "result": "Expands to more detail. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-021": {
+    "result": "Pointer-driven perspective. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-022": {
+    "result": "Interactive highlight. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-023": {
+    "result": "Luminous perimeter. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-024": {
+    "result": "Specular hover response. · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-025": {
+    "result": "Pointer-following radial illumination.  [Source file] · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-026": {
+    "result": "Light confined to edge.  [Source file] · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-027": {
+    "result": "Shared light across cards.  [Source file] · 3 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-028": {
+    "result": "Translucent surface with tilt.  [Source file] · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-029": {
+    "result": "Frosted surface.  [Source file] · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-030": {
+    "result": "Perspective hover.  [Source file] · 1 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  },
+  "R03-031": {
+    "result": "Scroll-driven spatial stack.  [Port if needed] · 3 selectable surfaces",
+    "checks": "Keyboard select and deselect, pointer hover, no reduced-mode animations or page overflow"
+  }
+}

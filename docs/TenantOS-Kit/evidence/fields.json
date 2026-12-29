@@ -1,0 +1,190 @@
+{
+  "R06-001": {
+    "result": "R06-001 · frame changed and reached 100%",
+    "checks": "Moving connection or light path. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-002": {
+    "result": "R06-002 · frame changed and reached 100%",
+    "checks": "Soft blurred ambient shape. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-003": {
+    "result": "R06-003 · frame changed and reached 100%",
+    "checks": "Flocking simulation. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-004": {
+    "result": "R06-004 · frame changed and reached 100%",
+    "checks": "Diagonal pattern. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-005": {
+    "result": "R06-005 · frame changed and reached 100%",
+    "checks": "Dotted background. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-006": {
+    "result": "R06-006 · frame changed and reached 100%",
+    "checks": "Grid pattern. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-007": {
+    "result": "R06-007 · frame changed and reached 100%",
+    "checks": "Reactive grid. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-008": {
+    "result": "R06-008 · frame changed and reached 100%",
+    "checks": "Drifting colors. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-009": {
+    "result": "R06-009 · frame changed and reached 100%",
+    "checks": "Animated star streaks. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-010": {
+    "result": "R06-010 · frame changed and reached 100%",
+    "checks": "Zigzag pattern. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-011": {
+    "result": "R06-011 · frame changed and reached 100%",
+    "checks": "Light moving across grid. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-012": {
+    "result": "R06-012 · frame changed and reached 100%",
+    "checks": "Recursive geometric pattern. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-013": {
+    "result": "R06-013 · frame changed and reached 100%",
+    "checks": "Canvas-rendered pattern. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-014": {
+    "result": "R06-014 · frame changed and reached 100%",
+    "checks": "Striped layout guides. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-015": {
+    "result": "R06-015 · frame changed and reached 100%",
+    "checks": "Vector decorative shapes. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-016": {
+    "result": "R06-016 · frame changed and reached 100%",
+    "checks": "Moving vector shapes. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-017": {
+    "result": "R06-017 · frame changed and reached 100%",
+    "checks": "Decorative vector bands. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-018": {
+    "result": "R06-018 · frame changed and reached 100%",
+    "checks": "Surface texture. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-019": {
+    "result": "R06-019 · frame changed and reached 100%",
+    "checks": "Textured overlay. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-020": {
+    "result": "R06-020 · frame changed and reached 100%",
+    "checks": "Colored dot field. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-021": {
+    "result": "R06-021 · frame changed and reached 100%",
+    "checks": "Moving SVG ribbons. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-022": {
+    "result": "R06-022 · frame changed and reached 100%",
+    "checks": "Animated equalizer-like bars. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-023": {
+    "result": "R06-023 · frame changed and reached 100%",
+    "checks": "Dithered wave field. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-024": {
+    "result": "R06-024 · frame changed and reached 100%",
+    "checks": "Moving grid accents. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-025": {
+    "result": "R06-025 · frame changed and reached 100%",
+    "checks": "Dotted backdrop. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-026": {
+    "result": "R06-026 · frame changed and reached 100%",
+    "checks": "Changing cell illumination. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-027": {
+    "result": "R06-027 · frame changed and reached 100%",
+    "checks": "Geometric backdrop. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-028": {
+    "result": "R06-028 · frame changed and reached 100%",
+    "checks": "Hexagonal grid. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-029": {
+    "result": "R06-029 · frame changed and reached 100%",
+    "checks": "Pointer-responsive grid. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-030": {
+    "result": "R06-030 · frame changed and reached 100%",
+    "checks": "Radiating highlights. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-031": {
+    "result": "R06-031 · frame changed and reached 100%",
+    "checks": "Grain overlay. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-032": {
+    "result": "R06-032 · frame changed and reached 100%",
+    "checks": "Perspective grid. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-033": {
+    "result": "R06-033 · frame changed and reached 100%",
+    "checks": "Expanding rings. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-034": {
+    "result": "R06-034 · frame changed and reached 100%",
+    "checks": "Striped background. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-035": {
+    "result": "R06-035 · frame changed and reached 100%",
+    "checks": "Moving streaks. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-036": {
+    "result": "R06-036 · frame changed and reached 100%",
+    "checks": "Warped surface. · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-037": {
+    "result": "R06-037 · frame changed and reached 100%",
+    "checks": "Flowing colored light.  [Source file] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-038": {
+    "result": "R06-038 · frame changed and reached 100%",
+    "checks": "Focused ambient light.  [Source file] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-039": {
+    "result": "R06-039 · frame changed and reached 100%",
+    "checks": "Moving streaks.  [Source file] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-040": {
+    "result": "R06-040 · frame changed and reached 100%",
+    "checks": "Grid field.  [Source file] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-041": {
+    "result": "R06-041 · frame changed and reached 100%",
+    "checks": "Interactive color field.  [Source file] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-042": {
+    "result": "R06-042 · frame changed and reached 100%",
+    "checks": "Extended grid backdrop.  [Source file] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-043": {
+    "result": "R06-043 · frame changed and reached 100%",
+    "checks": "Soft gradient layer.  [Source file] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-044": {
+    "result": "R06-044 · frame changed and reached 100%",
+    "checks": "Animated color mesh.  [Source file] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-045": {
+    "result": "R06-045 · frame changed and reached 100%",
+    "checks": "Repeating dots.  [Source file] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-046": {
+    "result": "R06-046 · frame changed and reached 100%",
+    "checks": "Repeating grid.  [Source file] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  },
+  "R06-047": {
+    "result": "R06-047 · frame changed and reached 100%",
+    "checks": "Surface grain.  [Source file] · pixel or SVG change, play/hold, static keyboard frames at desktop and reduced 320px"
+  }
+}

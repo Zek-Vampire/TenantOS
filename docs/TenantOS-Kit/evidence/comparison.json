@@ -1,0 +1,777 @@
+{
+  "docs/ui-screenshots/desktop/additional-pages.png": {
+    "after": [
+      1440,
+      1000
+    ],
+    "before": [
+      1440,
+      1000
+    ],
+    "pixelsAbove8": 1641
+  },
+  "docs/ui-screenshots/desktop/billing-dark.png": {
+    "after": [
+      1440,
+      1076
+    ],
+    "before": [
+      1440,
+      1014
+    ],
+    "pixelsAbove8": 57115
+  },
+  "docs/ui-screenshots/desktop/billing-denied.png": {
+    "after": [
+      1440,
+      1000
+    ],
+    "before": [
+      1440,
+      1000
+    ],
+    "pixelsAbove8": 1603
+  },
+  "docs/ui-screenshots/desktop/billing.png": {
+    "after": [
+      1440,
+      1076
+    ],
+    "before": [
+      1440,
+      1014
+    ],
+    "pixelsAbove8": 111614
+  },
+  "docs/ui-screenshots/desktop/branding-dark.png": {
+    "after": [
+      1440,
+      1000
+    ],
+    "before": [
+      1440,
+      1000
+    ],
+    "pixelsAbove8": 5423
+  },
+  "docs/ui-screenshots/desktop/branding.png": {
+    "after": [
+      1440,
+      1000
+    ],
+    "before": [
+      1440,
+      1000
+    ],
+    "pixelsAbove8": 3624
+  },
+  "docs/ui-screenshots/desktop/dashboard-dark.png": {
+    "after": [
+      1440,
+      1121
+    ],
+    "before": [
+      1440,
+      1121
+    ],
+    "pixelsAbove8": 7487
+  },
+  "docs/ui-screenshots/desktop/dashboard.png": {
+    "after": [
+      1440,
+      1121
+    ],
+    "before": [
+      1440,
+      1121
+    ],
+    "pixelsAbove8": 5430
+  },
+  "docs/ui-screenshots/desktop/feature-flags.png": {
+    "after": [
+      1440,
+      1000
+    ],
+    "before": [
+      1440,
+      1000
+    ],
+    "pixelsAbove8": 3624
+  },
+  "docs/ui-screenshots/desktop/globex-branding.png": {
+    "after": [
+      1440,
+      1000
+    ],
+    "before": [
+      1440,
+      1000
+    ],
+    "pixelsAbove8": 3699
+  },
+  "docs/ui-screenshots/desktop/globex-dashboard.png": {
+    "after": [
+      1440,
+      1121
+    ],
+    "before": [
+      1440,
+      1121
+    ],
+    "pixelsAbove8": 5566
+  },
+  "docs/ui-screenshots/desktop/globex-login.png": {
+    "after": [
+      1440,
+      1000
+    ],
+    "before": [
+      1440,
+      1000
+    ],
+    "pixelsAbove8": 5244
+  },
+  "docs/ui-screenshots/desktop/invite-user.png": {
+    "after": [
+      1440,
+      1000
+    ],
+    "before": [
+      1440,
+      1000
+    ],
+    "pixelsAbove8": 4223
+  },
+  "docs/ui-screenshots/desktop/login-validation.png": {
+    "after": [
+      1440,
+      1000
+    ],
+    "before": [
+      1440,
+      1000
+    ],
+    "pixelsAbove8": 5187
+  },
+  "docs/ui-screenshots/desktop/permissions.png": {
+    "after": [
+      858,
+      822
+    ],
+    "before": [
+      858,
+      822
+    ],
+    "pixelsAbove8": 55071
+  },
+  "docs/ui-screenshots/desktop/role-editor.png": {
+    "after": [
+      1440,
+      1179
+    ],
+    "before": [
+      1440,
+      1024
+    ],
+    "pixelsAbove8": 109707
+  },
+  "docs/ui-screenshots/desktop/roles-dark.png": {
+    "after": [
+      1440,
+      1079
+    ],
+    "before": [
+      1440,
+      1079
+    ],
+    "pixelsAbove8": 85695
+  },
+  "docs/ui-screenshots/desktop/roles.png": {
+    "after": [
+      1440,
+      1079
+    ],
+    "before": [
+      1440,
+      1079
+    ],
+    "pixelsAbove8": 85253
+  },
+  "docs/ui-screenshots/desktop/tenant-login-dark.png": {
+    "after": [
+      1440,
+      1000
+    ],
+    "before": [
+      1440,
+      1000
+    ],
+    "pixelsAbove8": 5255
+  },
+  "docs/ui-screenshots/desktop/tenant-login.png": {
+    "after": [
+      1440,
+      1000
+    ],
+    "before": [
+      1440,
+      1000
+    ],
+    "pixelsAbove8": 5187
+  },
+  "docs/ui-screenshots/desktop/usage-data.png": {
+    "after": [
+      1440,
+      1728
+    ],
+    "before": [
+      1440,
+      1728
+    ],
+    "pixelsAbove8": 5426
+  },
+  "docs/ui-screenshots/desktop/users-dark.png": {
+    "after": [
+      1440,
+      1000
+    ],
+    "before": [
+      1440,
+      1000
+    ],
+    "pixelsAbove8": 2953
+  },
+  "docs/ui-screenshots/desktop/users-empty.png": {
+    "after": [
+      1440,
+      1000
+    ],
+    "before": [
+      1440,
+      1000
+    ],
+    "pixelsAbove8": 5238
+  },
+  "docs/ui-screenshots/desktop/users-loading.png": {
+    "after": [
+      1440,
+      1000
+    ]
+  },
+  "docs/ui-screenshots/desktop/users-recovery.png": {
+    "after": [
+      1440,
+      1000
+    ]
+  },
+  "docs/ui-screenshots/desktop/users.png": {
+    "after": [
+      1440,
+      1000
+    ],
+    "before": [
+      1440,
+      1000
+    ],
+    "pixelsAbove8": 2525
+  },
+  "docs/ui-screenshots/desktop/workspace-launcher-dark.png": {
+    "after": [
+      1440,
+      1000
+    ],
+    "before": [
+      1440,
+      1000
+    ],
+    "pixelsAbove8": 68303
+  },
+  "docs/ui-screenshots/desktop/workspace-launcher.png": {
+    "after": [
+      1440,
+      1000
+    ],
+    "before": [
+      1440,
+      1000
+    ],
+    "pixelsAbove8": 86913
+  },
+  "docs/ui-screenshots/mobile/additional-pages.png": {
+    "after": [
+      390,
+      844
+    ],
+    "before": [
+      390,
+      844
+    ],
+    "pixelsAbove8": 327
+  },
+  "docs/ui-screenshots/mobile/billing-dark.png": {
+    "after": [
+      390,
+      1542
+    ],
+    "before": [
+      390,
+      1480
+    ],
+    "pixelsAbove8": 43888
+  },
+  "docs/ui-screenshots/mobile/billing-denied.png": {
+    "after": [
+      390,
+      844
+    ],
+    "before": [
+      390,
+      844
+    ],
+    "pixelsAbove8": 357
+  },
+  "docs/ui-screenshots/mobile/billing.png": {
+    "after": [
+      390,
+      1542
+    ],
+    "before": [
+      390,
+      1480
+    ],
+    "pixelsAbove8": 57348
+  },
+  "docs/ui-screenshots/mobile/branding-dark.png": {
+    "after": [
+      390,
+      1532
+    ],
+    "before": [
+      390,
+      1532
+    ],
+    "pixelsAbove8": 3553
+  },
+  "docs/ui-screenshots/mobile/branding.png": {
+    "after": [
+      390,
+      1532
+    ],
+    "before": [
+      390,
+      1532
+    ],
+    "pixelsAbove8": 2270
+  },
+  "docs/ui-screenshots/mobile/dashboard-dark.png": {
+    "after": [
+      390,
+      1872
+    ],
+    "before": [
+      390,
+      1822
+    ],
+    "pixelsAbove8": 93863
+  },
+  "docs/ui-screenshots/mobile/dashboard.png": {
+    "after": [
+      390,
+      1872
+    ],
+    "before": [
+      390,
+      1822
+    ],
+    "pixelsAbove8": 152311
+  },
+  "docs/ui-screenshots/mobile/feature-flags.png": {
+    "after": [
+      390,
+      844
+    ],
+    "before": [
+      390,
+      844
+    ],
+    "pixelsAbove8": 2432
+  },
+  "docs/ui-screenshots/mobile/globex-branding.png": {
+    "after": [
+      390,
+      1532
+    ],
+    "before": [
+      390,
+      1532
+    ],
+    "pixelsAbove8": 2307
+  },
+  "docs/ui-screenshots/mobile/globex-dashboard.png": {
+    "after": [
+      390,
+      1872
+    ],
+    "before": [
+      390,
+      1822
+    ],
+    "pixelsAbove8": 152747
+  },
+  "docs/ui-screenshots/mobile/globex-login.png": {
+    "after": [
+      390,
+      844
+    ],
+    "before": [
+      390,
+      844
+    ],
+    "pixelsAbove8": 54336
+  },
+  "docs/ui-screenshots/mobile/invite-user.png": {
+    "after": [
+      390,
+      844
+    ],
+    "before": [
+      390,
+      844
+    ],
+    "pixelsAbove8": 16533
+  },
+  "docs/ui-screenshots/mobile/login-validation.png": {
+    "after": [
+      390,
+      844
+    ],
+    "before": [
+      390,
+      844
+    ],
+    "pixelsAbove8": 64293
+  },
+  "docs/ui-screenshots/mobile/mobile-nav.png": {
+    "after": [
+      390,
+      844
+    ],
+    "before": [
+      390,
+      844
+    ],
+    "pixelsAbove8": 8781
+  },
+  "docs/ui-screenshots/mobile/permissions.png": {
+    "after": [
+      358,
+      1166
+    ],
+    "before": [
+      358,
+      1166
+    ],
+    "pixelsAbove8": 55700
+  },
+  "docs/ui-screenshots/mobile/role-editor.png": {
+    "after": [
+      390,
+      1939
+    ],
+    "before": [
+      390,
+      1763
+    ],
+    "pixelsAbove8": 123658
+  },
+  "docs/ui-screenshots/mobile/roles-dark.png": {
+    "after": [
+      390,
+      1823
+    ],
+    "before": [
+      390,
+      1823
+    ],
+    "pixelsAbove8": 71392
+  },
+  "docs/ui-screenshots/mobile/roles.png": {
+    "after": [
+      390,
+      1823
+    ],
+    "before": [
+      390,
+      1823
+    ],
+    "pixelsAbove8": 71264
+  },
+  "docs/ui-screenshots/mobile/tenant-login-dark.png": {
+    "after": [
+      390,
+      844
+    ],
+    "before": [
+      390,
+      844
+    ],
+    "pixelsAbove8": 49998
+  },
+  "docs/ui-screenshots/mobile/tenant-login.png": {
+    "after": [
+      390,
+      844
+    ],
+    "before": [
+      390,
+      844
+    ],
+    "pixelsAbove8": 54709
+  },
+  "docs/ui-screenshots/mobile/usage-data.png": {
+    "after": [
+      390,
+      2479
+    ],
+    "before": [
+      390,
+      2429
+    ],
+    "pixelsAbove8": 221798
+  },
+  "docs/ui-screenshots/mobile/users-dark.png": {
+    "after": [
+      390,
+      1253
+    ],
+    "before": [
+      390,
+      1226
+    ],
+    "pixelsAbove8": 42603
+  },
+  "docs/ui-screenshots/mobile/users-empty.png": {
+    "after": [
+      390,
+      844
+    ],
+    "before": [
+      390,
+      844
+    ],
+    "pixelsAbove8": 30957
+  },
+  "docs/ui-screenshots/mobile/users-loading.png": {
+    "after": [
+      390,
+      844
+    ]
+  },
+  "docs/ui-screenshots/mobile/users-recovery.png": {
+    "after": [
+      390,
+      844
+    ]
+  },
+  "docs/ui-screenshots/mobile/users.png": {
+    "after": [
+      390,
+      1253
+    ],
+    "before": [
+      390,
+      1226
+    ],
+    "pixelsAbove8": 54252
+  },
+  "docs/ui-screenshots/mobile/workspace-launcher-dark.png": {
+    "after": [
+      390,
+      844
+    ],
+    "before": [
+      390,
+      844
+    ],
+    "pixelsAbove8": 62638
+  },
+  "docs/ui-screenshots/mobile/workspace-launcher.png": {
+    "after": [
+      390,
+      844
+    ],
+    "before": [
+      390,
+      844
+    ],
+    "pixelsAbove8": 72389
+  },
+  "docs/ui-screenshots/tablet/additional-pages.png": {
+    "after": [
+      768,
+      1024
+    ]
+  },
+  "docs/ui-screenshots/tablet/billing-dark.png": {
+    "after": [
+      768,
+      1062
+    ]
+  },
+  "docs/ui-screenshots/tablet/billing-denied.png": {
+    "after": [
+      768,
+      1024
+    ]
+  },
+  "docs/ui-screenshots/tablet/billing.png": {
+    "after": [
+      768,
+      1062
+    ]
+  },
+  "docs/ui-screenshots/tablet/branding-dark.png": {
+    "after": [
+      768,
+      1382
+    ]
+  },
+  "docs/ui-screenshots/tablet/branding.png": {
+    "after": [
+      768,
+      1382
+    ]
+  },
+  "docs/ui-screenshots/tablet/dashboard-dark.png": {
+    "after": [
+      768,
+      1919
+    ]
+  },
+  "docs/ui-screenshots/tablet/dashboard.png": {
+    "after": [
+      768,
+      1919
+    ]
+  },
+  "docs/ui-screenshots/tablet/feature-flags.png": {
+    "after": [
+      768,
+      1024
+    ]
+  },
+  "docs/ui-screenshots/tablet/globex-branding.png": {
+    "after": [
+      768,
+      1382
+    ]
+  },
+  "docs/ui-screenshots/tablet/globex-dashboard.png": {
+    "after": [
+      768,
+      1919
+    ]
+  },
+  "docs/ui-screenshots/tablet/globex-login.png": {
+    "after": [
+      768,
+      1024
+    ]
+  },
+  "docs/ui-screenshots/tablet/invite-user.png": {
+    "after": [
+      768,
+      1024
+    ]
+  },
+  "docs/ui-screenshots/tablet/login-validation.png": {
+    "after": [
+      768,
+      1024
+    ]
+  },
+  "docs/ui-screenshots/tablet/permissions.png": {
+    "after": [
+      458,
+      904
+    ]
+  },
+  "docs/ui-screenshots/tablet/role-editor.png": {
+    "after": [
+      768,
+      1228
+    ]
+  },
+  "docs/ui-screenshots/tablet/roles-dark.png": {
+    "after": [
+      768,
+      1147
+    ]
+  },
+  "docs/ui-screenshots/tablet/roles.png": {
+    "after": [
+      768,
+      1147
+    ]
+  },
+  "docs/ui-screenshots/tablet/tenant-login-dark.png": {
+    "after": [
+      768,
+      1024
+    ]
+  },
+  "docs/ui-screenshots/tablet/tenant-login.png": {
+    "after": [
+      768,
+      1024
+    ]
+  },
+  "docs/ui-screenshots/tablet/usage-data.png": {
+    "after": [
+      768,
+      2526
+    ]
+  },
+  "docs/ui-screenshots/tablet/users-dark.png": {
+    "after": [
+      768,
+      1024
+    ]
+  },
+  "docs/ui-screenshots/tablet/users-empty.png": {
+    "after": [
+      768,
+      1024
+    ]
+  },
+  "docs/ui-screenshots/tablet/users-loading.png": {
+    "after": [
+      768,
+      1024
+    ]
+  },
+  "docs/ui-screenshots/tablet/users-recovery.png": {
+    "after": [
+      768,
+      1024
+    ]
+  },
+  "docs/ui-screenshots/tablet/users.png": {
+    "after": [
+      768,
+      1024
+    ]
+  },
+  "docs/ui-screenshots/tablet/workspace-launcher-dark.png": {
+    "after": [
+      768,
+      1024
+    ]
+  },
+  "docs/ui-screenshots/tablet/workspace-launcher.png": {
+    "after": [
+      768,
+      1024
+    ]
+  }
+}

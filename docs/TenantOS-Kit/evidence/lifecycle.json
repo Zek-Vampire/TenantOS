@@ -1,0 +1,34 @@
+[
+  {
+    "width": 1440,
+    "intervalsAfterTeardown": 1,
+    "shaderDisposed": true,
+    "hiddenFrameHeld": true,
+    "mediaStopped": true,
+    "pinDrift": 0
+  },
+  {
+    "width": 320,
+    "intervalsAfterTeardown": 1,
+    "shaderDisposed": true,
+    "hiddenFrameHeld": true,
+    "mediaStopped": true,
+    "pinDrift": 0
+  },
+  {
+    "width": 768,
+    "intervalsAfterTeardown": 1,
+    "shaderDisposed": true,
+    "hiddenFrameHeld": true,
+    "mediaStopped": true,
+    "pinDrift": 0
+  },
+  {
+    "width": 390,
+    "intervalsAfterTeardown": 1,
+    "shaderDisposed": true,
+    "hiddenFrameHeld": true,
+    "mediaStopped": true,
+    "pinDrift": 0
+  }
+]

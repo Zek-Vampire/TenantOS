@@ -1,0 +1,16 @@
+[
+  {
+    "slug": "acme",
+    "permissions": true,
+    "shortcut": true,
+    "navigation": true,
+    "return": true
+  },
+  {
+    "slug": "globex",
+    "permissions": true,
+    "shortcut": true,
+    "navigation": true,
+    "return": true
+  }
+]

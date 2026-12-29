@@ -1,0 +1,2163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TenantOS · UI Screenshot Gallery</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --bg-subtle: #f1f5f9;
+        --border: #e2e8f0;
+        --border-strong: #cbd5e1;
+        --text: #0f172a;
+        --secondary: #475569;
+        --muted: #64748b;
+        --accent: #4f46e5;
+        --accent-hover: #4338ca;
+        --accent-soft: #eef2ff;
+        --overlay: rgba(15, 23, 42, 0.8);
+        --shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        --shadow-lg: 0 24px 48px -16px rgba(15, 23, 42, 0.22);
+        --radius: 10px;
+        font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      [hidden] { display: none !important; }
+      body { margin: 0; color: var(--text); background: var(--bg); line-height: 1.5; }
+      a { color: var(--accent); }
+      button { font: inherit; cursor: pointer; }
+      img { display: block; max-width: 100%; }
+      .wrap { width: min(1480px, calc(100% - 48px)); margin: 0 auto; }
+      .topbar {
+        position: sticky; top: 0; z-index: 20;
+        display: flex; align-items: center; justify-content: space-between; gap: 16px;
+        min-height: 60px; padding: 10px 0; background: rgba(255, 255, 255, 0.92);
+        border-bottom: 1px solid var(--border); backdrop-filter: blur(8px);
+      }
+      .topbar__inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: min(1480px, calc(100% - 48px)); margin: 0 auto; }
+      .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
+      .brand__mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #0f172a; color: #fff; }
+      .brand__name { font-weight: 700; letter-spacing: -0.02em; }
+      .brand__sub { display: block; margin-top: -2px; font-size: 11px; color: var(--muted); font-weight: 500; }
+      .topnav { display: flex; align-items: center; gap: 6px; }
+      .topnav a { padding: 7px 11px; border-radius: 8px; color: var(--secondary); text-decoration: none; font-size: 13px; font-weight: 600; }
+      .topnav a:hover { background: var(--bg-subtle); color: var(--text); }
+      .hero { padding: 40px 0 10px; }
+      .hero h1 { margin: 0; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -0.035em; }
+      .hero p { max-width: 720px; margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+      .hero__meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+      .pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--secondary); font-size: 12px; font-weight: 600; }
+      .pill--accent { border-color: #c7d2fe; background: var(--accent-soft); color: var(--accent-hover); }
+      .eyebrow { display: block; margin-bottom: 2px; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+      .filters {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px;
+        margin-top: 26px; padding: 14px 16px;
+        background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+      }
+      .filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .filter__label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
+      .filter__options { display: flex; flex-wrap: wrap; gap: 4px; }
+      .chip { height: 30px; padding: 0 11px; font-size: 12.5px; font-weight: 600; color: var(--secondary); background: transparent; border: 1px solid transparent; border-radius: 7px; transition: background 150ms ease, color 150ms ease, border-color 150ms ease; }
+      .chip:hover { background: var(--bg-subtle); color: var(--text); }
+      .chip[aria-pressed='true'] { color: var(--accent-hover); background: var(--accent-soft); border-color: #c7d2fe; }
+      .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .section { padding: 26px 0 8px; }
+      .section__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+      .section__head h2 { margin: 0; font-size: 21px; letter-spacing: -0.02em; }
+      .section__count { color: var(--muted); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 18px; align-items: start; }
+      .shot { display: flex; flex-direction: column; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+      .shot__preview { position: relative; display: block; width: 100%; padding: 0; border: 0; background: var(--bg-subtle); overflow: hidden; }
+      .shot__preview img { width: 100%; aspect-ratio: 1440 / 1000; object-fit: cover; object-position: top center; transition: transform 0.25s ease; }
+      .shot__preview:hover img { transform: scale(1.015); }
+      .shot__zoom { position: absolute; right: 10px; bottom: 10px; padding: 5px 9px; border-radius: 7px; background: rgba(15, 23, 42, 0.86); color: #fff; font-size: 11px; font-weight: 600; opacity: 0; transition: opacity 0.18s ease; }
+      .shot__preview:hover .shot__zoom, .shot__preview:focus-visible .shot__zoom { opacity: 1; }
+      .shot__meta { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 13px 14px 14px; }
+      .shot__tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 3px; }
+      .tag { display: inline-flex; align-items: center; height: 19px; padding: 0 6px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg); color: var(--secondary); font-size: 10px; font-weight: 650; letter-spacing: 0.02em; }
+      .shot__meta h3 { margin: 0; font-size: 14px; letter-spacing: -0.01em; }
+      .shot__meta code { display: inline-block; max-width: 100%; padding: 1px 5px; border-radius: 5px; background: var(--bg); color: var(--secondary); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .shot__meta p { margin: 2px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+      .shot--mobile .shot__preview { width: calc(100% - 36px); max-width: 236px; margin: 18px auto 0; border: 5px solid #18181b; border-radius: 22px; background: #18181b; }
+      .shot--mobile .shot__preview img { aspect-ratio: 390 / 844; border-radius: 16px; }
+      .shot--mobile .shot__zoom { right: 8px; bottom: 8px; }
+      .empty { padding: 48px 20px; text-align: center; color: var(--muted); background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+      .footer { padding: 32px 0 48px; color: var(--muted); font-size: 12px; }
+      .footer code { padding: 2px 6px; border-radius: 5px; background: var(--surface); border: 1px solid var(--border); color: var(--secondary); }
+      .lightbox { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 18px; background: var(--overlay); }
+      .lightbox[hidden] { display: none; }
+      .lightbox__panel { display: flex; flex-direction: column; width: min(1320px, 100%); max-height: calc(100vh - 36px); background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: 0 32px 80px rgba(0, 0, 0, 0.45); }
+      .lightbox__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+      .lightbox__title { margin: 0; font-size: 16px; letter-spacing: -0.015em; }
+      .lightbox__caption { margin-top: 2px; color: var(--muted); font-size: 12px; }
+      .lightbox__close { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--secondary); font-size: 20px; line-height: 1; flex: none; }
+      .lightbox__close:hover { background: var(--bg-subtle); color: var(--text); }
+      .lightbox__body { flex: 1; min-height: 0; padding: 14px; overflow: auto; background: var(--bg-subtle); text-align: center; }
+      .lightbox__body img { display: inline-block; width: auto; max-width: 100%; height: auto; border-radius: 8px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18); }
+      .lightbox__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--border); }
+      .lightbox__nav { display: flex; flex-wrap: wrap; gap: 8px; }
+      .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 12.5px; font-weight: 600; text-decoration: none; }
+      .btn:hover { background: var(--bg-subtle); }
+      .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+      .lightbox__counter { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+      @media (max-width: 640px) {
+        .wrap, .topbar__inner { width: calc(100% - 28px); }
+        .brand__sub { display: none; }
+        .topnav a { padding: 6px 8px; font-size: 12px; }
+        .hero { padding-top: 26px; }
+        .filters { padding: 12px; gap: 12px 18px; }
+        .grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+        .lightbox { padding: 8px; }
+        .lightbox__panel { max-height: calc(100vh - 16px); border-radius: 12px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        *, *::before, *::after { transition: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar__inner">
+        <a class="brand" href="#top">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true">
+              <path d="M16 7.2L25 11.6 16 16 7 11.6 16 7.2z" fill="currentColor" />
+              <path d="M7.6 16.4L16 20.6l8.4-4.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" opacity=".62" />
+              <path d="M7.6 21.2L16 25.4l8.4-4.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" opacity=".32" />
+            </svg>
+          </span>
+          <span>
+            <span class="brand__name">TenantOS</span>
+            <span class="brand__sub">UI Screenshot Gallery</span>
+          </span>
+        </a>
+        <nav class="topnav" aria-label="Gallery sections">
+          <a href="#gallery">Screenshots</a>
+          <a href="#filters">Filters</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap" id="top">
+      <section class="hero">
+        <span class="eyebrow">Visual review</span>
+        <h1>TenantOS UI Screenshots</h1>
+        <p>Latest captured views of the TenantOS frontend, generated from deterministic mock data. Filter by viewport, theme or workspace, then open any preview to enlarge it. This page uses relative image paths and works directly from disk.</p>
+        <div class="hero__meta">
+          <span class="pill pill--accent">Generated <time datetime="2026-12-28T09:02:26.206Z">Dec 28, 2026, 2:32 PM</time></span>
+          <span class="pill">114 screenshots</span>
+          <span class="pill">44 views</span>
+          <span class="pill">Desktop 1440 × 1000</span><span class="pill">Tablet 768 × 1024</span><span class="pill">Mobile 390 × 844</span>
+          <span class="pill">2 themes</span>
+        </div>
+      </section>
+
+      <section class="filters" id="filters" aria-label="Screenshot filters">
+        
+        <div class="filter" role="group" aria-label="Filter by viewport">
+          <span class="filter__label">Viewport</span>
+          <div class="filter__options">
+            <button type="button" class="chip" data-filter-group="viewport" data-filter-value="all" aria-pressed="true">All</button>
+            <button type="button" class="chip" data-filter-group="viewport" data-filter-value="desktop" aria-pressed="false">Desktop</button><button type="button" class="chip" data-filter-group="viewport" data-filter-value="tablet" aria-pressed="false">Tablet</button><button type="button" class="chip" data-filter-group="viewport" data-filter-value="mobile" aria-pressed="false">Mobile</button>
+          </div>
+        </div>
+        
+        <div class="filter" role="group" aria-label="Filter by theme">
+          <span class="filter__label">Theme</span>
+          <div class="filter__options">
+            <button type="button" class="chip" data-filter-group="theme" data-filter-value="all" aria-pressed="true">All</button>
+            <button type="button" class="chip" data-filter-group="theme" data-filter-value="light" aria-pressed="false">Light</button><button type="button" class="chip" data-filter-group="theme" data-filter-value="dark" aria-pressed="false">Dark</button>
+          </div>
+        </div>
+        
+        <div class="filter" role="group" aria-label="Filter by workspace">
+          <span class="filter__label">Workspace</span>
+          <div class="filter__options">
+            <button type="button" class="chip" data-filter-group="tenant" data-filter-value="all" aria-pressed="true">All</button>
+            <button type="button" class="chip" data-filter-group="tenant" data-filter-value="acme" aria-pressed="false">Acme</button><button type="button" class="chip" data-filter-group="tenant" data-filter-value="globex" aria-pressed="false">Globex</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="gallery" aria-labelledby="gallery-heading">
+        <div class="section__head">
+          <div>
+            <span class="eyebrow">Gallery</span>
+            <h2 id="gallery-heading">All screenshots</h2>
+          </div>
+          <span class="section__count" id="gallery-count">Showing 114 of 114</span>
+        </div>
+        <div class="grid" id="gallery-grid">
+        <article class="shot" id="shot-desktop-workspace-launcher-light" data-viewport="desktop" data-theme="light" data-tenant="base">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/workspace-launcher.png" data-title="Workspace launcher" data-caption="Desktop · Light · localhost/" aria-label="Enlarge Workspace launcher Desktop light screenshot">
+            <img src="desktop/workspace-launcher.png" alt="Workspace launcher on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Directory</span>
+            </div>
+            <h3>Workspace launcher</h3>
+            <code>localhost/</code>
+            <p>Localhost directory that lists the configured workspaces.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-workspace-launcher-light" data-viewport="tablet" data-theme="light" data-tenant="base">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/workspace-launcher.png" data-title="Workspace launcher" data-caption="Tablet · Light · localhost/" aria-label="Enlarge Workspace launcher Tablet light screenshot">
+            <img src="tablet/workspace-launcher.png" alt="Workspace launcher on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Directory</span>
+            </div>
+            <h3>Workspace launcher</h3>
+            <code>localhost/</code>
+            <p>Localhost directory that lists the configured workspaces.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-workspace-launcher-light" data-viewport="mobile" data-theme="light" data-tenant="base">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/workspace-launcher.png" data-title="Workspace launcher" data-caption="Mobile · Light · localhost/" aria-label="Enlarge Workspace launcher Mobile light screenshot">
+            <img src="mobile/workspace-launcher.png" alt="Workspace launcher on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Directory</span>
+            </div>
+            <h3>Workspace launcher</h3>
+            <code>localhost/</code>
+            <p>Localhost directory that lists the configured workspaces.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-tenant-login-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/tenant-login.png" data-title="Tenant login" data-caption="Desktop · Light · acme.localhost/login" aria-label="Enlarge Tenant login Desktop light screenshot">
+            <img src="desktop/tenant-login.png" alt="Tenant login on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Tenant login</h3>
+            <code>acme.localhost/login</code>
+            <p>Acme workspace login shell with backend-style tenant branding.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-tenant-login-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/tenant-login.png" data-title="Tenant login" data-caption="Tablet · Light · acme.localhost/login" aria-label="Enlarge Tenant login Tablet light screenshot">
+            <img src="tablet/tenant-login.png" alt="Tenant login on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Tenant login</h3>
+            <code>acme.localhost/login</code>
+            <p>Acme workspace login shell with backend-style tenant branding.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-tenant-login-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/tenant-login.png" data-title="Tenant login" data-caption="Mobile · Light · acme.localhost/login" aria-label="Enlarge Tenant login Mobile light screenshot">
+            <img src="mobile/tenant-login.png" alt="Tenant login on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Tenant login</h3>
+            <code>acme.localhost/login</code>
+            <p>Acme workspace login shell with backend-style tenant branding.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-dashboard-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/dashboard.png" data-title="Dashboard" data-caption="Desktop · Light · acme.localhost/dashboard" aria-label="Enlarge Dashboard Desktop light screenshot">
+            <img src="desktop/dashboard.png" alt="Dashboard on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Dashboard</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>KPIs, API usage trend, recent activity, workspace details and quick actions.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-dashboard-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/dashboard.png" data-title="Dashboard" data-caption="Tablet · Light · acme.localhost/dashboard" aria-label="Enlarge Dashboard Tablet light screenshot">
+            <img src="tablet/dashboard.png" alt="Dashboard on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Dashboard</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>KPIs, API usage trend, recent activity, workspace details and quick actions.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-dashboard-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/dashboard.png" data-title="Dashboard" data-caption="Mobile · Light · acme.localhost/dashboard" aria-label="Enlarge Dashboard Mobile light screenshot">
+            <img src="mobile/dashboard.png" alt="Dashboard on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Dashboard</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>KPIs, API usage trend, recent activity, workspace details and quick actions.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-users-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/users.png" data-title="Users" data-caption="Desktop · Light · acme.localhost/users" aria-label="Enlarge Users Desktop light screenshot">
+            <img src="desktop/users.png" alt="Users on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Users</h3>
+            <code>acme.localhost/users</code>
+            <p>Searchable user table with role assignment and status badges.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-users-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/users.png" data-title="Users" data-caption="Tablet · Light · acme.localhost/users" aria-label="Enlarge Users Tablet light screenshot">
+            <img src="tablet/users.png" alt="Users on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Users</h3>
+            <code>acme.localhost/users</code>
+            <p>Searchable user table with role assignment and status badges.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-users-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/users.png" data-title="Users" data-caption="Mobile · Light · acme.localhost/users" aria-label="Enlarge Users Mobile light screenshot">
+            <img src="mobile/users.png" alt="Users on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Users</h3>
+            <code>acme.localhost/users</code>
+            <p>Searchable user table with role assignment and status badges.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-usage-data-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/usage-data.png" data-title="Daily usage data" data-caption="Desktop · Light · acme.localhost/dashboard" aria-label="Enlarge Daily usage data Desktop light screenshot">
+            <img src="desktop/usage-data.png" alt="Daily usage data on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Daily usage data</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Daily request counts alongside the chart.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-usage-data-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/usage-data.png" data-title="Daily usage data" data-caption="Tablet · Light · acme.localhost/dashboard" aria-label="Enlarge Daily usage data Tablet light screenshot">
+            <img src="tablet/usage-data.png" alt="Daily usage data on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Daily usage data</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Daily request counts alongside the chart.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-usage-data-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/usage-data.png" data-title="Daily usage data" data-caption="Mobile · Light · acme.localhost/dashboard" aria-label="Enlarge Daily usage data Mobile light screenshot">
+            <img src="mobile/usage-data.png" alt="Daily usage data on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Daily usage data</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Daily request counts alongside the chart.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-dashboard-week-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/dashboard-week.png" data-title="Usage chart · last 7 dates" data-caption="Desktop · Light · acme.localhost/dashboard" aria-label="Enlarge Usage chart · last 7 dates Desktop light screenshot">
+            <img src="desktop/dashboard-week.png" alt="Usage chart · last 7 dates on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Usage chart · last 7 dates</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Interactive usage chart with a 7-date window and previous-period comparison.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-dashboard-week-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/dashboard-week.png" data-title="Usage chart · last 7 dates" data-caption="Tablet · Light · acme.localhost/dashboard" aria-label="Enlarge Usage chart · last 7 dates Tablet light screenshot">
+            <img src="tablet/dashboard-week.png" alt="Usage chart · last 7 dates on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Usage chart · last 7 dates</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Interactive usage chart with a 7-date window and previous-period comparison.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-dashboard-week-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/dashboard-week.png" data-title="Usage chart · last 7 dates" data-caption="Mobile · Light · acme.localhost/dashboard" aria-label="Enlarge Usage chart · last 7 dates Mobile light screenshot">
+            <img src="mobile/dashboard-week.png" alt="Usage chart · last 7 dates on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Usage chart · last 7 dates</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Interactive usage chart with a 7-date window and previous-period comparison.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-dashboard-layout-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/dashboard-layout.png" data-title="Dashboard layout editor" data-caption="Desktop · Light · acme.localhost/dashboard" aria-label="Enlarge Dashboard layout editor Desktop light screenshot">
+            <img src="desktop/dashboard-layout.png" alt="Dashboard layout editor on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Dashboard layout editor</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Browser-local widget visibility and keyboard reordering controls.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-dashboard-layout-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/dashboard-layout.png" data-title="Dashboard layout editor" data-caption="Tablet · Light · acme.localhost/dashboard" aria-label="Enlarge Dashboard layout editor Tablet light screenshot">
+            <img src="tablet/dashboard-layout.png" alt="Dashboard layout editor on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Dashboard layout editor</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Browser-local widget visibility and keyboard reordering controls.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-dashboard-layout-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/dashboard-layout.png" data-title="Dashboard layout editor" data-caption="Mobile · Light · acme.localhost/dashboard" aria-label="Enlarge Dashboard layout editor Mobile light screenshot">
+            <img src="mobile/dashboard-layout.png" alt="Dashboard layout editor on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Dashboard layout editor</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Browser-local widget visibility and keyboard reordering controls.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-users-empty-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/users-empty.png" data-title="Filtered members" data-caption="Desktop · Light · acme.localhost/users" aria-label="Enlarge Filtered members Desktop light screenshot">
+            <img src="desktop/users-empty.png" alt="Filtered members on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Filtered members</h3>
+            <code>acme.localhost/users</code>
+            <p>Recover from an empty member search.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-users-empty-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/users-empty.png" data-title="Filtered members" data-caption="Tablet · Light · acme.localhost/users" aria-label="Enlarge Filtered members Tablet light screenshot">
+            <img src="tablet/users-empty.png" alt="Filtered members on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Filtered members</h3>
+            <code>acme.localhost/users</code>
+            <p>Recover from an empty member search.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-users-empty-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/users-empty.png" data-title="Filtered members" data-caption="Mobile · Light · acme.localhost/users" aria-label="Enlarge Filtered members Mobile light screenshot">
+            <img src="mobile/users-empty.png" alt="Filtered members on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Filtered members</h3>
+            <code>acme.localhost/users</code>
+            <p>Recover from an empty member search.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-invite-user-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/invite-user.png" data-title="Invite user dialog" data-caption="Desktop · Light · acme.localhost/users" aria-label="Enlarge Invite user dialog Desktop light screenshot">
+            <img src="desktop/invite-user.png" alt="Invite user dialog on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Invite user dialog</h3>
+            <code>acme.localhost/users</code>
+            <p>Invite dialog with email validation and role selection.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-invite-user-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/invite-user.png" data-title="Invite user dialog" data-caption="Tablet · Light · acme.localhost/users" aria-label="Enlarge Invite user dialog Tablet light screenshot">
+            <img src="tablet/invite-user.png" alt="Invite user dialog on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Invite user dialog</h3>
+            <code>acme.localhost/users</code>
+            <p>Invite dialog with email validation and role selection.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-invite-user-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/invite-user.png" data-title="Invite user dialog" data-caption="Mobile · Light · acme.localhost/users" aria-label="Enlarge Invite user dialog Mobile light screenshot">
+            <img src="mobile/invite-user.png" alt="Invite user dialog on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Invite user dialog</h3>
+            <code>acme.localhost/users</code>
+            <p>Invite dialog with email validation and role selection.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-roles-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/roles.png" data-title="Roles &amp; permissions" data-caption="Desktop · Light · acme.localhost/roles" aria-label="Enlarge Roles &amp; permissions Desktop light screenshot">
+            <img src="desktop/roles.png" alt="Roles &amp; permissions on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Roles &amp; permissions</h3>
+            <code>acme.localhost/roles</code>
+            <p>Role list and grouped permission editor.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-roles-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/roles.png" data-title="Roles &amp; permissions" data-caption="Tablet · Light · acme.localhost/roles" aria-label="Enlarge Roles &amp; permissions Tablet light screenshot">
+            <img src="tablet/roles.png" alt="Roles &amp; permissions on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Roles &amp; permissions</h3>
+            <code>acme.localhost/roles</code>
+            <p>Role list and grouped permission editor.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-roles-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/roles.png" data-title="Roles &amp; permissions" data-caption="Mobile · Light · acme.localhost/roles" aria-label="Enlarge Roles &amp; permissions Mobile light screenshot">
+            <img src="mobile/roles.png" alt="Roles &amp; permissions on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Roles &amp; permissions</h3>
+            <code>acme.localhost/roles</code>
+            <p>Role list and grouped permission editor.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-role-editor-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/role-editor.png" data-title="Role editor" data-caption="Desktop · Light · acme.localhost/roles" aria-label="Enlarge Role editor Desktop light screenshot">
+            <img src="desktop/role-editor.png" alt="Role editor on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Role editor</h3>
+            <code>acme.localhost/roles</code>
+            <p>Create a custom role with a permanent key and no initial grants.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-role-editor-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/role-editor.png" data-title="Role editor" data-caption="Tablet · Light · acme.localhost/roles" aria-label="Enlarge Role editor Tablet light screenshot">
+            <img src="tablet/role-editor.png" alt="Role editor on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Role editor</h3>
+            <code>acme.localhost/roles</code>
+            <p>Create a custom role with a permanent key and no initial grants.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-role-editor-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/role-editor.png" data-title="Role editor" data-caption="Mobile · Light · acme.localhost/roles" aria-label="Enlarge Role editor Mobile light screenshot">
+            <img src="mobile/role-editor.png" alt="Role editor on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Role editor</h3>
+            <code>acme.localhost/roles</code>
+            <p>Create a custom role with a permanent key and no initial grants.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-permissions-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/permissions.png" data-title="Permissions" data-caption="Desktop · Light · acme.localhost/roles" aria-label="Enlarge Permissions Desktop light screenshot">
+            <img src="desktop/permissions.png" alt="Permissions on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Permissions</h3>
+            <code>acme.localhost/roles</code>
+            <p>Review proposed permission additions to the custom Billing Manager role.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-permissions-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/permissions.png" data-title="Permissions" data-caption="Tablet · Light · acme.localhost/roles" aria-label="Enlarge Permissions Tablet light screenshot">
+            <img src="tablet/permissions.png" alt="Permissions on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Permissions</h3>
+            <code>acme.localhost/roles</code>
+            <p>Review proposed permission additions to the custom Billing Manager role.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-permissions-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/permissions.png" data-title="Permissions" data-caption="Mobile · Light · acme.localhost/roles" aria-label="Enlarge Permissions Mobile light screenshot">
+            <img src="mobile/permissions.png" alt="Permissions on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Permissions</h3>
+            <code>acme.localhost/roles</code>
+            <p>Review proposed permission additions to the custom Billing Manager role.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-billing-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/billing.png" data-title="Billing &amp; usage" data-caption="Desktop · Light · acme.localhost/billing" aria-label="Enlarge Billing &amp; usage Desktop light screenshot">
+            <img src="desktop/billing.png" alt="Billing &amp; usage on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Billing &amp; usage</h3>
+            <code>acme.localhost/billing</code>
+            <p>Subscription summary, quota meters and daily API usage charts.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-billing-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/billing.png" data-title="Billing &amp; usage" data-caption="Tablet · Light · acme.localhost/billing" aria-label="Enlarge Billing &amp; usage Tablet light screenshot">
+            <img src="tablet/billing.png" alt="Billing &amp; usage on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Billing &amp; usage</h3>
+            <code>acme.localhost/billing</code>
+            <p>Subscription summary, quota meters and daily API usage charts.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-billing-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/billing.png" data-title="Billing &amp; usage" data-caption="Mobile · Light · acme.localhost/billing" aria-label="Enlarge Billing &amp; usage Mobile light screenshot">
+            <img src="mobile/billing.png" alt="Billing &amp; usage on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Billing &amp; usage</h3>
+            <code>acme.localhost/billing</code>
+            <p>Subscription summary, quota meters and daily API usage charts.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-branding-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/branding.png" data-title="Branding &amp; features" data-caption="Desktop · Light · acme.localhost/settings" aria-label="Enlarge Branding &amp; features Desktop light screenshot">
+            <img src="desktop/branding.png" alt="Branding &amp; features on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Branding &amp; features</h3>
+            <code>acme.localhost/settings</code>
+            <p>Brand form, live preview and feature flag switches.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-branding-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/branding.png" data-title="Branding &amp; features" data-caption="Tablet · Light · acme.localhost/settings" aria-label="Enlarge Branding &amp; features Tablet light screenshot">
+            <img src="tablet/branding.png" alt="Branding &amp; features on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Branding &amp; features</h3>
+            <code>acme.localhost/settings</code>
+            <p>Brand form, live preview and feature flag switches.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-branding-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/branding.png" data-title="Branding &amp; features" data-caption="Mobile · Light · acme.localhost/settings" aria-label="Enlarge Branding &amp; features Mobile light screenshot">
+            <img src="mobile/branding.png" alt="Branding &amp; features on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Branding &amp; features</h3>
+            <code>acme.localhost/settings</code>
+            <p>Brand form, live preview and feature flag switches.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-feature-flags-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/feature-flags.png" data-title="Feature flags" data-caption="Desktop · Light · acme.localhost/settings" aria-label="Enlarge Feature flags Desktop light screenshot">
+            <img src="desktop/feature-flags.png" alt="Feature flags on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Feature flags</h3>
+            <code>acme.localhost/settings</code>
+            <p>Feature flag panel with switches and live save state.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-feature-flags-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/feature-flags.png" data-title="Feature flags" data-caption="Tablet · Light · acme.localhost/settings" aria-label="Enlarge Feature flags Tablet light screenshot">
+            <img src="tablet/feature-flags.png" alt="Feature flags on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Feature flags</h3>
+            <code>acme.localhost/settings</code>
+            <p>Feature flag panel with switches and live save state.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-feature-flags-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/feature-flags.png" data-title="Feature flags" data-caption="Mobile · Light · acme.localhost/settings" aria-label="Enlarge Feature flags Mobile light screenshot">
+            <img src="mobile/feature-flags.png" alt="Feature flags on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Feature flags</h3>
+            <code>acme.localhost/settings</code>
+            <p>Feature flag panel with switches and live save state.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-not-found-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/additional-pages.png" data-title="Not found page" data-caption="Desktop · Light · acme.localhost/this-page-does-not-exist" aria-label="Enlarge Not found page Desktop light screenshot">
+            <img src="desktop/additional-pages.png" alt="Not found page on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Not found page</h3>
+            <code>acme.localhost/this-page-does-not-exist</code>
+            <p>In-app not-found page for unknown routes inside a workspace.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-not-found-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/additional-pages.png" data-title="Not found page" data-caption="Tablet · Light · acme.localhost/this-page-does-not-exist" aria-label="Enlarge Not found page Tablet light screenshot">
+            <img src="tablet/additional-pages.png" alt="Not found page on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Not found page</h3>
+            <code>acme.localhost/this-page-does-not-exist</code>
+            <p>In-app not-found page for unknown routes inside a workspace.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-not-found-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/additional-pages.png" data-title="Not found page" data-caption="Mobile · Light · acme.localhost/this-page-does-not-exist" aria-label="Enlarge Not found page Mobile light screenshot">
+            <img src="mobile/additional-pages.png" alt="Not found page on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Not found page</h3>
+            <code>acme.localhost/this-page-does-not-exist</code>
+            <p>In-app not-found page for unknown routes inside a workspace.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-mobile-nav-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/mobile-nav.png" data-title="Mobile navigation" data-caption="Mobile · Light · acme.localhost/dashboard" aria-label="Enlarge Mobile navigation Mobile light screenshot">
+            <img src="mobile/mobile-nav.png" alt="Mobile navigation on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Mobile navigation</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Open mobile navigation drawer with workspace switcher and profile.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-notification-centre-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/notification-centre.png" data-title="Notification centre" data-caption="Desktop · Light · acme.localhost/dashboard" aria-label="Enlarge Notification centre Desktop light screenshot">
+            <img src="desktop/notification-centre.png" alt="Notification centre on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Notification centre</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Local notification centre with a derived demo notice, unread count and filters.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-notification-centre-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/notification-centre.png" data-title="Notification centre" data-caption="Tablet · Light · acme.localhost/dashboard" aria-label="Enlarge Notification centre Tablet light screenshot">
+            <img src="tablet/notification-centre.png" alt="Notification centre on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Notification centre</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Local notification centre with a derived demo notice, unread count and filters.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-notification-centre-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/notification-centre.png" data-title="Notification centre" data-caption="Mobile · Light · acme.localhost/dashboard" aria-label="Enlarge Notification centre Mobile light screenshot">
+            <img src="mobile/notification-centre.png" alt="Notification centre on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Notification centre</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Local notification centre with a derived demo notice, unread count and filters.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-notification-unread-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/notification-unread.png" data-title="Notification centre · unread filter" data-caption="Desktop · Light · acme.localhost/dashboard" aria-label="Enlarge Notification centre · unread filter Desktop light screenshot">
+            <img src="desktop/notification-unread.png" alt="Notification centre · unread filter on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Notification centre · unread filter</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Unread-only notification filter with a derived pending-invitation notice.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-notification-empty-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/notification-empty.png" data-title="Notification centre · empty state" data-caption="Desktop · Light · acme.localhost/dashboard" aria-label="Enlarge Notification centre · empty state Desktop light screenshot">
+            <img src="desktop/notification-empty.png" alt="Notification centre · empty state on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Notification centre · empty state</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Notification centre after dismissing the local notice.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-guided-tour-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/guided-tour.png" data-title="Guided tour · first step" data-caption="Desktop · Light · acme.localhost/dashboard" aria-label="Enlarge Guided tour · first step Desktop light screenshot">
+            <img src="desktop/guided-tour.png" alt="Guided tour · first step on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Guided tour · first step</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Permission-aware guided tour card over the dashboard without a blocking scrim.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-guided-tour-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/guided-tour.png" data-title="Guided tour · first step" data-caption="Tablet · Light · acme.localhost/dashboard" aria-label="Enlarge Guided tour · first step Tablet light screenshot">
+            <img src="tablet/guided-tour.png" alt="Guided tour · first step on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Guided tour · first step</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Permission-aware guided tour card over the dashboard without a blocking scrim.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-guided-tour-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/guided-tour.png" data-title="Guided tour · first step" data-caption="Mobile · Light · acme.localhost/dashboard" aria-label="Enlarge Guided tour · first step Mobile light screenshot">
+            <img src="mobile/guided-tour.png" alt="Guided tour · first step on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Guided tour · first step</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Permission-aware guided tour card over the dashboard without a blocking scrim.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-guided-tour-complete-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/guided-tour-complete.png" data-title="Guided tour · completion feedback" data-caption="Desktop · Light · acme.localhost/dashboard" aria-label="Enlarge Guided tour · completion feedback Desktop light screenshot">
+            <img src="desktop/guided-tour-complete.png" alt="Guided tour · completion feedback on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Guided tour · completion feedback</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Completion toast shown after the user finishes the guided tour.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-branding-preview-mobile-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/branding-preview-mobile.png" data-title="Brand Studio · mobile workspace preview" data-caption="Desktop · Light · acme.localhost/settings" aria-label="Enlarge Brand Studio · mobile workspace preview Desktop light screenshot">
+            <img src="desktop/branding-preview-mobile.png" alt="Brand Studio · mobile workspace preview on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Brand Studio · mobile workspace preview</h3>
+            <code>acme.localhost/settings</code>
+            <p>Brand Studio mobile-size workspace preview without saving changes.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-branding-preview-signin-dark-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/branding-preview-signin-dark.png" data-title="Brand Studio · dark sign-in preview" data-caption="Desktop · Light · acme.localhost/settings" aria-label="Enlarge Brand Studio · dark sign-in preview Desktop light screenshot">
+            <img src="desktop/branding-preview-signin-dark.png" alt="Brand Studio · dark sign-in preview on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Brand Studio · dark sign-in preview</h3>
+            <code>acme.localhost/settings</code>
+            <p>Sign-in preview using the dark preview theme and selected contrast pairs.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-branding-validation-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/branding-validation.png" data-title="Brand Studio · validation and contrast feedback" data-caption="Desktop · Light · acme.localhost/settings" aria-label="Enlarge Brand Studio · validation and contrast feedback Desktop light screenshot">
+            <img src="desktop/branding-validation.png" alt="Brand Studio · validation and contrast feedback on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Brand Studio · validation and contrast feedback</h3>
+            <code>acme.localhost/settings</code>
+            <p>Invalid hex colour feedback alongside contrast checks for selected pairs.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-branding-unsaved-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/branding-unsaved.png" data-title="Brand Studio · unsaved changes confirmation" data-caption="Desktop · Light · acme.localhost/settings" aria-label="Enlarge Brand Studio · unsaved changes confirmation Desktop light screenshot">
+            <img src="desktop/branding-unsaved.png" alt="Brand Studio · unsaved changes confirmation on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Brand Studio · unsaved changes confirmation</h3>
+            <code>acme.localhost/settings</code>
+            <p>Discard confirmation protects unsaved branding draft changes.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-preferences-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/preferences.png" data-title="Personal preferences" data-caption="Desktop · Light · acme.localhost/dashboard" aria-label="Enlarge Personal preferences Desktop light screenshot">
+            <img src="desktop/preferences.png" alt="Personal preferences on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Personal preferences</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Preference centre for appearance, table density, motion, layout reset and tour restart.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-preferences-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/preferences.png" data-title="Personal preferences" data-caption="Tablet · Light · acme.localhost/dashboard" aria-label="Enlarge Personal preferences Tablet light screenshot">
+            <img src="tablet/preferences.png" alt="Personal preferences on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Personal preferences</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Preference centre for appearance, table density, motion, layout reset and tour restart.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-preferences-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/preferences.png" data-title="Personal preferences" data-caption="Mobile · Light · acme.localhost/dashboard" aria-label="Enlarge Personal preferences Mobile light screenshot">
+            <img src="mobile/preferences.png" alt="Personal preferences on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Personal preferences</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Preference centre for appearance, table density, motion, layout reset and tour restart.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-help-centre-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/help-centre.png" data-title="Contextual help centre" data-caption="Desktop · Light · acme.localhost/dashboard" aria-label="Enlarge Contextual help centre Desktop light screenshot">
+            <img src="desktop/help-centre.png" alt="Contextual help centre on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Contextual help centre</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Searchable local help topics with guidance for the current page.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-help-centre-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/help-centre.png" data-title="Contextual help centre" data-caption="Tablet · Light · acme.localhost/dashboard" aria-label="Enlarge Contextual help centre Tablet light screenshot">
+            <img src="tablet/help-centre.png" alt="Contextual help centre on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Contextual help centre</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Searchable local help topics with guidance for the current page.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-help-centre-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/help-centre.png" data-title="Contextual help centre" data-caption="Mobile · Light · acme.localhost/dashboard" aria-label="Enlarge Contextual help centre Mobile light screenshot">
+            <img src="mobile/help-centre.png" alt="Contextual help centre on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Contextual help centre</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Searchable local help topics with guidance for the current page.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-help-shortcuts-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/help-shortcuts.png" data-title="Help centre · keyboard shortcuts" data-caption="Desktop · Light · acme.localhost/billing" aria-label="Enlarge Help centre · keyboard shortcuts Desktop light screenshot">
+            <img src="desktop/help-shortcuts.png" alt="Help centre · keyboard shortcuts on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Help centre · keyboard shortcuts</h3>
+            <code>acme.localhost/billing</code>
+            <p>Keyboard shortcut reference inside the help centre.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-account-menu-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/account-menu.png" data-title="Account and session menu" data-caption="Desktop · Light · acme.localhost/dashboard" aria-label="Enlarge Account and session menu Desktop light screenshot">
+            <img src="desktop/account-menu.png" alt="Account and session menu on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Account and session menu</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Account menu with verified session details plus Preferences, Help and tour entries.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-account-menu-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/account-menu.png" data-title="Account and session menu" data-caption="Tablet · Light · acme.localhost/dashboard" aria-label="Enlarge Account and session menu Tablet light screenshot">
+            <img src="tablet/account-menu.png" alt="Account and session menu on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Account and session menu</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Account menu with verified session details plus Preferences, Help and tour entries.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-account-menu-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/account-menu.png" data-title="Account and session menu" data-caption="Mobile · Light · acme.localhost/dashboard" aria-label="Enlarge Account and session menu Mobile light screenshot">
+            <img src="mobile/account-menu.png" alt="Account and session menu on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Account and session menu</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>Account menu with verified session details plus Preferences, Help and tour entries.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-users-loading-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/users-loading.png" data-title="Loading members" data-caption="Desktop · Light · acme.localhost/users" aria-label="Enlarge Loading members Desktop light screenshot">
+            <img src="desktop/users-loading.png" alt="Loading members on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Loading members</h3>
+            <code>acme.localhost/users</code>
+            <p>Loading a delayed members page.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-users-loading-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/users-loading.png" data-title="Loading members" data-caption="Tablet · Light · acme.localhost/users" aria-label="Enlarge Loading members Tablet light screenshot">
+            <img src="tablet/users-loading.png" alt="Loading members on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Loading members</h3>
+            <code>acme.localhost/users</code>
+            <p>Loading a delayed members page.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-users-loading-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/users-loading.png" data-title="Loading members" data-caption="Mobile · Light · acme.localhost/users" aria-label="Enlarge Loading members Mobile light screenshot">
+            <img src="mobile/users-loading.png" alt="Loading members on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Loading members</h3>
+            <code>acme.localhost/users</code>
+            <p>Loading a delayed members page.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-users-recovery-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/users-recovery.png" data-title="Page recovery" data-caption="Desktop · Light · acme.localhost/users" aria-label="Enlarge Page recovery Desktop light screenshot">
+            <img src="desktop/users-recovery.png" alt="Page recovery on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Page recovery</h3>
+            <code>acme.localhost/users</code>
+            <p>Reload action after the members page fails to load.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-users-recovery-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/users-recovery.png" data-title="Page recovery" data-caption="Tablet · Light · acme.localhost/users" aria-label="Enlarge Page recovery Tablet light screenshot">
+            <img src="tablet/users-recovery.png" alt="Page recovery on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Page recovery</h3>
+            <code>acme.localhost/users</code>
+            <p>Reload action after the members page fails to load.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-users-recovery-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/users-recovery.png" data-title="Page recovery" data-caption="Mobile · Light · acme.localhost/users" aria-label="Enlarge Page recovery Mobile light screenshot">
+            <img src="mobile/users-recovery.png" alt="Page recovery on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Page recovery</h3>
+            <code>acme.localhost/users</code>
+            <p>Reload action after the members page fails to load.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-login-validation-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/login-validation.png" data-title="Sign-in validation" data-caption="Desktop · Light · acme.localhost/login" aria-label="Enlarge Sign-in validation Desktop light screenshot">
+            <img src="desktop/login-validation.png" alt="Sign-in validation on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Sign-in validation</h3>
+            <code>acme.localhost/login</code>
+            <p>Required fields on an empty sign-in attempt.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-login-validation-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/login-validation.png" data-title="Sign-in validation" data-caption="Tablet · Light · acme.localhost/login" aria-label="Enlarge Sign-in validation Tablet light screenshot">
+            <img src="tablet/login-validation.png" alt="Sign-in validation on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Sign-in validation</h3>
+            <code>acme.localhost/login</code>
+            <p>Required fields on an empty sign-in attempt.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-login-validation-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/login-validation.png" data-title="Sign-in validation" data-caption="Mobile · Light · acme.localhost/login" aria-label="Enlarge Sign-in validation Mobile light screenshot">
+            <img src="mobile/login-validation.png" alt="Sign-in validation on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Sign-in validation</h3>
+            <code>acme.localhost/login</code>
+            <p>Required fields on an empty sign-in attempt.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-billing-denied-light" data-viewport="desktop" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/billing-denied.png" data-title="Billing access denied" data-caption="Desktop · Light · acme.localhost/billing" aria-label="Enlarge Billing access denied Desktop light screenshot">
+            <img src="desktop/billing-denied.png" alt="Billing access denied on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Billing access denied</h3>
+            <code>acme.localhost/billing</code>
+            <p>A demo Viewer signs in from a protected billing link.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-billing-denied-light" data-viewport="tablet" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/billing-denied.png" data-title="Billing access denied" data-caption="Tablet · Light · acme.localhost/billing" aria-label="Enlarge Billing access denied Tablet light screenshot">
+            <img src="tablet/billing-denied.png" alt="Billing access denied on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Billing access denied</h3>
+            <code>acme.localhost/billing</code>
+            <p>A demo Viewer signs in from a protected billing link.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-billing-denied-light" data-viewport="mobile" data-theme="light" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/billing-denied.png" data-title="Billing access denied" data-caption="Mobile · Light · acme.localhost/billing" aria-label="Enlarge Billing access denied Mobile light screenshot">
+            <img src="mobile/billing-denied.png" alt="Billing access denied on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Billing access denied</h3>
+            <code>acme.localhost/billing</code>
+            <p>A demo Viewer signs in from a protected billing link.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-workspace-launcher-dark-dark" data-viewport="desktop" data-theme="dark" data-tenant="base">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/workspace-launcher-dark.png" data-title="Workspace launcher (dark)" data-caption="Desktop · Dark · localhost/" aria-label="Enlarge Workspace launcher (dark) Desktop dark screenshot">
+            <img src="desktop/workspace-launcher-dark.png" alt="Workspace launcher (dark) on desktop, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Directory</span>
+            </div>
+            <h3>Workspace launcher (dark)</h3>
+            <code>localhost/</code>
+            <p>Localhost directory that lists the configured workspaces. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-workspace-launcher-dark-dark" data-viewport="tablet" data-theme="dark" data-tenant="base">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/workspace-launcher-dark.png" data-title="Workspace launcher (dark)" data-caption="Tablet · Dark · localhost/" aria-label="Enlarge Workspace launcher (dark) Tablet dark screenshot">
+            <img src="tablet/workspace-launcher-dark.png" alt="Workspace launcher (dark) on tablet, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Directory</span>
+            </div>
+            <h3>Workspace launcher (dark)</h3>
+            <code>localhost/</code>
+            <p>Localhost directory that lists the configured workspaces. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-workspace-launcher-dark-dark" data-viewport="mobile" data-theme="dark" data-tenant="base">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/workspace-launcher-dark.png" data-title="Workspace launcher (dark)" data-caption="Mobile · Dark · localhost/" aria-label="Enlarge Workspace launcher (dark) Mobile dark screenshot">
+            <img src="mobile/workspace-launcher-dark.png" alt="Workspace launcher (dark) on mobile, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Directory</span>
+            </div>
+            <h3>Workspace launcher (dark)</h3>
+            <code>localhost/</code>
+            <p>Localhost directory that lists the configured workspaces. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-tenant-login-dark-dark" data-viewport="desktop" data-theme="dark" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/tenant-login-dark.png" data-title="Tenant login (dark)" data-caption="Desktop · Dark · acme.localhost/login" aria-label="Enlarge Tenant login (dark) Desktop dark screenshot">
+            <img src="desktop/tenant-login-dark.png" alt="Tenant login (dark) on desktop, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Tenant login (dark)</h3>
+            <code>acme.localhost/login</code>
+            <p>Acme workspace login shell with backend-style tenant branding. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-tenant-login-dark-dark" data-viewport="tablet" data-theme="dark" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/tenant-login-dark.png" data-title="Tenant login (dark)" data-caption="Tablet · Dark · acme.localhost/login" aria-label="Enlarge Tenant login (dark) Tablet dark screenshot">
+            <img src="tablet/tenant-login-dark.png" alt="Tenant login (dark) on tablet, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Tenant login (dark)</h3>
+            <code>acme.localhost/login</code>
+            <p>Acme workspace login shell with backend-style tenant branding. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-tenant-login-dark-dark" data-viewport="mobile" data-theme="dark" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/tenant-login-dark.png" data-title="Tenant login (dark)" data-caption="Mobile · Dark · acme.localhost/login" aria-label="Enlarge Tenant login (dark) Mobile dark screenshot">
+            <img src="mobile/tenant-login-dark.png" alt="Tenant login (dark) on mobile, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Tenant login (dark)</h3>
+            <code>acme.localhost/login</code>
+            <p>Acme workspace login shell with backend-style tenant branding. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-dashboard-dark-dark" data-viewport="desktop" data-theme="dark" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/dashboard-dark.png" data-title="Dashboard (dark)" data-caption="Desktop · Dark · acme.localhost/dashboard" aria-label="Enlarge Dashboard (dark) Desktop dark screenshot">
+            <img src="desktop/dashboard-dark.png" alt="Dashboard (dark) on desktop, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Dashboard (dark)</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>KPIs, API usage trend, recent activity, workspace details and quick actions. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-dashboard-dark-dark" data-viewport="tablet" data-theme="dark" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/dashboard-dark.png" data-title="Dashboard (dark)" data-caption="Tablet · Dark · acme.localhost/dashboard" aria-label="Enlarge Dashboard (dark) Tablet dark screenshot">
+            <img src="tablet/dashboard-dark.png" alt="Dashboard (dark) on tablet, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Dashboard (dark)</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>KPIs, API usage trend, recent activity, workspace details and quick actions. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-dashboard-dark-dark" data-viewport="mobile" data-theme="dark" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/dashboard-dark.png" data-title="Dashboard (dark)" data-caption="Mobile · Dark · acme.localhost/dashboard" aria-label="Enlarge Dashboard (dark) Mobile dark screenshot">
+            <img src="mobile/dashboard-dark.png" alt="Dashboard (dark) on mobile, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Dashboard (dark)</h3>
+            <code>acme.localhost/dashboard</code>
+            <p>KPIs, API usage trend, recent activity, workspace details and quick actions. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-users-dark-dark" data-viewport="desktop" data-theme="dark" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/users-dark.png" data-title="Users (dark)" data-caption="Desktop · Dark · acme.localhost/users" aria-label="Enlarge Users (dark) Desktop dark screenshot">
+            <img src="desktop/users-dark.png" alt="Users (dark) on desktop, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Users (dark)</h3>
+            <code>acme.localhost/users</code>
+            <p>Searchable user table with role assignment and status badges. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-users-dark-dark" data-viewport="tablet" data-theme="dark" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/users-dark.png" data-title="Users (dark)" data-caption="Tablet · Dark · acme.localhost/users" aria-label="Enlarge Users (dark) Tablet dark screenshot">
+            <img src="tablet/users-dark.png" alt="Users (dark) on tablet, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Users (dark)</h3>
+            <code>acme.localhost/users</code>
+            <p>Searchable user table with role assignment and status badges. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-users-dark-dark" data-viewport="mobile" data-theme="dark" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/users-dark.png" data-title="Users (dark)" data-caption="Mobile · Dark · acme.localhost/users" aria-label="Enlarge Users (dark) Mobile dark screenshot">
+            <img src="mobile/users-dark.png" alt="Users (dark) on mobile, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Users (dark)</h3>
+            <code>acme.localhost/users</code>
+            <p>Searchable user table with role assignment and status badges. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-roles-dark-dark" data-viewport="desktop" data-theme="dark" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/roles-dark.png" data-title="Roles &amp; permissions (dark)" data-caption="Desktop · Dark · acme.localhost/roles" aria-label="Enlarge Roles &amp; permissions (dark) Desktop dark screenshot">
+            <img src="desktop/roles-dark.png" alt="Roles &amp; permissions (dark) on desktop, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Roles &amp; permissions (dark)</h3>
+            <code>acme.localhost/roles</code>
+            <p>Role list and grouped permission editor. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-roles-dark-dark" data-viewport="tablet" data-theme="dark" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/roles-dark.png" data-title="Roles &amp; permissions (dark)" data-caption="Tablet · Dark · acme.localhost/roles" aria-label="Enlarge Roles &amp; permissions (dark) Tablet dark screenshot">
+            <img src="tablet/roles-dark.png" alt="Roles &amp; permissions (dark) on tablet, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Roles &amp; permissions (dark)</h3>
+            <code>acme.localhost/roles</code>
+            <p>Role list and grouped permission editor. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-roles-dark-dark" data-viewport="mobile" data-theme="dark" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/roles-dark.png" data-title="Roles &amp; permissions (dark)" data-caption="Mobile · Dark · acme.localhost/roles" aria-label="Enlarge Roles &amp; permissions (dark) Mobile dark screenshot">
+            <img src="mobile/roles-dark.png" alt="Roles &amp; permissions (dark) on mobile, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Roles &amp; permissions (dark)</h3>
+            <code>acme.localhost/roles</code>
+            <p>Role list and grouped permission editor. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-billing-dark-dark" data-viewport="desktop" data-theme="dark" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/billing-dark.png" data-title="Billing &amp; usage (dark)" data-caption="Desktop · Dark · acme.localhost/billing" aria-label="Enlarge Billing &amp; usage (dark) Desktop dark screenshot">
+            <img src="desktop/billing-dark.png" alt="Billing &amp; usage (dark) on desktop, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Billing &amp; usage (dark)</h3>
+            <code>acme.localhost/billing</code>
+            <p>Subscription summary, quota meters and daily API usage charts. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-billing-dark-dark" data-viewport="tablet" data-theme="dark" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/billing-dark.png" data-title="Billing &amp; usage (dark)" data-caption="Tablet · Dark · acme.localhost/billing" aria-label="Enlarge Billing &amp; usage (dark) Tablet dark screenshot">
+            <img src="tablet/billing-dark.png" alt="Billing &amp; usage (dark) on tablet, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Billing &amp; usage (dark)</h3>
+            <code>acme.localhost/billing</code>
+            <p>Subscription summary, quota meters and daily API usage charts. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-billing-dark-dark" data-viewport="mobile" data-theme="dark" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/billing-dark.png" data-title="Billing &amp; usage (dark)" data-caption="Mobile · Dark · acme.localhost/billing" aria-label="Enlarge Billing &amp; usage (dark) Mobile dark screenshot">
+            <img src="mobile/billing-dark.png" alt="Billing &amp; usage (dark) on mobile, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Billing &amp; usage (dark)</h3>
+            <code>acme.localhost/billing</code>
+            <p>Subscription summary, quota meters and daily API usage charts. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-branding-dark-dark" data-viewport="desktop" data-theme="dark" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/branding-dark.png" data-title="Branding &amp; features (dark)" data-caption="Desktop · Dark · acme.localhost/settings" aria-label="Enlarge Branding &amp; features (dark) Desktop dark screenshot">
+            <img src="desktop/branding-dark.png" alt="Branding &amp; features (dark) on desktop, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Branding &amp; features (dark)</h3>
+            <code>acme.localhost/settings</code>
+            <p>Brand form, live preview and feature flag switches. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-branding-dark-dark" data-viewport="tablet" data-theme="dark" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/branding-dark.png" data-title="Branding &amp; features (dark)" data-caption="Tablet · Dark · acme.localhost/settings" aria-label="Enlarge Branding &amp; features (dark) Tablet dark screenshot">
+            <img src="tablet/branding-dark.png" alt="Branding &amp; features (dark) on tablet, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Branding &amp; features (dark)</h3>
+            <code>acme.localhost/settings</code>
+            <p>Brand form, live preview and feature flag switches. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-branding-dark-dark" data-viewport="mobile" data-theme="dark" data-tenant="acme">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/branding-dark.png" data-title="Branding &amp; features (dark)" data-caption="Mobile · Dark · acme.localhost/settings" aria-label="Enlarge Branding &amp; features (dark) Mobile dark screenshot">
+            <img src="mobile/branding-dark.png" alt="Branding &amp; features (dark) on mobile, dark theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Dark</span>
+              <span class="tag">Acme</span>
+            </div>
+            <h3>Branding &amp; features (dark)</h3>
+            <code>acme.localhost/settings</code>
+            <p>Brand form, live preview and feature flag switches. Shown in the dark theme.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-globex-login-light" data-viewport="desktop" data-theme="light" data-tenant="globex">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/globex-login.png" data-title="Globex login" data-caption="Desktop · Light · globex.localhost/login" aria-label="Enlarge Globex login Desktop light screenshot">
+            <img src="desktop/globex-login.png" alt="Globex login on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Globex</span>
+            </div>
+            <h3>Globex login</h3>
+            <code>globex.localhost/login</code>
+            <p>Globex workspace login shell on globex.localhost with its own palette.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-globex-login-light" data-viewport="tablet" data-theme="light" data-tenant="globex">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/globex-login.png" data-title="Globex login" data-caption="Tablet · Light · globex.localhost/login" aria-label="Enlarge Globex login Tablet light screenshot">
+            <img src="tablet/globex-login.png" alt="Globex login on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Globex</span>
+            </div>
+            <h3>Globex login</h3>
+            <code>globex.localhost/login</code>
+            <p>Globex workspace login shell on globex.localhost with its own palette.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-globex-login-light" data-viewport="mobile" data-theme="light" data-tenant="globex">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/globex-login.png" data-title="Globex login" data-caption="Mobile · Light · globex.localhost/login" aria-label="Enlarge Globex login Mobile light screenshot">
+            <img src="mobile/globex-login.png" alt="Globex login on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Globex</span>
+            </div>
+            <h3>Globex login</h3>
+            <code>globex.localhost/login</code>
+            <p>Globex workspace login shell on globex.localhost with its own palette.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-globex-dashboard-light" data-viewport="desktop" data-theme="light" data-tenant="globex">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/globex-dashboard.png" data-title="Globex dashboard" data-caption="Desktop · Light · globex.localhost/dashboard" aria-label="Enlarge Globex dashboard Desktop light screenshot">
+            <img src="desktop/globex-dashboard.png" alt="Globex dashboard on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Globex</span>
+            </div>
+            <h3>Globex dashboard</h3>
+            <code>globex.localhost/dashboard</code>
+            <p>Globex workspace dashboard with its own data, plan and palette.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-globex-dashboard-light" data-viewport="tablet" data-theme="light" data-tenant="globex">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/globex-dashboard.png" data-title="Globex dashboard" data-caption="Tablet · Light · globex.localhost/dashboard" aria-label="Enlarge Globex dashboard Tablet light screenshot">
+            <img src="tablet/globex-dashboard.png" alt="Globex dashboard on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Globex</span>
+            </div>
+            <h3>Globex dashboard</h3>
+            <code>globex.localhost/dashboard</code>
+            <p>Globex workspace dashboard with its own data, plan and palette.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-globex-dashboard-light" data-viewport="mobile" data-theme="light" data-tenant="globex">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/globex-dashboard.png" data-title="Globex dashboard" data-caption="Mobile · Light · globex.localhost/dashboard" aria-label="Enlarge Globex dashboard Mobile light screenshot">
+            <img src="mobile/globex-dashboard.png" alt="Globex dashboard on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Globex</span>
+            </div>
+            <h3>Globex dashboard</h3>
+            <code>globex.localhost/dashboard</code>
+            <p>Globex workspace dashboard with its own data, plan and palette.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-desktop-globex-branding-light" data-viewport="desktop" data-theme="light" data-tenant="globex">
+          <button type="button" class="shot__preview" data-lightbox data-src="desktop/globex-branding.png" data-title="Globex branding" data-caption="Desktop · Light · globex.localhost/settings" aria-label="Enlarge Globex branding Desktop light screenshot">
+            <img src="desktop/globex-branding.png" alt="Globex branding on desktop, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Desktop</span>
+              <span class="tag">Light</span>
+              <span class="tag">Globex</span>
+            </div>
+            <h3>Globex branding</h3>
+            <code>globex.localhost/settings</code>
+            <p>Globex brand settings and live preview on globex.localhost.</p>
+          </div>
+        </article>
+        <article class="shot" id="shot-tablet-globex-branding-light" data-viewport="tablet" data-theme="light" data-tenant="globex">
+          <button type="button" class="shot__preview" data-lightbox data-src="tablet/globex-branding.png" data-title="Globex branding" data-caption="Tablet · Light · globex.localhost/settings" aria-label="Enlarge Globex branding Tablet light screenshot">
+            <img src="tablet/globex-branding.png" alt="Globex branding on tablet, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Tablet</span>
+              <span class="tag">Light</span>
+              <span class="tag">Globex</span>
+            </div>
+            <h3>Globex branding</h3>
+            <code>globex.localhost/settings</code>
+            <p>Globex brand settings and live preview on globex.localhost.</p>
+          </div>
+        </article>
+        <article class="shot shot--mobile" id="shot-mobile-globex-branding-light" data-viewport="mobile" data-theme="light" data-tenant="globex">
+          <button type="button" class="shot__preview" data-lightbox data-src="mobile/globex-branding.png" data-title="Globex branding" data-caption="Mobile · Light · globex.localhost/settings" aria-label="Enlarge Globex branding Mobile light screenshot">
+            <img src="mobile/globex-branding.png" alt="Globex branding on mobile, light theme" loading="lazy" />
+            <span class="shot__zoom">Click to enlarge</span>
+          </button>
+          <div class="shot__meta">
+            <div class="shot__tags">
+              <span class="tag">Mobile</span>
+              <span class="tag">Light</span>
+              <span class="tag">Globex</span>
+            </div>
+            <h3>Globex branding</h3>
+            <code>globex.localhost/settings</code>
+            <p>Globex brand settings and live preview on globex.localhost.</p>
+          </div>
+        </article>
+        </div>
+        <div class="empty" id="gallery-empty" hidden>No screenshots match these filters.</div>
+      </section>
+
+      <footer class="footer">
+        Regenerate these screenshots with <code>cd frontend &amp;&amp; npm run ui:screenshots</code>. The command builds the app, serves a local preview, captures every route and rewrites this gallery plus <code>manifest.json</code>.
+      </footer>
+    </main>
+
+    <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+      <div class="lightbox__panel">
+        <div class="lightbox__head">
+          <div>
+            <h2 class="lightbox__title" id="lightbox-title"></h2>
+            <div class="lightbox__caption" id="lightbox-caption"></div>
+          </div>
+          <button type="button" class="lightbox__close" id="lightbox-close" aria-label="Close preview">×</button>
+        </div>
+        <div class="lightbox__body">
+          <img id="lightbox-img" alt="" />
+        </div>
+        <div class="lightbox__foot">
+          <span class="lightbox__counter" id="lightbox-counter"></span>
+          <div class="lightbox__nav">
+            <button type="button" class="btn" id="lightbox-prev">← Previous</button>
+            <button type="button" class="btn" id="lightbox-next">Next →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var cards = Array.prototype.slice.call(document.querySelectorAll('.shot'));
+        var triggers = Array.prototype.slice.call(document.querySelectorAll('[data-lightbox]'));
+        var count = document.getElementById('gallery-count');
+        var empty = document.getElementById('gallery-empty');
+        var lightbox = document.getElementById('lightbox');
+        var img = document.getElementById('lightbox-img');
+        var title = document.getElementById('lightbox-title');
+        var caption = document.getElementById('lightbox-caption');
+        var counter = document.getElementById('lightbox-counter');
+        var prev = document.getElementById('lightbox-prev');
+        var next = document.getElementById('lightbox-next');
+        var closeBtn = document.getElementById('lightbox-close');
+        var active = null;
+        var lastFocus = null;
+        var filters = { viewport: 'all', theme: 'all', tenant: 'all' };
+
+        function visibleTriggers() {
+          return triggers.filter(function (trigger) {
+            var card = trigger.closest('.shot');
+            return card && !card.hidden;
+          });
+        }
+
+        function applyFilters() {
+          var shown = 0;
+          cards.forEach(function (card) {
+            var visible =
+              (filters.viewport === 'all' || card.dataset.viewport === filters.viewport) &&
+              (filters.theme === 'all' || card.dataset.theme === filters.theme) &&
+              (filters.tenant === 'all' || card.dataset.tenant === filters.tenant);
+            card.hidden = !visible;
+            if (visible) shown += 1;
+          });
+          count.textContent = 'Showing ' + shown + ' of ' + cards.length;
+          empty.hidden = shown > 0;
+          if (active && active.closest('.shot').hidden) close();
+        }
+
+        Array.prototype.forEach.call(document.querySelectorAll('[data-filter-group]'), function (button) {
+          button.addEventListener('click', function () {
+            var group = button.dataset.filterGroup;
+            filters[group] = button.dataset.filterValue;
+            Array.prototype.forEach.call(
+              document.querySelectorAll('[data-filter-group="' + group + '"]'),
+              function (other) {
+                other.setAttribute('aria-pressed', String(other === button));
+              }
+            );
+            applyFilters();
+          });
+        });
+
+        function show(trigger) {
+          var items = visibleTriggers();
+          var index = items.indexOf(trigger);
+          if (index < 0) return;
+          active = trigger;
+          img.src = trigger.dataset.src;
+          img.alt = trigger.dataset.title + ' screenshot';
+          title.textContent = trigger.dataset.title;
+          caption.textContent = trigger.dataset.caption;
+          counter.textContent = index + 1 + ' of ' + items.length;
+          prev.disabled = items.length < 2;
+          next.disabled = items.length < 2;
+          lightbox.hidden = false;
+          document.body.style.overflow = 'hidden';
+          closeBtn.focus();
+        }
+
+        function step(direction) {
+          if (!active) return;
+          var items = visibleTriggers();
+          var index = items.indexOf(active);
+          if (index < 0 || !items.length) return;
+          var target = items[(index + direction + items.length) % items.length];
+          if (target) show(target);
+        }
+
+        function close() {
+          lightbox.hidden = true;
+          img.removeAttribute('src');
+          active = null;
+          document.body.style.overflow = '';
+          if (lastFocus && document.body.contains(lastFocus) && !lastFocus.closest('.shot').hidden) {
+            lastFocus.focus();
+          }
+        }
+
+        triggers.forEach(function (trigger) {
+          trigger.addEventListener('click', function () {
+            lastFocus = trigger;
+            show(trigger);
+          });
+        });
+
+        prev.addEventListener('click', function () { step(-1); });
+        next.addEventListener('click', function () { step(1); });
+        closeBtn.addEventListener('click', close);
+        lightbox.addEventListener('mousedown', function (event) {
+          if (event.target === lightbox) close();
+        });
+        document.addEventListener('keydown', function (event) {
+          if (lightbox.hidden) return;
+          if (event.key === 'Escape') close();
+          if (event.key === 'ArrowLeft') step(-1);
+          if (event.key === 'ArrowRight') step(1);
+        });
+      })();
+    </script>
+  </body>
+</html>

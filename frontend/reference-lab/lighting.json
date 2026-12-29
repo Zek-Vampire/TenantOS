@@ -1,0 +1,272 @@
+[
+  {
+    "id": "R20-001",
+    "effect": "Clearcoat strength",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/clearcoat",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-002",
+    "effect": "Refracted ray density",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/caustics",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-003",
+    "effect": "Dynamic cube capture",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/cubemap-dynamic",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-004",
+    "effect": "Mix cube textures",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/cubemap-mix",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-005",
+    "effect": "Depth fog",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/custom-fog",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-006",
+    "effect": "Height fog",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/fog-height",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-007",
+    "effect": "HDR tone mapping",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/hdr",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-008",
+    "effect": "Spherical harmonic probe",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/lightprobe",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-009",
+    "effect": "Moving point light",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/lights-dynamic",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-010",
+    "effect": "IES intensity distribution",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/lights-ies-spotlight",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-011",
+    "effect": "Physical point intensity",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/lights-physical",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-012",
+    "effect": "Rectangular emitter",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/lights-rectarealight",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-013",
+    "effect": "Metal roughness comparison",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/materials",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-014",
+    "effect": "Generated matcap",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/materials-matcap",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-015",
+    "effect": "Quantized shading ramp",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/materials-toon",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-016",
+    "effect": "Transmission",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/materials-transmission",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-017",
+    "effect": "Environment reflection",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/materials-envmaps",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-018",
+    "effect": "Vertex displacement",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/materials-displacementmap",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-019",
+    "effect": "Thickness scattering",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/materials-sss",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-020",
+    "effect": "Silent video map",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/materials-video",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-021",
+    "effect": "HTML canvas texture",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/materials-texture-html",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-022",
+    "effect": "Planar reflection",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/mirror",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-023",
+    "effect": "Bloom",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/postprocessing-bloom",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-024",
+    "effect": "Threshold selective bloom",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/postprocessing-bloom-selective",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-025",
+    "effect": "Afterimage history",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/postprocessing-afterimage",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-026",
+    "effect": "Bokeh focus",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/postprocessing-dof",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-027",
+    "effect": "Screen space ambient occlusion",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/postprocessing-ao",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-028",
+    "effect": "Chromatic glitch",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/postprocessing-glitch",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-029",
+    "effect": "Radial light shafts",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/postprocessing-godrays",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  },
+  {
+    "id": "R20-030",
+    "effect": "3D color lookup",
+    "trigger": "Manual slider",
+    "timing": "On demand",
+    "fallback": "Static diagram",
+    "link": "https://pmndrs.github.io/react-three-examples/examples/postprocessing-3dlut",
+    "review": "No usable reference implementation retrieved. Original from kit description."
+  }
+]

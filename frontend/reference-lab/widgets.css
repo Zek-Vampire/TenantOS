@@ -1,0 +1,41 @@
+.widget-study{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);max-width:370px;margin:auto;overflow-wrap:anywhere;perspective:650px}
+.widget-study :is(button,input,progress,meter,dialog){max-width:100%;min-height:40px}
+.widget-study :is(img,svg){max-width:100%}
+.widget-study time{font-variant-numeric:tabular-nums;font-size:24px}
+.widget-study :is(output,blockquote,section,li img){animation:widget-in .22s ease-out}
+@keyframes widget-in{from{opacity:0;transform:translateY(8px)}}
+.widget-study section{min-height:66px;padding:10px;border:1px dashed}
+.widget-study label{display:block}
+.widget-study dialog{max-width:90vw}
+.widget-study .faces{display:flex;flex-wrap:wrap}
+.faces img,.initials{border-radius:50%;border:2px solid white}
+.initials{display:grid;place-items:center;background:linear-gradient(120deg,#175f50,#36427b);color:white;width:52px;height:52px}
+.w48 .faces img+img,.w50 .faces img+img{margin-left:-14px}
+.w50 .faces img{border-radius:10px;transform:rotate(-9deg)}
+.w50 .faces img+img{transform:rotate(8deg)}
+.flip-card{display:grid;transform-style:preserve-3d;transition:transform .22s}
+.flip-card>*{grid-area:1/1;padding:18px;background:#21425a;color:white;backface-visibility:hidden}
+.flip-card b,.flipped{transform:rotateY(180deg)}
+.orbit-box{display:grid;place-items:center;perspective:360px;height:222px;overflow:hidden}
+.orbit-box div{width:32px;height:32px;transform-style:preserve-3d}
+.orbit-box b{display:grid;place-items:center;position:absolute;width:32px;height:32px;background:#105b55;color:white;border-radius:50%}
+.orbit-box.going div{animation:widget-turn 8s linear infinite}
+.orbit5.going div,.orbit53.going div{animation-name:widget-spatial}
+.orbit59.going div{animation-direction:reverse}
+@keyframes widget-turn{to{transform:rotate(360deg)}}
+@keyframes widget-spatial{from{transform:rotateX(40deg) rotateY(15deg)}to{transform:rotateX(40deg) rotateY(375deg)}}
+.battery,.water{border:2px solid;padding:4px;display:flex;align-items:end;height:60px}
+.water{height:118px;width:78px;margin:auto}
+.battery b,.water i{background:#268577;height:100%;width:50%;transition:height .22s}
+.battery .charging{animation:widget-charge 2s alternate infinite}
+@keyframes widget-charge{to{width:100%}}
+.water i{width:100%;background:#2489b9}
+.ticker{overflow:hidden}
+.ticker div{display:flex;width:max-content}
+.ticker span{min-width:360px;padding:10px}
+.ticker.going div{animation:widget-scroll 8s linear infinite}
+.ticker.t58:hover div{animation-play-state:paused}
+@keyframes widget-scroll{to{transform:translateX(-50%)}}
+.theme-card{padding:24px;transition:background .22s}
+.widget-study.still *{animation:none!important;transition:none!important}
+.widget-study.w22 input{width:100%;display:block;box-sizing:border-box;margin:0}
