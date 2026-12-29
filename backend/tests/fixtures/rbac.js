@@ -10,7 +10,7 @@ function tenant(tenantId) {
   const permissions = catalogue.map(p => ({ ...p, _id: tenantId + '-' + p.key }));
   const grants = new Map(roles.map((r, i) => [r._id,
     new Set(defaultRoles[i].permissionKeys.map(key => tenantId + '-' + key))]));
-  const members = [{ userId: 'u', role: 'manager', status: 'active' }];
+  const members = [{ userId: 'u', role: 'manager', status: 'active' }, { userId: 'admin', role: 'admin', status: 'active' }, { userId: 'owner', role: 'owner', status: 'active' }];
   const byId = id => roles.find(r => r._id === id);
   const byKey = key => roles.find(r => r.key === key);
   const edit = ({ roleId, expectedRevision }, apply) => {
@@ -49,7 +49,7 @@ function tenant(tenantId) {
       findByKey: a => permissions.find(p => p.key === a.key),
       findByResourceAndAction: a => permissions.find(p => p.resource === a.resource && p.action === a.action),
       findAll: () => permissions,
-      findByIds: a => permissions.filter(p => a.permissionIds.includes(p._id)),
+      findByIds: a => permissions.filter(p => a.permissionIds.includes(p._id) || a.permissionIds.includes(tenantId + '-' + p.key) || a.permissionIds.includes(p.key)),
     }),
     rolePermissionRepository: wrap({
       findPermissionsByRoleId: ({ roleId }) => [...grants.get(roleId)].map(permissionId => ({ roleId, permissionId })),

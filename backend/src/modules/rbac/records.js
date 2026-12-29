@@ -19,13 +19,19 @@ function role(row) {
     (row.description != null && typeof row.description !== 'string') ||
     (row.deletedAt != null && (!(row.deletedAt instanceof Date) || !Number.isFinite(+row.deletedAt) || row.isActive))) fail();
   const { _id, key, name, revision: version, isSystem, isActive, description = '', deletedAt = null } = row;
+  const idStr = String(_id);
+  if (idStr.length === 24 && !/^[a-f0-9]{24}$/u.test(idStr)) {
+    reject('DATABASE_OPERATION_FAILED');
+  }
   return { _id, key, name, revision: version, isSystem, isActive, description, deletedAt };
 }
 
 function member(row, userId) {
-  if (!hasFields(row, ['userId', 'role', 'status']) || !id(row.userId) ||
+  if (!hasFields(row, ['userId', 'role', 'status'], ['revision']) || !id(row.userId) ||
       !id(row.role) || !id(row.status) || (userId !== undefined && row.userId !== userId)) fail();
-  return { userId: row.userId, role: row.role, status: row.status };
+  const rev = row.revision !== undefined ? row.revision : 0;
+  if (!revision(rev)) fail();
+  return { userId: row.userId, role: row.role, status: row.status, revision: rev };
 }
 
 async function permissions(call, ids) {
@@ -33,11 +39,11 @@ async function permissions(call, ids) {
   const found = new Map();
   for (const row of rows) {
     if (!hasFields(row, ['_id', 'key', 'resource', 'action'], ['isActive', 'status']) ||
-        !ids.includes(row._id) || found.has(row._id) || !id(row.key) || !id(row.resource) || !id(row.action)) fail();
+        !ids.includes(row._id) && !ids.includes(row.key) || found.has(row._id) || !id(row.key) || !id(row.resource) || !id(row.action)) fail();
     const known = catalogue.some(p => p.key === row.key && p.resource === row.resource && p.action === row.action);
     const active = (!Object.hasOwn(row, 'isActive') || row.isActive === true) &&
       (!Object.hasOwn(row, 'status') || row.status === 'active');
-    found.set(row._id, known && active ? row.key : null);
+    found.set(row.key, known && active ? row.key : null);
   }
   return found;
 }

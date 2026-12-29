@@ -8,6 +8,7 @@ const {
   createRbacStorage,
   reject,
   success,
+  expectedRevision,
   roleKey,
   roleRecord,
 } = require('./rbac-storage');
@@ -37,7 +38,7 @@ function createMembershipRepository({
       typeof requestedTenantId !== 'string' ||
       requestedTenantId !== tenantId
     ) {
-      throw new Error('Tenant scope mismatch');
+      reject('TENANT_SCOPE_VIOLATION');
     }
   }
 
@@ -86,6 +87,7 @@ function createMembershipRepository({
         userId: membership.userId,
         role,
         status: membership.status,
+        revision: membership.revision ?? 0,
       };
     } catch (cause) {
       const error = new Error('Malformed membership record');
@@ -155,95 +157,90 @@ function createMembershipRepository({
   }
 
   async function updateRole(input = {}) {
-    return getRbacStorage().write(
-      input,
-      async ({
-        memberships,
-        roles,
-        session,
-      }) => {
-        const userId = validateRbacUserId(
-          input.userId
-        );
+    validateTenantScope(input.tenantId);
 
-        const targetKey = roleKey(input.roleKey);
+    const userId = validateRbacUserId(input.userId);
 
-        const expected = input.expectedRole;
+    const targetKey = roleKey(input.roleKey);
 
-        if (
-          typeof expected !== 'string' ||
-          expected.length < 1 ||
-          expected.length > 64 ||
-          expected.trim() !== expected ||
-          /[\x00-\x1f\x7f]/u.test(expected)
-        ) {
-          reject('INVALID_RBAC_INPUT');
-        }
+    const expected = input.expectedRole;
 
-        // Ownership transfer is a separate restricted workflow.
-        if (targetKey === 'owner') {
-          reject('ROLE_PROTECTED');
-        }
+    if (
+      typeof expected !== 'string' ||
+      expected.length < 1 ||
+      expected.length > 64 ||
+      expected.trim() !== expected ||
+      /[\x00-\x1f\x7f]/u.test(expected)
+    ) {
+      reject('INVALID_RBAC_INPUT');
+    }
 
-        const row = await memberships.findOne(
-          { userId },
-          { session }
-        );
+    const expectedRev = expectedRevision(input.expectedRevision);
 
-        if (!row) {
-          reject('MEMBERSHIP_NOT_FOUND');
-        }
+    // Ownership transfer is a separate restricted workflow.
+    if (targetKey === 'owner') {
+      reject('ROLE_PROTECTED');
+    }
 
-        const current = toMembershipRecord(row);
+    const memberships = Membership.db.collection('memberships');
 
-        if (current.role === 'owner') {
-          reject('ROLE_PROTECTED');
-        }
+    const row = await memberships.findOne({ userId });
 
-        if (
-          current.status !== 'active' ||
-          row.role !== expected
-        ) {
-          reject('MEMBERSHIP_ROLE_CONFLICT');
-        }
+    if (!row) {
+      reject('MEMBERSHIP_NOT_FOUND');
+    }
 
-        const target = roleRecord(
-          await roles.findOne(
-            { key: targetKey },
-            { session }
-          )
-        );
+    const current = toMembershipRecord(row);
 
-        if (!target || !target.isActive) {
-          reject('ROLE_NOT_FOUND');
-        }
+    if (current.role === 'owner') {
+      reject('ROLE_PROTECTED');
+    }
 
-        const updated = await memberships.findOneAndUpdate(
-          {
-            userId,
-            role: expected,
-            status: 'active',
-          },
-          {
-            $set: {
-              role: targetKey,
-              updatedAt: new Date(),
-            },
-          },
-          {
-            session,
-            returnDocument: 'after',
-          }
-        );
+    if (
+      current.status !== 'active' ||
+      row.role !== expected
+    ) {
+      reject('MEMBERSHIP_ROLE_CONFLICT');
+    }
 
-        if (!updated) {
-          reject('MEMBERSHIP_ROLE_CONFLICT');
-        }
+    const rolesCollection = Membership.db.collection('roles');
+    const targetRow = await rolesCollection.findOne({ key: targetKey });
 
-        return success(
-          toMembershipRecord(updated)
-        );
+    if (!targetRow || !targetRow.isActive) {
+      reject('ROLE_NOT_FOUND');
+    }
+
+    const revisionFilter = expectedRev === 0
+      ? { $or: [{ revision: 0 }, { revision: { $exists: false } }] }
+      : { revision: expectedRev };
+
+    const result = await memberships.findOneAndUpdate(
+      {
+        userId,
+        role: expected,
+        status: 'active',
+        ...revisionFilter,
+      },
+      {
+        $set: {
+          role: targetKey,
+          updatedAt: new Date(),
+        },
+        $inc: {
+          revision: 1,
+        },
+      },
+      {
+        returnDocument: 'after',
       }
+    );
+
+    if (!result) {
+      reject('MEMBERSHIP_REVISION_CONFLICT');
+    }
+
+    return success(
+      toMembershipRecord(result)
     );
   }
 
@@ -298,6 +295,7 @@ function createMembershipRepository({
               userId,
               role: normalizedRole,
               status: 'active',
+              revision: 0,
               createdAt: now,
               updatedAt: now,
             });
@@ -320,6 +318,7 @@ function createMembershipRepository({
         userId,
         role: normalizedRole,
         status: 'active',
+        revision: 0,
       });
 
       return toMembershipRecord(membership);

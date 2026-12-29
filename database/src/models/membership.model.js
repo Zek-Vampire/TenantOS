@@ -25,6 +25,13 @@ const membershipSchema = new mongoose.Schema(
       enum: ['active', 'suspended'],
       default: 'active',
     },
+
+    revision: {
+      type: Number,
+      required: true,
+      default: 0,
+      min: 0,
+    },
   },
   {
     timestamps: true,

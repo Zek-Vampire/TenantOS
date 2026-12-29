@@ -35,7 +35,6 @@ function createMasterTransactionRunner({
       .command({ hello: 1 });
 
     if (
-      (!hello.setName && hello.msg !== 'isdbgrid') ||
       hello.logicalSessionTimeoutMinutes == null
     ) {
       const error = new Error(
