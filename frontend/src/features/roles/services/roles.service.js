@@ -7,13 +7,13 @@ export const rolesService = {
   createRole: ({ key, name, description, tenantSlug }) =>
     api.post(endpoints.roles.list, { key, name, description }, { tenantSlug }),
   updateRole: (roleId, { name, description, expectedRevision }, tenantSlug) =>
-    api.patch(endpoints.roles.detail(roleId), { name, description, expectedRevision }, { tenantSlug }),
+    api.patch(endpoints.roles.detail(roleId), { name, description, expectedRevision }, { tenantSlug, mockOnly: true }),
   deleteRole: (roleId, expectedRevision, tenantSlug) =>
-    api.delete(endpoints.roles.detail(roleId), { tenantSlug, query: { expectedRevision: String(expectedRevision) } }),
+    api.delete(endpoints.roles.detail(roleId), { tenantSlug, mockOnly: true, query: { expectedRevision: String(expectedRevision) } }),
   assignPermissions: (roleId, permissionIds, expectedRevision, tenantSlug) =>
-    api.post(endpoints.roles.assignPermissions(roleId), { permissionIds, expectedRevision }, { tenantSlug }),
+    api.post(endpoints.roles.assignPermissions(roleId), { permissionIds, expectedRevision }, { tenantSlug, mockOnly: true }),
   removePermission: (roleId, permissionId, expectedRevision, tenantSlug) =>
-    api.delete(endpoints.roles.removePermission(roleId, permissionId), { tenantSlug, query: { expectedRevision: String(expectedRevision) } }),
+    api.delete(endpoints.roles.removePermission(roleId, permissionId), { tenantSlug, mockOnly: true, query: { expectedRevision: String(expectedRevision) } }),
 };
 
 // Convert one reviewed draft into separate demo commands. Never replay a failed step.

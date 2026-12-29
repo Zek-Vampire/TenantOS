@@ -7,7 +7,7 @@ export const usersService = {
   inviteUser: ({ email, roleKey, tenantSlug }) =>
     api.post(endpoints.users.invite, { email, roleKey }, { tenantSlug }),
   updateUserRole: (userId, roleKey, tenantSlug, expectedRole) =>
-    api.patch(endpoints.users.changeRole(userId), { roleKey, expectedRole }, { tenantSlug }),
+    api.patch(endpoints.users.changeRole(userId), { roleKey, expectedRole }, { tenantSlug, mockOnly: true }),
   updateMembership: (userId, status, tenantSlug) =>
     api.patch(endpoints.users.detail(userId), { status }, { tenantSlug, mockOnly: true }),
   removeUser: (userId, tenantSlug) => api.delete(endpoints.users.detail(userId), { tenantSlug }),
