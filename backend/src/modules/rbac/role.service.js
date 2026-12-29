@@ -53,6 +53,8 @@ function createRoleService(provider) {
         const values = metadata(args);
         args.name = values.name;
         args.description = values.description ?? before.description;
+        // Even a no-op must reach the repository for its atomic revision check.
+        changed = args.name !== before.name || args.description !== before.description;
       } else if (method === 'delete') {
         const members = list(await call('membershipRepository', 'findMembersByTenant'));
         if (members.some(row => member(row).role === before.key)) fail('ROLE_IN_USE');
@@ -88,7 +90,7 @@ function createRoleService(provider) {
       const { name, description = '' } = metadata(input);
       const created = role(await call('roleRepository', 'create', { key, name, description }));
       if (created.key !== key || created.name !== name || created.description !== description ||
-          created.isSystem || !created.isActive) fail();
+          created.isSystem || !created.isActive || created.revision !== 0) fail();
       return created;
     }, ['description']),
     update: mutate('update', ['name'], ['description']),

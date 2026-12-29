@@ -39,7 +39,10 @@ function tenant(tenantId) {
         grants.set(r._id, new Set());
         return r;
       },
-      update: a => edit(a, r => Object.assign(r, { name: a.name, description: a.description })),
+      update: a => edit(a, r => {
+        if (r.name === a.name && r.description === a.description) return false;
+        return Object.assign(r, { name: a.name, description: a.description });
+      }),
       delete: a => edit(a, r => {
         if (members.some(m => m.role === r.key)) reject('ROLE_IN_USE');
         return Object.assign(r, { deletedAt: new Date(1), isActive: false });

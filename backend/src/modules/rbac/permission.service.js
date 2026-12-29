@@ -13,7 +13,7 @@ function createPermissionService(provider) {
       const { principal, resource, action } = input;
       const { tenantId, userId } = principal;
       const requested = catalogue.find(p => p.resource === resource && p.action === action);
-      if (!requested || !id(userId) || !id(tenantId) || !id(principal.role)) return deny;
+      if (!requested || !id(userId) || !id(tenantId) || !id(principal.role) || !roleKey(principal.role)) return deny;
       const call = await scoped(provider, tenantId);
       const current = await call('membershipRepository', 'findByUserAndTenant', { userId });
       if (current === null || member(current, userId).status !== 'active' || !roleKey(current.role)) return deny;

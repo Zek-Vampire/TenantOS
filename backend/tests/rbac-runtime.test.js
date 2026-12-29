@@ -134,3 +134,17 @@ test('draining during registry or membership lookup prevents subsequent RBAC sto
     assert.equal(calls, 0);
   }
 });
+
+test('shutdown during repository construction stops the next factory', async () => {
+  const { database, hooks, a } = runtimeFixture();
+  const lifecycle = hooks();
+  const container = build(lifecycle);
+  let calls = 0;
+  database.createRoleRepository = async () => {
+    lifecycle.stopAcceptingTenantConnections();
+    return a.repositories.roleRepository;
+  };
+  database.createPermissionRepository = () => { calls++; return a.repositories.permissionRepository; };
+  await assert.rejects(container.permissionService.evaluate(request(a.record.id)), unavailable);
+  assert.equal(calls, 0);
+});

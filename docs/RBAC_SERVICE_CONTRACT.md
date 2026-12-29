@@ -1,4 +1,4 @@
-# Week 3 Day 2 RBAC services
+# Week 3 Day 2 and Day 3 RBAC services
 
 M2 implements policy and business rules. The production startup hooks require RBAC persistence. Standalone service composition remains opt-in. No new HTTP endpoints are exposed. The [handoffs](RBAC_CROSS_BRANCH_HANDOFFS.md) identify the remaining persistence, runtime and route work. Section 16 of Rojin's RBAC_DATABASE_DESIGN.md at 3baf52c supersedes the earlier embedded-grant proposal.
 
@@ -38,7 +38,7 @@ await permissionService.evaluate({
 });
 ```
 
-Only authenticated middleware may build this input. It must first match the principal tenant to the verified Host tenant. The evaluator receives no session or token and cannot authenticate a caller itself. It validates the principal projection, resolves an active tenant and rereads Membership.role on every decision. It follows Role.key to active Role, then RolePermission.roleId to permission IDs and exact Permission records. It checks role revision, activity and membership again before allowing. These reads do not serialize a subsequent write against later revocation.
+Only authenticated middleware may build this input. The supplied role must be a syntactically valid role key. A valid stale role carries no authority. It must first match the principal tenant to the verified Host tenant. The evaluator receives no session or token and cannot authenticate a caller itself. It validates the principal projection, resolves an active tenant and rereads Membership.role on every decision. It follows Role.key to active Role, then RolePermission.roleId to permission IDs and exact Permission records. It checks role revision, activity and membership again before allowing. These reads do not serialize a subsequent write against later revocation.
 
 Return only { allowed: true } or { allowed: false }. Invalid inputs, unknown pairs, missing membership, suspension, missing or disabled roles, and absent or disabled grants deny. Scope violations, malformed projections, unavailable providers and driver failures raise a sanitized AUTHORIZATION_SERVICE_ERROR. A matching historical label is never lowercased or converted to an ID.
 
@@ -60,7 +60,7 @@ All roleService methods accept one plain object containing trusted tenantId and 
 
 Success is { ok: true, data }. Returned roles include _id, key, name, description, isSystem, isActive, revision and deletedAt. Other storage fields are omitted. Keys match `^[a-z][a-z0-9_-]{0,63}$`. Names are trimmed. System keys and equivalent display names are reserved. Metadata cannot carry grants, lifecycle state or role identity. The role key remains reserved after deletion. Both suspended and active references prevent deletion.
 
-Revision is a nonnegative safe integer. Each changed write must return exactly the next revision. A duplicate-free, nonempty grant batch adds to existing grants. Already applied additions and absent association removals with the current revision are no-ops returning the same revision. Duplicate input IDs are rejected. All permission IDs must resolve locally. Only recognized active entries can be added. Removal can revoke an existing disabled grant. M4 owns atomicity and uniqueness. Membership assignment requires active membership, active local role and exact string expectedRole. Current membership reads and prechecks do not replace transactional predicates.
+New custom roles start at revision zero. Revision is a nonnegative safe integer. Repeating unchanged metadata after name trimming and description preservation still requires a conditional repository call and returns the existing revision. Each changed write must return exactly the next revision. A duplicate-free, nonempty grant batch adds to existing grants. Already applied additions and absent association removals with the current revision are no-ops returning the same revision. Duplicate input IDs are rejected. All permission IDs must resolve locally. Only recognized active entries can be added. Removal can revoke an existing disabled grant. M4 owns atomicity and uniqueness. Membership assignment requires active membership, active local role and exact string expectedRole. Current membership reads and prechecks do not replace transactional predicates.
 
 ## Errors and compatibility
 
@@ -72,4 +72,4 @@ Revision is a nonnegative safe integer. Each changed write must return exactly t
 | ROLE_IN_USE, ROLE_REVISION_CONFLICT, MEMBERSHIP_ROLE_CONFLICT, DUPLICATE_RECORD | 409 |
 | DATABASE_OPERATION_FAILED | 503 |
 
-Storage errors do not expose driver text or private tenant assignments. Existing authentication uses findByUserId and its raw projection unchanged. Login, me, refresh, logout, trusted provisioning and the five-field principal remain separate from the new permission decisions. Owner/Admin frontend-origin access remains an exact route rule. Existing Member profile and session access must remain available. Verify project and workspace actions with M1 and M3 before finalizing Member seeding. Do not reinterpret existing membership labels or grant an unrecognized label access.
+Duplicate permission keys or resource/action pairs in one resolution are malformed storage results. Tenant scope metadata, when present, must be an own data property. Storage errors do not expose driver text or private tenant assignments. Existing authentication uses findByUserId and its raw projection unchanged. Login, me, refresh, logout, trusted provisioning and the five-field principal remain separate from the new permission decisions. Owner/Admin frontend-origin access remains an exact route rule. Existing Member profile and session access must remain available. Verify project and workspace actions with M1 and M3 before finalizing Member seeding. Do not reinterpret existing membership labels or grant an unrecognized label access.

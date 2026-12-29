@@ -25,13 +25,17 @@ const methods = {
 async function storage(fn) {
   try { return await fn(); }
   catch (error) {
-    if (error?.code === 'AUTH_TENANT_MISMATCH') fail('TENANT_SCOPE_VIOLATION');
-    if (typeof error?.code === 'string' && Object.hasOwn(statuses, error.code)) fail(error.code);
+    const code = Object.getOwnPropertyDescriptor(Object(error), 'code')?.value;
+    if (code === 'AUTH_TENANT_MISMATCH') fail('TENANT_SCOPE_VIOLATION');
+    if (typeof code === 'string' && Object.hasOwn(statuses, code)) fail(code);
     fail();
   }
 }
 function checkScope(record, tenantId) {
-  if (record && 'tenantId' in Object(record) && record.tenantId !== tenantId) fail('TENANT_SCOPE_VIOLATION');
+  if (!record || !('tenantId' in Object(record))) return;
+  const scope = Object.getOwnPropertyDescriptor(record, 'tenantId');
+  if (!scope || !Object.hasOwn(scope, 'value')) fail();
+  if (scope.value !== tenantId) fail('TENANT_SCOPE_VIOLATION');
 }
 
 // Bind again at the service boundary so injected providers have the same checks.
@@ -94,12 +98,16 @@ function createRbacRepositoryProvider(deps) {
     const models = await resolveTenantModels(deps, tenantId);
     const { Role, Permission, RolePermission, Membership } = models;
     if (!Role || !Permission || !RolePermission || !Membership) fail();
-    const { database } = deps;
+    // An async factory can yield to shutdown before the next one starts.
+    function create(factory, participants) {
+      if (deps.isDraining?.()) fail();
+      return deps.database[factory]({ ...participants, tenantId });
+    }
     return bind({
-      roleRepository: await database.createRoleRepository({ tenantId, Role }),
-      permissionRepository: await database.createPermissionRepository({ tenantId, Permission }),
-      rolePermissionRepository: await database.createRolePermissionRepository({ tenantId, RolePermission, Role, Permission }),
-      membershipRepository: await database.createMembershipRepository({ tenantId, Membership }),
+      roleRepository: await create('createRoleRepository', { Role }),
+      permissionRepository: await create('createPermissionRepository', { Permission }),
+      rolePermissionRepository: await create('createRolePermissionRepository', { RolePermission, Role, Permission }),
+      membershipRepository: await create('createMembershipRepository', { Membership }),
     }, tenantId, deps.isDraining);
   });
 }
@@ -107,12 +115,12 @@ function createRbacRepositoryProvider(deps) {
 async function scoped(provider, tenantId) {
   if (!id(tenantId)) fail('TENANT_SCOPE_VIOLATION');
   const repos = await storage(async () => bind(await provider({ tenantId }), tenantId));
-  return async (name, method, args = {}) => {
+  return (name, method, args = {}) => storage(async () => {
     const result = await repos[name][method](args);
     if (!hasFields(result, ['ok', 'data'], [], true) || result.ok !== true || result.data === undefined) fail();
     const rows = Array.isArray(result.data) ? result.data : [result.data];
     for (const row of rows) checkScope(row, tenantId);
     return result.data;
-  };
+  });
 }
 module.exports = { createRbacRepositoryProvider, runtimeRbacProvider, scoped, fail, id };

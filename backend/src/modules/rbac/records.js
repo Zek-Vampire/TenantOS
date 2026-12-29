@@ -31,9 +31,16 @@ function member(row, userId) {
 async function permissions(call, ids) {
   const rows = list(await call('permissionRepository', 'findByIds', { permissionIds: [...ids] }));
   const found = new Map();
+  const keys = new Set();
+  const pairs = new Set();
   for (const row of rows) {
     if (!hasFields(row, ['_id', 'key', 'resource', 'action'], ['isActive', 'status']) ||
         !ids.includes(row._id) || found.has(row._id) || !id(row.key) || !id(row.resource) || !id(row.action)) fail();
+    // A tenant-local permission must have one ID per key and resource/action.
+    const pair = JSON.stringify([row.resource, row.action]);
+    if (keys.has(row.key) || pairs.has(pair)) fail();
+    keys.add(row.key);
+    pairs.add(pair);
     const known = catalogue.some(p => p.key === row.key && p.resource === row.resource && p.action === row.action);
     const active = (!Object.hasOwn(row, 'isActive') || row.isActive === true) &&
       (!Object.hasOwn(row, 'status') || row.status === 'active');

@@ -236,3 +236,119 @@ test('management rejects scope substitution, malformed receipts and unsafe revis
   repositories.roleRepository.findAll = () => ({ ok: true, data: [{ tenantId: 'globex' }] });
   await assert.rejects(rolesApi.list({ tenantId }), { code: 'TENANT_SCOPE_VIOLATION' });
 });
+
+test('unchanged metadata still checks the repository revision without consuming it', async () => {
+  const { rolesApi, repositories } = setup();
+  await rolesApi.create({ ...create, description: 'On call' });
+  const update = { ...target, name: ' Operations ' };
+  const unchanged = await rolesApi.update(update);
+  assert.equal(unchanged.data.revision, 0);
+  assert.equal(unchanged.data.description, 'On call');
+  const save = repositories.roleRepository.update;
+  repositories.roleRepository.update = args => {
+    save({ ...args, name: 'Concurrent write' });
+    return save(args);
+  };
+  await assert.rejects(rolesApi.update(update), { code: 'ROLE_REVISION_CONFLICT' });
+});
+
+test('removing a disabled grant changes revision once and stale retries conflict', async () => {
+  const { rolesApi, permissions, grants } = setup();
+  const permissionId = permissions[0]._id;
+  await rolesApi.create(create);
+  await rolesApi.assignPermissions({ ...target, permissionIds: [permissionId] });
+  permissions[0].isActive = false;
+  const remove = expectedRevision => rolesApi.removePermission({ ...target, permissionId, expectedRevision });
+  assert.equal((await remove(1)).data.revision, 2);
+  assert.equal(grants.get(target.roleId).size, 0);
+  assert.equal((await remove(2)).data.revision, 2);
+  await assert.rejects(remove(1), { code: 'ROLE_REVISION_CONFLICT' });
+  await assert.rejects(rolesApi.assignPermissions({ ...target, permissionIds: [permissionId], expectedRevision: 2 }),
+    { code: 'PERMISSION_NOT_FOUND' });
+});
+
+test('creation requires an initial zero revision and protects equivalent system names', async () => {
+  const { rolesApi, repositories } = setup();
+  await assert.rejects(rolesApi.create({ ...create, name: ' ＡＤＭＩＮ ' }), { code: 'ROLE_PROTECTED' });
+  const insert = repositories.roleRepository.create;
+  repositories.roleRepository.create = args => {
+    const receipt = insert(args);
+    receipt.data.revision = 3;
+    return receipt;
+  };
+  await assert.rejects(rolesApi.create(create), { code: 'DATABASE_OPERATION_FAILED' });
+});
+
+test('ambiguous permission identities cannot authorize or be assigned', async () => {
+  for (const fields of [{ key: 'projects.create' }, { resource: 'projects', action: 'create' }]) {
+    const { evaluate, permissions, rolesApi } = setup();
+    const read = permissions.find(p => p.key === 'projects.read');
+    const add = permissions.find(p => p.key === 'projects.create');
+    Object.assign(read, fields);
+    await assert.rejects(evaluate(request), operational);
+    await rolesApi.create(create);
+    await assert.rejects(rolesApi.assignPermissions({ ...target, permissionIds: [read._id, add._id] }),
+      { code: 'DATABASE_OPERATION_FAILED' });
+  }
+});
+
+test('revisions, deletion and suspension during evaluation invalidate a pending grant', async () => {
+  for (const change of [
+    f => { f.roles[2].revision++; },
+    f => { Object.assign(f.roles[2], { isActive: false, deletedAt: new Date(1) }); },
+    f => { f.members[0].status = 'suspended'; },
+    f => { f.members.pop(); },
+  ]) {
+    const f = setup();
+    const read = f.repositories.permissionRepository.findByIds;
+    f.repositories.permissionRepository.findByIds = args => {
+      const result = read(args);
+      change(f);
+      return result;
+    };
+    assert.deepEqual(await f.evaluate(request), denied);
+  }
+});
+
+test('unrecognized permission records, disabled grants and foreign associations fail closed', async () => {
+  const f = setup();
+  const permission = f.permissions.find(p => p.key === 'projects.create');
+  permission.key = 'projects.unknown';
+  assert.deepEqual(await f.evaluate(request), denied);
+  permission.key = 'projects.create';
+  permission.status = 'disabled';
+  assert.deepEqual(await f.evaluate(request), denied);
+  permission.status = 'active';
+  f.repositories.rolePermissionRepository.findPermissionsByRoleId = () => ({
+    ok: true, data: [{ roleId: 'globex-manager', permissionId: permission._id }],
+  });
+  await assert.rejects(f.evaluate(request), operational);
+});
+
+test('scope accessors and malformed storage exceptions cannot leak driver details', async () => {
+  const { rolesApi, repositories, roles } = setup();
+  let read = false;
+  const secret = () => { read = true; throw Error('private driver'); };
+  for (const bad of [
+    () => ({ ok: true, data: [Object.defineProperty({ ...roles[0] }, 'tenantId', { get: secret })] }),
+    () => { throw Object.defineProperty(Error('private'), 'code', { get: secret }); },
+  ]) {
+    repositories.roleRepository.findAll = bad;
+    await assert.rejects(rolesApi.list({ tenantId }), e =>
+      e.code === 'DATABASE_OPERATION_FAILED' && !e.cause && !JSON.stringify(e).includes('private'));
+  }
+  assert.equal(read, false);
+});
+
+test('invalid principal role syntax denies before storage while a valid stale role uses membership', async () => {
+  const { evaluate, repositories } = setup();
+  let reads = 0;
+  const lookup = repositories.membershipRepository.findByUserAndTenant;
+  repositories.membershipRepository.findByUserAndTenant = args => { reads++; return lookup(args); };
+  for (const role of ['*', 'owner,admin', 'roles.read', 'Manager']) {
+    assert.deepEqual(await evaluate({ ...request, principal: { ...principal, role } }), denied);
+  }
+  assert.equal(reads, 0);
+  assert.deepEqual(await evaluate({ ...request, principal: { ...principal, role: 'viewer' } }), { allowed: true });
+  assert.equal(reads, 2);
+});
