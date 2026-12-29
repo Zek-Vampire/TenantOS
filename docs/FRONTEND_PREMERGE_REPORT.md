@@ -75,7 +75,11 @@ See [FRONTEND_PREMERGE_ACCESSIBILITY.md](FRONTEND_PREMERGE_ACCESSIBILITY.md). Au
 
 ## J. Deployment & nginx Evidence
 
-See [FRONTEND_PREMERGE_DEPLOYMENT.md](FRONTEND_PREMERGE_DEPLOYMENT.md). `git diff --check -- nginx.conf.example` passed (exit 0). **`nginx -t` was NOT run** (`nginx` absent, Docker daemon stopped). Gate `U27` remains **blocked**.
+See [FRONTEND_PREMERGE_DEPLOYMENT.md](FRONTEND_PREMERGE_DEPLOYMENT.md) and [u27-nginx-local.json](TenantOS-Kit/evidence/application/u27-nginx-local.json). Verified locally with **`nginx:alpine` (`nginx/1.31.11`, `sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8`)**:
+- **`nginx -t`:** **PASS (`exit 0`)** (`syntax is ok` / `test is successful`).
+- **Live runtime suite:** **14/14 PASS, 0 findings** after fixing spoofed `X-Forwarded-Host` passthrough (`proxy_set_header X-Forwarded-Host "";`), duplicate `Cache-Control`, and invalid `npm` token.
+- **Cleanup:** Temp containers and self-signed certs removed (`git diff --check` exit 0).
+- Gate `U27` remains **blocked** (local verification does not prove production deployment, CA TLS certs, live monitoring/alerting, or production rollback).
 
 ## K. Status of All Seven Release Gates
 

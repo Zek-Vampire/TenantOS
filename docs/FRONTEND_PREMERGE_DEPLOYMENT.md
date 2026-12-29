@@ -1,7 +1,19 @@
 # TenantOS Pre-Merge Deployment & nginx Readiness
 
 Date: 2026-12-28
-Gate: **U27** — **BLOCKED** (example config corrected and hardened; `nginx -t`, live deploy, monitoring, and rollback evidence still pending).
+Gate: **U27** — **BLOCKED** (`nginx -t` and 14/14 local `nginx:alpine` checks **passed** with 0 findings; actual staging/production deployment, real CA TLS certs, live monitoring/alerting, and production rollback drill remain pending).
+
+## 0. Verified Local Container Evidence (2026-12-28)
+
+- **Image:** `nginx:alpine` (`nginx/1.31.11`)
+- **Image ID:** `sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8`
+- **RepoDigest:** `nginx@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8`
+- **Created:** `2026-12-09T21:18:33.198352844Z`
+- **Evidence file:** [u27-nginx-local.json](TenantOS-Kit/evidence/application/u27-nginx-local.json)
+- **`nginx -t`:** **PASS (`exit 0`)** — `syntax is ok` / `test is successful`
+- **Live suite (14/14 PASS, 0 findings):** HTTP→HTTPS `301` redirect, ACME HTTP-01 challenge, TLS 1.2 & 1.3 handshake, SPA root & deep links on `acme` and `globex` (`/`, `/roles`, `/billing`, `/dashboard`, `/settings/branding`) with `no-cache, no-store, must-revalidate`, single immutable `Cache-Control` on hashed JS/CSS, `404` on missing asset, `403` dotfile denial (`/.env`, `/.git/config`), `/api/v1/health` & `/api/v1/health/ready` proxy, tenant `Host` preservation + `X-Forwarded-Proto`/`Real-IP`/`For`, spoofed `X-Forwarded-Host: evil.example` **stripped**, `Authorization`/`Cookie`/`Set-Cookie` passthrough, upstream `500` propagation + no token/cookie logged, local `v1 → v2 → reload → v1` rollback swap, upstream down `502` with security headers.
+- **Cleanup:** Temporary containers and self-signed certificates removed (`Temp dir removed? True`, zero stray `tenantos-u27` containers).
+- **Important note:** Local Docker verification does **not** prove production deployment readiness. Gate `U27` stays **blocked**.
 
 ## 1. Fixes Applied to `frontend/nginx.conf.example`
 
@@ -11,7 +23,7 @@ Gate: **U27** — **BLOCKED** (example config corrected and hardened; `nginx -t`
 | Transport security | Plain HTTP port 80 only | HTTP→HTTPS `301` redirect (with ACME challenge block) + TLS 1.2/1.3 port 443 server block (`http2 on;`, placeholder cert paths clearly commented) |
 | Server banner | Default | `server_tokens off;` |
 | Security headers | None | `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` with `always` (explicitly repeated in child blocks that define `add_header`) |
-| `Host` forwarding | Sent both `Host` and `X-Forwarded-Host` | Forwards `Host $host` unchanged; removes misleading `X-Forwarded-Host` (backend derives tenant strictly from raw `Host` and ignores `X-Forwarded-Host`) |
+| `Host` forwarding | Sent both `Host` and `X-Forwarded-Host` | Forwards `Host $host` unchanged and explicitly strips spoofed client headers with `proxy_set_header X-Forwarded-Host "";` *(defect caught by live test and fixed)* |
 | Upstream proxy | Basic `proxy_pass` | Adds HTTP/1.1, `Connection ""`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`, and `30s` read/send timeouts |
 | SPA entrypoint caching | Inherited | `location = /index.html` sets `Cache-Control: no-cache, no-store, must-revalidate` so deploys and rollbacks take effect immediately |
 | Immutable assets | `/assets/` `expires 1y` + `Cache-Control: public, immutable` (duplicate headers) | Single `add_header Cache-Control "public, max-age=31536000, immutable" always;` (`expires 1y` removed) with security headers |
@@ -20,25 +32,13 @@ Gate: **U27** — **BLOCKED** (example config corrected and hardened; `nginx -t`
 
 > **Version note:** `http2 on;` requires nginx ≥ 1.25.1. On older nginx releases, replace `listen 443 ssl; http2 on;` with `listen 443 ssl http2;`.
 
-## 2. Why `nginx -t` Was Not Executed Locally
+## 2. Live Defect Caught & Fixed During Container Verification
 
-- `nginx` binary: **not installed** on host.
-- Docker Desktop **is installed** (`C:\Program Files\Docker\Docker\Docker Desktop.exe`), but the daemon is **not running** (`open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified`).
-- `C:\Program Files\Git\usr\bin\openssl.exe` is available for generating disposable test certificates once Docker Desktop is started.
-- `git diff --check -- frontend/nginx.conf.example`: **PASS** (exit 0, no whitespace errors).
+- First live test sent a spoofed client header `X-Forwarded-Host: evil.example` to `https://acme.tenantos.local/api/v1/tenant` and confirmed nginx passed it through to the upstream (`receivedXForwardedHost: "evil.example"`).
+- **Fix applied:** Added `proxy_set_header X-Forwarded-Host "";` inside `location /api/` in `frontend/nginx.conf.example`.
+- Re-ran `nginx -t` (`exit 0`) and full 14-check suite (**14/14 PASS, 0 findings**).
 
-### Approval / User Step Needed for `nginx -t`
-1. Launch **Docker Desktop** and wait until the Linux engine is running (or install nginx locally).
-2. Run the self-contained validation command (uses disposable self-signed test certs and a throwaway `api` host alias so `nginx -t` tests the exact syntax, TLS directives, and upstream block without touching production):
-   ```powershell
-   & "C:\Program Files\Git\usr\bin\openssl.exe" req -x509 -nodes -newkey rsa:2048 -days 1 -subj "/CN=*.tenantos.local" -keyout "$env:TEMP\tenantos-test.key" -out "$env:TEMP\tenantos-test.crt"
-   docker run --rm --add-host api:127.0.0.1 `
-     -v "$env:TEMP\tenantos-test.crt:/etc/letsencrypt/live/tenantos.local/fullchain.pem:ro" `
-     -v "$env:TEMP\tenantos-test.key:/etc/letsencrypt/live/tenantos.local/privkey.pem:ro" `
-     -v "$PWD/nginx.conf.example:/etc/nginx/conf.d/default.conf:ro" `
-     nginx:alpine nginx -t
-   ```
-   *(Local `nginx -t` validates syntax/directives only — it does not prove live production deployment readiness, monitoring, or rollback.)*
+*(Previous blocker note: Docker Desktop was started and `nginx:alpine` was verified locally; `C:\Program Files\Git\usr\bin\openssl.exe` generated the disposable self-signed wildcard cert for `tenantos.local` / `*.tenantos.local`.)*
 
 ## 3. Reproducible Deployment Validation Recipe
 

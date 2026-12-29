@@ -30,6 +30,7 @@ Host: Windows, Node `v24.11.1`, npm `11.6.2`, Docker CLI `29.4.0` (daemon stoppe
 | `integration/browser-live.js` | Assembly + **MongoDB 6.0.14 RS** (Node `v26.13.1`) | **0/1 FAIL** | Fails with `ROLE_NOT_FOUND` (Globex fixture creates `'editor'` membership without creating `'editor'` custom role first). |
 | Lockfile SPDX license audit | `frontend/` & `reference-lab/` | **PASS** | `195/195` + `2/2` declared, 0 missing. |
 | Gallery manifest & PNG count check | Read-only | **PASS** | 44 pages, `failures: []`, 114 PNGs (`desktop 43`, `tablet 35`, `mobile 36`). |
+| **Local `nginx:alpine` — `nginx -t` & 14-check runtime suite (`U27`)** | `nginx/1.31.11` (`sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8`) + self-signed cert + stub API | **PASS (exit 0, 14/14)** | Caught & fixed spoofed `X-Forwarded-Host` passthrough (`proxy_set_header X-Forwarded-Host ""`). HTTP→HTTPS 301, ACME, TLS 1.2/1.3, deep links, single immutable `Cache-Control`, dotfile 403, Host preservation, Cookie/Auth passthrough, 500/502, local rollback reload passed. Cleaned up. Evidence: `u27-nginx-local.json`. |
 | `node reference-lab/audit-records.mjs` | Root/frontend | **PASS (exit 0)** | `787 692 []` (0 duplicate PNG hashes). |
 | `node docs/TenantOS-Kit/queue.mjs . --strict` | Repo root | **Exit 1 (expected)** | `{ verified: 780, total: 787, open: 0, blocked: [RG, U19, U27, U35, F07, F17, F26], invalid: [] }`. |
 
@@ -37,7 +38,7 @@ Host: Windows, Node `v24.11.1`, npm `11.6.2`, Docker CLI `29.4.0` (daemon stoppe
 
 | Check | Reason Not Run |
 |---|---|
-| `nginx -t` | Docker Desktop is installed (`C:\Program Files\Docker\Docker\Docker Desktop.exe`) but daemon is stopped; no local `nginx` binary. |
+| Staging / production deployment, CA TLS certs, live monitoring/alerting, production rollback (`U27`) | Local `nginx:alpine` validation passed, but no deployed host exists yet. |
 | Manual NVDA / VoiceOver speech capture | NVDA is not installed on this Windows host; macOS VoiceOver unavailable. |
 | Live protected RBAC HTTP routes (`U35`) | Godson `b871f0c` mounts no RBAC HTTP routes using `requirePermission`. |
 

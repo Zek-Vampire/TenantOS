@@ -466,7 +466,7 @@
       "title": "27. Production readiness and deployment",
       "source": "U:836-867",
       "status": "blocked",
-      "result": "frontend/nginx.conf.example is fixed and hardened (invalid npm token removed, duplicate Cache-Control header removed, TLS/HSTS, Host-only forwarding, security headers, upstream api resolution note). Gate remains blocked because Docker Desktop daemon is not running and nginx is not installed locally for nginx -t, and no deployment/monitoring/rollback evidence exists yet.",
+      "result": "Local nginx:alpine (nginx/1.31.11, sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8) validation PASSED: genuine nginx -t (exit 0) and 14/14 runtime checks passed after fixing spoofed X-Forwarded-Host passthrough (added proxy_set_header X-Forwarded-Host \"\"), duplicate Cache-Control, and invalid npm token. Gate remains blocked because actual staging/production deployment, real CA TLS certificates, live monitoring/alerting, and production rollback evidence are still pending. Evidence: docs/TenantOS-Kit/evidence/application/u27-nginx-local.json.",
       "files": [
         "docs/FRONTEND_REFERENCE_REPORT.md",
         "docs/TenantOS-Kit/evidence/audit.json",

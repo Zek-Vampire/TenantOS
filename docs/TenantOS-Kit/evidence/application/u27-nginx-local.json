@@ -1,0 +1,52 @@
+{
+  "gate": "U27",
+  "scope": "local_container_verification_only",
+  "productionDeployed": false,
+  "gateStatus": "blocked",
+  "date": "2026-12-28",
+  "nginxImage": {
+    "tag": "nginx:alpine",
+    "nginxVersion": "nginx/1.31.11",
+    "imageId": "sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8",
+    "repoDigest": "nginx@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8",
+    "created": "2026-12-09T21:18:33.198352844Z"
+  },
+  "configFile": "frontend/nginx.conf.example",
+  "defectsFixed": [
+    "Removed invalid `npm` token and trailing space on `server {` line",
+    "Replaced duplicate `expires 1y` + `Cache-Control` with single `Cache-Control: public, max-age=31536000, immutable`",
+    "Added `proxy_set_header X-Forwarded-Host \"\";` after live test caught client-spoofed `X-Forwarded-Host: evil.example` passing through proxy",
+    "Added HTTP->HTTPS 301 redirect, ACME HTTP-01 block, TLS 1.2/1.3, `server_tokens off`, baseline security headers (repeated in child blocks), `/index.html` no-cache, dotfile deny, and upstream resolution note"
+  ],
+  "nginxTest": {
+    "command": "nginx -t",
+    "exitCode": 0,
+    "output": "nginx: the configuration file /etc/nginx/nginx.conf syntax is ok / test is successful"
+  },
+  "checks": [
+    { "name": "Stub upstream API listening on 0.0.0.0:5000", "status": "PASS" },
+    { "name": "HTTP->HTTPS 301 redirect (acme)", "status": "PASS", "detail": "Location=https://acme.tenantos.local/roles?tab=permissions, Server=nginx" },
+    { "name": "ACME HTTP-01 challenge reachable over port 80", "status": "PASS" },
+    { "name": "TLS 1.2 & TLS 1.3 support", "status": "PASS", "detail": "TLSv1.2, TLSv1.3" },
+    { "name": "SPA serving, deep links (acme & globex), index.html no-cache, security headers", "status": "PASS", "detail": "5 routes checked (/, /roles, /billing on acme; /dashboard, /settings/branding on globex)" },
+    { "name": "Hashed assets immutable (single Cache-Control) & missing asset 404", "status": "PASS", "detail": "index-BoKUkKZR.js, index-3swynyL3.css" },
+    { "name": "Dotfile denial (/.env, /.git/config)", "status": "PASS", "detail": "403 / 403 with security headers" },
+    { "name": "API health & readiness proxying", "status": "PASS", "detail": "/api/v1/health=200, /api/v1/health/ready=200" },
+    { "name": "Tenant Host preservation & X-Forwarded-Proto/Real-IP/For", "status": "PASS", "detail": "acme=acme.tenantos.local, globex=globex.tenantos.local, proto=https" },
+    { "name": "Client-spoofed X-Forwarded-Host stripped at proxy", "status": "PASS", "detail": "Spoofed evil.example removed after adding proxy_set_header X-Forwarded-Host \"\"" },
+    { "name": "Authorization, Cookie & Set-Cookie proxy passthrough", "status": "PASS" },
+    { "name": "Upstream 500 propagation & log hygiene (no token/cookie logged)", "status": "PASS" },
+    { "name": "Local rollback swap & nginx reload smoke test (acme & globex)", "status": "PASS", "detail": "v1 -> v2 -> reload -> v1" },
+    { "name": "Upstream unavailable returns 502 with security headers", "status": "PASS" }
+  ],
+  "cleanup": {
+    "containersRemoved": true,
+    "tempCertsAndDirRemoved": true
+  },
+  "remainingBlockers": [
+    "No actual production/staging deployment executed",
+    "Real CA wildcard TLS certificates not provisioned",
+    "Live production monitoring/alerting and access-log redaction pipeline not verified on deployed host",
+    "Real production rollback drill not executed"
+  ]
+}

@@ -23,7 +23,7 @@ Verified in this pass:
 
 Remaining blocked gates (run `node docs/TenantOS-Kit/queue.mjs . --strict` from root; exit 1 expected):
 - **U19, F07, F17** — NVDA not installed; macOS VoiceOver unavailable. Follow `docs/FRONTEND_PREMERGE_ACCESSIBILITY.md`.
-- **U27** — Start Docker Desktop (`C:\Program Files\Docker\Docker\Docker Desktop.exe`) and run `nginx -t`, plus staging deploy/monitoring/rollback evidence.
+- **U27** — Local `nginx:alpine` (`nginx/1.31.11`, `sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8`) verified: `nginx -t` exit 0, 14/14 checks PASS (fixed spoofed `X-Forwarded-Host` passthrough with `proxy_set_header X-Forwarded-Host ""`; evidence `docs/TenantOS-Kit/evidence/application/u27-nginx-local.json`). Still blocked pending real staging/production deployment, CA TLS certs, live monitoring/alerting, and production rollback drill.
 - **U35** — Live persistence + `permissionService.evaluate` verified, but Godson `b871f0c` mounts no protected RBAC HTTP routes and no isolated Phase 8C deployment exists.
 - **F26** — Depends on `F07`, `F17`, and `U35`.
 - **RG** — Lockfile SPDX licenses clean (`195/195` + `2/2`, 0 missing); unreachable external design links and gitignored reference extracts remain open.

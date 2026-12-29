@@ -77,13 +77,15 @@ server {
 
     # Public API proxy. Keep the real upstream private.
     # The backend derives the tenant strictly from the raw Host header and
-    # ignores X-Forwarded-Host, so forward Host unchanged and do not send
-    # X-Forwarded-Host. Ensure "api" resolves (Docker network / /etc/hosts)
-    # or replace with your private upstream host/upstream block before nginx -t.
+    # ignores X-Forwarded-Host, so forward Host unchanged and explicitly strip
+    # any client-supplied X-Forwarded-Host header. Ensure "api" resolves
+    # (Docker network / /etc/hosts) or replace with your private upstream
+    # host/upstream block before nginx -t.
     location /api/ {
         proxy_pass http://api:5000;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host "";
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;

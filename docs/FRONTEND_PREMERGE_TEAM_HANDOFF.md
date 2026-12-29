@@ -115,7 +115,7 @@ No teammate approval is assumed unless documented in the referenced branch commi
 
 ### Remaining M3 tasks (pending external dependencies)
 1. **Manual AT run (`U19`, `F07`, `F17`):** Run NVDA on Windows (and VoiceOver if macOS available) using [FRONTEND_PREMERGE_ACCESSIBILITY.md](FRONTEND_PREMERGE_ACCESSIBILITY.md).
-2. **Deployment verification (`U27`):** Run `nginx -t` with nginx/Docker and execute staging deploy/monitoring/rollback smoke test.
+2. **Deployment verification (`U27`):** Local `nginx:alpine` (`nginx/1.31.11`, `sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8`) passed `nginx -t` (exit 0) and 14/14 runtime checks after fixing spoofed `X-Forwarded-Host` passthrough (`proxy_set_header X-Forwarded-Host ""`). Still requires real staging/production deployment, CA wildcard TLS certs, live monitoring/alerting, and production rollback drill. Evidence: `docs/TenantOS-Kit/evidence/application/u27-nginx-local.json`.
 3. **Live backend + multi-tab re-run (`U35` & Phase E):** Once Docker/MongoDB replica set + Godson fixes land, run `check-integrated-auth.mjs` and `check-phase6-multitab.mjs` (3 engines).
 4. **Source provenance (`RG`):** Obtain accessible source revisions/licenses or lead sign-off for unreachable external design links.
 5. **Do not start Day 3 live RBAC activation or Week 4 billing** until M1/M2 endpoints, CSRF proof, delegation limits, and `member` compatibility are formally approved.
