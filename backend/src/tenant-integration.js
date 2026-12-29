@@ -6,7 +6,8 @@ const { isSerializedOrigin } = require('./modules/tenant/frontend-origin');
 const { buildPublicTenantContext, validateSlug, validateOriginUpdate } = require('./modules/tenant/tenant.service');
 const { ServiceError } = require('./utils/service-error');
 const { createAuthStorage: bindAuth } = require('./modules/auth/storage-adapter');
-const { runtimeRbacProvider } = require('./modules/rbac/repositories');
+const { runtimeRbacProvider, scoped } = require('./modules/rbac/repositories');
+const { createRojinRbacProvider } = require('./modules/rbac/rojin-storage-adapter');
 const { isDatabaseName } = require('./config/runtime');
 
 function invalidTenant() {
@@ -90,6 +91,13 @@ function buildContainer({ master, provider, masterName, auth, normalizeFrontendO
     }
   }
 
+  // Routes use the same tenant-scoped provider instance as the services.
+  // Each scope resolves fresh tenant-bound repositories; never cache one
+  // tenant's repositories for another tenant.
+  const routeRbacRepositoryProvider = rbacRepositoryProvider
+    ? Object.freeze(scope => scoped(rbacRepositoryProvider, scope?.tenantId))
+    : undefined;
+
   return Object.freeze({
     tenantService,
     tenantConfigService: services.tenantConfigService,
@@ -101,6 +109,7 @@ function buildContainer({ master, provider, masterName, auth, normalizeFrontendO
     ...(services.permissionService && {
       permissionService: services.permissionService,
       roleService: services.roleService,
+      rbacRepositoryProvider: routeRbacRepositoryProvider,
     }),
   });
 }
@@ -108,7 +117,20 @@ function buildContainer({ master, provider, masterName, auth, normalizeFrontendO
 // Supply these hooks to Member 1's createServerLifecycle. The listener,
 // readiness transitions and HTTP drain stay under that lifecycle's control.
 function createDatabaseHooks(database, config, modelDefinitions = [], createAuthStorage, registrationPolicy,
-  rbacRepositoryProvider) {
+  rbacRepositoryProvider, options = {}) {
+  const allowLegacyRbac = options !== null && typeof options === 'object' &&
+    !Array.isArray(options) && options.allowLegacyRbac === true;
+  if (allowLegacyRbac) {
+    // config comes from the runtime environment; a caller option must not
+    // override production protection or enable legacy RBAC in staging.
+    if (config?.isProduction === true || (config?.isTest !== true && config?.isDevelopment !== true)) {
+      throw new ServiceError({ code: 'RBAC_CONFIGURATION_ERROR', statusCode: 500,
+        message: config?.isProduction === true
+          ? 'Legacy RBAC is prohibited in production'
+          : 'Legacy RBAC requires test or development configuration',
+        publicMessage: 'Authorization unavailable' });
+    }
+  }
   // Keep extra tenant models while registering the package-owned auth schemas exactly once.
   let definitions = modelDefinitions;
   if (config.auth && !createAuthStorage) {
@@ -164,10 +186,37 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
           database, masterConnection, master, provider, masterName: config.mongoDbName, registrationPolicy,
         }),
       } : undefined;
+      let rbacInjected = rbacRepositoryProvider;
+      if (rbacInjected === undefined && !allowLegacyRbac) {
+        const hasRbacAdapter = typeof database.createRbacStorage === 'function';
+        const hasLegacyRbac = ['createRoleRepository', 'createPermissionRepository',
+          'createRolePermissionRepository'].some(key => database[key] !== undefined) ||
+          definitions.some(item => ['Role', 'Permission', 'RolePermission'].includes(item?.name));
+        if (config.isProduction && !hasRbacAdapter) {
+          throw new ServiceError({ code: 'RBAC_CONFIGURATION_ERROR', statusCode: 500,
+            message: 'Missing createRbacStorage in production', publicMessage: 'Authorization unavailable' });
+        }
+        if (hasRbacAdapter) {
+          if (typeof raw?.getTenantModels !== 'function') {
+            throw new ServiceError({ code: 'RBAC_CONFIGURATION_ERROR', statusCode: 500,
+              message: 'Tenant model provider required for RBAC',
+              publicMessage: 'Authorization unavailable' });
+          }
+          rbacInjected = createRojinRbacProvider({
+            master, masterName: config.mongoDbName, masterConnection, provider,
+            createRbacStorage: database.createRbacStorage,
+            isDraining: () => draining,
+          });
+        } else if (hasLegacyRbac) {
+          throw new ServiceError({ code: 'RBAC_CONFIGURATION_ERROR', statusCode: 500,
+            message: 'Legacy RBAC requires explicit allowLegacyRbac test configuration',
+            publicMessage: 'Authorization unavailable' });
+        }
+      }
       const repositories = runtimeRbacProvider({
         database, master, provider: typeof raw?.getTenantModels === 'function' ? provider : undefined,
         masterName: config.mongoDbName, isDraining: () => draining,
-      }, definitions, config.isProduction, rbacRepositoryProvider);
+      }, definitions, config.isProduction, rbacInjected);
       return buildContainer({
         rbacRepositoryProvider: repositories && (scope => {
           if (draining) throw new Error('Tenant connections draining');
@@ -249,12 +298,15 @@ function createTenantIntegration({ tenantService } = {}) {
       }
       validateSlug(slug);
       const record = await tenantService.updateFrontendOrigin({ tenantId, slug, frontendOrigin });
-      if (!hasFields(record, ['slug', 'name', 'status', 'frontendOrigin'], ['id']) ||
+      const frontendOriginSet = frontendOrigin !== undefined;
+      if (!hasFields(record, ['slug', 'name', 'status'], ['id', 'frontendOrigin']) ||
           record.slug !== slug || record.status !== 'active' ||
           (Object.hasOwn(record, 'id') && record.id !== tenantId) ||
           typeof record.name !== 'string' || !record.name.trim() ||
-          (frontendOrigin === null ? record.frontendOrigin !== null :
-            !isSerializedOrigin(record.frontendOrigin) || record.frontendOrigin !== URL.parse(frontendOrigin)?.origin)) {
+          (frontendOriginSet && (
+            frontendOrigin === null ? record.frontendOrigin !== null :
+              !isSerializedOrigin(record.frontendOrigin) || record.frontendOrigin !== URL.parse(frontendOrigin)?.origin
+          ))) {
         throw invalidTenant();
       }
       return { ...buildPublicTenantContext(record), frontendOrigin: record.frontendOrigin };

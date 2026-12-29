@@ -1,4 +1,3 @@
-
 'use strict';
 
 const test = require('node:test');
@@ -8,37 +7,87 @@ const {
   createMembershipRepository,
 } = require('../../src/repositories/membership.repository');
 
-function createFakeMembershipModel() {
+function createFakeMembershipModel({
+  members = [{ userId: 'identity-123', role: 'member', status: 'active' }],
+} = {}) {
   const calls = {
     findOne: [],
     create: [],
+    findOneAndUpdate: [],
+    deleteOne: [],
+    find: [],
+    sort: [],
+    countDocuments: [],
   };
-
-  const membership = {
-    userId: 'identity-123',
-    role: 'member',
-    status: 'active',
-  };
+  const rows = members.map((member) => ({ ...member }));
+  const matches = (row, filter) =>
+    Object.entries(filter).every(([key, value]) => row[key] === value);
 
   const Membership = {
     findOne(filter) {
       calls.findOne.push(filter);
+      const row = rows.find((item) => matches(item, filter)) ?? null;
 
       return {
-        lean: async () => membership,
+        lean: async () => (row ? { ...row } : null),
       };
+    },
+
+    find(filter = {}) {
+      calls.find.push(filter);
+      const selected = rows.filter((row) => matches(row, filter));
+
+      // Real Mongoose Query objects are thenable and have no toArray().
+      return {
+        sortSpec: null,
+        sort(spec) {
+          calls.sort.push(spec);
+          this.sortSpec = spec;
+          return this;
+        },
+        then(resolve, reject) {
+          const copy = selected.map((row) => ({ ...row }));
+          if (this.sortSpec) {
+            const [[key, direction]] = Object.entries(this.sortSpec);
+            copy.sort((left, right) =>
+              String(left[key]).localeCompare(String(right[key])) * direction);
+          }
+          return Promise.resolve(copy).then(resolve, reject);
+        },
+      };
+    },
+
+    async countDocuments(filter) {
+      calls.countDocuments.push(filter);
+      return rows.filter((row) => matches(row, filter)).length;
     },
 
     async create(data) {
       calls.create.push(data);
+      const row = { ...data };
+      rows.push(row);
+      return { ...row };
+    },
 
-      return {
-        ...data,
-      };
+    async findOneAndUpdate(filter, update, options) {
+      calls.findOneAndUpdate.push({ filter, update, options });
+      const row = rows.find((item) => matches(item, filter));
+      if (!row) return null;
+
+      Object.assign(row, update.$set);
+      return { ...row };
+    },
+
+    async deleteOne(filter) {
+      calls.deleteOne.push(filter);
+      const index = rows.findIndex((item) => matches(item, filter));
+      if (index < 0) return { deletedCount: 0 };
+      rows.splice(index, 1);
+      return { deletedCount: 1 };
     },
   };
 
-  return { Membership, calls, membership };
+  return { Membership, calls, rows, membership: rows[0] };
 }
 
 test('findByUserId returns a tenant-scoped membership', async () => {
@@ -89,6 +138,7 @@ test('findByUserId returns null when membership does not exist', async () => {
 test('findByUserId rejects a malformed stored user ID', async () => {
   const { Membership, membership } = createFakeMembershipModel();
   membership.userId = '';
+  Membership.findOne = () => ({ lean: async () => ({ ...membership }) });
 
   const repository = createMembershipRepository({
     Membership,
@@ -109,6 +159,7 @@ test('findByUserId rejects a malformed stored user ID', async () => {
 test('findByUserId rejects a malformed stored role', async () => {
   const { Membership, membership } = createFakeMembershipModel();
   membership.role = '   ';
+  Membership.findOne = () => ({ lean: async () => ({ ...membership }) });
 
   const repository = createMembershipRepository({
     Membership,
@@ -129,6 +180,7 @@ test('findByUserId rejects a malformed stored role', async () => {
 test('findByUserId rejects an unsupported stored status', async () => {
   const { Membership, membership } = createFakeMembershipModel();
   membership.status = 'pending';
+  Membership.findOne = () => ({ lean: async () => ({ ...membership }) });
 
   const repository = createMembershipRepository({
     Membership,
@@ -340,4 +392,73 @@ test('requires a trusted tenant ID', () => {
     () => createMembershipRepository({ Membership }),
     /trusted tenant ID/
   );
+});
+
+test('direct repository does not expose supported lifecycle mutation methods', () => {
+  const { Membership } = createFakeMembershipModel();
+  const repository = createMembershipRepository({
+    Membership,
+    tenantId: 'tenant-a',
+  });
+
+  for (const method of ['updateRole', 'updateStatus', 'remove']) {
+    assert.equal(Object.hasOwn(repository, method), false);
+  }
+});
+
+test('findMembersByTenant returns ALL memberships (active and suspended) sorted by userId', async () => {
+  const { Membership, calls } = createFakeMembershipModel({
+    members: [
+      { userId: 'suspended-user', role: 'member', status: 'suspended' },
+      { userId: 'active-user', role: 'member', status: 'active' },
+    ],
+  });
+  const repository = createMembershipRepository({
+    Membership,
+    tenantId: 'tenant-a',
+  });
+
+  const result = await repository.findMembersByTenant({
+    tenantId: 'tenant-a',
+  });
+
+  assert.deepEqual(calls.find, [{}]);
+  assert.deepEqual(calls.sort, [{ userId: 1 }]);
+  assert.deepEqual(result, [
+    {
+      tenantId: 'tenant-a',
+      userId: 'active-user',
+      role: 'member',
+      status: 'active',
+    },
+    {
+      tenantId: 'tenant-a',
+      userId: 'suspended-user',
+      role: 'member',
+      status: 'suspended',
+    },
+  ]);
+});
+
+test('findActiveMembersByTenant excludes suspended memberships and sorts by userId', async () => {
+  const { Membership, calls } = createFakeMembershipModel({
+    members: [
+      { userId: 'suspended-user', role: 'member', status: 'suspended' },
+      { userId: 'active-user', role: 'member', status: 'active' },
+    ],
+  });
+  const repository = createMembershipRepository({
+    Membership,
+    tenantId: 'tenant-a',
+  });
+
+  const result = await repository.findActiveMembersByTenant({
+    tenantId: 'tenant-a',
+  });
+
+  assert.deepEqual(calls.find, [{ status: 'active' }]);
+  assert.deepEqual(calls.sort, [{ userId: 1 }]);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].userId, 'active-user');
+  assert.equal(result[0].status, 'active');
 });

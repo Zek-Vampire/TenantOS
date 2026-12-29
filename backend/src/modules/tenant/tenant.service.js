@@ -4,6 +4,7 @@ const { allowedFrontendOrigin, isSerializedOrigin } = require('./frontend-origin
 
 const { hasFields } = require('../auth/validation');
 const { ServiceError } = require('../../utils/service-error');
+const { validId } = require('../auth/errors');
 
 /**
  * Slug contract compatible with Godson's hostname/subdomain label parser.
@@ -382,16 +383,37 @@ function invalidOrigin() {
 }
 
 function validateOriginUpdate(input) {
-  if (!hasFields(input, ['frontendOrigin'], ['tenantId', 'slug'], true)) throw invalidOrigin();
+  if (!hasFields(input, [], ['frontendOrigin', 'tenantId', 'slug'], true)) throw invalidOrigin();
   const { frontendOrigin } = input;
-  if (frontendOrigin !== null && (typeof frontendOrigin !== 'string' ||
-      !/^https?:\/\/[^\s\\/?#@]+\/?$/i.test(frontendOrigin.trim()) ||
-      !isSerializedOrigin(URL.parse(frontendOrigin)?.origin))) throw invalidOrigin();
-  if (!Object.hasOwn(input, 'tenantId') || typeof input.tenantId !== 'string' || !input.tenantId.trim()) {
+  if (frontendOrigin !== undefined && frontendOrigin !== null && frontendOrigin !== '') {
+    if (typeof frontendOrigin !== 'string' ||
+        !/^https?:\/\/[^\s\\/?#@]+\/?$/i.test(frontendOrigin.trim()) ||
+        !isSerializedOrigin(URL.parse(frontendOrigin)?.origin)) throw invalidOrigin();
+    const parsed = URL.parse(frontendOrigin);
+    if (parsed.port === '0') throw invalidOrigin();
+  }
+  if (!Object.hasOwn(input, 'tenantId') || typeof input.tenantId !== 'string' || !validId(input.tenantId)) {
+    throw invalidOrigin();
+  }
+  return { tenantId: input.tenantId, slug: Object.hasOwn(input, 'slug') ? input.slug : undefined, frontendOrigin: frontendOrigin === '' ? undefined : frontendOrigin };
+}
+
+function validateTenantId(tenantId) {
+  if (typeof tenantId !== 'string' || !tenantId.trim()) {
     throw new ServiceError({ code: 'FORBIDDEN', statusCode: 403,
       message: 'Verified tenant required', publicMessage: 'Forbidden' });
   }
-  return { tenantId: input.tenantId, slug: Object.hasOwn(input, 'slug') ? input.slug : undefined, frontendOrigin };
+  return tenantId;
 }
 
-module.exports = { createTenantService, validateSlug, buildPublicTenantContext, validateOriginUpdate };
+function validateFrontendOrigin(frontendOrigin) {
+  if (frontendOrigin === undefined || frontendOrigin === null || frontendOrigin === '') {
+    return undefined;
+  }
+  if (typeof frontendOrigin !== 'string' ||
+      !/^https?:\/\/[^\s\\/?#@]+\/?$/i.test(frontendOrigin.trim()) ||
+      !isSerializedOrigin(URL.parse(frontendOrigin)?.origin)) throw invalidOrigin();
+  return URL.parse(frontendOrigin)?.origin || frontendOrigin;
+}
+
+module.exports = { createTenantService, validateSlug, buildPublicTenantContext, validateOriginUpdate, validateTenantId, validateFrontendOrigin };

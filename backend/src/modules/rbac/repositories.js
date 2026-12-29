@@ -5,7 +5,7 @@ const { resolveTenantAssignment, resolveTenantModels } = require('../auth/storag
 const { isDatabaseName } = require('../../config/runtime');
 
 const statuses = Object.freeze({
-  ROLE_NOT_FOUND: 404, ROLE_PROTECTED: 403, ROLE_IN_USE: 409, ROLE_REVISION_CONFLICT: 409,
+  ROLE_NOT_FOUND: 404, ROLE_PROTECTED: 403, LAST_OWNER_PROTECTED: 409, ROLE_IN_USE: 409, ROLE_REVISION_CONFLICT: 409,
   PERMISSION_NOT_FOUND: 404, MEMBERSHIP_NOT_FOUND: 404, MEMBERSHIP_ROLE_CONFLICT: 409,
   TENANT_SCOPE_VIOLATION: 403, DUPLICATE_RECORD: 409, DATABASE_OPERATION_FAILED: 503,
   INVALID_RBAC_INPUT: 400, AUTHORIZATION_SERVICE_ERROR: 500,
@@ -19,8 +19,15 @@ const methods = {
   roleRepository: ['findById', 'findByKey', 'findAll', 'create', 'update', 'delete'],
   permissionRepository: ['findByKey', 'findByResourceAndAction', 'findAll', 'findByIds'],
   rolePermissionRepository: ['findPermissionsByRoleId', 'assignPermissions', 'removePermission'],
-  membershipRepository: ['findByUserAndTenant', 'findMembersByTenant', 'updateRole'],
+  membershipRepository: ['findByUserAndTenant', 'findMembersByTenant', 'findActiveMembersByTenant', 'updateRole', 'updateStatus', 'remove'],
 };
+
+// Legacy repositories preserve reads for explicit legacy test wiring, but the
+// fenced production adapter is the only supported lifecycle mutation path.
+const legacyMethods = Object.freeze({
+  ...methods,
+  membershipRepository: Object.freeze(['findByUserAndTenant', 'findMembersByTenant', 'findActiveMembersByTenant']),
+});
 
 async function storage(fn) {
   try { return await fn(); }
@@ -35,10 +42,10 @@ function checkScope(record, tenantId) {
 }
 
 // Bind again at the service boundary so injected providers have the same checks.
-function bind(repositories, tenantId, isDraining) {
+function bind(repositories, tenantId, isDraining, operationSets = methods) {
   checkScope(repositories, tenantId);
   const bound = {};
-  for (const [name, operations] of Object.entries(methods)) {
+  for (const [name, operations] of Object.entries(operationSets)) {
     const repo = repositories?.[name];
     checkScope(repo, tenantId);
     bound[name] = {};
@@ -60,16 +67,23 @@ function bind(repositories, tenantId, isDraining) {
 function runtimeRbacProvider(deps, definitions, required, injected) {
   const { database, master, provider, masterName } = deps;
   const models = ['Role', 'Permission', 'RolePermission'];
+  const rbacModels = [...models, 'Membership'];
   const factories = models.map(name => 'create' + name + 'Repository');
-  const configured = factories.some(key => database[key] !== undefined) ||
-    definitions.some(item => models.includes(item?.name));
-  if (!required && injected === undefined && !configured) return undefined;
+  const allFactories = [...factories, 'createMembershipRepository'];
+  // RBAC persistence is wired only when there are definitions to register or
+  // the core role/permission/rolePermission factories are all present. A
+  // partially wired registry (definitions present, or complete factories, but
+  // incomplete dependencies) fails closed at construction.
+  const factoriesComplete = factories.every(key => typeof database[key] === 'function');
+  const shouldValidate = definitions.length > 0 || factoriesComplete;
+  if (!required && injected === undefined && !shouldValidate) return undefined;
 
   function invalid() {
     throw new ServiceError({ code: 'RBAC_CONFIGURATION_ERROR',
       message: 'Incomplete RBAC persistence dependencies', publicMessage: 'Authorization unavailable' });
   }
   if (!isDatabaseName(masterName) || typeof master?.tenantRepository?.findById !== 'function') invalid();
+
   if (injected !== undefined) {
     if (typeof injected !== 'function') invalid();
     return async ({ tenantId }) => {
@@ -78,13 +92,21 @@ function runtimeRbacProvider(deps, definitions, required, injected) {
       return bind(await injected({ tenantId }), tenantId, deps.isDraining);
     };
   }
-  if (typeof provider?.getTenantModels !== 'function' ||
-      ![...factories, 'createMembershipRepository'].every(key => typeof database[key] === 'function')) invalid();
-  for (const name of [...models, 'Membership']) {
-    const matching = definitions.filter(item => item?.name === name);
-    if (matching.length !== 1 || !matching[0].schema) invalid();
+
+  // PORT/MONGO_URI are validated before construction (loadRuntimeConfig), so
+  // RBAC persistence dependencies are validated here, at construction, to keep
+  // the runtime fail-closed instead of deferring failures to first use.
+  if (shouldValidate) {
+    if (!allFactories.every(key => typeof database[key] === 'function')) invalid();
+    for (const name of rbacModels) {
+      const matching = definitions.filter(item => item?.name === name);
+      if (matching.length !== 1 || !matching[0].schema) invalid();
+    }
   }
-  return createRbacRepositoryProvider(deps);
+  if (typeof provider?.getTenantModels !== 'function') invalid();
+  return async ({ tenantId }) => {
+    return createRbacRepositoryProvider(deps)({ tenantId });
+  };
 }
 
 function createRbacRepositoryProvider(deps) {
@@ -100,15 +122,23 @@ function createRbacRepositoryProvider(deps) {
       permissionRepository: await database.createPermissionRepository({ tenantId, Permission }),
       rolePermissionRepository: await database.createRolePermissionRepository({ tenantId, RolePermission, Role, Permission }),
       membershipRepository: await database.createMembershipRepository({ tenantId, Membership }),
-    }, tenantId, deps.isDraining);
+    }, tenantId, deps.isDraining, legacyMethods);
   });
 }
 
 async function scoped(provider, tenantId) {
   if (!id(tenantId)) fail('TENANT_SCOPE_VIOLATION');
-  const repos = await storage(async () => bind(await provider({ tenantId }), tenantId));
+  const raw = await storage(async () => provider({ tenantId }));
+  const membership = raw?.membershipRepository;
+  const readOnlyMembership = membership &&
+    ['findByUserAndTenant', 'findMembersByTenant', 'findActiveMembersByTenant'].every(key => typeof membership[key] === 'function') &&
+    ['updateRole', 'updateStatus', 'remove'].every(key => typeof membership[key] !== 'function');
+  const repos = await storage(async () => bind(raw, tenantId, undefined,
+    readOnlyMembership ? legacyMethods : methods));
   return async (name, method, args = {}) => {
-    const result = await repos[name][method](args);
+    const operation = repos[name]?.[method];
+    if (typeof operation !== 'function') fail();
+    const result = await operation(args);
     if (!hasFields(result, ['ok', 'data'], [], true) || result.ok !== true || result.data === undefined) fail();
     const rows = Array.isArray(result.data) ? result.data : [result.data];
     for (const row of rows) checkScope(row, tenantId);

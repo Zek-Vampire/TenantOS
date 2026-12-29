@@ -197,4 +197,7 @@ test('registers a real Mongoose model on a tenant connection', async (t) => {
 
   assert.strictEqual(Session.db, connection);
   assert.strictEqual(Session.schema, sessionSchema);
+  assert.strictEqual(Session.collection.name, 'sessions');
+  assert.ok(Session.schema.path('userId'));
+  assert.ok(Session.schema.path('revokedAt'));
 });

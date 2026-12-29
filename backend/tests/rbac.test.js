@@ -174,13 +174,14 @@ test('role assignment rejects stale, foreign, inactive, missing, suspended and o
 test('storage provider resolves active registry scope, binds calls and refuses missing M4 exports', async () => {
   const data = tenant(tenantId);
   const record = { id: tenantId, status: 'active', _internal: { database: 'tenant_acme' } };
-  const models = { Membership: {}, Role: {}, RolePermission: {}, Permission: {} };
+  const models = { Membership: {}, Role: {}, RolePermission: {}, Permission: {}, Session: {} };
   const database = {};
   const provider = createRbacRepositoryProvider({ masterName: 'registry', database,
     master: { tenantRepository: { findById: () => record } },
     provider: { getTenantModels: row => { assert.equal(row, record); return models; } } });
   await assert.rejects(provider({ tenantId }), { code: 'DATABASE_OPERATION_FAILED' });
   for (const name of Object.keys(models)) {
+    if (name === 'Session') continue;
     database['create' + name + 'Repository'] = args => {
       assert.equal(args[name], models[name]);
       return data.repositories[name[0].toLowerCase() + name.slice(1) + 'Repository'];

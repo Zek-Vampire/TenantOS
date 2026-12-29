@@ -64,6 +64,7 @@ function runtimeConfig(overrides = {}) {
 
 function createFakeDatabasePackage({ calls = [], closeAllError = null } = {}) {
   const masterConnection = { readyState: 1, tag: 'fake-master-connection' };
+  const sessionExpiresAt = new Date(Date.now() + 120_000);
   let connected = false;
 
   const tenantRepository = {
@@ -134,7 +135,7 @@ function createFakeDatabasePackage({ calls = [], closeAllError = null } = {}) {
         tenantId,
         userId: USER_ID,
         sessionId,
-        expiresAt: new Date(Date.now() + 120_000),
+        expiresAt: new Date(sessionExpiresAt),
         revokedAt: null,
       };
     },
@@ -654,6 +655,7 @@ test('existing authentication middleware works with the composed authService and
 });
 
 function makeAuthDeps(tokenService) {
+  const sessionExpiresAt = new Date(Date.now() + 120000);
   return {
     identityRepository: {
       findById: async () => ({ id: USER_ID, email: 'user@example.com', status: 'active' }),
@@ -665,11 +667,11 @@ function makeAuthDeps(tokenService) {
       create: async () => ({ userId: USER_ID, status: 'active', role: 'member' }),
     }),
     sessionRepositoryProvider: async () => ({
-      create: async () => ({ sessionId: SESSION_ID, userId: USER_ID, expiresAt: new Date(Date.now() + 120000), revokedAt: null }),
-      findById: async () => ({ sessionId: SESSION_ID, userId: USER_ID, expiresAt: new Date(Date.now() + 120000), revokedAt: null }),
-      findByRefreshTokenHash: async () => ({ sessionId: SESSION_ID, userId: USER_ID, expiresAt: new Date(Date.now() + 120000), revokedAt: null }),
-      rotate: async () => ({ sessionId: SESSION_ID, userId: USER_ID, expiresAt: new Date(Date.now() + 120000), revokedAt: null }),
-      revoke: async () => ({ sessionId: SESSION_ID, userId: USER_ID, expiresAt: new Date(Date.now() + 120000), revokedAt: new Date() }),
+      create: async () => ({ sessionId: SESSION_ID, userId: USER_ID, expiresAt: new Date(sessionExpiresAt), revokedAt: null }),
+      findById: async () => ({ sessionId: SESSION_ID, userId: USER_ID, expiresAt: new Date(sessionExpiresAt), revokedAt: null }),
+      findByRefreshTokenHash: async () => ({ sessionId: SESSION_ID, userId: USER_ID, expiresAt: new Date(sessionExpiresAt), revokedAt: null }),
+      rotate: async () => ({ sessionId: SESSION_ID, userId: USER_ID, expiresAt: new Date(sessionExpiresAt), revokedAt: null }),
+      revoke: async () => ({ sessionId: SESSION_ID, userId: USER_ID, expiresAt: new Date(sessionExpiresAt), revokedAt: new Date() }),
     }),
     passwordService: { hash: async () => 'hash', verify: async () => true },
     tokenService,

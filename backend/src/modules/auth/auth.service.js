@@ -201,14 +201,25 @@ function createAuthService(deps = {}) {
 
   async function getPrincipal(value) {
     const { tokenContext, tenantId } = input(value, ['tokenContext', 'tenantId'], [], 'TOKEN_INVALID');
-    // Public method, but only immutable contexts verified by this instance qualify.
-    if (!verified.has(tokenContext) || tokenContext.exp <= Date.now() / 1000) {
-      throw failure('TOKEN_INVALID');
-    }
+    // Public method: only immutable contexts verified by this instance qualify.
+    const now = Date.now() / 1000;
+    const isValidContext =
+      tokenContext &&
+      typeof tokenContext === 'object' &&
+      !Array.isArray(tokenContext) &&
+      typeof tokenContext.sub === 'string' && tokenContext.sub.length > 0 &&
+      typeof tokenContext.tenantId === 'string' && tokenContext.tenantId.length > 0 &&
+      typeof tokenContext.sid === 'string' && tokenContext.sid.length > 0 &&
+      typeof tokenContext.jti === 'string' && tokenContext.jti.length > 0 &&
+      typeof tokenContext.iss === 'string' && tokenContext.iss.length > 0 &&
+      typeof tokenContext.aud === 'string' && tokenContext.aud.length > 0 &&
+      Number.isSafeInteger(tokenContext.iat) && tokenContext.iat >= 0 &&
+      Number.isSafeInteger(tokenContext.exp) && tokenContext.exp > now;
+    if (!isValidContext) throw failure('TOKEN_INVALID');
     if (tenantId !== tokenContext.tenantId) throw failure('TENANT_MISMATCH');
     const { sub: userId, sid: sessionId, jti: tokenId } = tokenContext;
     const sessions = await repositories.sessions(tenantId);
-    const session = activeSession(await sessions.findById({ sessionId }), session);
+    const session = activeSession(await sessions.findById({ sessionId }), { sessionId, userId });
     if (tokenContext.exp * 1000 > session.expiresAt.getTime()) throw failure('SESSION_INVALID');
     const { role } = await current(tenantId, userId);
     // Identity and membership reads may overlap revocation. Recheck before release.
@@ -219,7 +230,8 @@ function createAuthService(deps = {}) {
 
   async function authenticateAccessToken(value) {
     const { accessToken, tenantId } = input(value, ['accessToken', 'tenantId'], [], 'TOKEN_INVALID');
-    return getPrincipal({ tokenContext: verifyAccessToken({ token: accessToken }), tenantId });
+    const claims = await verifyAccessToken({ token: accessToken });
+    return getPrincipal({ tokenContext: claims, tenantId });
   }
 
   return Object.freeze({

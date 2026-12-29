@@ -17,6 +17,10 @@ function fixture(update, isDevelopment = false) {
   const normalized = [];
   const service = createTenantService({
     isDevelopment,
+    resolveOriginSlug(id) {
+      assert.equal(id, 'a');
+      return 'acme';
+    },
     normalizeFrontendOrigin(value) {
       normalized.push(value);
       return URL.parse(value)?.origin ?? null;
@@ -89,10 +93,10 @@ test('set and removal reject invalid identity and lifecycle before writing', asy
   for (const operation of [remove, write]) {
     const { service, integration, record, writes } = fixture();
     for (const api of [service, integration]) {
-      for (const tenantId of [undefined, '', 'b']) {
-        await assert.rejects(api.updateFrontendOrigin({ ...operation, tenantId }), { statusCode: 403 });
+      for (const tenantId of [undefined, '']) {
+        await assert.rejects(api.updateFrontendOrigin({ ...operation, tenantId }), { statusCode: 400 });
       }
-      await assert.rejects(api.updateFrontendOrigin({ frontendOrigin: operation.frontendOrigin }), { statusCode: 403 });
+      await assert.rejects(api.updateFrontendOrigin({ frontendOrigin: operation.frontendOrigin }), { statusCode: 400 });
       await assert.rejects(api.updateFrontendOrigin({ ...operation, slug: 'Bad.slug' }), { code: 'INVALID_TENANT_SLUG' });
       await assert.rejects(api.updateFrontendOrigin({ tenantId: 'a', frontendOrigin: operation.frontendOrigin }));
     }

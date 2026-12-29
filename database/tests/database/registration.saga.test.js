@@ -6,12 +6,14 @@ const assert = require('node:assert/strict');
 const {
   createRegistrationService,
   NEW_TENANT_STEPS,
+  NEW_TENANT_RBAC_STEPS,
 } = require('../../src/database/registration');
 
 function createRegistrationFixture({
   failIdentityIdSaveOnce = false,
   failTenantIdSaveOnce = false,
   failAssignmentOnce = true,
+  initializeRbac,
 } = {}) {
   const events = [];
 
@@ -25,7 +27,7 @@ function createRegistrationFixture({
     tenantId: null,
     leaseOwner: null,
     leaseToken: null,
-    steps: NEW_TENANT_STEPS.map((name) => ({
+    steps: (initializeRbac ? NEW_TENANT_RBAC_STEPS : NEW_TENANT_STEPS).map((name) => ({
       name,
       status: 'pending',
       attempts: 0,
@@ -385,6 +387,8 @@ function createRegistrationFixture({
     createMembershipRepository() {
       return membershipRepository;
     },
+
+    ...(initializeRbac ? { initializeRbac } : {}),
 
     workerId: 'registration-worker-1',
     leaseDurationMs: 120000,
@@ -893,6 +897,55 @@ test('explicit recovery requires a request resolver', async () => {
       message: 'A registration request resolver is required for recovery',
     }
   );
+});
+
+test('RBAC initialization runs after membership and before tenant activation', async () => {
+  let fixture;
+  fixture = createRegistrationFixture({
+    failAssignmentOnce: false,
+    initializeRbac: async ({ tenantId }) => {
+      assert.equal(tenantId, 'tenant-1');
+      fixture.events.push('rbac_initialized');
+    },
+  });
+  const result = await fixture.service.registerNewTenant(createNewTenantRequest());
+  assert.equal(result.completed, true);
+  assert.deepEqual(result.operation.steps.map(step => step.name), [
+    'create_identity', 'create_tenant', 'assign_database', 'create_membership',
+    'initialize_rbac', 'activate_tenant',
+  ]);
+  assert.ok(fixture.events.indexOf('membership_created') <
+    fixture.events.indexOf('rbac_initialized'));
+  assert.ok(fixture.events.indexOf('rbac_initialized') <
+    fixture.events.indexOf('tenant_activated'));
+});
+
+test('RBAC initialization failure keeps tenant provisioning and is retryable', async () => {
+  let attempts = 0;
+  let fixture;
+  fixture = createRegistrationFixture({
+    failAssignmentOnce: false,
+    initializeRbac: async () => {
+      attempts += 1;
+      if (attempts === 1) {
+        throw Object.assign(new Error('seed failed'), { code: 'TEST_RBAC_FAILURE' });
+      }
+      fixture.events.push('rbac_initialized');
+    },
+  });
+  const request = createNewTenantRequest();
+  await assert.rejects(fixture.service.registerNewTenant(request),
+    { code: 'TEST_RBAC_FAILURE' });
+  assert.equal(fixture.operation.status, 'failed');
+  assert.equal(fixture.events.includes('tenant_activated'), false);
+  assert.equal(fixture.operation.steps.find(step => step.name === 'initialize_rbac').status, 'failed');
+
+  const result = await fixture.service.registerNewTenant(request);
+  assert.equal(result.completed, true);
+  assert.equal(result.tenant.status, 'active');
+  assert.equal(attempts, 2);
+  assert.ok(fixture.events.indexOf('rbac_initialized') <
+    fixture.events.indexOf('tenant_activated'));
 });
 
 // Keeps the crash test assertion focused on the fixture's public counters.

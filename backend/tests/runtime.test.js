@@ -73,7 +73,7 @@ test('malformed and credential-bearing client origins are rejected', () => {
 
 function run(script, env) {
   return spawnSync(process.execPath, [join(__dirname, '../src', script)], {
-    env, encoding: 'utf8', timeout: 5000,
+    env: { ...env, TENANTOS_SKIP_DOTENV: '1' }, encoding: 'utf8', timeout: 5000,
   });
 }
 

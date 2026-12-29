@@ -17,12 +17,17 @@ const rawNodeEnv = process.env.NODE_ENV;
 const explicitNodeEnv =
   typeof rawNodeEnv === 'string' && rawNodeEnv.trim() !== '' ? rawNodeEnv : undefined;
 
-const overrideEnvFile = (process.env.NODE_ENV || '').trim() !== 'production';
-dotenv.config({
-  path: path.resolve(__dirname, '..', '..', '.env'),
-  override: overrideEnvFile,
-  quiet: true,
-});
+// dotenv is skipped when the caller opts out (for example an isolated
+// subprocess test). Normal production loading is unchanged: without the opt-out
+// the backend/.env file is loaded exactly as before.
+if (process.env.TENANTOS_SKIP_DOTENV !== '1') {
+  const overrideEnvFile = (process.env.NODE_ENV || '').trim() !== 'production';
+  dotenv.config({
+    path: path.resolve(__dirname, '..', '..', '.env'),
+    override: overrideEnvFile,
+    quiet: true,
+  });
+}
 
 if (explicitNodeEnv !== undefined) {
   process.env.NODE_ENV = explicitNodeEnv;

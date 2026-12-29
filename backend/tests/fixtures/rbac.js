@@ -63,6 +63,7 @@ function tenant(tenantId) {
     }),
     membershipRepository: wrap({
       findMembersByTenant: () => members,
+      findActiveMembersByTenant: () => members.filter(m => m.status === 'active'),
       findByUserAndTenant: a => members.find(m => m.userId === a.userId),
       updateRole({ userId, roleKey, expectedRole }) {
         const m = members.find(row => row.userId === userId);
@@ -70,6 +71,28 @@ function tenant(tenantId) {
         if (m?.role !== expectedRole || m.status !== 'active') reject('MEMBERSHIP_ROLE_CONFLICT');
         m.role = roleKey;
         return m;
+      },
+      updateStatus({ userId, status }) {
+        if (!['active', 'suspended'].includes(status)) reject('INVALID_RBAC_INPUT');
+        const m = members.find(row => row.userId === userId);
+        if (!m) reject('MEMBERSHIP_NOT_FOUND');
+        if (status === 'suspended' && m.role === 'owner' && m.status === 'active' &&
+            members.filter(row => row.role === 'owner' && row.status === 'active').length <= 1) {
+          reject('LAST_OWNER_PROTECTED');
+        }
+        m.status = status;
+        return m;
+      },
+      remove({ userId }) {
+        const index = members.findIndex(row => row.userId === userId);
+        if (index < 0) reject('MEMBERSHIP_NOT_FOUND');
+        const m = members[index];
+        if (m.role === 'owner' && m.status === 'active' &&
+            members.filter(row => row.role === 'owner' && row.status === 'active').length <= 1) {
+          reject('LAST_OWNER_PROTECTED');
+        }
+        members.splice(index, 1);
+        return { ok: true };
       },
     }),
   };

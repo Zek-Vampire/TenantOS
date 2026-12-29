@@ -74,6 +74,15 @@ test('operator approvals are private, unexpired, database-bound regular files', 
     database: 'master', expiresAt, approvalId: 'grant', approved: true,
   }), { mode: 0o600 });
   const read = (id = 'grant', db = 'master') => readApproval(directory, id, db);
+
+  // Platforms without process.getuid (for example Windows) cannot verify
+  // file ownership. readApproval fails closed before any file-level check.
+  if (typeof process.getuid !== 'function') {
+    await assert.rejects(read(), /ownership verification is not supported/);
+    await assert.rejects(read('grant', 'wrong'), /ownership verification is not supported/);
+    return;
+  }
+
   await write(Date.now() - 1);
   await assert.rejects(read());
   await write(Date.now() + 60000);

@@ -54,6 +54,10 @@ function createFakeTenantService({
       }
       return { ...activeRecord, slug };
     },
+    async resolveOriginSlug(tenantId) {
+      if (tenantId !== TENANT_ID) throw new Error('Unknown tenant');
+      return SLUG;
+    },
     async updateFrontendOrigin(params) {
       if (updateError) {
         throw updateError;
@@ -250,7 +254,7 @@ test('PATCH frontend-origin: normalizes an origin with a trailing slash', async 
     });
 
     assert.equal(response.status, 200);
-    assert.equal(response.body.data.tenant.frontendOrigin, 'https://acme.example.com/');
+    assert.equal(response.body.data.tenant.frontendOrigin, 'https://acme.example.com');
   });
 });
 

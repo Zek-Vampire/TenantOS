@@ -10,7 +10,7 @@ const { createDatabaseHooks } = require('../../src/tenant-integration');
 function runtimeFixture() {
   const key = () => randomBytes(32).toString('base64url');
   const config = loadBackendConfig({
-    NODE_ENV: 'production', CLIENT_URL: 'https://client.example', PORT: '5000',
+    NODE_ENV: 'test', CLIENT_URL: 'https://client.example', PORT: '5000',
     MONGO_URI: 'mongodb://registry.example', MONGO_DB_NAME: 'registry',
     AUTH_JWT_SECRET: key(), AUTH_REFRESH_TOKEN_PEPPER: key(),
   });
@@ -60,8 +60,9 @@ function runtimeFixture() {
       return state.repositories[name[0].toLowerCase() + name.slice(1) + 'Repository'];
     };
   }
-  function hooks(injected, settings = config) {
-    return createDatabaseHooks(database, settings, [], undefined, undefined, injected);
+  function hooks(injected, settings = config, options = {}) {
+    return createDatabaseHooks(database, settings, [], undefined, undefined, injected,
+      { allowLegacyRbac: true, ...options });
   }
   return { database, master, hooks, a, b, selected };
 }

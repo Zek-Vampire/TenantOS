@@ -126,6 +126,41 @@ const {
   createSecurityPersistenceProvider,
 } = require('./database/security-persistence-provider');
 
+const {
+  roleSchema,
+  createRoleModel,
+} = require('./models/role.model');
+
+const {
+  permissionSchema,
+  createPermissionModel,
+} = require('./models/permission.model');
+
+const {
+  rolePermissionSchema,
+  createRolePermissionModel,
+} = require('./models/role-permission.model');
+
+const {
+  createRoleRepository,
+} = require('./repositories/role.repository');
+
+const {
+  createPermissionRepository,
+} = require('./repositories/permission.repository');
+
+const {
+  createRolePermissionRepository,
+} = require('./repositories/role-permission.repository');
+
+const {
+  initializeTenantRbac,
+} = require('./database/rbac-seed');
+
+const {
+  createRbacStorage,
+} = require('./repositories/rbac-storage');
+
 const authModelDefinitions = [
   {
     name: 'Membership',
@@ -135,9 +170,29 @@ const authModelDefinitions = [
     name: 'Session',
     schema: sessionSchema,
   },
+  {
+    name: 'Role',
+    schema: roleSchema,
+  },
+  {
+    name: 'Permission',
+    schema: permissionSchema,
+  },
+  {
+    name: 'RolePermission',
+    schema: rolePermissionSchema,
+  },
 ];
 
 module.exports = {
+  createRoleModel,
+  createPermissionModel,
+  createRolePermissionModel,
+  createRoleRepository,
+  createPermissionRepository,
+  createRolePermissionRepository,
+  createRbacStorage,
+  initializeTenantRbac,
   createMasterTransactionRunner,
   createRecoveryCredentialModel,
   createRecoveryCredentialRepository,

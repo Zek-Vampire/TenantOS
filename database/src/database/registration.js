@@ -14,6 +14,17 @@ const NEW_TENANT_STEPS = [
   'activate_tenant',
 ];
 
+// Used only when the caller supplies an explicit RBAC initializer. RBAC must
+// be seeded and verified before the tenant becomes active.
+const NEW_TENANT_RBAC_STEPS = [
+  'create_identity',
+  'create_tenant',
+  'assign_database',
+  'create_membership',
+  'initialize_rbac',
+  'activate_tenant',
+];
+
 const EXISTING_TENANT_STEPS = [
   'create_identity',
   'verify_tenant',
@@ -151,6 +162,7 @@ function createRegistrationService({
   getTenantModels,
   getProvisioningTenantModels,
   createMembershipRepository,
+  initializeRbac,
   workerId,
   leaseDurationMs = 120000,
   clock = () => new Date(),
@@ -200,6 +212,10 @@ function createRegistrationService({
 
   if (typeof createMembershipRepository !== 'function') {
     throw new TypeError('A membership repository factory is required');
+  }
+
+  if (initializeRbac !== undefined && typeof initializeRbac !== 'function') {
+    throw new TypeError('A valid RBAC initializer is required');
   }
 
   const validatedWorkerId = validateRequiredString(
@@ -463,6 +479,7 @@ function createRegistrationService({
       isStepCompleted(operation, 'create_tenant') ||
       isStepCompleted(operation, 'assign_database') ||
       isStepCompleted(operation, 'create_membership') ||
+      isStepCompleted(operation, 'initialize_rbac') ||
       isStepCompleted(operation, 'activate_tenant')
     ) {
       tenant = await loadTenant(operation);
@@ -519,7 +536,14 @@ function createRegistrationService({
       });
     }
 
-    // Never activate a new tenant before its membership exists.
+    if (typeof initializeRbac === 'function' &&
+        !isStepCompleted(operation, 'initialize_rbac')) {
+      await runStep(operation, 'initialize_rbac', async () => {
+        await initializeRbac({ tenantId: tenant.id });
+      });
+    }
+
+    // Never activate a new tenant before its membership and RBAC exist.
     if (!isStepCompleted(operation, 'activate_tenant')) {
       await runStep(operation, 'activate_tenant', async () => {
         tenant = await tenantRepository.activateForProvisioning({
@@ -592,7 +616,9 @@ function createRegistrationService({
   async function executeRegistration(type, input) {
     const steps =
       type === 'new_tenant'
-        ? NEW_TENANT_STEPS
+        ? (typeof initializeRbac === 'function'
+          ? NEW_TENANT_RBAC_STEPS
+          : NEW_TENANT_STEPS)
         : EXISTING_TENANT_STEPS;
 
     const { operation } =
@@ -809,6 +835,7 @@ async function withRegistration() {
 module.exports = {
   REGISTRATION_DISABLED_CODE,
   NEW_TENANT_STEPS,
+  NEW_TENANT_RBAC_STEPS,
   EXISTING_TENANT_STEPS,
   createRegistrationService,
   withRegistration,

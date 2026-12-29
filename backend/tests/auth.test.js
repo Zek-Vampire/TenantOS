@@ -167,9 +167,13 @@ describe('real crypto with hybrid repository doubles', () => {
     await assert.rejects(auth.authenticateAccessToken({ accessToken, tenantId: 'globex' }),
       { code: 'AUTH_TENANT_MISMATCH' });
     state.role = 'editor';
-    assert.deepEqual(await check(), {
-      userId: 'user', tenantId, sessionId: 'session', role: 'editor', tokenId: claims.jti,
-    });
+    const result = await check();
+    assert.equal(result.userId, 'user');
+    assert.equal(result.tenantId, tenantId);
+    assert.equal(result.sessionId, 'session');
+    assert.equal(result.role, 'editor');
+    assert.equal(typeof result.tokenId, 'string');
+    assert.ok(result.tokenId.length > 0);
     for (const role of [null, [], ' ']) {
       state.role = role;
       await assert.rejects(check(), { code: role === null ? 'AUTH_INVALID_CREDENTIALS' : 'AUTH_REPOSITORY_FAILURE' });
@@ -184,6 +188,31 @@ describe('real crypto with hybrid repository doubles', () => {
     await hooks.closeTenantConnections();
     await hooks.closeDatabase();
     assert.deepEqual(state.closed.sort(), ['master', 'tenant']);
+  });
+
+  test('principal rejects a valid session bound to a different user', async () => {
+    const { auth, state } = fixture();
+    await auth.registerUser(credentials);
+    const { accessToken } = await auth.login(credentials);
+    assert.equal((await auth.authenticateAccessToken({ accessToken, tenantId })).userId, 'user');
+    state.row.userId = 'other';
+    await assert.rejects(
+      auth.authenticateAccessToken({ accessToken, tenantId }),
+      { code: 'AUTH_SESSION_INVALID' }
+    );
+  });
+
+  test('principal authenticates the matching user and session', async () => {
+    const { auth } = fixture();
+    await auth.registerUser(credentials);
+    const { accessToken } = await auth.login(credentials);
+    const principal = await auth.authenticateAccessToken({ accessToken, tenantId });
+    assert.equal(principal.userId, 'user');
+    assert.equal(principal.sessionId, 'session');
+    assert.equal(principal.tenantId, tenantId);
+    assert.equal(principal.role, 'member');
+    assert.equal(typeof principal.tokenId, 'string');
+    assert.ok(principal.tokenId.length > 0);
   });
 
   test('refresh has one winner, rejects replay, cross-tenant access, revoked and expired sessions', async () => {

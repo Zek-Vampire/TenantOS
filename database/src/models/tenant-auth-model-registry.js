@@ -12,6 +12,18 @@ const {
   createTenantModelRegistry,
 } = require('./tenant-model-registry');
 
+const {
+  roleSchema,
+} = require('./role.model');
+
+const {
+  permissionSchema,
+} = require('./permission.model');
+
+const {
+  rolePermissionSchema,
+} = require('./role-permission.model');
+
 function createTenantAuthModelRegistry() {
   return createTenantModelRegistry({
     modelDefinitions: [
@@ -22,6 +34,18 @@ function createTenantAuthModelRegistry() {
       {
         name: 'Session',
         schema: sessionSchema,
+      },
+      {
+        name: 'Role',
+        schema: roleSchema,
+      },
+      {
+        name: 'Permission',
+        schema: permissionSchema,
+      },
+      {
+        name: 'RolePermission',
+        schema: rolePermissionSchema,
       },
     ],
   });

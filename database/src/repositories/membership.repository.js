@@ -1,4 +1,3 @@
-
 'use strict';
 
 function createMembershipRepository({ Membership, tenantId } = {}) {
@@ -170,10 +169,41 @@ function createMembershipRepository({ Membership, tenantId } = {}) {
     }
   }
 
+  async function findByUserAndTenant(input = {}) {
+    validateTenantScope(input.tenantId);
+    validateUserId(input.userId);
+
+    const membership = await Membership.findOne({ userId: input.userId }).lean();
+
+    return membership ? toMembershipRecord(membership) : null;
+  }
+
+  async function findMembersByTenant(input = {}) {
+    validateTenantScope(input.tenantId);
+
+    // Return ALL memberships (active and suspended) so callers can
+    // perform accurate role-reference checks. Use findActiveMembersByTenant
+    // when only active memberships are needed (e.g. UI listing).
+    const rows = await Membership.find({}).sort({ userId: 1 });
+
+    return rows.map(toMembershipRecord);
+  }
+
+  async function findActiveMembersByTenant(input = {}) {
+    validateTenantScope(input.tenantId);
+
+    const rows = await Membership.find({ status: 'active' }).sort({ userId: 1 });
+
+    return rows.map(toMembershipRecord);
+  }
+
   return {
     findByUserId,
     create,
     createForProvisioning,
+    findByUserAndTenant,
+    findMembersByTenant,
+    findActiveMembersByTenant,
   };
 }
 

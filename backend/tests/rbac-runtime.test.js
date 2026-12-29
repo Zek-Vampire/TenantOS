@@ -18,15 +18,30 @@ test('production hooks build frozen services from the shared tenant registry and
   assert.equal(typeof authService.authenticateAccessToken, 'function');
   assert.deepEqual(Object.keys(permissionService), ['evaluate']);
   assert.deepEqual(Object.keys(container).sort(), ['authService', 'brandingService', 'permissionService',
-    'resolveTenantDatabase', 'roleService', 'tenantConfigService', 'tenantService']);
+    'rbacRepositoryProvider', 'resolveTenantDatabase', 'roleService', 'tenantConfigService', 'tenantService']);
+  assert.equal(typeof container.rbacRepositoryProvider, 'function');
   const tenantId = a.record.id;
   const evaluate = permissionService.evaluate;
   assert.deepEqual(selected, []);
   assert.deepEqual(await Promise.all([evaluate(request(tenantId)), evaluate(request(b.record.id))]),
     [{ allowed: true }, { allowed: false }]);
   assert.deepEqual(selected.sort(), [tenantId, b.record.id]);
-  await roleService.assignRole({ tenantId, userId: 'u', expectedRole: 'manager', roleKey: 'viewer' });
-  assert.deepEqual(await evaluate(request(tenantId)), { allowed: false });
+
+  // The explicit legacy test fallback preserves reads only. Membership
+  // lifecycle mutations require the fenced production adapter.
+  await assert.rejects(
+    roleService.assignRole({ tenantId, userId: 'u', expectedRole: 'manager', roleKey: 'viewer' }),
+    { code: 'DATABASE_OPERATION_FAILED' }
+  );
+  assert.equal(a.members[0].role, 'manager');
+
+  const fenced = runtimeFixture();
+  const fencedContainer = build(fenced.hooks(() => fenced.a.repositories));
+  await fencedContainer.roleService.assignRole({
+    tenantId: fenced.a.record.id, userId: 'u', expectedRole: 'manager', roleKey: 'viewer',
+  });
+  assert.equal(fenced.a.members[0].role, 'viewer');
+
   lifecycle.stopAcceptingTenantConnections();
   await assert.rejects(evaluate(request(tenantId)), unavailable);
   await assert.rejects(roleService.list({ tenantId }), { code: 'DATABASE_OPERATION_FAILED' });
@@ -99,7 +114,7 @@ test('tenant-only test configuration omits both services and partial wiring fail
 test('runtime rejects missing models, incomplete methods and private driver failures', async () => {
   for (const change of [
     a => { delete a.models.Permission; },
-    a => { delete a.repositories.membershipRepository.updateRole; },
+    a => { delete a.repositories.membershipRepository.findByUserAndTenant; },
     a => { a.repositories.roleRepository.findByKey = () => { throw Error('private driver'); }; },
   ]) {
     const { hooks, a } = runtimeFixture();

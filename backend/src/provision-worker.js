@@ -5,12 +5,20 @@ const { constants } = require('node:fs');
 const { isAbsolute, join, resolve } = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { createProvisioner } = require('./modules/auth/provisioning');
+const { createRojinRbacProvider } = require('./modules/rbac/rojin-storage-adapter');
 const { isDatabaseName } = require('./config/runtime');
 
 // The private spool is the trust boundary. Only the operator account may
 // publish approvals. Never expose this resolver to HTTP or accept file paths.
+//
+// Ownership verification relies on process.getuid (POSIX). On platforms
+// without it (for example Windows) the caller's identity cannot be trusted,
+// so readApproval fails closed rather than bypassing the check.
 async function readApproval(directory, approvalId, databaseName) {
-  if (typeof process.getuid !== 'function' || typeof approvalId !== 'string' ||
+  if (typeof process.getuid !== 'function') {
+    throw Error('Approval ownership verification is not supported on this platform');
+  }
+  if (typeof approvalId !== 'string' ||
       !/^[A-Za-z0-9_-]{1,128}$/.test(approvalId) || !isAbsolute(directory) ||
       await realpath(directory) !== resolve(directory)) throw Error('Invalid approval location');
   const dir = await lstat(directory);
@@ -48,10 +56,15 @@ async function runWorker(approvalId, env = process.env) {
     const provider = db.createTenantDatabaseProvider({
       connectionManager: manager, modelRegistry: db.createTenantAuthModelRegistry(),
     });
+    const rbacProvider = createRojinRbacProvider({
+      master, masterName: dbName, masterConnection: db.getMasterConnection(),
+      provider, createRbacStorage: db.createRbacStorage,
+    });
     const registration = createRegistrationService({
       ...master, getTenantModels: provider.getTenantModels,
       getProvisioningTenantModels: provider.getProvisioningTenantModels,
       createMembershipRepository: db.createMembershipRepository, workerId: randomUUID(),
+      initializeRbac: scope => rbacProvider.initializeForProvisioning(scope),
     });
     return await createProvisioner({ registration, tenantRepository: master.tenantRepository,
       resolveApproval, normalizeFrontendOrigin })(approvalId);
@@ -61,6 +74,8 @@ async function runWorker(approvalId, env = process.env) {
     } finally {
       await db.closeMasterDatabase();
     }
+    // RBAC initialization uses the manager above; the adapter owns no
+    // connections and requires no separate shutdown.
   }
 }
 

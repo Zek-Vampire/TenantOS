@@ -178,6 +178,69 @@ function createAuthRouter(rateLimiter = rateLimiters.auth) {
     });
   });
 
+  // GET /api/v1/auth/permissions - Current user's effective permissions.
+  //
+  // Evaluates every permission in the catalogue for the authenticated actor
+  // and returns the subset that are allowed. Uses the permission service
+  // which re-queries membership and role state from the database on every
+  // call, so stale JWT role claims cannot grant permissions.
+  authRouter.get('/permissions', authenticate, async (req, res) => {
+    const container = appRuntime.getTenantContainer();
+    const permissionService = container.permissionService;
+
+    if (!permissionService || typeof permissionService.evaluate !== 'function') {
+      throw new ServiceError({
+        code: 'AUTHORIZATION_SERVICE_ERROR',
+        message: 'Permission service is not available',
+        statusCode: 500,
+        publicMessage: 'Authorization service is unavailable',
+      });
+    }
+
+    const { catalogue } = require('../modules/rbac/policy');
+
+    const results = await Promise.all(
+      catalogue.map(async (permission) => {
+        const evaluation = permissionService.evaluate({
+          principal: {
+            userId: req.auth.userId,
+            tenantId: req.auth.tenantId,
+            role: req.auth.role,
+          },
+          resource: permission.resource,
+          action: permission.action,
+        });
+        const resolved =
+          evaluation !== null &&
+          typeof evaluation === 'object' &&
+          typeof evaluation.then === 'function'
+            ? await evaluation
+            : evaluation;
+        return {
+          key: permission.key,
+          resource: permission.resource,
+          action: permission.action,
+          allowed:
+            resolved !== null &&
+            typeof resolved === 'object' &&
+            !Array.isArray(resolved) &&
+            typeof resolved.allowed === 'boolean'
+              ? resolved.allowed
+              : false,
+        };
+      })
+    );
+
+    res.status(200).json({
+      success: true,
+      data: {
+        permissions: results,
+        allowed: results.filter((p) => p.allowed).map((p) => p.key),
+      },
+    });
+  });
+
+
   authRouter.post('/login', validateLogin, validateTenantOrigin, async (req, res) => {
     const container = appRuntime.getTenantContainer();
     const authService = container.authService;
