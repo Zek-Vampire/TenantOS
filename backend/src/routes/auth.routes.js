@@ -13,6 +13,7 @@ const { rateLimiters } = require('../middleware/rate-limit.middleware');
 const { appRuntime } = require('../runtime/app-runtime');
 const { tenantResolution, registryTenantResolution } = require('../middleware/tenant-resolution.middleware');
 const { tenantAwareCors } = require('../middleware/tenant-cors.middleware');
+const { createSessionHandoff } = require('../modules/auth/session-handoff');
 const config = require('../config/env');
 const { parseOrigin } = require('../utils/origin-policy');
 const { ServiceError } = require('../utils/service-error');
@@ -299,13 +300,13 @@ function createAuthRouter(rateLimiter = rateLimiters.auth) {
       const container = appRuntime.getTenantContainer();
       const authService = container.authService;
 
-      await authService.logoutSession({
-        tenantId: req.auth.tenantId,
-        userId: req.auth.userId,
-        sessionId: req.auth.sessionId,
-      });
+      const writeRefresh = () => {};
+      const clearRefresh = () => {
+        res.clearCookie(REFRESH_COOKIE_NAME, clearRefreshCookieOptions());
+      };
 
-      clearRefreshCookie(res);
+      const handoff = createSessionHandoff(authService, writeRefresh, clearRefresh);
+      await handoff.logout(req.auth.tenantId, req.auth);
 
       res.status(200).json({
         success: true,
@@ -325,18 +326,19 @@ function createAuthRouter(rateLimiter = rateLimiters.auth) {
       const container = appRuntime.getTenantContainer();
       const authService = container.authService;
 
-      await authService.logoutAllSessions({
-        tenantId: req.auth.tenantId,
-        userId: req.auth.userId,
-        sessionId: req.auth.sessionId,
-      });
+      const writeRefresh = () => {};
+      const clearRefresh = () => {
+        res.clearCookie(REFRESH_COOKIE_NAME, clearRefreshCookieOptions());
+      };
 
-      clearRefreshCookie(res);
+      const handoff = createSessionHandoff(authService, writeRefresh, clearRefresh);
+      const result = await handoff.logoutAll(req.auth.tenantId, req.auth);
 
       res.status(200).json({
         success: true,
         data: {
           loggedOut: true,
+          revokedCount: result.revokedCount,
         },
       });
     }
