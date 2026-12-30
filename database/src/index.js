@@ -157,6 +157,21 @@ const {
   initializeTenantRbac,
 } = require('./database/rbac-seed');
 
+const {
+  createBillingStore,
+  createBillingPersistence,
+  createBillingTenantModelRegistry,
+} = require('./database/billing-store');
+
+const {
+  createTenantBillingModelRegistry,
+  billingModelDefinitions,
+} = require('./models/tenant-billing-model-registry');
+
+const {
+  createCompositeTenantModelRegistry,
+} = require('./models/composite-tenant-model-registry');
+
 const authModelDefinitions = [
   {
     name: 'Membership',
@@ -181,6 +196,12 @@ const authModelDefinitions = [
 ];
 
 module.exports = {
+  createBillingStore,
+  createBillingPersistence,
+  createBillingTenantModelRegistry,
+  createTenantBillingModelRegistry,
+  createCompositeTenantModelRegistry,
+  billingModelDefinitions,
   createRoleModel,
   createPermissionModel,
   createRolePermissionModel,

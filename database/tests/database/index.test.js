@@ -8,6 +8,11 @@ const mongoose = require('mongoose');
 const database = require('../../src');
 
 const expectedFunctions = [
+  'createBillingStore',
+  'createBillingPersistence',
+  'createBillingTenantModelRegistry',
+  'createTenantBillingModelRegistry',
+  'createCompositeTenantModelRegistry',
   'createMasterTransactionRunner',
   'createRecoveryCredentialModel',
   'createRecoveryCredentialRepository',
@@ -53,6 +58,7 @@ const expectedFunctions = [
 const expectedExports = [
   ...expectedFunctions,
   'authModelDefinitions',
+  'billingModelDefinitions',
 ];
 
 test('exports every public database function', () => {
@@ -119,5 +125,88 @@ test('RBAC model definitions reuse the canonical schemas', () => {
 
     assert.ok(definition);
     assert.strictEqual(definition.schema, schema);
+  }
+});
+
+test('exports all eight billing model definitions separately', () => {
+  assert.equal(
+    Array.isArray(database.billingModelDefinitions),
+    true
+  );
+
+  assert.deepEqual(
+    database.billingModelDefinitions.map(
+      ({ name }) => name
+    ),
+    [
+      'BillingAccountState',
+      'Subscription',
+      'SubscriptionPeriod',
+      'UsageRecord',
+      'UsageBatch',
+      'WebhookEvent',
+      'Invoice',
+      'Payment',
+    ]
+  );
+
+  for (const definition of database.billingModelDefinitions) {
+    assert.ok(
+      definition.schema instanceof mongoose.Schema
+    );
+  }
+});
+
+test('billing registry composition retains existing authentication models', async () => {
+  const connection = mongoose.createConnection();
+
+  try {
+    const registry =
+      database.createBillingTenantModelRegistry();
+
+    const models = registry.getModels(connection);
+
+    assert.equal(Object.keys(models).length, 13);
+
+    for (const definition of [
+      ...database.authModelDefinitions,
+      ...database.billingModelDefinitions,
+    ]) {
+      assert.equal(
+        models[definition.name].schema,
+        definition.schema
+      );
+
+      assert.equal(
+        models[definition.name].db,
+        connection
+      );
+    }
+  } finally {
+    await connection.destroy();
+  }
+});
+
+test('composite registry rejects duplicate model definitions', async () => {
+  const connection = mongoose.createConnection();
+
+  try {
+    const existing =
+      database.createTenantAuthModelRegistry();
+
+    const composite =
+      database.createCompositeTenantModelRegistry({
+        registries: [
+          existing,
+          existing,
+        ],
+      });
+
+    assert.throws(
+      () => composite.getModels(connection),
+      /Duplicate tenant model/
+    );
+  } finally {
+    await connection.destroy();
   }
 });
