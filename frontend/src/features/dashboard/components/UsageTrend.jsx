@@ -7,6 +7,7 @@ import {
   validDaily,
 } from '../analytics.js';
 import { formatDate, formatNumber, percent } from '../../../utils/format.js';
+import { useChartMotion } from '../../../hooks/useChartMotion.js';
 
 const WIDTH = 600;
 const HEIGHT = 200;
@@ -28,6 +29,14 @@ export default function UsageTrend({ usage }) {
   const [hoverIndex, setHoverIndex] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(null);
   const svgRef = useRef(null);
+  const chartWrapRef = useRef(null);
+  const linePathRef = useRef(null);
+  const cometGroupRef = useRef(null);
+  const cometCoreRef = useRef(null);
+  const cometRingRef = useRef(null);
+  const cometGlowRef = useRef(null);
+  const cometGuideRef = useRef(null);
+  const cometTrailRef = useRef(null);
   const chartId = useId().replace(/:/g, '');
   const lineGradient = `usage-line-${chartId}`;
   const areaGradient = `usage-area-${chartId}`;
@@ -43,6 +52,21 @@ export default function UsageTrend({ usage }) {
   const days = records.filter(measured);
   const summary = useMemo(() => summarizeUsage(usage), [usage]);
   const comparison = useMemo(() => comparePeriods(available, days.length), [available, days.length]);
+  const pathKey = days.length ? `${range}-${days[0].date}-${days.length}` : 'empty';
+
+  useChartMotion({
+    containerRef: chartWrapRef,
+    pathRef: linePathRef,
+    cometGroupRef,
+    coreRef: cometCoreRef,
+    ringRef: cometRingRef,
+    glowRef: cometGlowRef,
+    guideRef: cometGuideRef,
+    trailRef: cometTrailRef,
+    baselineY: HEIGHT - PAD_Y,
+    pathKey,
+    enabled: days.length > 1,
+  });
 
   if (!available.some(measured)) {
     return (
@@ -193,6 +217,7 @@ export default function UsageTrend({ usage }) {
       )}
 
       <div
+        ref={chartWrapRef}
         className="chart-wrap"
         tabIndex={0}
         role="group"
@@ -263,7 +288,53 @@ export default function UsageTrend({ usage }) {
             );
           })}
           <path d={areaPath} className="chart__area" />
-          <path d={linePath} pathLength="1" className="chart__line" />
+          <path ref={linePathRef} d={linePath} pathLength="1" className="chart__line" />
+          {days.length > 1 ? (
+            <g
+              ref={cometGroupRef}
+              className="chart-comet"
+              aria-hidden="true"
+              data-comet-visible="false"
+              style={{ opacity: 0 }}
+            >
+              <path ref={cometTrailRef} d={linePath} className="chart-comet__trail" />
+              <line
+                ref={cometGuideRef}
+                x1={firstPoint[0]}
+                x2={firstPoint[0]}
+                y1={firstPoint[1]}
+                y2={HEIGHT - PAD_Y}
+                className="chart-comet__guide"
+              />
+              <rect
+                ref={cometGlowRef}
+                x={firstPoint[0] - 12}
+                y={firstPoint[1] - 12}
+                width={24}
+                height={24}
+                rx={12}
+                className="chart-comet__glow"
+              />
+              <rect
+                ref={cometRingRef}
+                x={firstPoint[0] - 6.5}
+                y={firstPoint[1] - 6.5}
+                width={13}
+                height={13}
+                rx={6.5}
+                className="chart-comet__ring"
+              />
+              <rect
+                ref={cometCoreRef}
+                x={firstPoint[0] - 3}
+                y={firstPoint[1] - 3}
+                width={6}
+                height={6}
+                rx={3}
+                className="chart-comet__core"
+              />
+            </g>
+          ) : null}
           {activePoint ? (
             <line
               x1={activePoint[0]}

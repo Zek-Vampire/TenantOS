@@ -1,0 +1,329 @@
+/* TenantOS cinematic interactive motion layer.
+ * Loaded after scroll-motion.css; extends the existing motion architecture
+ * without altering colour tokens, theme refinement rules, or layout grids.
+ */
+
+/* ---------- Phase B: Scroll-controlled insight card deck ---------- */
+
+.insights-card__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.insights-story-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.insight-story {
+  position: relative;
+  width: 100%;
+}
+
+.insight-story__stage {
+  position: sticky;
+  top: calc(var(--topbar-height) + 18px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) 0 var(--space-2);
+  overflow-x: clip;
+}
+
+.insight-story__hud {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.insight-story__counter {
+  font-size: var(--type-label);
+  font-weight: 700;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.insight-story__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.insight-story__progress {
+  position: relative;
+  z-index: 3;
+  height: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--tenant-primary) 16%, var(--color-border));
+  border-radius: 999px;
+}
+
+.insight-story__bar {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--tenant-primary), var(--tenant-secondary));
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.insight-deck {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  list-style: none;
+  margin: 0;
+  padding: 6px 0 46px;
+  min-height: 236px;
+  perspective: 1050px;
+  perspective-origin: 50% 24%;
+}
+
+.insight-deck__item {
+  position: absolute;
+  inset: 6px 0 auto 0;
+  transform-origin: 50% 72%;
+  backface-visibility: hidden;
+  transition: box-shadow 240ms var(--scroll-motion-ease), border-color 240ms var(--scroll-motion-ease);
+  box-shadow: var(--shadow-md);
+  background: var(--color-surface);
+  border: 1px solid color-mix(in srgb, var(--color-border) 92%, transparent);
+}
+
+.insight-deck__item[data-deck-active='true'] {
+  border-color: color-mix(in srgb, var(--tenant-primary) 42%, var(--color-border));
+  box-shadow:
+    0 22px 44px -18px rgba(0, 0, 0, 0.28),
+    0 0 0 1px color-mix(in srgb, var(--tenant-primary) 22%, transparent),
+    0 12px 32px -18px color-mix(in srgb, var(--tenant-primary) 48%, transparent);
+}
+
+:root[data-theme='dark'] .insight-deck__item[data-deck-active='true'] {
+  box-shadow:
+    0 26px 52px -18px rgba(0, 0, 0, 0.72),
+    0 0 0 1px color-mix(in srgb, var(--tenant-primary) 34%, transparent),
+    0 16px 40px -20px color-mix(in srgb, var(--tenant-primary) 55%, transparent);
+}
+
+.insight-deck__hint {
+  margin: 0;
+  font-size: var(--type-caption);
+  color: var(--color-muted);
+}
+
+/* Disable stacked deck on narrow viewports so mobile/tablet always use list. */
+@media (max-width: 960px) {
+  .insights-story-toggle {
+    display: none;
+  }
+}
+
+/* ---------- Phase C: Scroll-linked data comet ---------- */
+
+.chart-comet {
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.chart-comet__trail {
+  fill: none;
+  stroke: var(--tenant-secondary);
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0.42;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tenant-primary) 65%, transparent));
+}
+
+.chart-comet__guide {
+  stroke: color-mix(in srgb, var(--tenant-primary) 46%, var(--color-border-strong));
+  stroke-width: 1.25;
+  stroke-dasharray: 3 4;
+  opacity: 0.78;
+}
+
+.chart-comet__glow {
+  fill: color-mix(in srgb, var(--tenant-primary) 28%, transparent);
+}
+
+.chart-comet__ring {
+  fill: none;
+  stroke: var(--tenant-primary);
+  stroke-width: 1.5;
+  opacity: 0.85;
+}
+
+.chart-comet__core {
+  fill: var(--tenant-secondary);
+  stroke: var(--color-surface);
+  stroke-width: 1.5;
+}
+
+/* ---------- Phase D: Native View Transition circular theme reveal ---------- */
+
+:root.vt-theme-transition::view-transition-old(root),
+:root.vt-theme-transition::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root.vt-theme-transition::view-transition-old(root) {
+  z-index: 1;
+}
+
+:root.vt-theme-transition::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* ---------- Phase E: Command palette origin portal & one-shot stagger ---------- */
+
+.jump-panel[data-portal-motion='waapi'][open] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .jump-panel[open]::backdrop {
+    animation: jump-backdrop-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .jump-panel[data-portal-closing='true']::backdrop {
+    animation: jump-backdrop-out 180ms ease both;
+  }
+
+  .jump-results.is-entering .jump-option {
+    animation: jump-option-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--option-index, 0) * 28ms + 60ms);
+  }
+}
+
+@keyframes jump-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes jump-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes jump-option-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ---------- Phase F: Scroll-responsive section lighting ---------- */
+
+[data-spotlight-section] {
+  position: relative;
+  transition:
+    border-color 320ms var(--scroll-motion-ease),
+    box-shadow 320ms var(--scroll-motion-ease);
+}
+
+[data-spotlight-section]::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    520px 180px at 16% 0%,
+    color-mix(in srgb, var(--tenant-primary) 11%, transparent),
+    transparent 68%
+  );
+  transition: opacity 380ms var(--scroll-motion-ease);
+}
+
+[data-spotlight-section][data-spotlight='active'] {
+  border-color: color-mix(in srgb, var(--tenant-primary) 34%, var(--color-border));
+  box-shadow:
+    var(--shadow-sm),
+    0 0 0 1px color-mix(in srgb, var(--tenant-primary) 14%, transparent),
+    0 14px 36px -24px color-mix(in srgb, var(--tenant-primary) 42%, transparent);
+}
+
+[data-spotlight-section][data-spotlight='active']::after {
+  opacity: 1;
+}
+
+:root[data-theme='dark'] [data-spotlight-section][data-spotlight='active'] {
+  border-color: color-mix(in srgb, var(--tenant-primary) 44%, var(--color-border));
+  box-shadow:
+    var(--shadow-sm),
+    0 0 0 1px color-mix(in srgb, var(--tenant-primary) 20%, transparent),
+    0 18px 42px -24px color-mix(in srgb, var(--tenant-primary) 54%, transparent);
+}
+
+/* ---------- Phase H: Reduced-motion & high-contrast safety ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-comet,
+  .insight-story__progress,
+  .insights-story-toggle {
+    display: none !important;
+  }
+
+  .jump-results.is-entering .jump-option,
+  .jump-panel[open]::backdrop,
+  .jump-panel[data-portal-closing='true']::backdrop {
+    animation: none !important;
+  }
+
+  [data-spotlight-section],
+  [data-spotlight-section]::after {
+    transition: none !important;
+  }
+
+  [data-spotlight-section][data-spotlight='active']::after {
+    opacity: 0 !important;
+  }
+}
+
+:root[data-motion='reduce'] .chart-comet,
+:root[data-motion='reduce'] .insight-story__progress,
+:root[data-motion='reduce'] .insights-story-toggle {
+  display: none !important;
+}
+
+:root[data-motion='reduce'] .jump-results.is-entering .jump-option,
+:root[data-motion='reduce'] .jump-panel[open]::backdrop,
+:root[data-motion='reduce'] .jump-panel[data-portal-closing='true']::backdrop {
+  animation: none !important;
+}
+
+:root[data-motion='reduce'] [data-spotlight-section],
+:root[data-motion='reduce'] [data-spotlight-section]::after {
+  transition: none !important;
+}
+
+:root[data-motion='reduce'] [data-spotlight-section][data-spotlight='active']::after {
+  opacity: 0 !important;
+}
+
+@media (forced-colors: active) {
+  .chart-comet,
+  [data-spotlight-section]::after {
+    display: none !important;
+  }
+}

@@ -218,6 +218,7 @@ function DemoDashboard() {
           key={id}
           data-widget="usage-trend"
           data-scroll-reveal="left"
+          data-spotlight-section=""
           style={{ '--reveal-index': Math.min(index, 6) }}
         >
           <UsageTrend key={slug} usage={data.usage} />
@@ -243,6 +244,7 @@ function DemoDashboard() {
           key={id}
           data-widget="activity"
           data-scroll-reveal="left"
+          data-spotlight-section=""
           style={{ '--reveal-index': Math.min(index, 6) }}
         >
           <div className="card__head">

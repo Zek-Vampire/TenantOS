@@ -1,0 +1,139 @@
+{
+  "capturedAt": "2026-12-30T11:21:37.002Z",
+  "chromium": {
+    "cometStart": {
+      "present": true,
+      "ariaHidden": "true",
+      "progress": 0.2571,
+      "cx": 181.87,
+      "cy": 18.55,
+      "guideX1": 181.87
+    },
+    "cometMid": {
+      "present": true,
+      "ariaHidden": "true",
+      "progress": 0.5474,
+      "cx": 331.66,
+      "cy": 52.76,
+      "guideX1": 331.66
+    },
+    "cometLate": {
+      "present": true,
+      "ariaHidden": "true",
+      "progress": 1,
+      "cx": 588,
+      "cy": 98.1,
+      "guideX1": 588
+    },
+    "deckActivated": {
+      "present": true,
+      "activeIndex": 0,
+      "counterText": "Insight 1 of 6",
+      "count": 6,
+      "first": {
+        "active": "true",
+        "ariaHidden": "false",
+        "opacity": "1",
+        "transform": "translate3d(0px, 0px, 0px) rotate(0deg) scale(1)"
+      },
+      "second": {
+        "active": "false",
+        "ariaHidden": "true",
+        "opacity": "1",
+        "transform": "translate3d(0px, 12px, -42px) rotate(-1.5deg) scale(0.958)"
+      }
+    },
+    "deckMid": {
+      "present": true,
+      "activeIndex": 1,
+      "counterText": "Insight 2 of 6",
+      "count": 6,
+      "first": {
+        "active": "false",
+        "ariaHidden": "true",
+        "opacity": "0",
+        "transform": "translate3d(-112%, 6px, 24px) rotate(-16deg) scale(0.95)"
+      },
+      "second": {
+        "active": "true",
+        "ariaHidden": "false",
+        "opacity": "0.823",
+        "transform": "translate3d(54.55%, 2.9px, 11.7px) rotate(7.79deg) scale(0.976)"
+      }
+    },
+    "deckDeep": {
+      "present": true,
+      "activeIndex": 3,
+      "counterText": "Insight 4 of 6",
+      "count": 6,
+      "first": {
+        "active": "false",
+        "ariaHidden": "true",
+        "opacity": "0",
+        "transform": "translate3d(-112%, 6px, 24px) rotate(-16deg) scale(0.95)"
+      },
+      "second": {
+        "active": "false",
+        "ariaHidden": "true",
+        "opacity": "0",
+        "transform": "translate3d(112%, 6px, 24px) rotate(16deg) scale(0.95)"
+      }
+    },
+    "deckReverse": {
+      "present": true,
+      "activeIndex": 0,
+      "counterText": "Insight 1 of 6",
+      "count": 6,
+      "first": {
+        "active": "true",
+        "ariaHidden": "false",
+        "opacity": "0.913",
+        "transform": "translate3d(-48.5%, 2.6px, 10.4px) rotate(-6.93deg) scale(0.978)"
+      },
+      "second": {
+        "active": "false",
+        "ariaHidden": "true",
+        "opacity": "1",
+        "transform": "translate3d(0px, 6.8px, -23.8px) rotate(-0.85deg) scale(0.976)"
+      }
+    },
+    "filteredCommandCount": 1,
+    "spotlightActiveCount": 1,
+    "overflowDesktop": 0,
+    "errors": []
+  },
+  "engines": {
+    "chromium": {
+      "status": "PASS",
+      "version": "160.0.8195.19",
+      "deckOk": true,
+      "darkApplied": true,
+      "overflow": 0
+    },
+    "firefox": {
+      "status": "PASS",
+      "version": "162.0",
+      "deckOk": true,
+      "darkApplied": true,
+      "overflow": 0
+    },
+    "webkit": {
+      "status": "PASS",
+      "version": "27.2",
+      "deckOk": true,
+      "darkApplied": true,
+      "overflow": 0
+    }
+  },
+  "video": {
+    "file": "cinematic-motion-demo.webm",
+    "bytes": 4382933
+  },
+  "reducedMotion": {
+    "storyButtonCount": 0
+  },
+  "responsive": {
+    "tabletOverflow": 0,
+    "mobileOverflow": 0
+  }
+}

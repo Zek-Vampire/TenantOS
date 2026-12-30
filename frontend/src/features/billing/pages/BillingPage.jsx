@@ -63,7 +63,7 @@ export default function BillingPage() {
                 <button className="btn" onClick={reload}>Retry</button>
               </div>
             )}
-            {data.subscription && <section className="card subscription-card" data-scroll-reveal="up">
+            {data.subscription && <section className="card subscription-card" data-scroll-reveal="up" data-spotlight-section="">
               <div className="card__head">
                 <div className="card__title-group">
                   <span className="icon-plate" aria-hidden="true">

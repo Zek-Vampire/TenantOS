@@ -211,7 +211,7 @@ export default function Topbar({ mobileOpen, onOpenMenu }) {
         <button
           type="button"
           className="icon-btn app-topbar__icon"
-          onClick={toggleTheme}
+          onClick={(event) => toggleTheme(event)}
           aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
           title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
         >

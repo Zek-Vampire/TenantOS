@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { HEX_PATTERN, accentInk, onAccent } from '../utils/branding.js';
+import { useThemeTransition } from '../hooks/useThemeTransition.js';
 
 const ThemeContext = createContext(null);
 
@@ -35,6 +36,7 @@ function applyRootTheme(theme) {
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(initialTheme);
   const appliedTheme = useRef(null);
+  const { runThemeTransition } = useThemeTransition();
 
   useEffect(() => {
     const root = document.documentElement;
@@ -71,27 +73,35 @@ export function ThemeProvider({ children }) {
     root.style.setProperty('--tenant-active-gradient', `linear-gradient(135deg, ${primary}, ${secondary})`);
   }, []);
 
-  const setThemeValue = useCallback((next) => {
+  const setThemeValue = useCallback((next, originSource) => {
     if (next !== 'light' && next !== 'dark') return;
-    setTheme(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      /* storage blocked */
-    }
-  }, []);
-
-  const toggleTheme = useCallback(() => {
-    setTheme((current) => {
-      const next = current === 'dark' ? 'light' : 'dark';
+    const apply = () => {
+      setTheme(next);
       try {
         localStorage.setItem(STORAGE_KEY, next);
       } catch {
         /* storage blocked */
       }
-      return next;
-    });
-  }, []);
+    };
+    if (appliedTheme.current === next) {
+      apply();
+      return;
+    }
+    runThemeTransition(apply, originSource);
+  }, [runThemeTransition]);
+
+  const toggleTheme = useCallback((originSource) => {
+    const current = appliedTheme.current || theme;
+    const next = current === 'dark' ? 'light' : 'dark';
+    runThemeTransition(() => {
+      setTheme(next);
+      try {
+        localStorage.setItem(STORAGE_KEY, next);
+      } catch {
+        /* storage blocked */
+      }
+    }, originSource);
+  }, [theme, runThemeTransition]);
 
   const value = useMemo(
     () => ({ theme, setTheme: setThemeValue, toggleTheme, applyTenantPalette }),

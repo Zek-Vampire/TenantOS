@@ -109,6 +109,7 @@ export default function SetupChecklist({
       className="card setup-checklist"
       aria-labelledby="setup-checklist-title"
       data-scroll-reveal="right"
+      data-spotlight-section=""
     >
       <div className="setup-checklist__head">
         <div>

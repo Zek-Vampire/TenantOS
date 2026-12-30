@@ -1,5 +1,6 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
+import { useOriginTransition } from '../hooks/useOriginTransition.js';
 import './quickJump.css';
 
 /**
@@ -49,12 +50,16 @@ function scoreCommand(command, query, recentIds) {
 }
 
 export default function QuickJump({ commands = [], onSelect, disabled = false, recentKey = 'tenantos.recentCommands' }) {
+  const triggerRef = useRef(null);
   const dialog = useRef(null);
   const input = useRef(null);
+  const closingRef = useRef(false);
   const uid = useId();
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
+  const [isEntering, setIsEntering] = useState(false);
+  const { animateOpen, animateClose, cancel: cancelPortal } = useOriginTransition();
   const normalized = normalizeText(query.trim());
   const recentIds = readRecentIds(recentKey);
   const matches = normalized
@@ -66,26 +71,67 @@ export default function QuickJump({ commands = [], onSelect, disabled = false, r
     : commands;
   const active = matches.length ? Math.min(cursor, matches.length - 1) : -1;
 
+  const finalizeClose = useCallback(() => {
+    closingRef.current = false;
+    const node = dialog.current;
+    if (node) {
+      delete node.dataset.portalClosing;
+      if (node.open) node.close();
+    }
+    setIsOpen(false);
+    setIsEntering(false);
+    if (triggerRef.current && triggerRef.current.isConnected) {
+      triggerRef.current.focus();
+    }
+  }, []);
+
+  const closeAnimated = useCallback(() => {
+    const node = dialog.current;
+    if (!node?.open || closingRef.current) {
+      cancelPortal();
+      finalizeClose();
+      return;
+    }
+    closingRef.current = true;
+    node.dataset.portalClosing = 'true';
+    const started = animateClose(triggerRef.current, node, finalizeClose);
+    if (!started) finalizeClose();
+  }, [animateClose, cancelPortal, finalizeClose]);
+
   function open() {
     if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
+    closingRef.current = false;
     setQuery('');
     setCursor(0);
+    setIsEntering(true);
     setIsOpen(true);
   }
 
   // Mount palette content only while open so closed dialog text is not in the
   // accessibility tree or in DOM text queries.
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return undefined;
     const node = dialog.current;
-    if (node && !node.open) node.showModal();
+    if (node) {
+      delete node.dataset.portalClosing;
+      if (!node.open) node.showModal();
+      animateOpen(triggerRef.current, node);
+    }
     input.current?.focus();
-  }, [isOpen]);
+    // Clear one-shot entrance stagger so typing never replays it.
+    const timer = window.setTimeout(() => setIsEntering(false), 520);
+    return () => {
+      window.clearTimeout(timer);
+      cancelPortal();
+    };
+  }, [isOpen, animateOpen, cancelPortal]);
 
   useEffect(() => {
     if (disabled) {
+      cancelPortal();
       if (dialog.current?.open) dialog.current.close();
       setIsOpen(false);
+      setIsEntering(false);
       return undefined;
     }
     function shortcut(event) {
@@ -98,13 +144,14 @@ export default function QuickJump({ commands = [], onSelect, disabled = false, r
     document.addEventListener('keydown', shortcut);
     return () => {
       document.removeEventListener('keydown', shortcut);
+      cancelPortal();
       if (node?.open) node.close();
     };
-  }, [disabled]);
+  }, [disabled, cancelPortal]);
 
-  function close() {
-    if (dialog.current?.open) dialog.current.close();
-    setIsOpen(false);
+  function closeImmediate() {
+    cancelPortal();
+    finalizeClose();
   }
 
   function select(command) {
@@ -114,7 +161,7 @@ export default function QuickJump({ commands = [], onSelect, disabled = false, r
     } catch {
       /* ignore storage failures */
     }
-    close();
+    closeImmediate();
     onSelect(command);
   }
 
@@ -133,7 +180,7 @@ export default function QuickJump({ commands = [], onSelect, disabled = false, r
 
   return (
     <>
-      <button className="jump-trigger" type="button" onClick={open} disabled={disabled}
+      <button ref={triggerRef} className="jump-trigger" type="button" onClick={open} disabled={disabled}
         data-tour="command-search"
         aria-haspopup="dialog" aria-label="Find a page" aria-keyshortcuts="Control+K Meta+K">
         <svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="1.7" fill="none" aria-hidden="true">
@@ -142,7 +189,22 @@ export default function QuickJump({ commands = [], onSelect, disabled = false, r
         <span>Find a page</span><kbd>Ctrl K</kbd>
       </button>
       <dialog className="jump-panel" ref={dialog} aria-label="Command palette"
-        onClose={() => setIsOpen(false)} onCancel={() => setIsOpen(false)}>
+        onClick={(event) => {
+          if (event.target === dialog.current) closeAnimated();
+        }}
+        onClose={() => {
+          closingRef.current = false;
+          setIsOpen(false);
+          setIsEntering(false);
+          if (triggerRef.current && triggerRef.current.isConnected) {
+            triggerRef.current.focus();
+          }
+        }}
+        onCancel={(event) => {
+          event.preventDefault();
+          if (closingRef.current) closeImmediate();
+          else closeAnimated();
+        }}>
         {isOpen ? (
           <>
             <div className="jump-search">
@@ -152,13 +214,14 @@ export default function QuickJump({ commands = [], onSelect, disabled = false, r
                 aria-controls={uid} aria-expanded="true" aria-autocomplete="list"
                 aria-activedescendant={active >= 0 ? uid + active : undefined}
                 value={query} onKeyDown={move}
-                onChange={e => { setQuery(e.target.value); setCursor(0); }} />
+                onChange={e => { setQuery(e.target.value); setCursor(0); setIsEntering(false); }} />
               <kbd className="jump-search__esc">Esc</kbd>
             </div>
-            <div className="jump-results" role="listbox" aria-label="Available commands" id={uid}>
+            <div className={`jump-results${isEntering ? ' is-entering' : ''}`} role="listbox" aria-label="Available commands" id={uid}>
               {matches.map((command, index) => (
                 <div key={command.id} role="option" id={uid + index} aria-selected={active === index}
                   className={`jump-option${active === index ? ' is-active' : ''}${command.tone === 'danger' ? ' is-danger' : ''}`}
+                  style={isEntering ? { '--option-index': Math.min(index, 8) } : undefined}
                   onMouseEnter={() => setCursor(index)}
                   onClick={() => select(command)}>
                   <span className="jump-option__icon" aria-hidden="true">

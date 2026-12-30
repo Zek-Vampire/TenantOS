@@ -5,6 +5,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { useAuthContext } from '../contexts/AuthContext.jsx';
 import useDialogFocus from '../hooks/useDialogFocus.js';
 import { useScrollRevealScope } from '../hooks/useScrollReveal.js';
+import { useSectionSpotlightScope } from '../hooks/useSectionSpotlight.js';
 import { ToastProvider } from './ToastProvider.jsx';
 import { useTenant } from '../hooks/useTenant.js';
 import PreferencesProvider from '../features/preferences/PreferencesProvider.jsx';
@@ -41,6 +42,7 @@ export default function AppShell({ notice }) {
   const contentRef = useRef(null);
   useDialogFocus({ open: mobileOpen, containerRef: drawer, onClose: () => setMobileOpen(false) });
   useScrollRevealScope(contentRef, { routeKey: location.pathname });
+  useSectionSpotlightScope(contentRef, { routeKey: location.pathname });
 
   // Lock page scroll and close the drawer on Escape while it is open.
   useEffect(() => {

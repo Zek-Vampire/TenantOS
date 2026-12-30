@@ -113,7 +113,7 @@ export default function UsageMetrics({ usage }) {
         : 'Within quota';
 
   return (
-    <section className="card usage-card" data-scroll-reveal="up">
+    <section className="card usage-card" data-scroll-reveal="up" data-spotlight-section="">
       <div className="card__head">
         <div className="card__title-group">
           <span className="icon-plate" aria-hidden="true">

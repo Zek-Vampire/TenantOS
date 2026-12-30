@@ -58,7 +58,7 @@ export default function WorkspaceHealth({
   }
 
   return (
-    <section className="card health-card" aria-labelledby="workspace-health-title">
+    <section className="card health-card" aria-labelledby="workspace-health-title" data-spotlight-section="">
       <div className="card__head">
         <div>
           <h3 id="workspace-health-title" className="card__title">Workspace health</h3>

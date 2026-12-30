@@ -369,7 +369,7 @@ function WorkspaceSettings() {
             </form>
 
             <div className="stack">
-              <section className="card brand-preview-card" data-scroll-reveal="right">
+              <section className="card brand-preview-card" data-scroll-reveal="right" data-spotlight-section="">
                 <div className="card__head">
                   <div>
                     <h3 className="card__title">Live preview</h3>
