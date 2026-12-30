@@ -629,7 +629,7 @@ test('webhook passes raw body and signature to Stripe constructEvent', async () 
   }
 });
 
-test('webhook rejects missing signature without bypassing verification', async () => {
+test('webhook rejects missing signature without calling constructEvent', async () => {
   const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
   process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
 
@@ -659,9 +659,145 @@ test('webhook rejects missing signature without bypassing verification', async (
       });
 
       assert.equal(response.status, 400);
+      assert.equal(response.body.error.code, 'WEBHOOK_SIGNATURE_MISSING');
+      assert.equal(stripeCalls.length, 0);
+    });
+  } finally {
+    if (previousSecret === undefined) {
+      delete process.env.STRIPE_WEBHOOK_SECRET;
+    } else {
+      process.env.STRIPE_WEBHOOK_SECRET = previousSecret;
+    }
+  }
+});
+
+// --- Scenario 11b: Invalid signature delegated to Stripe constructEvent -----
+
+test('webhook rejects invalid signature via Stripe constructEvent', async () => {
+  const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
+
+  try {
+    const stripeCalls = [];
+    const stripeService = {
+      async constructEvent(payload, signature, secret) {
+        stripeCalls.push({ payload, signature, secret });
+        throw new ServiceError({
+          code: 'WEBHOOK_SIGNATURE_INVALID',
+          message: 'Invalid signature',
+          statusCode: 400,
+          publicMessage: 'Invalid webhook signature',
+        });
+      },
+    };
+
+    installContainer({
+      tenantService: createTenantService(),
+      stripeService,
+    });
+
+    await withServer(async (port) => {
+      const response = await request(port, '/api/v1/billing/webhook', {
+        method: 'POST',
+        headers: {
+          'stripe-signature': 't=1678886400,v1=bad_signature',
+        },
+        body: '{"id":"evt_123"}',
+      });
+
+      assert.equal(response.status, 400);
       assert.equal(response.body.error.code, 'WEBHOOK_SIGNATURE_INVALID');
       assert.equal(stripeCalls.length, 1);
-      assert.equal(stripeCalls[0].signature, undefined);
+      assert.equal(stripeCalls[0].signature, 't=1678886400,v1=bad_signature');
+    });
+  } finally {
+    if (previousSecret === undefined) {
+      delete process.env.STRIPE_WEBHOOK_SECRET;
+    } else {
+      process.env.STRIPE_WEBHOOK_SECRET = previousSecret;
+    }
+  }
+});
+
+// --- Scenario 11c: Generic constructEvent failure returns 500 -----
+
+test('webhook returns 500 on generic constructEvent failure', async () => {
+  const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
+
+  try {
+    const stripeCalls = [];
+    const stripeService = {
+      async constructEvent(payload, signature, secret) {
+        stripeCalls.push({ payload, signature, secret });
+        throw new Error('Stripe SDK unexpected failure');
+      },
+    };
+
+    installContainer({
+      tenantService: createTenantService(),
+      stripeService,
+    });
+
+    await withServer(async (port) => {
+      const response = await request(port, '/api/v1/billing/webhook', {
+        method: 'POST',
+        headers: {
+          'stripe-signature': 't=1678886400,v1=signature_abc',
+        },
+        body: '{"id":"evt_123"}',
+      });
+
+      assert.equal(response.status, 500);
+      assert.equal(response.body.error.code, 'INTERNAL_ERROR');
+      assert.equal(stripeCalls.length, 1);
+    });
+  } finally {
+    if (previousSecret === undefined) {
+      delete process.env.STRIPE_WEBHOOK_SECRET;
+    } else {
+      process.env.STRIPE_WEBHOOK_SECRET = previousSecret;
+    }
+  }
+});
+
+// --- Scenario 11d: Error responses do not leak internal details -----
+
+test('webhook error response does not leak internal details', async () => {
+  const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
+
+  try {
+    const stripeService = {
+      async constructEvent(payload, signature, secret) {
+        throw new Error(
+          'Internal stripe error with mongodb://user:pass@host and /secret/path'
+        );
+      },
+    };
+
+    installContainer({
+      tenantService: createTenantService(),
+      stripeService,
+    });
+
+    await withServer(async (port) => {
+      const response = await request(port, '/api/v1/billing/webhook', {
+        method: 'POST',
+        headers: {
+          'stripe-signature': 't=1678886400,v1=signature_abc',
+        },
+        body: '{"id":"evt_123"}',
+      });
+
+      const body = JSON.stringify(response.body);
+      assert.equal(response.status, 500);
+      assert.equal(response.body.success, false);
+      assert.equal(response.body.error.code, 'INTERNAL_ERROR');
+      assert.ok(!response.body.error.cause);
+      assert.ok(!response.body.error.internalMessage);
+      assert.ok(!/mongodb:\/\//i.test(response.body.error.message));
+      assert.ok(!/user:pass@/i.test(response.body.error.message));
     });
   } finally {
     if (previousSecret === undefined) {

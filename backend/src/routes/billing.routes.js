@@ -268,6 +268,20 @@ router.post(
       }
 
       const signature = req.headers['stripe-signature'];
+
+      if (
+        !signature ||
+        typeof signature !== 'string' ||
+        signature.trim().length === 0
+      ) {
+        throw new ServiceError({
+          code: 'WEBHOOK_SIGNATURE_MISSING',
+          message: 'Stripe signature header is missing',
+          statusCode: 400,
+          publicMessage: 'Invalid webhook signature',
+        });
+      }
+
       const secret =
         typeof process.env.STRIPE_WEBHOOK_SECRET === 'string' &&
         process.env.STRIPE_WEBHOOK_SECRET.trim()
