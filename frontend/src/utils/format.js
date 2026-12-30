@@ -42,3 +42,47 @@ export function percent(used, limit) {
   if (!Number.isFinite(used) || used < 0 || !Number.isFinite(limit) || limit <= 0) return null;
   return Math.min(100, Math.round((used / limit) * 100));
 }
+
+const CALENDAR_DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const ISO_DATETIME_RE = /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+/** Strict YYYY-MM-DD check that rejects rolled-over impossible dates (e.g. 2026-02-31). */
+export function isValidCalendarDay(value) {
+  if (typeof value !== 'string') return false;
+  const match = CALENDAR_DAY_RE.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+/** Strict ISO date or ISO-8601 datetime validator rejecting impossible calendar dates. */
+export function isValidIsoDate(value) {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (isValidCalendarDay(trimmed)) return true;
+  const match = ISO_DATETIME_RE.exec(trimmed);
+  if (!match) return false;
+  if (!isValidCalendarDay(`${match[1]}-${match[2]}-${match[3]}`)) return false;
+  return Number.isFinite(Date.parse(trimmed));
+}
+
+/** Sum non-negative safe integers without silent precision loss; returns null on overflow. */
+export function safeSum(values) {
+  if (!Array.isArray(values)) return null;
+  let total = 0;
+  for (const value of values) {
+    if (!Number.isSafeInteger(value) || value < 0) return null;
+    if (value > Number.MAX_SAFE_INTEGER - total) return null;
+    total += value;
+  }
+  return total;
+}

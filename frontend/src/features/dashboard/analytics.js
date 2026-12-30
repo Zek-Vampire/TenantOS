@@ -1,29 +1,60 @@
-import { percent } from '../../utils/format.js';
-
-const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+import { isValidCalendarDay, percent, safeSum } from '../../utils/format.js';
 
 /** True when a value is a non-negative safe integer count. */
 export function isCount(value) {
   return Number.isSafeInteger(value) && value >= 0;
 }
 
-/** Parse a date-only string in local time, so the day never shifts. */
+/** Parse a strict date-only string in local time, rejecting impossible calendar dates. */
 function parseDay(value) {
-  if (typeof value !== 'string') return null;
-  if (DAY_PATTERN.test(value)) {
-    const date = new Date(`${value}T00:00:00`);
-    return Number.isNaN(date.getTime()) ? null : date;
-  }
-  return null;
+  if (!isValidCalendarDay(value)) return null;
+  const date = new Date(`${value}T00:00:00`);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** Keep only records with a valid date label. Sorting is stable by ascending date. */
-export function validDaily(days) {
+/**
+ * Inspect and sort daily records deterministically.
+ * Duplicate date buckets are NEVER silently summed: they are collapsed into
+ * one record with `requests: null` and `ambiguous: true` so React keys stay
+ * unique and totals never double-count.
+ */
+export function analyzeDailyRecords(days) {
   const list = Array.isArray(days) ? days : [];
-  return list
-    .filter((day) => parseDay(day?.date))
-    .slice()
-    .sort((a, b) => a.date.localeCompare(b.date));
+  const byDate = new Map();
+  const duplicateDates = new Set();
+  let invalidCount = 0;
+
+  for (const entry of list) {
+    const date = entry?.date;
+    if (!parseDay(date)) {
+      invalidCount += 1;
+      continue;
+    }
+    const existing = byDate.get(date);
+    if (existing) {
+      duplicateDates.add(date);
+      existing.requests = null;
+      existing.ambiguous = true;
+      existing.duplicateCount = (existing.duplicateCount || 1) + 1;
+    } else {
+      byDate.set(date, {
+        date,
+        requests: isCount(entry.requests) ? entry.requests : null,
+      });
+    }
+  }
+
+  const records = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  return {
+    records,
+    duplicateDates: [...duplicateDates].sort(),
+    invalidCount,
+  };
+}
+
+/** Keep only records with a valid date label. Duplicate dates are marked ambiguous (requests: null). */
+export function validDaily(days) {
+  return analyzeDailyRecords(days).records;
 }
 
 /** Records that also carry a measured, non-negative request count. */
@@ -54,7 +85,7 @@ export function summarizeUsage(usage) {
   const used = isCount(usage?.usedRequests) ? usage.usedRequests : null;
   const included = isCount(usage?.includedRequests) ? usage.includedRequests : null;
   const quotaPct = percent(used, included);
-  const total = days.length ? days.reduce((sum, day) => sum + day.requests, 0) : null;
+  const total = days.length ? safeSum(days.map((day) => day.requests)) : null;
   const peak = days.length
     ? days.reduce((best, day) => (day.requests > best.requests ? day : best), days[0])
     : null;
@@ -67,7 +98,7 @@ export function summarizeUsage(usage) {
     firstDate: records[0]?.date || null,
     lastDate: records[records.length - 1]?.date || null,
     total,
-    average: days.length ? Math.round(total / days.length) : null,
+    average: days.length && total !== null ? Math.round(total / days.length) : null,
     peak,
     used,
     included,
@@ -91,8 +122,11 @@ export function comparePeriods(days, size) {
   }
   const current = measured.slice(-size);
   const previous = measured.slice(-size * 2, -size);
-  const currentTotal = current.reduce((sum, day) => sum + day.requests, 0);
-  const previousTotal = previous.reduce((sum, day) => sum + day.requests, 0);
+  const currentTotal = safeSum(current.map((day) => day.requests));
+  const previousTotal = safeSum(previous.map((day) => day.requests));
+  if (currentTotal === null || previousTotal === null) {
+    return { available: false, reason: 'Request totals exceed safe integer precision.' };
+  }
   if (previousTotal === 0) {
     return { available: false, reason: 'The previous period total is zero, so a change cannot be calculated.' };
   }

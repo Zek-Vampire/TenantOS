@@ -1,14 +1,16 @@
-import { cleanSubscription, cleanUsage, optionalPanel } from '../../billing/metrics.js';
+import { cleanSubscription, cleanUsage } from '../../billing/metrics.js';
 import { getSubscriptionStatusMeta, normalizeInvoiceListEnvelope } from '../billingContract.js';
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Icon from '../../../components/Icon.jsx';
 import UsageMetrics from '../components/UsageMetrics.jsx';
 import UsageReport from '../components/UsageReport.jsx';
 import BillingHistory from '../components/BillingHistory.jsx';
 import StateFeedback from '../../../components/StateFeedback.jsx';
+import { useAuthContext } from '../../../contexts/AuthContext.jsx';
 import { useApiResource } from '../../../hooks/useApiResource.js';
 import { usePermission } from '../../../hooks/usePermission.js';
 import { useTenant } from '../../../hooks/useTenant.js';
+import { tokenStore } from '../../../services/tokenStore.js';
 import { formatCurrency, formatDate, formatNumber } from '../../../utils/format.js';
 import { billingService } from '../services/billing.service.js';
 
@@ -16,46 +18,119 @@ function titleCase(value = '') {
   return value ? value[0].toUpperCase() + value.slice(1) : '—';
 }
 
+function isAuthFailure(error) {
+  return Boolean(error && [401, 403].includes(error.status));
+}
+
 export default function BillingPage() {
   const { slug, usingMocks } = useTenant();
+  const auth = useAuthContext();
+  const userId = auth?.user?.id || 'session';
+  const modeKey = Boolean(usingMocks);
+  const sessionGeneration = auth?.sessionGeneration ?? tokenStore.getGeneration(slug);
+  const scopeKey = `${slug}|${userId}|${modeKey}|${sessionGeneration}`;
   const canUpdateBilling = usePermission('billing.update');
-  const slugRef = useRef(slug);
-  slugRef.current = slug;
+  const scopeRef = useRef(scopeKey);
+  scopeRef.current = scopeKey;
 
-  const loader = useCallback(
+  const [fetchedTimes, setFetchedTimes] = useState(() => ({ scopeKey, subscription: null, usage: null, invoices: null }));
+
+  useEffect(() => {
+    setFetchedTimes({ scopeKey, subscription: null, usage: null, invoices: null });
+  }, [scopeKey]);
+
+  const recordFetch = useCallback((resource, activeScope) => {
+    if (scopeRef.current !== activeScope) return;
+    const timestamp = new Date().toISOString();
+    setFetchedTimes((previous) =>
+      previous.scopeKey === activeScope
+        ? { ...previous, [resource]: timestamp }
+        : { scopeKey: activeScope, subscription: null, usage: null, invoices: null, [resource]: timestamp }
+    );
+  }, []);
+
+  const loadSubscription = useCallback(
     async (signal) => {
-      const requestSlug = slug;
-      const [subscription, usage, invoiceEnvelope] = await Promise.all([
-        optionalPanel(billingService.getSubscription(requestSlug, { signal })),
-        optionalPanel(billingService.getUsageMetrics(requestSlug, { signal })),
-        typeof billingService.getInvoices === 'function'
-          ? optionalPanel(billingService.getInvoices(requestSlug, { signal }))
-          : Promise.resolve(null),
-      ]);
-      // Discard stale responses if tenant switched while requests were in flight.
-      if (slugRef.current !== requestSlug) return null;
-      let invoices = null;
-      if (invoiceEnvelope !== null && invoiceEnvelope !== undefined) {
-        try {
-          invoices = normalizeInvoiceListEnvelope(invoiceEnvelope);
-        } catch {
-          invoices = null;
-        }
-      }
-      return {
-        subscription: cleanSubscription(subscription),
-        usage: cleanUsage(usage),
-        invoices,
-      };
+      const requestScope = scopeKey;
+      const raw = await billingService.getSubscription(slug, { signal });
+      if (scopeRef.current !== requestScope) return null;
+      const cleaned = cleanSubscription(raw);
+      recordFetch('subscription', requestScope);
+      return cleaned;
     },
-    [slug]
+    [slug, scopeKey, recordFetch]
   );
 
-  const { data, status, error, reload } = useApiResource(loader, [slug]);
-  const sub = data?.subscription || null;
+  const loadUsage = useCallback(
+    async (signal) => {
+      const requestScope = scopeKey;
+      const raw = await billingService.getUsageMetrics(slug, { signal });
+      if (scopeRef.current !== requestScope) return null;
+      const cleaned = cleanUsage(raw);
+      recordFetch('usage', requestScope);
+      return cleaned;
+    },
+    [slug, scopeKey, recordFetch]
+  );
+
+  const loadInvoices = useCallback(
+    async (signal) => {
+      const requestScope = scopeKey;
+      if (typeof billingService.getInvoices !== 'function') return null;
+      const envelope = await billingService.getInvoices(slug, { signal });
+      if (scopeRef.current !== requestScope) return null;
+      if (envelope === null || envelope === undefined) return null;
+      const normalized = normalizeInvoiceListEnvelope(envelope);
+      recordFetch('invoices', requestScope);
+      return normalized;
+    },
+    [slug, scopeKey, recordFetch]
+  );
+
+  const subscriptionRes = useApiResource(loadSubscription, [slug, userId, modeKey, sessionGeneration]);
+  const usageRes = useApiResource(loadUsage, [slug, userId, modeKey, sessionGeneration]);
+  const invoicesRes = useApiResource(loadInvoices, [slug, userId, modeKey, sessionGeneration]);
+
+  // Clear and hide every panel immediately when any request reports 401 or 403.
+  const authError = [subscriptionRes.error, usageRes.error, invoicesRes.error].find(isAuthFailure) || null;
+
+  const sub = authError ? null : subscriptionRes.data;
+  const usage = authError ? null : usageRes.data;
+  const invoices = authError ? null : invoicesRes.data;
   const subStatus = sub ? getSubscriptionStatusMeta(sub.status) : null;
   const hasPrice = sub && Number.isSafeInteger(sub.priceCents) && Boolean(sub.currency);
   const renewalOrEnd = sub?.renewsOn || sub?.periodEnd || null;
+  const activeFetched = fetchedTimes.scopeKey === scopeKey ? fetchedTimes : { subscription: null, usage: null, invoices: null };
+
+  const initialLoading =
+    !authError &&
+    subscriptionRes.status === 'loading' &&
+    usageRes.status === 'loading' &&
+    invoicesRes.status === 'loading' &&
+    !sub &&
+    !usage &&
+    invoices === null;
+
+  const retryAll = useCallback(() => {
+    subscriptionRes.reload();
+    usageRes.reload();
+    invoicesRes.reload();
+  }, [subscriptionRes, usageRes, invoicesRes]);
+
+  const retrySubscription = useCallback(() => {
+    if (subscriptionRes.status !== 'loading') subscriptionRes.reload();
+  }, [subscriptionRes]);
+
+  const retryUsage = useCallback(() => {
+    if (usageRes.status !== 'loading') usageRes.reload();
+  }, [usageRes]);
+
+  const retryInvoices = useCallback(() => {
+    if (invoicesRes.status !== 'loading') invoicesRes.reload();
+  }, [invoicesRes]);
+
+  const subUnavailable = !authError && subscriptionRes.status !== 'loading' && !sub;
+  const usageUnavailable = !authError && usageRes.status !== 'loading' && !usage;
 
   return (
     <div className="page">
@@ -64,98 +139,128 @@ export default function BillingPage() {
           <div className="eyebrow">Account</div>
           <h2 className="page__title">Billing &amp; usage</h2>
           <p className="page__subtitle">
-            {usingMocks && 'Demo data · '}Subscription, renewal date, billing history and metered API usage.
+            {modeKey && 'Demo data · '}Subscription, renewal date, billing history and metered API usage.
           </p>
         </div>
       </div>
 
       <StateFeedback
-        status={status}
-        error={error}
-        onRetry={reload}
+        status={authError ? 'error' : initialLoading ? 'loading' : 'ready'}
+        error={authError}
+        onRetry={authError ? retryAll : undefined}
         skeleton
         loadingLabel="Loading billing…"
       >
-        {data ? (
+        {!authError ? (
           <>
-            {(!sub || !data.usage) && (
+            {(subUnavailable || usageUnavailable) && (
               <div role="alert" className="notice">
-                {!sub && 'Subscription unavailable. '}
-                {!data.usage && 'Usage unavailable. '}
-                <button className="btn" onClick={reload}>Retry</button>
+                {subUnavailable && 'Subscription unavailable. '}
+                {usageUnavailable && 'Usage unavailable. '}
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={subUnavailable && !usageUnavailable ? retrySubscription : usageUnavailable && !subUnavailable ? retryUsage : retryAll}
+                >
+                  Retry
+                </button>
               </div>
             )}
-            {sub && <section className="card subscription-card" data-scroll-reveal="up" data-spotlight-section="">
-              <div className="card__head">
-                <div className="card__title-group">
-                  <span className="icon-plate" aria-hidden="true">
-                    <Icon name="creditCard" size={18} />
-                  </span>
+
+            {sub && (
+              <section className="card subscription-card" data-scroll-reveal="up" data-spotlight-section="">
+                <div className="card__head">
+                  <div className="card__title-group">
+                    <span className="icon-plate" aria-hidden="true">
+                      <Icon name="creditCard" size={18} />
+                    </span>
+                    <div>
+                      <h3 className="card__title">Subscription</h3>
+                      <p className="card__subtitle">
+                        {modeKey ? 'Demo plan fixture · not a live Stripe subscription' : 'Current plan and billing details'}
+                        {activeFetched.subscription
+                          ? ` · fetched ${formatDate(activeFetched.subscription, { dateStyle: 'medium', timeStyle: 'short' })}`
+                          : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="row" style={{ alignItems: 'center', gap: 'var(--space-2)' }}>
+                    {subscriptionRes.status === 'loading' ? <span className="muted" role="status">Refreshing…</span> : null}
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      onClick={retrySubscription}
+                      disabled={subscriptionRes.status === 'loading'}
+                    >
+                      Refresh
+                    </button>
+                    <span className={`badge ${subStatus.badge}`.trim()}>
+                      <span className="badge__dot" aria-hidden="true" />
+                      {subStatus.label}
+                    </span>
+                  </div>
+                </div>
+
+                {subscriptionRes.error ? (
+                  <div role="alert" className="notice" style={{ marginBottom: 'var(--space-3)' }}>
+                    Refresh failed — showing last returned subscription. {subscriptionRes.error.message || ''}{' '}
+                    <button type="button" className="btn btn--sm" onClick={retrySubscription}>Retry</button>
+                  </div>
+                ) : null}
+
+                <div className="subscription-hero">
                   <div>
-                    <h3 className="card__title">Subscription</h3>
-                    <p className="card__subtitle">
-                      {usingMocks ? 'Demo plan fixture · not a live Stripe subscription' : 'Current plan and billing details'}
-                    </p>
+                    <div className="eyebrow">Current plan</div>
+                    <div className="plan__name">{sub.planName}</div>
+                    <div className="subscription-price">
+                      {hasPrice ? (
+                        <>
+                          {formatCurrency(sub.priceCents, sub.currency)}
+                          {sub.interval ? <span> / {sub.interval}</span> : null}
+                        </>
+                      ) : (
+                        <span className="muted">Price unavailable</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="subscription-renewal">
+                    <span className="subscription-renewal__label">
+                      {subStatus.key === 'canceled' ? 'Canceled on' : sub.renewsOn ? 'Next renewal' : sub.periodEnd ? 'Period ends' : 'Renewal'}
+                    </span>
+                    <strong className="subscription-renewal__date">
+                      {subStatus.key === 'canceled' && sub.canceledAt
+                        ? formatDate(sub.canceledAt)
+                        : renewalOrEnd
+                          ? formatDate(renewalOrEnd)
+                          : 'Unavailable'}
+                    </strong>
                   </div>
                 </div>
-                <span className={`badge ${subStatus.badge}`.trim()}>
-                  <span className="badge__dot" aria-hidden="true" />
-                  {subStatus.label}
-                </span>
-              </div>
 
-              <div className="subscription-hero">
-                <div>
-                  <div className="eyebrow">Current plan</div>
-                  <div className="plan__name">{sub.planName}</div>
-                  <div className="subscription-price">
-                    {hasPrice ? (
-                      <>
-                        {formatCurrency(sub.priceCents, sub.currency)}
-                        {sub.interval ? <span> / {sub.interval}</span> : null}
-                      </>
-                    ) : (
-                      <span className="muted">Price unavailable</span>
-                    )}
+                <div className="info-grid">
+                  <div className="info-tile" data-scroll-reveal="item" style={{ '--reveal-index': 0 }}>
+                    <span className="info-tile__label">Seats</span>
+                    <span className="info-tile__value">
+                      {Number.isSafeInteger(sub.seats) ? `${formatNumber(sub.seats)} included` : 'Unavailable'}
+                    </span>
                   </div>
-                </div>
-                <div className="subscription-renewal">
-                  <span className="subscription-renewal__label">
-                    {subStatus.key === 'canceled' ? 'Canceled on' : sub.renewsOn ? 'Next renewal' : sub.periodEnd ? 'Period ends' : 'Renewal'}
-                  </span>
-                  <strong className="subscription-renewal__date">
-                    {subStatus.key === 'canceled' && sub.canceledAt
-                      ? formatDate(sub.canceledAt)
-                      : renewalOrEnd
-                        ? formatDate(renewalOrEnd)
+                  <div className="info-tile" data-scroll-reveal="item" style={{ '--reveal-index': 1 }}>
+                    <span className="info-tile__label">Billing cycle</span>
+                    <span className="info-tile__value">
+                      {sub.interval ? `${titleCase(sub.interval)}ly` : 'Unknown'}
+                    </span>
+                  </div>
+                  <div className="info-tile" data-scroll-reveal="item" style={{ '--reveal-index': 2 }}>
+                    <span className="info-tile__label">Payment method</span>
+                    <span className="info-tile__value">
+                      {sub.paymentMethod
+                        ? `${sub.paymentMethod.brand} ending ${sub.paymentMethod.last4}`
                         : 'Unavailable'}
-                  </strong>
+                    </span>
+                  </div>
                 </div>
-              </div>
-
-              <div className="info-grid">
-                <div className="info-tile" data-scroll-reveal="item" style={{ '--reveal-index': 0 }}>
-                  <span className="info-tile__label">Seats</span>
-                  <span className="info-tile__value">
-                    {Number.isSafeInteger(sub.seats) ? `${formatNumber(sub.seats)} included` : 'Unavailable'}
-                  </span>
-                </div>
-                <div className="info-tile" data-scroll-reveal="item" style={{ '--reveal-index': 1 }}>
-                  <span className="info-tile__label">Billing cycle</span>
-                  <span className="info-tile__value">
-                    {sub.interval ? `${titleCase(sub.interval)}ly` : 'Unknown'}
-                  </span>
-                </div>
-                <div className="info-tile" data-scroll-reveal="item" style={{ '--reveal-index': 2 }}>
-                  <span className="info-tile__label">Payment method</span>
-                  <span className="info-tile__value">
-                    {sub.paymentMethod
-                      ? `${sub.paymentMethod.brand} ending ${sub.paymentMethod.last4}`
-                      : 'Unavailable'}
-                  </span>
-                </div>
-              </div>
-            </section>}
+              </section>
+            )}
 
             <section className="card" aria-labelledby="billing-actions-title" data-scroll-reveal="up">
               <div className="card__head">
@@ -190,14 +295,28 @@ export default function BillingPage() {
               </div>
             </section>
 
-            {data.usage && <UsageMetrics usage={data.usage} />}
+            {usage && (
+              <UsageMetrics
+                usage={usage}
+                demo={modeKey}
+                fetchedAt={activeFetched.usage}
+                refreshing={usageRes.status === 'loading'}
+                staleError={usageRes.error}
+                onRetry={retryUsage}
+              />
+            )}
+
             <BillingHistory
-              invoices={data.invoices}
-              status={status}
-              demo={Boolean(usingMocks)}
-              onRetry={reload}
+              invoices={invoices}
+              status={invoicesRes.status === 'error' ? 'error' : invoicesRes.status === 'loading' ? 'loading' : 'ready'}
+              error={invoicesRes.error}
+              demo={modeKey}
+              fetchedAt={activeFetched.invoices}
+              refreshing={invoicesRes.status === 'loading' && invoices !== null}
+              onRetry={retryInvoices}
             />
-            {data.usage && <UsageReport usage={data.usage} demo={Boolean(usingMocks)} slug={slug} />}
+
+            {usage && <UsageReport usage={usage} demo={modeKey} slug={slug} />}
           </>
         ) : null}
       </StateFeedback>

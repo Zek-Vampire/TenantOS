@@ -20,15 +20,6 @@
   {
     "slug": "acme",
     "route": "roles",
-    "theme": "dark",
-    "brand": "#ffffff",
-    "fill": "rgb(255, 255, 255)",
-    "mark": "rgb(8, 8, 8)",
-    "contrast": 20.027383778150874
-  },
-  {
-    "slug": "acme",
-    "route": "roles",
     "theme": "light",
     "brand": "#ffffff",
     "fill": "rgb(89, 89, 89)",
@@ -36,6 +27,15 @@
     "contrast": 7.004729208035935
   },
   {
+    "slug": "acme",
+    "route": "roles",
+    "theme": "dark",
+    "brand": "#ffffff",
+    "fill": "rgb(255, 255, 255)",
+    "mark": "rgb(8, 8, 8)",
+    "contrast": 20.027383778150874
+  },
+  {
     "slug": "globex",
     "route": "settings",
     "theme": "light",
@@ -56,19 +56,19 @@
   {
     "slug": "globex",
     "route": "roles",
-    "theme": "light",
-    "brand": "#000000",
-    "fill": "rgb(0, 0, 0)",
-    "mark": "rgb(255, 255, 255)",
-    "contrast": 21
-  },
-  {
-    "slug": "globex",
-    "route": "roles",
     "theme": "dark",
     "brand": "#000000",
     "fill": "rgb(179, 179, 179)",
     "mark": "rgb(8, 8, 8)",
     "contrast": 9.551837203374117
+  },
+  {
+    "slug": "globex",
+    "route": "roles",
+    "theme": "light",
+    "brand": "#000000",
+    "fill": "rgb(0, 0, 0)",
+    "mark": "rgb(255, 255, 255)",
+    "contrast": 21
   }
 ]

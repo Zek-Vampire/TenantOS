@@ -1,4 +1,5 @@
 import { ApiError } from '../../services/apiError.js';
+import { isValidIsoDate } from '../../utils/format.js';
 
 /**
  * Candidate billing HTTP routes observed on origin/Godson (2a40498edacc4aa28eec5d737a53cd7b7d18d330).
@@ -47,7 +48,7 @@ const DEFAULT_STRIPE_PORTAL_HOSTS = Object.freeze(['billing.stripe.com', 'checko
 const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const isNonEmptyString = (value) => typeof value === 'string' && value.trim().length > 0;
 const isNonNegativeInt = (value) => Number.isSafeInteger(value) && value >= 0;
-const isValidDateValue = (value) => typeof value === 'string' && value.trim().length > 0 && Number.isFinite(Date.parse(value));
+const isValidDateValue = (value) => isValidIsoDate(value);
 
 export function normalizeSubscriptionStatus(status) {
   if (!isNonEmptyString(status)) return 'unknown';
@@ -153,7 +154,15 @@ export function normalizeInvoiceListEnvelope(envelope) {
       ? payload.items
       : null;
   if (!rawList) throw invalidBillingResponse('Malformed invoice list response envelope.');
-  return rawList.map(normalizeInvoiceDto);
+  const seen = new Set();
+  return rawList.map((raw) => {
+    const normalized = normalizeInvoiceDto(raw);
+    if (seen.has(normalized.id)) {
+      throw invalidBillingResponse('Duplicate invoice identifier in response payload.');
+    }
+    seen.add(normalized.id);
+    return normalized;
+  });
 }
 
 /**

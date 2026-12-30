@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-29T15:10:02.767Z",
+  "capturedAt": "2026-12-30T13:39:08.386Z",
   "chromium": {
     "dashboardTop": {
       "scrollable": "true",
@@ -8,7 +8,7 @@
       "topbarTop": 0,
       "sidebarTop": 0,
       "scrollY": 0,
-      "maxScroll": 1694,
+      "maxScroll": 1714,
       "overflowX": 0
     },
     "dashboardInitialReveal": {
@@ -23,8 +23,8 @@
       "trackDisplay": "block",
       "topbarTop": 0,
       "sidebarTop": 0,
-      "scrollY": 932,
-      "maxScroll": 1694,
+      "scrollY": 943,
+      "maxScroll": 1714,
       "overflowX": 0
     },
     "dashboardBottom": {
@@ -33,8 +33,8 @@
       "trackDisplay": "block",
       "topbarTop": 0,
       "sidebarTop": 0,
-      "scrollY": 1694,
-      "maxScroll": 1694,
+      "scrollY": 1714,
+      "maxScroll": 1714,
       "overflowX": 0
     },
     "dashboardBottomReveal": {
@@ -50,7 +50,7 @@
       "topbarTop": 0,
       "sidebarTop": 0,
       "scrollY": 0,
-      "maxScroll": 1694,
+      "maxScroll": 1714,
       "overflowX": 0
     },
     "dashboardReverseReveal": {
@@ -80,19 +80,19 @@
     "billing": {
       "state": {
         "scrollable": "true",
-        "scaleX": 0.3997,
+        "scaleX": 0.4002,
         "trackDisplay": "block",
         "topbarTop": 0,
         "sidebarTop": 0,
-        "scrollY": 470,
-        "maxScroll": 1176,
+        "scrollY": 736,
+        "maxScroll": 1839,
         "overflowX": 0
       },
       "reveal": {
-        "total": 9,
-        "pending": 0,
-        "visible": 9,
-        "opacityZero": 0
+        "total": 11,
+        "pending": 1,
+        "visible": 10,
+        "opacityZero": 1
       }
     },
     "branding": {
@@ -103,7 +103,7 @@
         "topbarTop": 0,
         "sidebarTop": 0,
         "scrollY": 0,
-        "maxScroll": 500,
+        "maxScroll": 519,
         "overflowX": 0
       },
       "reveal": {
@@ -118,20 +118,20 @@
       "rowAnimationName": "none"
     },
     "scrollStepDeltasMs": [
-      57,
+      46,
+      47,
+      50,
+      60,
+      47,
       48,
       47,
-      46,
-      47,
-      46,
-      45,
-      47,
-      47,
-      47,
       47,
       47,
       46,
-      47
+      47,
+      60,
+      47,
+      48
     ],
     "errors": []
   },
@@ -201,6 +201,6 @@
   },
   "video": {
     "file": "scroll-motion-demo.webm",
-    "bytes": 5038280
+    "bytes": 5541221
   }
 }

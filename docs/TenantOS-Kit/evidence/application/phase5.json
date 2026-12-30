@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T14:06:53.992Z",
+  "generatedAt": "2026-12-30T14:08:59.795Z",
   "environment": {
     "mode": "mock build",
     "preview": "http://localhost:3211",
@@ -12,10 +12,10 @@
     ]
   },
   "timingsMs": {
-    "notificationOpen": 83,
-    "tourStart": 139,
-    "quickJumpPreferenceOpen": 64,
-    "helpOpen": 240,
+    "notificationOpen": 73,
+    "tourStart": 98,
+    "quickJumpPreferenceOpen": 59,
+    "helpOpen": 236,
     "brandPreviewSwitch": 70
   },
   "csv": {
@@ -64,7 +64,7 @@
     "persistedAfterReload": true,
     "systemPrecedence": "system reduce kept data-motion=reduce after switch off",
     "resetIndividual": true,
-    "quickJumpOpenMs": 64
+    "quickJumpOpenMs": 59
   },
   "branding": {
     "previewContexts": [

@@ -22,6 +22,8 @@ export default function BillingHistory({
   status = 'ready',
   error = null,
   demo = false,
+  fetchedAt = null,
+  refreshing = false,
   onRetry,
 }) {
   const [statusFilter, setStatusFilter] = useState('');
@@ -62,11 +64,19 @@ export default function BillingHistory({
             </p>
           </div>
         </div>
-        {demo ? (
-          <span className="badge badge--pending" title="Local demonstration records only, not real Stripe invoices.">
-            Demo fixture
-          </span>
-        ) : null}
+        <div className="row" style={{ alignItems: 'center', gap: 'var(--space-2)' }}>
+          {refreshing ? <span className="muted" role="status">Refreshing…</span> : null}
+          {onRetry && status !== 'loading' ? (
+            <button type="button" className="btn btn--ghost btn--sm" onClick={onRetry}>
+              Refresh
+            </button>
+          ) : null}
+          {demo ? (
+            <span className="badge badge--pending" title="Local demonstration records only, not real Stripe invoices.">
+              Demo fixture
+            </span>
+          ) : null}
+        </div>
       </div>
 
       <div className="report-controls">
@@ -94,12 +104,18 @@ export default function BillingHistory({
         ) : null}
       </div>
 
-      {status === 'loading' ? (
+      {fetchedAt && !error ? (
+        <p className="muted" style={{ marginBottom: 'var(--space-2)', fontSize: 'var(--type-caption)' }}>
+          Last fetched {formatDate(fetchedAt, { dateStyle: 'medium', timeStyle: 'short' })}.
+        </p>
+      ) : null}
+
+      {status === 'loading' && invoices === null ? (
         <p className="muted" role="status">Loading billing history…</p>
-      ) : error ? (
+      ) : error && invoices === null ? (
         <div className="alert" role="alert">
           <Icon name="alertCircle" size={16} />
-          <span>{error.message || 'Billing history is currently unavailable.'}</span>
+          <span>Billing history is unavailable. {error.message || 'Unable to load invoices.'}</span>
           {onRetry ? (
             <button type="button" className="btn btn--sm" onClick={onRetry}>
               Retry
@@ -120,7 +136,19 @@ export default function BillingHistory({
           </button>
         </div>
       ) : (
-        <div className="table-wrap">
+        <>
+          {error ? (
+            <div className="alert" role="alert" style={{ marginBottom: 'var(--space-3)' }}>
+              <Icon name="alertCircle" size={16} />
+              <span>Refresh failed — showing last returned invoices. {error.message || ''}</span>
+              {onRetry ? (
+                <button type="button" className="btn btn--sm" onClick={onRetry}>
+                  Retry
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+          <div className="table-wrap">
           <table className="table">
             <caption className="sr-only">Workspace billing history and invoices</caption>
             <thead>
@@ -171,7 +199,8 @@ export default function BillingHistory({
               })}
             </tbody>
           </table>
-        </div>
+          </div>
+        </>
       )}
 
       <p className="muted" style={{ marginTop: 'var(--space-3)', fontSize: 'var(--type-caption)' }}>

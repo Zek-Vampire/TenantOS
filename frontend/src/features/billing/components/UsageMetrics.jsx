@@ -1,6 +1,6 @@
-import UsageData from '../../../components/UsageData.jsx';
+import UsageData, { measured } from '../../../components/UsageData.jsx';
 import Icon from '../../../components/Icon.jsx';
-import { formatDate, formatNumber, percent } from '../../../utils/format.js';
+import { formatDate, formatNumber, percent, safeSum } from '../../../utils/format.js';
 
 function Meter({ label, used, limit, unit = 'requests', footLabel }) {
   const pct = percent(used, limit);
@@ -32,63 +32,79 @@ function Meter({ label, used, limit, unit = 'requests', footLabel }) {
 }
 
 function BarList({ title, items, labelFor, max }) {
-  const top = max || Math.max(...items.map((item) => item.requests), 1);
+  const safeItems = Array.isArray(items) ? items : [];
+  if (!safeItems.length) return null;
+  const measuredValues = safeItems.map((item) => (Number.isSafeInteger(item.requests) && item.requests >= 0 ? item.requests : 0));
+  const top = max || Math.max(...measuredValues, 1);
   return (
     <div className="bar-list">
       <div className="bar-list__title">{title}</div>
-      {items.map((item, index) => (
-        <div className="bar" key={labelFor(item)}>
-          <span className="bar__label" title={labelFor(item)}>
-            {labelFor(item)}
-          </span>
-          <span className="bar__track">
-            <span
-              className="bar__fill"
-              style={{ width: `${Math.max(0, Math.round((item.requests / top) * 100))}%`, '--bar-index': index }}
-            />
-          </span>
-          <span className="bar__value">{formatNumber(item.requests)}</span>
-        </div>
-      ))}
+      {safeItems.map((item, index) => {
+        const isMeasured = Number.isSafeInteger(item.requests) && item.requests >= 0;
+        const pct = isMeasured ? Math.max(0, Math.round((item.requests / top) * 100)) : 0;
+        return (
+          <div className="bar" key={labelFor(item)}>
+            <span className="bar__label" title={labelFor(item)}>
+              {labelFor(item)}
+            </span>
+            <span className="bar__track">
+              <span
+                className="bar__fill"
+                style={{ width: `${pct}%`, '--bar-index': index }}
+              />
+            </span>
+            <span className="bar__value">{isMeasured ? formatNumber(item.requests) : 'Unavailable'}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
 function DailyBars({ days }) {
   if (!days?.length) return null;
-  const max = Math.max(...days.map((day) => day.requests), 1);
-  const total = days.reduce((sum, day) => sum + day.requests, 0);
+  const measuredDays = days.filter(measured);
+  const max = Math.max(...measuredDays.map((day) => day.requests), 1);
+  const total = measuredDays.length ? safeSum(measuredDays.map((day) => day.requests)) : null;
   const first = formatDate(days[0].date, { month: 'short', day: 'numeric' });
   const last = formatDate(days[days.length - 1].date, { month: 'short', day: 'numeric' });
 
   return (
     <div className="daily-chart">
       <div className="daily-chart__head">
-        <div className="bar-list__title">Last {days.length} days</div>
-        <span className="daily-chart__total">{formatNumber(total)} requests</span>
+        <div className="bar-list__title">Returned daily records ({days.length})</div>
+        <span className="daily-chart__total">
+          {total === null ? 'Total unavailable' : `${formatNumber(total)} requests`}
+        </span>
       </div>
       <div
         className="usage-bars"
         role="img"
-        aria-label={`Daily API requests from ${first} to ${last}, ${formatNumber(total)} requests in total.`}
+        aria-label={`Daily API requests from ${first} to ${last}, ${total === null ? 'total unavailable' : `${formatNumber(total)} requests`} across ${measuredDays.length} measured of ${days.length} returned days.`}
       >
-        {days.map((day, index) => (
-          <div
-            className="usage-bars__col"
-            key={day.date}
-            title={`${formatDate(day.date)}: ${formatNumber(day.requests)} requests`}
-          >
-            <div className="usage-bars__track">
-              <div
-                className="usage-bars__fill"
-                style={{ height: `${Math.max(0, Math.round((day.requests / max) * 100))}%`, '--bar-index': index }}
-              />
+        {days.map((day, index) => {
+          const isMeasured = measured(day);
+          return (
+            <div
+              className="usage-bars__col"
+              key={day.date}
+              title={`${formatDate(day.date)}: ${isMeasured ? `${formatNumber(day.requests)} requests` : 'Unavailable'}`}
+            >
+              <div className="usage-bars__track">
+                <div
+                  className="usage-bars__fill"
+                  style={{
+                    height: isMeasured ? `${Math.max(0, Math.round((day.requests / max) * 100))}%` : '0%',
+                    '--bar-index': index,
+                  }}
+                />
+              </div>
+              <span className="usage-bars__label" aria-hidden="true">
+                {formatDate(day.date, { day: 'numeric' })}
+              </span>
             </div>
-            <span className="usage-bars__label" aria-hidden="true">
-              {formatDate(day.date, { day: 'numeric' })}
-            </span>
-          </div>
-        ))}
+          );
+        })}
       </div>
       <div className="daily-chart__axis">
         <span>{first}</span>
@@ -99,14 +115,44 @@ function DailyBars({ days }) {
   );
 }
 
-export default function UsageMetrics({ usage }) {
+const SYNC_BADGE_META = Object.freeze({
+  synced: { label: 'Synced', badge: 'badge--active' },
+  syncing: { label: 'Syncing', badge: 'badge--pending' },
+  pending: { label: 'Sync pending', badge: 'badge--pending' },
+  error: { label: 'Sync error', badge: 'badge--danger' },
+  unknown: { label: 'Sync unknown', badge: 'badge--pending' },
+});
+
+export default function UsageMetrics({
+  usage,
+  demo = false,
+  fetchedAt = null,
+  refreshing = false,
+  staleError = null,
+  onRetry,
+}) {
   const hasUsed = Number.isSafeInteger(usage.usedRequests) && usage.usedRequests >= 0;
   const hasLimit = Number.isSafeInteger(usage.includedRequests) && usage.includedRequests > 0;
   const overage = hasUsed && hasLimit ? usage.usedRequests - usage.includedRequests : null;
   const seatsPct = percent(usage.seatsUsed, usage.seatsIncluded);
   const quotaPct = usage.includedRequests === Infinity ? null : percent(usage.usedRequests, usage.includedRequests);
-  const syncAgeMs = usage.lastSyncedAt ? Date.now() - Date.parse(usage.lastSyncedAt) : NaN;
-  const syncStale = Number.isFinite(syncAgeMs) && syncAgeMs > 24 * 60 * 60 * 1000;
+
+  const syncMs = usage.lastSyncedAt ? Date.parse(usage.lastSyncedAt) : NaN;
+  const syncKnown = Number.isFinite(syncMs);
+  const syncAgeMs = syncKnown ? Date.now() - syncMs : NaN;
+  const syncInFuture = syncKnown && syncAgeMs < -5 * 60 * 1000;
+  const syncStale = syncKnown && !syncInFuture && syncAgeMs > 24 * 60 * 60 * 1000;
+  const syncMeta = SYNC_BADGE_META[usage.syncStatus] || SYNC_BADGE_META.unknown;
+  const quality = usage.dataQuality || {};
+  const hasQualityIssues = Boolean(
+    quality.duplicateDailyDates?.length ||
+    quality.duplicateEndpoints?.length ||
+    quality.reversedPeriod ||
+    quality.dailyTruncated ||
+    quality.endpointsTruncated ||
+    quality.dailyOverflow ||
+    quality.invalidSyncStatus
+  );
 
   // Resource indicators use text labels as well as colour.
   const usageStatus = usage.includedRequests === Infinity
@@ -119,6 +165,16 @@ export default function UsageMetrics({ usage }) {
           ? 'Near quota'
           : 'Within quota';
 
+  const periodLabel = usage.periodStart && usage.periodEnd
+    ? `${formatDate(usage.periodStart)} – ${formatDate(usage.periodEnd)}`
+    : quality.reversedPeriod
+      ? 'Period invalid (reversed dates)'
+      : 'Period unavailable';
+
+  const syncLabel = syncKnown
+    ? `${demo ? 'demo fixture sync' : 'backend sync'} ${formatDate(usage.lastSyncedAt, { dateStyle: 'medium', timeStyle: 'short' })}`
+    : 'sync time unavailable';
+
   return (
     <section className="card usage-card" data-scroll-reveal="up" data-spotlight-section="">
       <div className="card__head">
@@ -129,16 +185,47 @@ export default function UsageMetrics({ usage }) {
           <div>
             <h3 className="card__title">Metered usage</h3>
             <p className="card__subtitle">
-              {formatDate(usage.periodStart)} – {formatDate(usage.periodEnd)} · last sync{' '}
-              {formatDate(usage.lastSyncedAt, { dateStyle: 'medium', timeStyle: 'short' })}
+              {periodLabel} · {syncLabel}
+              {fetchedAt ? ` · fetched ${formatDate(fetchedAt, { dateStyle: 'medium', timeStyle: 'short' })}` : ''}
             </p>
           </div>
         </div>
-        <span className={`badge ${usage.syncStatus === 'synced' ? 'badge--active' : 'badge--pending'}`}>
-          <span className="badge__dot" aria-hidden="true" />
-          {usage.syncStatus === 'synced' ? 'Synced' : usage.syncStatus === 'syncing' ? 'Syncing' : 'Sync unknown'}
-        </span>
+        <div className="row" style={{ alignItems: 'center', gap: 'var(--space-2)' }}>
+          {refreshing ? <span className="muted" role="status">Refreshing…</span> : null}
+          {onRetry ? (
+            <button type="button" className="btn btn--ghost btn--sm" onClick={onRetry} disabled={refreshing}>
+              Refresh
+            </button>
+          ) : null}
+          <span className={`badge ${syncMeta.badge}`}>
+            <span className="badge__dot" aria-hidden="true" />
+            {syncMeta.label}
+          </span>
+        </div>
       </div>
+
+      {staleError ? (
+        <div role="alert" className="notice" style={{ marginBottom: 'var(--space-3)' }}>
+          Refresh failed — showing last returned data. {staleError.message || 'Unable to refresh usage.'}{' '}
+          {onRetry ? (
+            <button type="button" className="btn btn--sm" onClick={onRetry} disabled={refreshing}>
+              Retry
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {hasQualityIssues ? (
+        <div role="status" className="notice" style={{ marginBottom: 'var(--space-3)' }}>
+          Data quality notice:
+          {quality.duplicateDailyDates?.length ? ` Duplicate dates (${quality.duplicateDailyDates.join(', ')}) are marked Unavailable and not summed.` : ''}
+          {quality.duplicateEndpoints?.length ? ` Duplicate routes (${quality.duplicateEndpoints.join(', ')}) are marked Unavailable.` : ''}
+          {quality.reversedPeriod ? ' Returned billing period start is after end.' : ''}
+          {quality.dailyTruncated || quality.endpointsTruncated ? ' Record list exceeded display cap and was truncated.' : ''}
+          {quality.dailyOverflow ? ' Returned daily total exceeded safe integer precision.' : ''}
+          {quality.invalidSyncStatus ? ' Unrecognized sync status normalized to unknown.' : ''}
+        </div>
+      ) : null}
 
       <div className="meter-grid">
         <div className="meter-panel" data-scroll-reveal="item" style={{ '--reveal-index': 0 }}>
@@ -169,7 +256,9 @@ export default function UsageMetrics({ usage }) {
               footLabel={`${percent(usage.seatsUsed, usage.seatsIncluded)}% of seats assigned`}
             />
             <p className="meter-panel__note">
-              Invited members count toward the seats in your plan.
+              {demo
+                ? 'Invited members count toward seats in the demo fixture.'
+                : 'Seat counting follows your workspace plan policy.'}
             </p>
           </div>
         ) : null}
@@ -188,7 +277,8 @@ export default function UsageMetrics({ usage }) {
         ) : null}
         <span className="muted usage-status-row__note">
           Status labels use local display thresholds. They are not billing actions.
-          {syncStale ? ' Sync timestamp is older than 24 hours.' : ''}
+          {syncInFuture ? ' Sync timestamp is in the future; freshness cannot be verified.' : ''}
+          {syncStale ? ' Sync timestamp is older than 24 hours (local display heuristic).' : ''}
         </span>
       </div>
 

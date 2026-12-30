@@ -1,13 +1,13 @@
 {
-  "capturedAt": "2026-12-30T13:04:02.833Z",
+  "capturedAt": "2026-12-30T13:40:02.591Z",
   "chromium": {
     "cometStart": {
       "present": true,
       "ariaHidden": "true",
-      "progress": 0.2572,
-      "cx": 181.9,
-      "cy": 18.55,
-      "guideX1": 181.9
+      "progress": 0.2571,
+      "cx": 181.83,
+      "cy": 18.560000000000002,
+      "guideX1": 181.83
     },
     "cometMid": {
       "present": true,
@@ -127,7 +127,7 @@
   },
   "video": {
     "file": "cinematic-motion-demo.webm",
-    "bytes": 4397389
+    "bytes": 4436002
   },
   "reducedMotion": {
     "storyButtonCount": 0

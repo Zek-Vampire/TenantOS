@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import Icon from '../../../components/Icon.jsx';
-import { filterByDateRange, isCount, validDaily } from '../../dashboard/analytics.js';
+import { analyzeDailyRecords, filterByDateRange, isCount } from '../../dashboard/analytics.js';
 import { downloadCsv, sanitizeFilename, toCsv } from '../../../utils/csv.js';
 import { formatDate, formatNumber } from '../../../utils/format.js';
 
@@ -14,7 +14,9 @@ const COLUMNS = [
  * Only the returned date and request count are exported.
  */
 export default function UsageReport({ usage, demo = false, slug = 'workspace' }) {
-  const all = useMemo(() => validDaily(usage?.daily), [usage]);
+  const dailyAnalysis = useMemo(() => analyzeDailyRecords(usage?.daily), [usage]);
+  const all = dailyAnalysis.records;
+  const duplicateCount = dailyAnalysis.duplicateDates.length;
   const measuredRows = useMemo(() => all.filter((day) => isCount(day.requests)), [all]);
   const first = all[0]?.date || '';
   const last = all[all.length - 1]?.date || '';
@@ -24,13 +26,14 @@ export default function UsageReport({ usage, demo = false, slug = 'workspace' })
   const [sortDesc, setSortDesc] = useState(false);
   const [notice, setNotice] = useState('');
 
-  const filtered = useMemo(() => {
-    const rows = filterByDateRange(all, { from, to });
-    return sortDesc ? rows.slice().reverse() : rows;
-  }, [all, from, to, sortDesc]);
-
   const isFiltered = Boolean(from || to);
   const rangeInvalid = Boolean(from && to && from > to);
+
+  const filtered = useMemo(() => {
+    if (rangeInvalid) return [];
+    const rows = filterByDateRange(all, { from, to });
+    return sortDesc ? rows.slice().reverse() : rows;
+  }, [all, from, to, sortDesc, rangeInvalid]);
 
   function resetRange() {
     setFrom('');
@@ -123,12 +126,15 @@ export default function UsageReport({ usage, demo = false, slug = 'workspace' })
 
       <p id="usage-report-scope" className="report-scope">
         {rangeInvalid
-          ? 'The start date is after the end date. Rows are filtered to the reversed range.'
+          ? 'The start date is after the end date. Select a valid range to view and export rows.'
           : isFiltered
-            ? `Filtered view: ${formatNumber(filtered.length)} of ${formatNumber(all.length)} recorded ${all.length === 1 ? 'day' : 'days'}. The export includes only the filtered rows.`
-            : `Complete view: all ${formatNumber(all.length)} recorded ${all.length === 1 ? 'day' : 'days'} (${formatDate(first)} – ${formatDate(last)}).`}
+            ? `Filtered view: ${formatNumber(filtered.length)} of ${formatNumber(all.length)} recorded ${all.length === 1 ? 'day' : 'days'}. The export includes only the visible filtered rows.`
+            : `Complete view: all ${formatNumber(all.length)} recorded ${all.length === 1 ? 'day' : 'days'} (${formatDate(first)} – ${formatDate(last)}). Returned records may not cover the full billing period.`}
         {measuredRows.length !== all.length
-          ? ` ${formatNumber(all.length - measuredRows.length)} rows have no measured count and show Unavailable.`
+          ? ` ${formatNumber(all.length - measuredRows.length)} rows have no unambiguous count and show Unavailable.`
+          : ''}
+        {duplicateCount > 0
+          ? ` ${formatNumber(duplicateCount)} duplicate ${duplicateCount === 1 ? 'date was' : 'dates were'} marked Unavailable.`
           : ''}
       </p>
 

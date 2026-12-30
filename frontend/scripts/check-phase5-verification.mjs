@@ -156,7 +156,7 @@ try {
   // ---------- 5A. Real CSV download ----------
   await page.goto(`${base('acme')}/billing`, { waitUntil: 'domcontentloaded' });
   await ready(page, '.usage-card');
-  await page.locator('.report-card').waitFor();
+  await page.getByRole('region', { name: 'Usage report' }).waitFor();
   const fromInput = page.getByRole('textbox', { name: 'From', exact: true });
   const toInput = page.getByRole('textbox', { name: 'To', exact: true });
   const firstDate = await fromInput.getAttribute('min');
@@ -656,8 +656,21 @@ try {
         await enginePage.locator('.notif-panel').waitFor({ state: 'detached' });
         assert.ok(await trigger.evaluate((el) => document.activeElement === el));
 
-        // Guided tour next and skip.
-        await enginePage.getByRole('button', { name: 'Start guided tour' }).click();
+        // Guided tour next and skip — scroll into view and wait deterministically for
+        // any scroll-reveal transition on the checklist host to settle before clicking.
+        const tourButton = enginePage.getByRole('button', { name: 'Start guided tour' });
+        await tourButton.scrollIntoViewIfNeeded();
+        await tourButton.evaluate(async (btn) => {
+          const revealHost = btn.closest('[data-scroll-reveal]');
+          if (!revealHost) return;
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          if (typeof revealHost.getAnimations === 'function') {
+            const anims = revealHost.getAnimations({ subtree: true }).filter((a) => a.playState !== 'finished');
+            await Promise.all(anims.map((a) => a.finished.catch(() => {})));
+          }
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+        });
+        await tourButton.click();
         await enginePage.locator('.tour-card').waitFor({ state: 'visible' });
         await enginePage.getByRole('button', { name: 'Next', exact: true }).click();
         await enginePage.locator('.tour-card__title').filter({ hasText: 'Arrange your dashboard' }).waitFor();
@@ -694,7 +707,7 @@ try {
         // Real CSV download for the tenant.
         await enginePage.goto(`${base(slug)}/billing`, { waitUntil: 'domcontentloaded' });
         await ready(enginePage, '.usage-card');
-        await enginePage.locator('.report-card').waitFor();
+        await enginePage.getByRole('region', { name: 'Usage report' }).waitFor();
         const engineFrom = enginePage.getByRole('textbox', { name: 'From', exact: true });
         const engineTo = enginePage.getByRole('textbox', { name: 'To', exact: true });
         const minDate = await engineFrom.getAttribute('min');

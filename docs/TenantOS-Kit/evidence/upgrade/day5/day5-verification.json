@@ -1,0 +1,121 @@
+{
+  "capturedAt": "2026-12-30T14:08:27.256Z",
+  "engines": {
+    "chromium": {
+      "status": "PASS",
+      "version": "160.0.8195.19",
+      "tenants": {
+        "acme": {
+          "rows": 14,
+          "meter": {
+            "value": 57,
+            "width": 57,
+            "trackWidth": 414,
+            "motion": "0.64s",
+            "animationName": "meter-grow",
+            "animationDuration": "0.76s",
+            "runningAnimations": 0
+          },
+          "overflow": 0
+        },
+        "globex": {
+          "rows": 14,
+          "meter": {
+            "value": 57,
+            "width": 57,
+            "trackWidth": 414,
+            "motion": "0.64s",
+            "animationName": "meter-grow",
+            "animationDuration": "0.76s",
+            "runningAnimations": 0
+          },
+          "overflow": 0
+        }
+      }
+    },
+    "firefox": {
+      "status": "PASS",
+      "version": "162.0",
+      "tenants": {
+        "acme": {
+          "rows": 14,
+          "meter": {
+            "value": 57,
+            "width": 57,
+            "trackWidth": 414,
+            "motion": "0.64s",
+            "animationName": "meter-grow",
+            "animationDuration": "0.76s",
+            "runningAnimations": 0
+          },
+          "overflow": 0
+        },
+        "globex": {
+          "rows": 14,
+          "meter": {
+            "value": 57,
+            "width": 57,
+            "trackWidth": 414,
+            "motion": "0.64s",
+            "animationName": "meter-grow",
+            "animationDuration": "0.76s",
+            "runningAnimations": 0
+          },
+          "overflow": 0
+        }
+      }
+    },
+    "webkit": {
+      "status": "PASS",
+      "version": "27.2",
+      "tenants": {
+        "acme": {
+          "rows": 14,
+          "meter": {
+            "value": 57,
+            "width": 57,
+            "trackWidth": 414,
+            "motion": "0.64s",
+            "animationName": "meter-grow",
+            "animationDuration": "0.76s",
+            "runningAnimations": 0
+          },
+          "overflow": 0
+        },
+        "globex": {
+          "rows": 14,
+          "meter": {
+            "value": 57,
+            "width": 57,
+            "trackWidth": 414,
+            "motion": "0.64s",
+            "animationName": "meter-grow",
+            "animationDuration": "0.76s",
+            "runningAnimations": 0
+          },
+          "overflow": 0
+        }
+      }
+    }
+  },
+  "responsive": {
+    "320": 0,
+    "375": 0,
+    "768": 0,
+    "1024": 0,
+    "1280": 0,
+    "1440": 0
+  },
+  "checks": {
+    "csvFilename": "tenantos-demo-usage-acme-2026-12-01-to-2026-12-14.csv",
+    "reducedMotionMeter": {
+      "value": 57,
+      "width": 57,
+      "trackWidth": 414,
+      "motion": "0s",
+      "animationName": "none",
+      "animationDuration": "0s",
+      "runningAnimations": 0
+    }
+  }
+}
