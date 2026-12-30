@@ -591,9 +591,55 @@ function buildApplicationContainer(params, onProviderCreated) {
     },
   });
 
+  async function getTenantModels(tenantId) {
+    if (typeof tenantId !== 'string' || !tenantId.trim()) {
+      throw new ServiceError({
+        code: 'INVALID_TENANT_ID',
+        message: 'A valid tenant ID is required',
+        statusCode: 400,
+        publicMessage: 'Invalid tenant ID',
+      });
+    }
+
+    const record = await master.tenantRepository.findById({ tenantId });
+    if (!record) {
+      throw new ServiceError({
+        code: 'TENANT_NOT_FOUND',
+        message: 'Tenant not found',
+        statusCode: 404,
+        publicMessage: 'Tenant not found',
+      });
+    }
+
+    if (record.status !== 'active') {
+      throw new ServiceError({
+        code: 'TENANT_INACTIVE',
+        message: 'Tenant is not active',
+        statusCode: 403,
+        publicMessage: 'Tenant is not active',
+      });
+    }
+
+    if (
+      !record._internal ||
+      typeof record._internal.database !== 'string' ||
+      !record._internal.database.trim()
+    ) {
+      throw new ServiceError({
+        code: 'TENANT_DATABASE_NOT_ASSIGNED',
+        message: 'Tenant has no database assigned',
+        statusCode: 403,
+        publicMessage: 'Tenant database is not assigned',
+      });
+    }
+
+    return provider.getTenantModels(record);
+  }
+
   if (!auth) {
     return Object.freeze({
       tenantService,
+      getTenantModels,
       permissionService: composed.permissionService,
       roleService: composed.roleService,
       initializeTenantRbac: composed.initializeTenantRbac,
@@ -610,6 +656,7 @@ function buildApplicationContainer(params, onProviderCreated) {
   return Object.freeze({
     tenantService,
     authService,
+    getTenantModels,
     permissionService: composed.permissionService,
     roleService: composed.roleService,
     initializeTenantRbac: composed.initializeTenantRbac,

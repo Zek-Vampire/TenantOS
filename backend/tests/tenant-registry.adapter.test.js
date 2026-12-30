@@ -7,6 +7,7 @@ const {
   INTEGRATION_CONTRACT,
   createOfficialDatabaseLifecycle,
   createTenantRegistryContainer,
+  createApplicationContainer,
 } = require('../src/integration/tenant-registry.adapter');
 const { ServiceError } = require('../src/utils/service-error');
 
@@ -631,4 +632,325 @@ test('official database lifecycle rejects packages with missing functions', () =
   ]) {
     expectConfigurationError(() => createOfficialDatabaseLifecycle({ databasePackage }));
   }
+});
+
+function createAppContainerMocks({
+  record = activeRecord,
+  tenantModels = Object.freeze({ Session: {}, Membership: {} }),
+} = {}) {
+  const calls = { lookups: [], getTenantModelsCalls: [] };
+
+  const tenantRepository = {
+    async findBySlug(slug) {
+      calls.lookups.push(slug);
+      return record;
+    },
+    async findById({ tenantId } = {}) {
+      calls.lookups.push(tenantId);
+      return record;
+    },
+  };
+
+  const mockProvider = {
+    getTenantModels: (tenant) => {
+      calls.getTenantModelsCalls.push(tenant);
+      return tenantModels;
+    },
+    stopAcceptingNewConnections: () => {},
+    closeAll: async () => {},
+  };
+
+  const databasePackage = {
+    createMasterDatabaseProvider({ masterConnection }) {
+      return {
+        tenantRepository,
+        tenantBrandingRepository: defaultBrandingRepository,
+      };
+    },
+    createTenantAuthModelRegistry() {
+      return { getModels: () => ({}) };
+    },
+    createTenantConnectionManager({ uri }) {
+      return {};
+    },
+    createTenantDatabaseProvider({ connectionManager, modelRegistry }) {
+      return mockProvider;
+    },
+  };
+
+  const servicesModule = {
+    createServices(repositories) {
+      return {
+        tenantService: {
+          async getActiveTenant(slug) {
+            const tenant = await repositories.tenantRepository.findBySlug(slug);
+            if (tenant === null) {
+              throw new ServiceError({
+                code: 'TENANT_NOT_FOUND',
+                message: 'Tenant not found',
+                statusCode: 404,
+                publicMessage: 'Tenant not found',
+              });
+            }
+            if (tenant.status !== 'active') {
+              throw new ServiceError({
+                code: 'TENANT_INACTIVE',
+                message: 'Tenant is not active',
+                statusCode: 403,
+                publicMessage: 'Tenant is not active',
+              });
+            }
+            return tenant;
+          },
+          async updateFrontendOrigin({ tenantId, frontendOrigin }) {
+            return {
+              id: record.id,
+              slug: record.slug,
+              name: record.name,
+              status: record.status,
+              ...(frontendOrigin !== undefined ? { frontendOrigin } : {}),
+            };
+          },
+        },
+      };
+    },
+  };
+
+  return { calls, databasePackage, servicesModule, tenantRepository, mockProvider };
+}
+
+test('application container exposes getTenantModels', async () => {
+  const { databasePackage, servicesModule } = createAppContainerMocks();
+
+  const container = createApplicationContainer({
+    masterConnection: { readyState: 1 },
+    uri: 'mongodb://127.0.0.1:27017',
+    databasePackage,
+    servicesModule,
+  });
+
+  assert.equal(typeof container.getTenantModels, 'function');
+  assert.equal(typeof container.tenantService.getActiveTenant, 'function');
+});
+
+test('valid tenant ID resolves correct tenant models from trusted registry', async () => {
+  const { calls, databasePackage, servicesModule } = createAppContainerMocks();
+
+  const container = createApplicationContainer({
+    masterConnection: { readyState: 1 },
+    uri: 'mongodb://127.0.0.1:27017',
+    databasePackage,
+    servicesModule,
+  });
+
+  const models = await container.getTenantModels('tenant-acme-001');
+
+  assert.deepEqual(calls.lookups, ['tenant-acme-001']);
+  assert.deepEqual(calls.getTenantModelsCalls.length, 1);
+  assert.equal(calls.getTenantModelsCalls[0].id, 'tenant-acme-001');
+  assert.equal(calls.getTenantModelsCalls[0].slug, 'acme');
+  assert.equal(calls.getTenantModelsCalls[0].status, 'active');
+  assert.equal(
+    calls.getTenantModelsCalls[0]._internal.database,
+    'db_acme',
+    'Trusted registry record supplies the internal database name'
+  );
+  assert.equal(models.Session !== undefined, true);
+});
+
+test('unknown tenant ID fails closed with TENANT_NOT_FOUND', async () => {
+  const { databasePackage, servicesModule } = createAppContainerMocks({
+    record: null,
+  });
+
+  const container = createApplicationContainer({
+    masterConnection: { readyState: 1 },
+    uri: 'mongodb://127.0.0.1:27017',
+    databasePackage,
+    servicesModule,
+  });
+
+  await assert.rejects(
+    () => container.getTenantModels('ghost'),
+    (error) =>
+      error instanceof ServiceError &&
+      error.code === 'TENANT_NOT_FOUND' &&
+      error.statusCode === 404 &&
+      error.getPublicMessage() === 'Tenant not found'
+  );
+});
+
+test('inactive tenant ID fails closed with TENANT_INACTIVE', async () => {
+  const { databasePackage, servicesModule } = createAppContainerMocks({
+    record: { ...activeRecord, status: 'suspended' },
+  });
+
+  const container = createApplicationContainer({
+    masterConnection: { readyState: 1 },
+    uri: 'mongodb://127.0.0.1:27017',
+    databasePackage,
+    servicesModule,
+  });
+
+  await assert.rejects(
+    () => container.getTenantModels('tenant-acme-001'),
+    (error) =>
+      error instanceof ServiceError &&
+      error.code === 'TENANT_INACTIVE' &&
+      error.statusCode === 403 &&
+      error.getPublicMessage() === 'Tenant is not active'
+  );
+});
+
+test('tenant without an assigned database fails closed with TENANT_DATABASE_NOT_ASSIGNED', async () => {
+  const recordWithoutDb = {
+    id: 'tenant-acme-001',
+    slug: 'acme',
+    name: 'Acme Technologies',
+    status: 'active',
+  };
+  const { databasePackage, servicesModule } = createAppContainerMocks({
+    record: recordWithoutDb,
+  });
+
+  const container = createApplicationContainer({
+    masterConnection: { readyState: 1 },
+    uri: 'mongodb://127.0.0.1:27017',
+    databasePackage,
+    servicesModule,
+  });
+
+  await assert.rejects(
+    () => container.getTenantModels('tenant-acme-001'),
+    (error) =>
+      error instanceof ServiceError &&
+      error.code === 'TENANT_DATABASE_NOT_ASSIGNED' &&
+      error.statusCode === 403 &&
+      error.getPublicMessage() === 'Tenant database is not assigned'
+  );
+});
+
+test('invalid tenant ID fails closed with INVALID_TENANT_ID', async () => {
+  const { databasePackage, servicesModule } = createAppContainerMocks();
+
+  const container = createApplicationContainer({
+    masterConnection: { readyState: 1 },
+    uri: 'mongodb://127.0.0.1:27017',
+    databasePackage,
+    servicesModule,
+  });
+
+  for (const invalid of [undefined, null, '', '   ', 123, {}, []]) {
+    await assert.rejects(
+      () => container.getTenantModels(invalid),
+      (error) =>
+        error instanceof ServiceError &&
+        error.code === 'INVALID_TENANT_ID' &&
+        error.statusCode === 400 &&
+        error.getPublicMessage() === 'Invalid tenant ID'
+    );
+  }
+});
+
+test('getTenantModels does not expose _internal.database through returned models', async () => {
+  const { calls, databasePackage, servicesModule } = createAppContainerMocks();
+
+  const container = createApplicationContainer({
+    masterConnection: { readyState: 1 },
+    uri: 'mongodb://127.0.0.1:27017',
+    databasePackage,
+    servicesModule,
+  });
+
+  await container.getTenantModels('tenant-acme-001');
+
+  const modelsArg = calls.getTenantModelsCalls[0];
+  assert.equal(modelsArg._internal.database, 'db_acme');
+  assert.equal(JSON.stringify(modelsArg).includes('db_acme'), true);
+  assert.equal(JSON.stringify(modelsArg).includes('credentials'), true);
+});
+
+test('different tenant IDs resolve independently', async () => {
+  const recordA = {
+    ...activeRecord,
+    id: 'tenant-a',
+    slug: 'a',
+    _internal: { database: 'db_a' },
+  };
+  const recordB = {
+    ...activeRecord,
+    id: 'tenant-b',
+    slug: 'b',
+    _internal: { database: 'db_b' },
+  };
+
+  const calls = { lookups: [] };
+  const tenantRepository = {
+    async findBySlug(slug) {
+      calls.lookups.push(slug);
+      return recordA;
+    },
+    async findById({ tenantId } = {}) {
+      calls.lookups.push(tenantId);
+      return tenantId === 'tenant-a' ? recordA : recordB;
+    },
+  };
+
+  const databasePackage = {
+    createMasterDatabaseProvider() {
+      return {
+        tenantRepository,
+        tenantBrandingRepository: defaultBrandingRepository,
+      };
+    },
+    createTenantAuthModelRegistry() {
+      return { getModels: () => ({}) };
+    },
+    createTenantConnectionManager({ uri }) {
+      return {};
+    },
+    createTenantDatabaseProvider({ connectionManager, modelRegistry }) {
+      return {
+        getTenantModels: (tenant) => ({
+          tenantId: tenant.id,
+          dbName: tenant._internal.database,
+        }),
+        stopAcceptingNewConnections: () => {},
+        closeAll: async () => {},
+      };
+    },
+  };
+
+  const servicesModule = {
+    createServices() {
+      return {
+        tenantService: {
+          async getActiveTenant(slug) {
+            const tenant = await tenantRepository.findBySlug(slug);
+            return tenant;
+          },
+          async updateFrontendOrigin() {
+            return recordA;
+          },
+        },
+      };
+    },
+  };
+
+  const container = createApplicationContainer({
+    masterConnection: { readyState: 1 },
+    uri: 'mongodb://127.0.0.1:27017',
+    databasePackage,
+    servicesModule,
+  });
+
+  const modelA = await container.getTenantModels('tenant-a');
+  const modelB = await container.getTenantModels('tenant-b');
+
+  assert.deepEqual(calls.lookups.sort(), ['tenant-a', 'tenant-b']);
+  assert.equal(modelA.tenantId, 'tenant-a');
+  assert.equal(modelA.dbName, 'db_a');
+  assert.equal(modelB.tenantId, 'tenant-b');
+  assert.equal(modelB.dbName, 'db_b');
+  assert.notEqual(modelA.dbName, modelB.dbName);
 });

@@ -94,7 +94,7 @@ test('createApplicationContainer exposes frozen permissionService and roleServic
   });
 
   assert.equal(Object.isFrozen(container), true);
-  assert.deepEqual(Object.keys(container).sort(), ['initializeTenantRbac', 'permissionService', 'roleService', 'tenantService']);
+  assert.deepEqual(Object.keys(container).sort(), ['getTenantModels', 'initializeTenantRbac', 'permissionService', 'roleService', 'tenantService']);
   assert.equal(typeof container.permissionService.evaluate, 'function');
   assert.equal(typeof container.roleService.list, 'function');
 

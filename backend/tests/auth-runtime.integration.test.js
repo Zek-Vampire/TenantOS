@@ -278,7 +278,7 @@ test('runtime container is frozen, exposes only services, and composes providers
   const container = buildContainer(fake);
 
   assert.equal(Object.isFrozen(container), true);
-  assert.deepEqual(Object.keys(container).sort(), ['authService', 'initializeTenantRbac', 'permissionService', 'roleService', 'tenantService']);
+  assert.deepEqual(Object.keys(container).sort(), ['authService', 'getTenantModels', 'initializeTenantRbac', 'permissionService', 'roleService', 'tenantService']);
   assert.equal(Object.isFrozen(container.tenantService), true);
   assert.deepEqual(Object.keys(container.tenantService), ['getActiveTenant', 'updateFrontendOrigin']);
   assert.equal(Object.isFrozen(container.authService), true);
