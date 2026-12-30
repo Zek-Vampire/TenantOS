@@ -808,6 +808,135 @@ test('webhook error response does not leak internal details', async () => {
   }
 });
 
+// --- Scenario 11e: Empty Stripe signature header -----
+
+test('webhook rejects empty signature without calling constructEvent', async () => {
+  const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
+
+  try {
+    const stripeCalls = [];
+    const stripeService = {
+      async constructEvent(payload, signature, secret) {
+        stripeCalls.push({ payload, signature, secret });
+        return { type: 'invoice.payment_succeeded', id: 'evt_123' };
+      },
+    };
+
+    installContainer({
+      tenantService: createTenantService(),
+      stripeService,
+    });
+
+    await withServer(async (port) => {
+      const response = await request(port, '/api/v1/billing/webhook', {
+        method: 'POST',
+        headers: {
+          'stripe-signature': '',
+        },
+        body: '{"id":"evt_123"}',
+      });
+
+      assert.equal(response.status, 400);
+      assert.equal(response.body.success, false);
+      assert.equal(response.body.error.code, 'WEBHOOK_SIGNATURE_MISSING');
+      assert.equal(stripeCalls.length, 0);
+    });
+  } finally {
+    if (previousSecret === undefined) {
+      delete process.env.STRIPE_WEBHOOK_SECRET;
+    } else {
+      process.env.STRIPE_WEBHOOK_SECRET = previousSecret;
+    }
+  }
+});
+
+// --- Scenario 11f: Whitespace-only Stripe signature header -----
+
+test('webhook rejects whitespace-only signature without calling constructEvent', async () => {
+  const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
+
+  try {
+    const stripeCalls = [];
+    const stripeService = {
+      async constructEvent(payload, signature, secret) {
+        stripeCalls.push({ payload, signature, secret });
+        return { type: 'invoice.payment_succeeded', id: 'evt_123' };
+      },
+    };
+
+    installContainer({
+      tenantService: createTenantService(),
+      stripeService,
+    });
+
+    await withServer(async (port) => {
+      const response = await request(port, '/api/v1/billing/webhook', {
+        method: 'POST',
+        headers: {
+          'stripe-signature': '   ',
+        },
+        body: '{"id":"evt_123"}',
+      });
+
+      assert.equal(response.status, 400);
+      assert.equal(response.body.success, false);
+      assert.equal(response.body.error.code, 'WEBHOOK_SIGNATURE_MISSING');
+      assert.equal(stripeCalls.length, 0);
+    });
+  } finally {
+    if (previousSecret === undefined) {
+      delete process.env.STRIPE_WEBHOOK_SECRET;
+    } else {
+      process.env.STRIPE_WEBHOOK_SECRET = previousSecret;
+    }
+  }
+});
+
+// --- Scenario 11g: Missing Stripe webhook secret -----
+
+test('webhook returns 503 when Stripe webhook secret is missing', async () => {
+  const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  delete process.env.STRIPE_WEBHOOK_SECRET;
+
+  try {
+    const stripeCalls = [];
+    const stripeService = {
+      async constructEvent(payload, signature, secret) {
+        stripeCalls.push({ payload, signature, secret });
+        return { type: 'invoice.payment_succeeded', id: 'evt_123' };
+      },
+    };
+
+    installContainer({
+      tenantService: createTenantService(),
+      stripeService,
+    });
+
+    await withServer(async (port) => {
+      const response = await request(port, '/api/v1/billing/webhook', {
+        method: 'POST',
+        headers: {
+          'stripe-signature': 't=1678886400,v1=signature_abc',
+        },
+        body: '{"id":"evt_123"}',
+      });
+
+      assert.equal(response.status, 503);
+      assert.equal(response.body.success, false);
+      assert.equal(response.body.error.code, 'SERVICE_CONFIGURATION_ERROR');
+      assert.equal(stripeCalls.length, 0);
+    });
+  } finally {
+    if (previousSecret === undefined) {
+      delete process.env.STRIPE_WEBHOOK_SECRET;
+    } else {
+      process.env.STRIPE_WEBHOOK_SECRET = previousSecret;
+    }
+  }
+});
+
 // --- Scenario 12: Error responses do not expose internal details -----
 
 test('validation error response does not expose internal diagnostics', async () => {
