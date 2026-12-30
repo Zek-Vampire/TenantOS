@@ -937,6 +937,101 @@ test('webhook returns 503 when Stripe webhook secret is missing', async () => {
   }
 });
 
+// --- Scenario 11h: Malformed event object from Stripe constructEvent -----
+
+function buildWebhookTest(stripeReturn, expectedStatus, expectedCode) {
+  return async () => {
+    const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
+    process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
+
+    try {
+      const stripeCalls = [];
+      const stripeService = {
+        async constructEvent() {
+          stripeCalls.push('called');
+          return stripeReturn;
+        },
+      };
+
+      installContainer({
+        tenantService: createTenantService(),
+        stripeService,
+      });
+
+      await withServer(async (port) => {
+        const response = await request(port, '/api/v1/billing/webhook', {
+          method: 'POST',
+          headers: {
+            'stripe-signature': 't=1678886400,v1=signature_abc',
+          },
+          body: '{"id":"evt_123"}',
+        });
+
+        assert.equal(response.status, expectedStatus);
+        assert.equal(response.body.success, false);
+        assert.equal(response.body.error.code, expectedCode);
+        assert.equal(stripeCalls.length, 1);
+      });
+    } finally {
+      if (previousSecret === undefined) {
+        delete process.env.STRIPE_WEBHOOK_SECRET;
+      } else {
+        process.env.STRIPE_WEBHOOK_SECRET = previousSecret;
+      }
+    }
+  };
+}
+
+test('webhook returns 500 when constructEvent returns null', buildWebhookTest(null, 500, 'WEBHOOK_INVALID_EVENT'));
+test('webhook returns 500 when constructEvent returns undefined', buildWebhookTest(undefined, 500, 'WEBHOOK_INVALID_EVENT'));
+test('webhook returns 500 when constructEvent returns a number', buildWebhookTest(42, 500, 'WEBHOOK_INVALID_EVENT'));
+test('webhook returns 500 when constructEvent returns a string', buildWebhookTest('evt_123', 500, 'WEBHOOK_INVALID_EVENT'));
+test('webhook returns 500 when constructEvent returns an array', buildWebhookTest([], 500, 'WEBHOOK_INVALID_EVENT'));
+test('webhook returns 500 when event type is missing', buildWebhookTest({}, 500, 'WEBHOOK_INVALID_EVENT'));
+test('webhook returns 500 when event type is empty', buildWebhookTest({ type: '' }, 500, 'WEBHOOK_INVALID_EVENT'));
+test('webhook returns 500 when event type is whitespace-only', buildWebhookTest({ type: '   ' }, 500, 'WEBHOOK_INVALID_EVENT'));
+test('webhook returns 500 when event type is not a string', buildWebhookTest({ type: 123 }, 500, 'WEBHOOK_INVALID_EVENT'));
+
+test('webhook acknowledges valid unsupported event type', async () => {
+  const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
+
+  try {
+    const stripeCalls = [];
+    const stripeService = {
+      async constructEvent() {
+        stripeCalls.push('called');
+        return { id: 'evt_unknown', type: 'some.unknown.event' };
+      },
+    };
+
+    installContainer({
+      tenantService: createTenantService(),
+      stripeService,
+    });
+
+    await withServer(async (port) => {
+      const response = await request(port, '/api/v1/billing/webhook', {
+        method: 'POST',
+        headers: {
+          'stripe-signature': 't=1678886400,v1=signature_abc',
+        },
+        body: '{"id":"evt_unknown","type":"some.unknown.event"}',
+      });
+
+      assert.equal(response.status, 200);
+      assert.equal(response.body.received, true);
+      assert.equal(stripeCalls.length, 1);
+    });
+  } finally {
+    if (previousSecret === undefined) {
+      delete process.env.STRIPE_WEBHOOK_SECRET;
+    } else {
+      process.env.STRIPE_WEBHOOK_SECRET = previousSecret;
+    }
+  }
+});
+
 // --- Scenario 12: Error responses do not expose internal details -----
 
 test('validation error response does not expose internal diagnostics', async () => {

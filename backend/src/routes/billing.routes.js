@@ -299,6 +299,25 @@ router.post(
 
       const event = await stripeService.constructEvent(req.rawBody, signature, secret);
 
+      // Structural validation of the event object returned by the Stripe
+      // service. A malformed return value is a service contract failure,
+      // not a client error: reject it server-side without exposing internals.
+      if (
+        event === null ||
+        event === undefined ||
+        typeof event !== 'object' ||
+        Array.isArray(event) ||
+        typeof event.type !== 'string' ||
+        event.type.trim().length === 0
+      ) {
+        throw new ServiceError({
+          code: 'WEBHOOK_INVALID_EVENT',
+          message: 'Stripe webhook event is malformed',
+          statusCode: 500,
+          publicMessage: 'Webhook processing failed',
+        });
+      }
+
       // Idempotent webhook dispatch based on event id. Handlers are
       // intentionally minimal for Day 4: record the event and acknowledge.
       switch (event.type) {
