@@ -5,7 +5,8 @@ const { hasFields } = require('./modules/auth/validation');
 const { isSerializedOrigin } = require('./modules/tenant/frontend-origin');
 const { buildPublicTenantContext, validateSlug, validateOriginUpdate } = require('./modules/tenant/tenant.service');
 const { ServiceError } = require('./utils/service-error');
-const { createAuthStorage: bindAuth } = require('./modules/auth/storage-adapter');
+const { createBilling } = require('./modules/billing');
+const { createAuthStorage: bindAuth, resolveTenantAssignment } = require('./modules/auth/storage-adapter');
 const { runtimeRbacProvider } = require('./modules/rbac/repositories');
 const { isDatabaseName } = require('./config/runtime');
 
@@ -19,7 +20,7 @@ function invalidTenant() {
 }
 
 function buildContainer({ master, provider, masterName, auth, normalizeFrontendOrigin, isDevelopment,
-  rbacRepositoryProvider }) {
+  rbacRepositoryProvider, composeBilling }) {
   const {
     tenantRepository,
     tenantBrandingRepository: brandingRepository,
@@ -97,6 +98,7 @@ function buildContainer({ master, provider, masterName, auth, normalizeFrontendO
       getTenantBranding: services.brandingService.getTenantBranding,
     }),
     resolveTenantDatabase,
+    ...composeBilling(services.permissionService),
     ...(services.authService && { authService: services.authService }),
     ...(services.permissionService && {
       permissionService: services.permissionService,
@@ -108,7 +110,7 @@ function buildContainer({ master, provider, masterName, auth, normalizeFrontendO
 // Supply these hooks to Member 1's createServerLifecycle. The listener,
 // readiness transitions and HTTP drain stay under that lifecycle's control.
 function createDatabaseHooks(database, config, modelDefinitions = [], createAuthStorage, registrationPolicy,
-  rbacRepositoryProvider) {
+  rbacRepositoryProvider, billingDependencies = {}) {
   // Keep extra tenant models while registering the package-owned auth schemas exactly once.
   let definitions = modelDefinitions;
   if (config.auth && !createAuthStorage) {
@@ -127,6 +129,8 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
   let masterClose;
   let manager;
   let draining = false;
+  let billing;
+  let billingClose;
 
   function connectDatabase() {
     if (draining) return Promise.reject(new Error('Database shutting down'));
@@ -168,7 +172,16 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
         database, master, provider: typeof raw?.getTenantModels === 'function' ? provider : undefined,
         masterName: config.mongoDbName, isDraining: () => draining,
       }, definitions, config.isProduction, rbacRepositoryProvider);
-      return buildContainer({
+      const container = buildContainer({
+        composeBilling(permissionService) {
+          if (!config.billing) return {};
+          const store = billingDependencies.store ?? database.createBillingStore?.({ masterConnection, master, provider });
+          billing = createBilling({
+            config: config.billing, store, permissionService, stripe: billingDependencies.stripe,
+            resolveTenant: tenantId => resolveTenantAssignment({ master, masterName: config.mongoDbName }, tenantId),
+          });
+          return billing.services;
+        },
         rbacRepositoryProvider: repositories && (scope => {
           if (draining) throw new Error('Tenant connections draining');
           return repositories(scope);
@@ -176,9 +189,11 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
         auth, normalizeFrontendOrigin: database.normalizeFrontendOrigin, isDevelopment: config.isDevelopment,
         master, provider, masterName: config.mongoDbName,
       });
+      billing?.start();
+      return container;
     } catch (error) {
       if (error instanceof ServiceError &&
-          ['AUTH_CONFIGURATION_ERROR', 'RBAC_CONFIGURATION_ERROR'].includes(error.code)) throw error;
+          ['AUTH_CONFIGURATION_ERROR', 'RBAC_CONFIGURATION_ERROR', 'BILLING_CONFIGURATION_ERROR'].includes(error.code)) throw error;
       throw new Error('Tenant container initialization failed');
     }
   }
@@ -188,6 +203,7 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
   function stopAcceptingTenantConnections() {
     if (draining) return;
     draining = true;
+    billingClose = billing?.stop();
     try {
       (provider ?? manager)?.stopAcceptingNewConnections?.();
     } catch {
@@ -201,6 +217,7 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
       try { stopAcceptingTenantConnections(); } catch { /* Recorded above. Still close both pools. */ }
     }
     return tenantClose ??= Promise.resolve().then(async () => {
+      await billingClose;
       if (provider) await provider.closeAll();
       else await manager?.closeAllTenantConnections?.();
     }).catch(() => {
@@ -211,8 +228,9 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
 
   function closeDatabase() {
     draining = true;
+    billingClose ??= billing?.stop();
     return masterClose ??= Promise.resolve().then(async () => {
-      await Promise.allSettled([tenantClose, connecting]);
+      await Promise.allSettled([billingClose, tenantClose, connecting]);
       await database.closeMasterDatabase();
     }).catch(() => {
       failures.add('master');

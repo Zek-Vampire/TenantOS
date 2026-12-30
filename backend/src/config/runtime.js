@@ -78,10 +78,12 @@ function validateAuthConfig({ secret, pepper, issuer, audience, seconds, days })
 // Keep credentials out of the shared runtime snapshot and JSON output.
 function loadBackendConfig(source = process.env) {
   const runtime = loadRuntimeConfig(source);
+  const billing = require('../modules/billing').loadBillingConfig(source);
   const auth = runtime.isProduction || authKeys.some(key => source[key] !== undefined)
     ? loadAuthConfig(source) : undefined;
   const { MONGO_URI: uri, MONGO_DB_NAME: name } = source;
   if (!runtime.isProduction && uri === undefined && name === undefined) {
+    if (billing) throw new Error('Billing requires database configuration');
     return auth ? Object.freeze(Object.defineProperty({ ...runtime }, 'auth', { value: auth })) : runtime;
   }
   if (typeof uri !== 'string' || !/^mongodb(?:\+srv)?:\/\/[^\s/?#]+(?:[/?][^\s#]*)?$/.test(uri) ||
@@ -93,6 +95,7 @@ function loadBackendConfig(source = process.env) {
   }
   return Object.freeze(Object.defineProperties({ ...runtime }, {
     auth: { value: auth },
+    billing: { value: billing },
     mongoUri: { value: uri },
     mongoDbName: { value: name },
   }));

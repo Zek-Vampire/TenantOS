@@ -8,7 +8,7 @@ const { createTenantHandlers } = require('./tenant-handlers');
 
 let started = false;
 
-function start({ modelDefinitions, createAuthStorage, registrationPolicy, rbacRepositoryProvider,
+function start({ modelDefinitions, createAuthStorage, registrationPolicy, rbacRepositoryProvider, billingDependencies,
   development = false } = {}) {
   if (started) throw new Error('Backend startup already initiated');
   const config = loadApplicationConfig();
@@ -34,7 +34,7 @@ function start({ modelDefinitions, createAuthStorage, registrationPolicy, rbacRe
   // a development fixture supplies a permissive public registration policy.
   const hooks = createDatabaseHooks({ ...database, normalizeFrontendOrigin }, config,
     modelDefinitions, createAuthStorage, config.isProduction ? undefined : registrationPolicy,
-    rbacRepositoryProvider);
+    rbacRepositoryProvider, billingDependencies);
   const server = createServerLifecycle({
     appConfig: config,
     runtime: appRuntime,
