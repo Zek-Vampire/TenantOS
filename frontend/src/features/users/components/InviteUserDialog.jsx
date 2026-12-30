@@ -15,16 +15,32 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
   const [saving, setSaving] = useState(false);
   const containerRef = useRef(null);
   const emailRef = useRef(null);
+  const wasOpenRef = useRef(false);
+  const slugRef = useRef(slug);
+  slugRef.current = slug;
 
   useDialogFocus({ open, containerRef, initialFocusRef: emailRef, onClose: saving ? undefined : onClose });
 
   useEffect(() => {
-    if (!open) return;
-    setEmail('');
-    setError(null);
-    setFieldErrors({});
-    setRoleId(roles?.find(role => role.id === 'role-viewer')?.id || '');
-  }, [open, roles]);
+    if (!open) {
+      wasOpenRef.current = false;
+      return;
+    }
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true;
+      setEmail('');
+      setError(null);
+      setFieldErrors({});
+      setRoleId(roles?.find(role => role.id === 'role-viewer')?.id || roles?.[0]?.id || '');
+      return;
+    }
+    // Safely clear a previously selected role if it became unavailable/inactive while open.
+    if (roleId && !roles?.some((role) => role.id === roleId)) {
+      setRoleId('');
+      setFieldErrors((prev) => ({ ...prev, roleId: 'The selected role is no longer eligible. Pick another role.' }));
+      setError('Role options changed. Review your selection before recording the invite.');
+    }
+  }, [open, roles, roleId]);
 
   useEffect(() => {
     if (open && !saving && error) {
@@ -59,16 +75,19 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
     }
 
     setSaving(true);
+    const requestSlug = slug;
     try {
-      const { user } = await usersService.inviteUser({ email: cleanEmail, roleId, tenantSlug: slug });
+      const { user } = await usersService.inviteUser({ email: cleanEmail, roleId, tenantSlug: requestSlug });
+      if (slugRef.current !== requestSlug) return;
       if (!user?.id || user.email !== cleanEmail) throw new Error('Invitation was not confirmed.');
       onInvited?.(user);
       onClose();
     } catch (err) {
+      if (slugRef.current !== requestSlug) return;
       setError(err.message);
       setFieldErrors(err.fieldErrors || {});
     } finally {
-      setSaving(false);
+      if (slugRef.current === requestSlug) setSaving(false);
     }
   }
 
@@ -95,7 +114,7 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
                 Invite a teammate
               </h3>
               <p className="modal__subtitle">
-                Demo only. This records an invitation locally without sending email.
+                Demo only. Records an invitation locally in this browser without sending email or creating a confirmed live membership.
               </p>
             </div>
           </div>
@@ -148,7 +167,7 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
             <select
               id="invite-role"
               value={roleId}
-              disabled={saving}
+              disabled={saving || !roles?.length}
               required
               onChange={(event) => {
                 setRoleId(event.target.value);
@@ -157,18 +176,27 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
               aria-invalid={Boolean(fieldErrors.roleId)}
               aria-describedby={fieldErrors.roleId ? 'invite-role-error' : selectedRole?.description ? 'invite-role-hint' : undefined}
             >
-              {roles?.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                </option>
-              ))}
+              {!roles?.length ? (
+                <option value="">No eligible roles available</option>
+              ) : (
+                <>
+                  {!roleId ? <option value="">Select a role</option> : null}
+                  {roles.map((role) => (
+                    <option key={role.id} value={role.id}>
+                      {role.key ? `${role.name} (${role.key})` : role.name}
+                    </option>
+                  ))}
+                </>
+              )}
             </select>
             {fieldErrors.roleId ? (
               <span className="field__error" id="invite-role-error">
                 {fieldErrors.roleId}
               </span>
             ) : selectedRole?.description ? (
-              <span className="field__hint" id="invite-role-hint">{selectedRole.description}</span>
+              <span className="field__hint" id="invite-role-hint">
+                {selectedRole.description}{selectedRole.isSystem === false ? ' · Custom role' : ''}
+              </span>
             ) : null}
           </div>
 
@@ -176,7 +204,7 @@ export default function InviteUserDialog({ open, roles, onClose, onInvited }) {
             <button type="button" className="btn" disabled={saving} onClick={onClose}>
               Cancel
             </button>
-            <button type="submit" className="btn btn--primary" disabled={saving}>
+            <button type="submit" className="btn btn--primary" disabled={saving || !roles?.length}>
               {saving ? (
                 <>
                   <span className="btn__spinner" aria-hidden="true" />

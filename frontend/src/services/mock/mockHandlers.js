@@ -343,6 +343,12 @@ const routes = [
         });
       }
       const role = db.roles.find((item) => item.id === body?.roleId);
+      if (!role || !role.isActive) {
+        throw new ApiError({ status: 404, code: 'ROLE_NOT_FOUND', message: 'Selected role is unavailable.' });
+      }
+      if (role.key === 'owner') {
+        throw new ApiError({ status: 403, code: 'ROLE_PROTECTED', message: 'Owner role cannot be assigned through invitations.' });
+      }
       if (!assignable(role)) throw badRequest('Pick a role.', [{ field: 'roleId', message: 'Pick a role.' }]);
       const user = {
         id: `usr-${Date.now()}`,
@@ -368,15 +374,40 @@ const routes = [
       if (body?.roleId) {
         const role = db.roles.find((item) => item.id === body.roleId);
         const current = db.roles.find(item => item.id === user.roleId);
-        if (current?.key === 'owner' || role?.key === 'owner') throw forbidden('Ownership changes are protected.');
+        if (current?.key === 'owner' || role?.key === 'owner') {
+          throw new ApiError({ status: 403, code: 'ROLE_PROTECTED', message: 'Ownership changes are protected.' });
+        }
         // Existing demo-only invitation edits have no membership precondition.
         const legacyInvite = user.status === 'invited' && body.expectedRole === undefined;
-        if (!current || (!legacyInvite && user.status !== 'active') ||
-            (body.expectedRole !== undefined && body.expectedRole !== current.key))
+        if (!current) {
           throw new ApiError({ status: 409, code: 'MEMBERSHIP_ROLE_CONFLICT', message: 'Membership changed. Review the current role before assigning again.' });
+        }
+        if (!legacyInvite && user.status !== 'active') {
+          throw new ApiError({ status: 409, code: 'MEMBERSHIP_INACTIVE', message: 'Suspended or inactive memberships cannot receive a role change.' });
+        }
+        if (body.expectedRole !== undefined && body.expectedRole !== current.key) {
+          throw new ApiError({ status: 409, code: 'MEMBERSHIP_ROLE_CONFLICT', message: 'Membership changed. Review the current role before assigning again.' });
+        }
+        if (body.expectedRevision !== undefined) {
+          const currentRevision = Number.isSafeInteger(user.revision) ? user.revision : 0;
+          if (!Number.isSafeInteger(body.expectedRevision) || body.expectedRevision < 0) {
+            throw new ApiError({ status: 400, code: 'INVALID_RBAC_INPUT', message: 'Invalid expected revision.' });
+          }
+          if (body.expectedRevision !== currentRevision) {
+            throw new ApiError({ status: 409, code: 'MEMBERSHIP_REVISION_CONFLICT', message: 'Membership revision changed. Reload and review before assigning again.' });
+          }
+        }
+        if (!role || !role.isActive) {
+          throw new ApiError({ status: 404, code: 'ROLE_NOT_FOUND', message: 'Selected role is no longer available or active.' });
+        }
         if (!assignable(role)) throw badRequest('Unknown role.', [{ field: 'roleId', message: 'Pick a role.' }]);
+        // Same-role assignment is a safe no-op after precondition validation.
+        if (user.roleId === role.id) {
+          return { user };
+        }
         user.roleId = role.id;
         user.role = role.name;
+        if (Number.isSafeInteger(user.revision)) user.revision += 1;
       }
       if (body?.name) user.name = body.name;
       if (body?.status) {

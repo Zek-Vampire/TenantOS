@@ -1,0 +1,10 @@
+{
+  "capturedAt": "2026-12-30T12:14:09.696Z",
+  "shots": [
+    "01-role-assign-confirm.png",
+    "02-member-details.png",
+    "03-invite-custom-role.png",
+    "04-feature-flags.png",
+    "05-permission-denied.png"
+  ]
+}

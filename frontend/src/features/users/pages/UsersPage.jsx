@@ -1,4 +1,5 @@
 import { assignable } from '../../roles/rolePolicy.js';
+import { isConflictOrStaleError, rbacErrorMessage } from '../../roles/rbacContract.js';
 import { orderMembers } from '../orderMembers';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import FilterChips from '../../../components/FilterChips.jsx';
@@ -74,6 +75,7 @@ export default function UsersPage({ filter, onFilter } = {}) {
   const canRemove = usePermission('users.remove');
 
   const [pending, setPending] = useState(null);
+  const [pendingRoleChange, setPendingRoleChange] = useState(null);
   const searchRef = useRef(null);
   const [searchInput, setSearchInput] = useState('');
   const search = useDebouncedValue(searchInput.trim(), searchInput.trim() ? 300 : 0);
@@ -100,6 +102,10 @@ export default function UsersPage({ filter, onFilter } = {}) {
   const latestUsersRef = useRef([]);
   const canUpdateRef = useRef(canUpdate);
   canUpdateRef.current = canUpdate;
+  const slugRef = useRef(slug);
+  const actorRef = useRef(currentUser?.email);
+  slugRef.current = slug;
+  actorRef.current = currentUser?.email;
 
   const savedViewsKey = `tenantos.savedViews.users.${usingMocks ? 'demo' : 'live'}.${slug}.${currentUser?.email || 'anonymous'}`;
 
@@ -143,27 +149,95 @@ export default function UsersPage({ filter, onFilter } = {}) {
 
   async function updateMember(user, operation, message) {
     if (busyId || user.email === currentUser?.email) return;
+    const requestSlug = slug;
+    const requestActor = currentUser?.email;
     setRowError(null);
     setBusyId(user.id);
     try {
       const result = await operation();
+      if (slugRef.current !== requestSlug || actorRef.current !== requestActor) return;
       if (!result?.ok && result?.user?.id !== user.id) throw new Error('Change was not confirmed.');
       toast.notify(message);
       reload();
     } catch (err) {
-      if (err.code === 'MEMBERSHIP_ROLE_CONFLICT') reload();
-      setRowError(err.message);
+      if (slugRef.current !== requestSlug || actorRef.current !== requestActor) return;
+      if (isConflictOrStaleError(err)) reload();
+      setRowError(rbacErrorMessage(err));
     } finally {
-      setBusyId(null);
+      if (slugRef.current === requestSlug && actorRef.current === requestActor) setBusyId(null);
     }
   }
 
   function changeRole(user, roleId) {
+    if (!canAssign || busyId || bulkBusy) return;
     const current = data.roles.items.find(role => role.id === user.roleId);
     const target = data.roles.items.find(role => role.id === roleId);
-    if (canAssign && assignable(current) && assignable(target) && user.status === 'active' &&
-        user.id !== currentUser?.id) return updateMember(user,
-      () => usersService.updateUserRole(user.id, roleId, slug, current.key), 'Role updated for ' + user.email);
+    if (!current || !target) {
+      setRowError(rbacErrorMessage({ code: 'ROLE_NOT_FOUND' }));
+      reload();
+      return;
+    }
+    if (target.id === current.id) return;
+    if (current.key === 'owner' || target.key === 'owner') {
+      setRowError(rbacErrorMessage({ code: 'ROLE_PROTECTED' }));
+      return;
+    }
+    if (user.status !== 'active') {
+      setRowError(rbacErrorMessage({ code: 'MEMBERSHIP_INACTIVE' }));
+      return;
+    }
+    if (!assignable(current) || !assignable(target) || user.id === currentUser?.id || user.email === currentUser?.email) {
+      setRowError(rbacErrorMessage({ code: 'INSUFFICIENT_AUTHORITY' }));
+      return;
+    }
+    setRowError(null);
+    setPendingRoleChange({
+      userId: user.id,
+      name: user.name,
+      email: user.email,
+      status: user.status,
+      currentRole: { id: current.id, name: current.name, key: current.key, isSystem: current.isSystem },
+      targetRole: {
+        id: target.id,
+        name: target.name,
+        key: target.key,
+        description: target.description || '',
+        isSystem: target.isSystem,
+      },
+      slug,
+      actor: currentUser?.email,
+    });
+  }
+
+  function confirmRoleChange() {
+    const request = pendingRoleChange;
+    setPendingRoleChange(null);
+    if (!request || busyId || bulkBusy || status !== 'ready') return;
+    if (request.slug !== slug || request.actor !== currentUser?.email) return;
+    const freshMember = data?.users.items.find((item) => item.id === request.userId);
+    const freshCurrent = data?.roles.items.find((role) => role.id === freshMember?.roleId);
+    const freshTarget = data?.roles.items.find((role) => role.id === request.targetRole.id);
+    if (
+      !canAssign ||
+      !freshMember ||
+      freshMember.status !== 'active' ||
+      freshMember.id === currentUser?.id ||
+      freshMember.email === currentUser?.email ||
+      !freshCurrent ||
+      !freshTarget ||
+      freshCurrent.key !== request.currentRole.key ||
+      !assignable(freshCurrent) ||
+      !assignable(freshTarget)
+    ) {
+      setRowError(rbacErrorMessage({ code: 'MEMBERSHIP_ROLE_CONFLICT' }));
+      reload();
+      return;
+    }
+    return updateMember(
+      freshMember,
+      () => usersService.updateUserRole(freshMember.id, freshTarget.id, slug, freshCurrent.key),
+      `Role updated to ${freshTarget.name} for ${freshMember.email}.`
+    );
   }
 
   function toggleMembership(user) {
@@ -270,11 +344,17 @@ export default function UsersPage({ filter, onFilter } = {}) {
   const baseUsers = data?.users.items || [];
   latestUsersRef.current = baseUsers;
 
-  // Clear selection on context, permission, filter, sort or page changes.
+  // Clear selection and pending confirmations on context, permission, filter, sort or page changes.
   useEffect(() => {
     setSelectedIds(new Set());
   }, [slug, currentUser?.email, canUpdate, canRemove, search, statusFilter, roleFilter,
     sortField, sortDirection, page, pageSize]);
+
+  useEffect(() => {
+    setPendingRoleChange(null);
+    setPending(null);
+    setRowError(null);
+  }, [slug, currentUser?.email]);
 
   // Drop selected IDs that disappeared after a data refresh or belong to the current user.
   useEffect(() => {
@@ -642,7 +722,7 @@ export default function UsersPage({ filter, onFilter } = {}) {
                             >
                               {data.roles.items.filter(assignable).map((role) => (
                                 <option key={role.id} value={role.id}>
-                                  {role.name}
+                                  {role.key ? `${role.name} (${role.key})` : role.name}
                                 </option>
                               ))}
                             </select>
@@ -743,29 +823,80 @@ export default function UsersPage({ filter, onFilter } = {}) {
         </ConfirmDialog>
       )}
 
-      {detailUser ? (
-        <dialog
-          ref={detailRef}
-          className="member-detail"
-          aria-labelledby="member-detail-title"
-          onClose={() => setDetailUser(null)}
+      {pendingRoleChange && pendingRoleChange.slug === slug && pendingRoleChange.actor === currentUser?.email && canAssign && (
+        <ConfirmDialog
+          title="Confirm role change?"
+          action="Assign role"
+          onCancel={() => setPendingRoleChange(null)}
+          onConfirm={confirmRoleChange}
         >
-          <h2 id="member-detail-title">Member details</h2>
-          <dl className="detail-list">
-            <div className="detail-list__row"><dt>Name</dt><dd>{detailUser.name}</dd></div>
-            <div className="detail-list__row"><dt>Email</dt><dd>{detailUser.email}</dd></div>
-            <div className="detail-list__row"><dt>Role</dt><dd>{detailUser.role}</dd></div>
-            <div className="detail-list__row"><dt>Status</dt><dd>{detailUser.status}</dd></div>
-            <div className="detail-list__row">
-              <dt>Last active</dt>
-              <dd>{detailUser.lastActiveAt ? formatDate(detailUser.lastActiveAt) : 'Never'}</dd>
+          <p>
+            <strong>{pendingRoleChange.name}</strong> ({pendingRoleChange.email}) · {slug}
+          </p>
+          <p>
+            Current role: <strong>{pendingRoleChange.currentRole.name}</strong>{' '}
+            <code>{pendingRoleChange.currentRole.key}</code>
+          </p>
+          <p>
+            Proposed role: <strong>{pendingRoleChange.targetRole.name}</strong>{' '}
+            <code>{pendingRoleChange.targetRole.key}</code>
+            {pendingRoleChange.targetRole.isSystem === false ? ' (custom role)' : ' (system role)'}
+          </p>
+          {pendingRoleChange.targetRole.description ? (
+            <p className="muted">{pendingRoleChange.targetRole.description}</p>
+          ) : null}
+          <p className="muted">
+            Changing this member’s role updates their workspace access in this demo session only. Server-side authorization remains authoritative in live mode.
+          </p>
+        </ConfirmDialog>
+      )}
+
+      {detailUser ? (() => {
+        const detailRole = data?.roles.items.find((role) => role.id === detailUser.roleId) || null;
+        const canReassignDetail = Boolean(
+          canAssign &&
+            detailUser.status === 'active' &&
+            detailUser.id !== currentUser?.id &&
+            detailUser.email !== currentUser?.email &&
+            assignable(detailRole)
+        );
+        return (
+          <dialog
+            ref={detailRef}
+            className="member-detail"
+            aria-labelledby="member-detail-title"
+            onClose={() => setDetailUser(null)}
+          >
+            <h2 id="member-detail-title">Member details</h2>
+            <dl className="detail-list">
+              <div className="detail-list__row"><dt>Name</dt><dd>{detailUser.name}</dd></div>
+              <div className="detail-list__row"><dt>Email</dt><dd>{detailUser.email}</dd></div>
+              <div className="detail-list__row"><dt>Role</dt><dd>{detailRole?.name || detailUser.role}</dd></div>
+              {detailRole?.key ? (
+                <div className="detail-list__row"><dt>Role key</dt><dd><code>{detailRole.key}</code></dd></div>
+              ) : null}
+              {detailRole?.description ? (
+                <div className="detail-list__row"><dt>Role description</dt><dd>{detailRole.description}</dd></div>
+              ) : null}
+              <div className="detail-list__row">
+                <dt>Role assignment</dt>
+                <dd>{canReassignDetail ? 'Eligible (demo)' : detailUser.status !== 'active' ? `Blocked (${detailUser.status} membership)` : detailUser.id === currentUser?.id ? 'Blocked (self)' : 'Restricted'}</dd>
+              </div>
+              <div className="detail-list__row"><dt>Status</dt><dd>{detailUser.status}</dd></div>
+              {Number.isSafeInteger(detailUser.revision) ? (
+                <div className="detail-list__row"><dt>Revision</dt><dd>{detailUser.revision}</dd></div>
+              ) : null}
+              <div className="detail-list__row">
+                <dt>Last active</dt>
+                <dd>{detailUser.lastActiveAt ? formatDate(detailUser.lastActiveAt) : 'Never'}</dd>
+              </div>
+            </dl>
+            <div className="confirm-dialog__actions">
+              <Button variant="secondary" onClick={() => setDetailUser(null)}>Close</Button>
             </div>
-          </dl>
-          <div className="confirm-dialog__actions">
-            <Button variant="secondary" onClick={() => setDetailUser(null)}>Close</Button>
-          </div>
-        </dialog>
-      ) : null}
+          </dialog>
+        );
+      })() : null}
 
       <InviteUserDialog
         open={canInvite && dialogOpen}

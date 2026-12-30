@@ -40,6 +40,9 @@ function WorkspaceSettings() {
   const [saving, setSaving] = useState(false);
   const [pendingKey, setPendingKey] = useState(null);
   const [flagError, setFlagError] = useState(null);
+  const flagSeqRef = useRef(0);
+  const slugRef = useRef(slug);
+  slugRef.current = slug;
   const [previewContext, setPreviewContext] = useState('workspace');
   const [previewSize, setPreviewSize] = useState('desktop');
   const [previewTheme, setPreviewTheme] = useState('light');
@@ -156,11 +159,13 @@ function WorkspaceSettings() {
 
   async function toggleFlag(flagKey, enabled) {
     if (!canEdit || pendingKey || saving) return;
+    const requestSlug = slug;
+    const seq = ++flagSeqRef.current;
     setFlagError(null);
     setPendingKey(flagKey);
     try {
-      const result = await brandingService.toggleFeatureFlag(flagKey, enabled, slug);
-      if (!active.current) return;
+      const result = await brandingService.toggleFeatureFlag(flagKey, enabled, requestSlug);
+      if (!active.current || seq !== flagSeqRef.current || slugRef.current !== requestSlug) return;
       if (result?.item?.key !== flagKey || result.item.enabled !== enabled) {
         throw new Error('Feature change was not confirmed.');
       }
@@ -168,9 +173,13 @@ function WorkspaceSettings() {
       flagsResource.reload();
       reloadTenant({ quiet: true });
     } catch (err) {
+      if (!active.current || seq !== flagSeqRef.current || slugRef.current !== requestSlug) return;
       setFlagError(err.message);
+      flagsResource.reload();
     } finally {
-      setPendingKey(null);
+      if (active.current && seq === flagSeqRef.current && slugRef.current === requestSlug) {
+        setPendingKey(null);
+      }
     }
   }
 
@@ -617,6 +626,7 @@ function WorkspaceSettings() {
                     canEdit={canEdit && !saving}
                     pendingKey={pendingKey}
                     error={flagError}
+                    demo={usingMocks}
                     onToggle={toggleFlag}
                   />
                 ) : null}

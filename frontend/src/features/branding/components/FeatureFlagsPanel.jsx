@@ -4,7 +4,7 @@ import Icon from '../../../components/Icon.jsx';
  * Tenant feature flags. Each switch saves on change; `pendingKey` shows which
  * flag is on its way to the server.
  */
-export default function FeatureFlagsPanel({ flags = [], canEdit = false, pendingKey, error, onToggle }) {
+export default function FeatureFlagsPanel({ flags = [], canEdit = false, pendingKey, error, demo = false, onToggle }) {
   const enabledCount = flags.filter((flag) => flag.enabled).length;
 
   return (
@@ -20,6 +20,7 @@ export default function FeatureFlagsPanel({ flags = [], canEdit = false, pending
               {flags.length
                 ? `${enabledCount} of ${flags.length} optional features are on.`
                 : 'Turn optional workspace features on or off.'}
+              {demo ? ' Demo-only browser state; flags never grant permissions.' : ''}
             </p>
           </div>
         </div>
@@ -53,13 +54,14 @@ export default function FeatureFlagsPanel({ flags = [], canEdit = false, pending
               </div>
               <div className="flag__control">
                 <span className={`flag__state${flag.enabled ? ' is-on' : ''}`} aria-hidden="true">
-                  {flag.enabled ? 'On' : 'Off'}
+                  {pendingKey === flag.key ? 'Updating…' : flag.enabled ? 'On' : 'Off'}
                 </span>
                 <label className="switch">
                   <input
                     type="checkbox"
                     role="switch"
                     aria-checked={flag.enabled}
+                    aria-busy={pendingKey === flag.key || undefined}
                     aria-labelledby={`flag-${flag.key}-label`}
                     aria-describedby={`flag-${flag.key}-desc`}
                     checked={flag.enabled}
