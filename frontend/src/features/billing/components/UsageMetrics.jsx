@@ -100,17 +100,24 @@ function DailyBars({ days }) {
 }
 
 export default function UsageMetrics({ usage }) {
-  const overage = usage.usedRequests - usage.includedRequests;
+  const hasUsed = Number.isSafeInteger(usage.usedRequests) && usage.usedRequests >= 0;
+  const hasLimit = Number.isSafeInteger(usage.includedRequests) && usage.includedRequests > 0;
+  const overage = hasUsed && hasLimit ? usage.usedRequests - usage.includedRequests : null;
   const seatsPct = percent(usage.seatsUsed, usage.seatsIncluded);
+  const quotaPct = usage.includedRequests === Infinity ? null : percent(usage.usedRequests, usage.includedRequests);
+  const syncAgeMs = usage.lastSyncedAt ? Date.now() - Date.parse(usage.lastSyncedAt) : NaN;
+  const syncStale = Number.isFinite(syncAgeMs) && syncAgeMs > 24 * 60 * 60 * 1000;
 
   // Resource indicators use text labels as well as colour.
-  const usageStatus = percent(usage.usedRequests, usage.includedRequests) === null
-    ? 'Quota unknown'
-    : overage > 0
-      ? 'Over quota'
-      : percent(usage.usedRequests, usage.includedRequests) >= 90
-        ? 'Near quota'
-        : 'Within quota';
+  const usageStatus = usage.includedRequests === Infinity
+    ? 'Unlimited quota'
+    : quotaPct === null
+      ? 'Quota unknown'
+      : overage > 0
+        ? 'Over quota'
+        : quotaPct >= 90
+          ? 'Near quota'
+          : 'Within quota';
 
   return (
     <section className="card usage-card" data-scroll-reveal="up" data-spotlight-section="">
@@ -179,7 +186,10 @@ export default function UsageMetrics({ usage }) {
             Seats: {seatsPct >= 100 ? 'Full' : seatsPct >= 80 ? 'Near full' : 'Available'}
           </span>
         ) : null}
-        <span className="muted usage-status-row__note">Status labels use local display thresholds. They are not billing actions.</span>
+        <span className="muted usage-status-row__note">
+          Status labels use local display thresholds. They are not billing actions.
+          {syncStale ? ' Sync timestamp is older than 24 hours.' : ''}
+        </span>
       </div>
 
       <div className="usage-charts" data-scroll-reveal="up">

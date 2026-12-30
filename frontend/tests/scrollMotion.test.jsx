@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { useRef } from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useScrollReveal, useScrollRevealScope, isReducedMotionPreferred } from '../src/hooks/useScrollReveal.js';
 import { calculateScrollProgress } from '../src/hooks/useScrollProgress.js';
@@ -154,6 +154,9 @@ describe('scroll motion system', () => {
   });
 
   afterEach(() => {
+    // Unmount before resetting documentElement.dataset.motion so MutationObserver
+    // callbacks cannot fire setState outside act() during teardown.
+    cleanup();
     globalThis.IntersectionObserver = originalIO;
     globalThis.ResizeObserver = originalRO;
     window.matchMedia = originalMatchMedia;

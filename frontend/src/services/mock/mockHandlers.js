@@ -112,6 +112,51 @@ function subscription(db) {
   };
 }
 
+function demoInvoices(db, query = {}) {
+  const isGlobex = db.tenant.slug === 'globex';
+  const currency = 'USD';
+  const amountCents = isGlobex ? 4_900 : 14_900;
+  const prefix = isGlobex ? 'GLX' : 'ACM';
+  const base = [
+    {
+      id: `inv-${db.tenant.slug}-2026-12`,
+      reference: `${prefix}-2026-12`,
+      date: '2026-12-01',
+      periodStart: '2026-12-01',
+      periodEnd: '2026-12-31',
+      amountCents,
+      currency,
+      status: isGlobex ? 'open' : 'paid',
+    },
+    {
+      id: `inv-${db.tenant.slug}-2026-11`,
+      reference: `${prefix}-2026-11`,
+      date: '2026-11-01',
+      periodStart: '2026-11-01',
+      periodEnd: '2026-11-30',
+      amountCents,
+      currency,
+      status: 'paid',
+    },
+    {
+      id: `inv-${db.tenant.slug}-2026-10`,
+      reference: `${prefix}-2026-10`,
+      date: '2026-10-01',
+      periodStart: '2026-10-01',
+      periodEnd: '2026-10-31',
+      amountCents,
+      currency,
+      status: 'paid',
+    },
+  ];
+  const filtered = query?.status
+    ? base.filter((inv) => inv.status === String(query.status).toLowerCase())
+    : base;
+  const skip = Number.isSafeInteger(Number(query?.skip)) && Number(query.skip) >= 0 ? Number(query.skip) : 0;
+  const limit = Number.isSafeInteger(Number(query?.limit)) && Number(query.limit) > 0 ? Number(query.limit) : filtered.length;
+  return { invoices: filtered.slice(skip, skip + limit), source: 'demo' };
+}
+
 function usagePayload(db) {
   const extra = PERIOD_REQUESTS - TOP_ROUTES.reduce((sum, route) => sum + route.requests, 0);
   return {
@@ -475,6 +520,13 @@ const routes = [
     match: /^\/billing\/usage\/?$/,
     run({ tenantSlug }) {
       return usagePayload(getTenantDb(tenantSlug));
+    },
+  },
+  {
+    method: 'GET',
+    match: /^\/billing\/invoices\/?$/,
+    run({ tenantSlug, query }) {
+      return demoInvoices(getTenantDb(tenantSlug), query);
     },
   },
 ];

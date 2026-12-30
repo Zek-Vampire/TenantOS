@@ -57,6 +57,7 @@ export const endpoints = {
   billing: {
     subscription: '/billing/subscription',
     usage: '/billing/usage',
+    invoices: '/billing/invoices',
   },
 };
 
@@ -337,6 +338,18 @@ export const OPERATIONS = Object.freeze([
     method: 'GET',
     path: endpoints.billing.usage,
     match: /^\/billing\/usage\/?$/,
+    live: false,
+    mock: true,
+    authRequired: null,
+    sensitive: false,
+    owner: 'Godson',
+  },
+  {
+    id: 'billing.invoices',
+    module: 'billing',
+    method: 'GET',
+    path: endpoints.billing.invoices,
+    match: /^\/billing\/invoices\/?$/,
     live: false,
     mock: true,
     authRequired: null,

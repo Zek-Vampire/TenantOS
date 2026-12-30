@@ -45,20 +45,57 @@ try {
     if(compact)await page.getByRole('button',{name:/Switch to .* theme/}).click()
     const summary=page.locator('.usage-data summary')
     await summary.press('Enter')
-    const table=page.getByRole('table',{name:'Daily API requests'})
+    const table=page.getByRole('table',{name:'Daily API requests',exact:true})
     await table.waitFor()
     const values=await table.locator('tbody tr').evaluateAll(rows=>rows.map(row=>row.cells[0].textContent+': '+row.cells[1].textContent+' requests'))
     assert.ok(values.length)
     assert.deepEqual(values,await page.locator('.usage-bars__col').evaluateAll(cols=>cols.map(c=>c.title)))
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     const meter=page.locator('[role=progressbar]').first()
+    await meter.evaluate(async el=>{
+      const fill=el.firstElementChild
+      if(!fill)return
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+      if(typeof fill.getAnimations==='function'){
+        const animations=fill.getAnimations().filter(a=>a.playState!=='finished')
+        await Promise.all(animations.map(a=>a.finished.catch(()=>{})))
+      }
+      await new Promise(resolve=>requestAnimationFrame(resolve))
+    })
     const reading=await meter.evaluate(el=>{
       const fill=el.firstElementChild
       const style=getComputedStyle(fill)
-      return {value:Number(el.getAttribute('aria-valuenow')),width:Math.round(100*fill.getBoundingClientRect().width/el.getBoundingClientRect().width),motion:style.transitionDuration}
+      const trackWidth=el.getBoundingClientRect().width
+      const fillWidth=fill.getBoundingClientRect().width
+      const runningAnimations=typeof fill.getAnimations==='function'
+        ? fill.getAnimations().filter(a=>a.playState==='running').length
+        : 0
+      return {
+        value:Number(el.getAttribute('aria-valuenow')),
+        width:Math.round(100*fillWidth/trackWidth),
+        trackWidth:Math.round(trackWidth*100)/100,
+        fillWidth:Math.round(fillWidth*100)/100,
+        motion:style.transitionDuration,
+        animationName:style.animationName,
+        animationDuration:style.animationDuration,
+        runningAnimations,
+      }
     })
-    assert.equal(reading.value,reading.width)
-    assert.equal(reading.motion,compact?'0s':'0.25s')
+    // Account for up to 1 pixel of rounding when converting rendered widths to integer percent.
+    const roundingTolerance=reading.trackWidth>0?Math.ceil(100/reading.trackWidth):0
+    assert.ok(
+      Math.abs(reading.value-reading.width)<=roundingTolerance,
+      `Expected ${slug} meter width ${reading.width}% to match aria-valuenow ${reading.value}% within ${roundingTolerance}%`
+    )
+    if(compact){
+      assert.equal(reading.motion,'0s')
+      assert.equal(reading.animationName,'none')
+      assert.equal(reading.runningAnimations,0)
+    }else{
+      assert.equal(reading.motion,'0.64s')
+      assert.equal(reading.animationName,'meter-grow')
+      assert.equal(reading.animationDuration,'0.76s')
+    }
     await page.locator('.daily-chart').screenshot({path:dir+slug+'-daily.png'})
     await summary.press('Space')
     await table.waitFor({state:'hidden'})
