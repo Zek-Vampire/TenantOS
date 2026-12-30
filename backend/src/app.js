@@ -49,6 +49,24 @@ if (config.isDevelopment) {
   app.use(morgan('dev'));
 }
 
+// Capture the raw request body for Stripe webhook signature verification.
+// This runs before express.json() so the raw body is still available as
+// req.rawBody for the billing webhook route. The parsed req.body is still
+// populated normally by express.json() for all other routes.
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api/v1/billing/webhook')) {
+    const chunks = [];
+    req.on('data', (chunk) => chunks.push(chunk));
+    req.on('end', () => {
+      req.rawBody = Buffer.concat(chunks);
+      next();
+    });
+    req.on('error', next);
+  } else {
+    next();
+  }
+});
+
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 

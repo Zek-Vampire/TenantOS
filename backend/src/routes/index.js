@@ -5,6 +5,7 @@ const { appRuntime } = require('../runtime/app-runtime');
 const { tenantResolution } = require('../middleware/tenant-resolution.middleware');
 const tenantRoutes = require('./tenant.routes');
 const authRoutes = require('./auth.routes');
+const billingRoutes = require('./billing.routes');
 
 const router = Router();
 
@@ -43,5 +44,6 @@ router.use(tenantResolution);
 
 router.use('/tenant', tenantRoutes);
 router.use('/auth', authRoutes);
+router.use('/billing', billingRoutes);
 
 module.exports = router;
