@@ -175,9 +175,9 @@ function createDatabaseHooks(database, config, modelDefinitions = [], createAuth
       const container = buildContainer({
         composeBilling(permissionService) {
           if (!config.billing) return {};
-          const store = billingDependencies.store ?? database.createBillingStore?.({ masterConnection, master, provider });
+          const { store, webhookIdempotencyRepository } = billingDependencies;
           billing = createBilling({
-            config: config.billing, store, permissionService, stripe: billingDependencies.stripe,
+            config: config.billing, store, webhookIdempotencyRepository, permissionService, stripe: billingDependencies.stripe,
             resolveTenant: tenantId => resolveTenantAssignment({ master, masterName: config.mongoDbName }, tenantId),
           });
           return billing.services;

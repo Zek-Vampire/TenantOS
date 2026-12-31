@@ -1,5 +1,6 @@
 'use strict';
 
+const { isDeepStrictEqual } = require('node:util');
 const { randomUUID } = require('node:crypto');
 const { aggregate, period, metric, validId } = require('./usage');
 const { fail, key, category, inspectPrice } = require('./stripe');
@@ -37,6 +38,8 @@ async function send(ctx, repo, tenantId, batch) {
   const sub = snapshot(await accountApi.current(account), account.customerId, plan, config.live);
   const meter = plan.meter;
   if (!meter || meter.id !== meterId || sub.itemId !== itemId ||
+      !isDeepStrictEqual(meter, binding.subscription.meter) ||
+      !isDeepStrictEqual(meter, account.subscription.meter) ||
       !['active', 'trialing'].includes(sub.status)) fail('BILLING_CONFLICT');
   const identifier = key('usage', tenantId, batch.id);
   const payload = { [meter.customerKey]: account.customerId, [meter.valueKey]: String(total) };

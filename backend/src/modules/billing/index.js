@@ -5,12 +5,11 @@ const { accounts } = require('./accounts');
 const { usage, record, validId } = require('./usage');
 const { scheduler, syncTenant } = require('./sync');
 const { hasFields } = require('../auth/validation');
+const { createWebhooks } = require('./webhooks');
 
-const events = new Set(['customer.subscription.created', 'customer.subscription.updated',
-  'customer.subscription.deleted', 'customer.subscription.paused', 'customer.subscription.resumed']);
 const operations = ['account', 'reserve', 'commit', 'received', 'periodAt', 'record', 'usage', 'claim', 'complete', 'reject'];
 
-function createBilling({ config, store, resolveTenant, permissionService, stripe = clientFor(config),
+function createBilling({ config, store, resolveTenant, permissionService, webhookIdempotencyRepository, stripe = clientFor(config),
   now = Date.now, random = Math.random }) {
   if (typeof resolveTenant !== 'function' || typeof permissionService?.evaluate !== 'function' ||
       !['forTenant', 'dueTenants', 'tenantForCustomer'].every(name => typeof store?.[name] === 'function')) {
@@ -21,14 +20,19 @@ function createBilling({ config, store, resolveTenant, permissionService, stripe
   function active() {
     if (closed) fail();
   }
-  async function resolve(tenantId) {
+  async function verifyTenant(tenantId) {
     active();
     if (!validId(tenantId)) fail('BILLING_FORBIDDEN');
     const verified = await resolveTenant(tenantId);
     if (verified?.id !== tenantId || verified.status !== 'active') fail('BILLING_FORBIDDEN');
     active();
+  }
+  async function resolve(tenantId) {
+    await verifyTenant(tenantId);
     const repo = await store.forTenant({ tenantId });
-    if (repo?.tenantId !== tenantId || !operations.every(name => typeof repo[name] === 'function')) fail();
+    if (repo?.tenantId !== tenantId || !operations.every(name => typeof repo[name] === 'function')) {
+      throw Object.assign(Error('Invalid billing repository'), { code: 'TENANT_SCOPE_VIOLATION' });
+    }
     return repo;
   }
   const ctx = { config, store, resolve, stripe, now, random };
@@ -45,11 +49,12 @@ function createBilling({ config, store, resolveTenant, permissionService, stripe
     function operation(action, invoke) {
       return input => track(async () => {
         if (!hasFields(input, ['principal'], [], true) ||
-            !hasFields(input.principal, ['tenantId', 'userId', 'role'], [], true) ||
+            !hasFields(input.principal, ['tenantId', 'userId', 'role'], ['sessionId', 'tokenId'], true) ||
             input.principal.tenantId !== tenantId || !validId(input.principal.userId) ||
             !validId(input.principal.role)) fail('BILLING_FORBIDDEN');
         const permission = await permissionService.evaluate({
-          principal: { ...input.principal }, resource: 'billing', action,
+          principal: { tenantId, userId: input.principal.userId, role: input.principal.role },
+          resource: 'billing', action,
         });
         if (permission?.allowed !== true) fail('BILLING_FORBIDDEN');
         const repo = await resolve(tenantId);
@@ -75,40 +80,7 @@ function createBilling({ config, store, resolveTenant, permissionService, stripe
     });
   }
 
-  function verifyEvent(raw, signature) {
-    active();
-    if (!Buffer.isBuffer(raw) || typeof signature !== 'string') fail('BILLING_INVALID_SIGNATURE');
-    let event;
-    try { event = stripe.webhooks.constructEvent(raw, signature, config.webhook); }
-    catch { fail('BILLING_INVALID_SIGNATURE'); }
-    if (event?.livemode !== config.live || !validId(event.id) || event.account) fail('BILLING_INVALID_SIGNATURE');
-    if (typeof event.type !== 'string' || !event.type.trim()) fail('BILLING_INVALID_INPUT');
-    if (!events.has(event.type)) return { id: event.id, type: event.type, ignored: true };
-    const obj = event.data?.object;
-    if (obj?.object !== 'subscription' || !validId(obj.customer) || !validId(obj.id)) fail('BILLING_INVALID_INPUT');
-    return Object.freeze({ id: event.id, type: event.type, customer: obj.customer, subscription: obj.id });
-  }
-
-  // M1 awaits constructEvent and then acknowledges immediately. Commit the
-  // receipt before returning, using only the startup secret for verification.
-  function dispatch(raw, signature) {
-    return track(async () => {
-      const event = verifyEvent(raw, signature);
-      if (event.ignored) return event;
-      const tenantId = await store.tenantForCustomer({ customerId: event.customer });
-      if (!validId(tenantId)) fail('BILLING_NOT_FOUND');
-      const result = await accounts(ctx, await resolve(tenantId), tenantId).webhook(event);
-      return { id: event.id, type: event.type, ...result };
-    });
-  }
-
-  const stripeService = Object.freeze({
-    constructEvent: dispatch,
-    async handleWebhook(raw, signature) {
-      const { ignored, duplicate } = await dispatch(raw, signature);
-      return ignored ? { ignored } : { duplicate };
-    },
-  });
+  const stripeService = createWebhooks(ctx, webhookIdempotencyRepository, verifyTenant, track);
 
   function recordApiUsage(tenantId, principal, completion) {
     return track(async () => {

@@ -51,7 +51,7 @@ function accounts({ stripe, config, now }, repo, tenantId) {
     const result = await repo.commit({ tenantId, expectedRevision: account.revision, ...patch });
     if (result?.tenantId !== tenantId) fail();
     if (result.duplicate && patch.eventId) return { duplicate: true };
-    if (result.applied !== true) fail('BILLING_CONFLICT');
+    if (result.applied !== true) fail(patch.eventId ? 'BILLING_UNAVAILABLE' : 'BILLING_CONFLICT');
     return { duplicate: false };
   }
 
@@ -63,15 +63,15 @@ function accounts({ stripe, config, now }, repo, tenantId) {
     if (op?.tenantId !== tenantId || op.fingerprint !== fingerprint || typeof op.id !== 'string' ||
         !op.id || !Number.isSafeInteger(op.startedAt) ||
         op.startedAt > now() || now() - op.startedAt >= 23 * 3600000) fail('BILLING_RECONCILE');
-    return key(tenantId, kind, op.id);
+    return { idempotencyKey: key(tenantId, kind, op.id), reservationId: op.id };
   }
 
   async function ensureCustomer() {
     const account = await read();
     if (account.customerId) return customer(account);
-    const idempotencyKey = await reserve(account, 'customer');
+    const { idempotencyKey, reservationId } = await reserve(account, 'customer');
     const created = check(await stripe.customers.create({ metadata: { tenantId } }, { idempotencyKey }));
-    await save(account, { customerId: created.id, operation: 'customer' });
+    await save(account, { customerId: created.id, operation: 'customer', reservationId });
     return created;
   }
 
@@ -83,12 +83,19 @@ function accounts({ stripe, config, now }, repo, tenantId) {
     return sub;
   }
 
-  async function refresh(account, eventId) {
+  async function refresh(account, eventId, lease) {
     const sub = await current(account);
     const plan = await inspectPrice(stripe, config);
     const subscription = snapshot(sub, account.customerId, plan, config.live);
     if (!eventId && isDeepStrictEqual(account.subscription, subscription)) return { subscription };
-    const receipt = await save(account, { subscription, eventId });
+    const patch = { subscription };
+    if (eventId !== undefined) {
+      if (!lease?.claim || typeof lease.assert !== 'function') fail('BILLING_RECONCILE');
+      await lease.assert();
+      patch.eventId = eventId;
+      patch.webhookClaim = lease.claim;
+    }
+    const receipt = await save(account, patch);
     return { subscription, ...receipt };
   }
 
@@ -105,14 +112,14 @@ function accounts({ stripe, config, now }, repo, tenantId) {
         return project(subscription);
       }
     }
-    const idempotencyKey = await reserve(account, 'subscribe');
+    const { idempotencyKey, reservationId } = await reserve(account, 'subscribe');
     const created = await stripe.subscriptions.create({
       customer: mapped.id, items: [{ price: config.priceId }], metadata: { tenantId },
       payment_behavior: 'default_incomplete',
     }, { idempotencyKey });
     if (created.metadata?.tenantId !== tenantId) fail('BILLING_CONFLICT');
     const subscription = snapshot(created, mapped.id, plan, config.live);
-    await save(account, { subscription, operation: 'subscribe' });
+    await save(account, { subscription, operation: 'subscribe', reservationId });
     return project(subscription);
   }
 
@@ -159,13 +166,16 @@ function accounts({ stripe, config, now }, repo, tenantId) {
       await customer(account);
       return project((await refresh(account)).subscription);
     },
-    async webhook(event) {
+    async webhook(event, lease) {
+      if (!event?.id || !lease?.claim) fail('BILLING_RECONCILE');
       const account = await read();
+      if (!account.customerId) fail('BILLING_NOT_FOUND');
       if (account.customerId !== event.customer) fail('BILLING_CONFLICT');
       if (await repo.received({ tenantId, eventId: event.id }) === true) return { duplicate: true };
-      if (account.subscription?.id !== event.subscription) fail('BILLING_CONFLICT');
+      if (!account.subscription) fail('BILLING_NOT_FOUND');
+      if (account.subscription.id !== event.subscription) fail('BILLING_CONFLICT');
       await customer(account);
-      const { duplicate } = await refresh(account, event.id);
+      const { duplicate } = await refresh(account, event.id, lease);
       return { duplicate };
     },
   };

@@ -243,3 +243,11 @@ test('conflicting replays retain the original source event and surface the stora
   assert.equal(f.rows.length, 1);
   assert.equal(f.rows[0].method, 'GET');
 });
+
+test('a changed meter payload mapping is quarantined before any outbound submission', async () => {
+  const f = await ready();
+  await f.record();
+  f.meter.value_settings.event_payload_key = 'different';
+  assert.equal((await f.runtime.runOnce()).failed, 1);
+  assert.equal(f.accepted.size, 0);
+});

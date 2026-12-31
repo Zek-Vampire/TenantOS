@@ -49,6 +49,7 @@ function fixture(tenantId = 'acme') {
     webhooks: clientFor(config).webhooks,
   };
   const account = { tenantId, revision: 0, customerId: null, subscription: null };
+  const webhook = require('./webhook-claims').claims(clock, account);
   const reservations = new Map();
   const receipts = new Set();
   const rows = [];
@@ -61,9 +62,17 @@ function fixture(tenantId = 'acme') {
       if (!reservations.has(kind)) reservations.set(kind, { tenantId, id, fingerprint, startedAt: now });
       return reservations.get(kind);
     },
-    commit({ expectedRevision, eventId, subscription, customerId, operation }) {
+    async commit({ expectedRevision, eventId, subscription, customerId, operation, reservationId, webhookClaim }) {
+      if (eventId) {
+        const proof = await webhook.master.assertLease({ eventId, leaseOwner: webhookClaim.owner,
+          leaseToken: webhookClaim.token, fence: webhookClaim.fence });
+        if (proof.tenantId !== tenantId || proof.subscriptionId !== subscription.id || proof.livemode !== config.live) {
+          throw Error('invalid scope');
+        }
+      }
       if (eventId && receipts.has(eventId)) return { tenantId, duplicate: true };
       if (account.revision !== expectedRevision) return { tenantId, applied: false };
+      if (operation && reservationId !== reservations.get(operation)?.id) throw Error('reservation mismatch');
       if (customerId) account.customerId = customerId;
       if (subscription) account.subscription = subscription;
       if (eventId) receipts.add(eventId);
@@ -109,7 +118,7 @@ function fixture(tenantId = 'acme') {
     tenantForCustomer: ({ customerId }) => customerId === account.customerId ? tenantId : null,
   };
   const permissions = new Set(['read', 'update']);
-  const dependencies = { stripe, config, store, now: () => clock.value, random: () => 0,
+  const dependencies = { webhookIdempotencyRepository: webhook.master, stripe, config, store, now: () => clock.value, random: () => 0,
     permissionService: { evaluate: ({ resource, action }) => ({ allowed: resource === 'billing' && permissions.has(action) }) },
     resolveTenant: id => ({ id, status: 'active' }) };
   const runtime = createBilling(dependencies);
@@ -121,7 +130,7 @@ function fixture(tenantId = 'acme') {
       kind: 'billable-api', requestId, completedAt: clock.value, status: 200, method: 'GET',
       path: '/api/v1/projects/:id', ...patch,
     });
-  return { api, actor, env, runtime, account, rows, batches, calls, accepted, record, receipts,
+  return { webhook, api, actor, env, runtime, account, rows, batches, calls, accepted, record, receipts,
     start, end, clock, stripe, repo, customer, sub, price, meter, config, permissions, dependencies };
 }
 

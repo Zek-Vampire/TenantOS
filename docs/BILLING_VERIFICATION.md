@@ -1,60 +1,79 @@
-# Week 4 · Siddharth verification
+# M2 billing integration verification
 
-Worktree base f9ca6e6 on Siddharth. Local sibling snapshots used for integration were Godson 2a40498, Rojin 7bfb3b4 and Nitesh e661b1b. The root README was absent. See the [service and handoff contract](BILLING_SERVICE_CONTRACT.md) for configuration, calls, outputs, decisions and required changes by owner.
+**Release decision — keep billing disabled.** M2 unit and backend regression tests pass. Current M1 webhook acknowledgement and M3 subscription normalization fail combined checks. MongoDB-backed recovery and Stripe test mode remain unverified.
 
-| Day | Evidence | Open dependency |
-|---|---|---|
-| 4 | Official SDK, opt-in config, customer reservation, subscription lifecycle, invoices, portal and webhook verification | Stripe test account configuration and payment setup |
-| 5 | Completion hook, request identity, period, daily and route aggregation, meter event submission | M1 trusted completion capture and M4 durable storage |
-| 6 | Interval, manual cycle, competing workers, retries, lease expiry, terminal review and shutdown | M4 atomic operations and restart tests with real persistence |
-| 7 | Runtime and permission integration, signed Express webhook, frontend projections, backend regression | M1 principal and payload alignment plus GET routes, M3 live transport, M4 implementation and end-to-end verification |
+## Scope and reference snapshots
 
-## Files and reasons
+The worktree started clean on Siddharth at cc4a30f9b28af51d2af73fc4f6f54a497b0a875f with no staged edits. The initial local Rojin snapshot was 7bfb3b4 and Nitesh was ac3b839. Rojin's v2.2 source was read directly at e944d00 via GitHub. By final testing the local sibling references included the requested revisions. Only read-only Git commands were used. Combined tests used temporary snapshots outside the branch.
 
-| File | Purpose |
+| Member | Final reference |
 |---|---|
-| backend/.env.example | Disabled configuration template without credentials |
-| backend/package.json | Pin official Stripe client |
-| backend/package-lock.json | Reproducible install |
-| backend/src/config/runtime.js | Validate settings and keep credentials outside enumerable runtime data |
-| backend/src/start.js | Forward optional composition dependencies |
-| backend/src/tenant-integration.js | Bind registry, permissions and storage, start and drain worker |
-| backend/src/modules/billing/index.js | Tenant factory, permission checks, signed event dispatch and lifetime |
-| backend/src/modules/billing/stripe.js | Client, configuration, product inspection and safe errors |
-| backend/src/modules/billing/accounts.js | Customer, subscription, invoices, portal and lifecycle receipts |
-| backend/src/modules/billing/usage.js | Eligible completions and validated period aggregates |
-| backend/src/modules/billing/sync.js | Claims, reporting, retry policy and interval |
-| backend/tests/fixtures/billing.js | Controlled API and repository doubles |
-| backend/tests/billing.test.js | Configuration, accounts, access, signatures and runtime tests |
-| backend/tests/billing-sync.test.js | Measurement, isolation, failure and restart tests |
-| backend/integration/billing-http.js | M1 loopback webhook and duplicate delivery test |
-| backend/integration/billing-frontend.js | M3 normalizer compatibility test |
-| backend/integration/billing-stripe.js | Read-only test-mode price inspection |
-| docs/BILLING_SERVICE_CONTRACT.md | Team contracts and operational recovery |
-| docs/BILLING_VERIFICATION.md | Status, file inventory, evidence and gaps |
+| Godson | c180d9b98a8493529030f27569f5e044c731c463 |
+| Rojin | e944d00c5f9ec7801d7a6dbaeb043a7e4d0da7c5 |
+| Nitesh | 26d501b6f0c7b178cceba0fbf9cc257f64798b1a |
 
-## Test results
+See the [service contract](BILLING_SERVICE_CONTRACT.md) for the complete HTTP matrix, M4 operations, failure mapping, retry policy and DTOs.
 
-Node 26.13.1 from backend. Focused results overlap the full suite. Counts are independent per command.
+## Files changed
 
-| Command | Pass | Fail | Skip |
+| Path | Reason |
+|---|---|
+| backend/src/modules/billing/webhooks.js | New verification boundary, runtime-local identity check, master claims, lease renewal, fencing, retry classification and completion |
+| backend/src/modules/billing/index.js | Require explicit repository injection, verify active tenant before binding, track webhook work and narrow the authenticated M1 principal for RBAC |
+| backend/src/modules/billing/accounts.js | Forward reservation IDs, pass webhook claims into tenant publication and recover existing receipts |
+| backend/src/modules/billing/sync.js | Compare the live meter payload configuration with historical and current subscription snapshots before sending |
+| backend/src/tenant-integration.js | Forward the canonical store and separate master webhook repository through billingDependencies |
+| backend/tests/billing-webhooks.test.js | New tests covering authentication of event objects, races, errors, retries, lost acknowledgements, shutdown and principal handling |
+| backend/tests/billing.test.js | Supply the required master dependency in the production hook fixture |
+| backend/tests/billing-sync.test.js | Cover changed meter mappings with the original batch policy |
+| backend/tests/fixtures/billing.js | Simulate account reservation and lease validation in tenant commits |
+| backend/tests/fixtures/webhook-claims.js | New controlled master repository double with an independent test clock and fences |
+| backend/integration/billing-persistence.js | New disconnected M4 factory, registry and M2 wiring check |
+| docs/BILLING_SERVICE_CONTRACT.md | Replace the persistence proposal with verified interfaces and M1/M3 handoffs |
+| docs/BILLING_VERIFICATION.md | Record current results, scope, limitations and release criteria |
+
+## Test evidence
+
+Node 26.13.1. Commands from backend unless indicated. Counts overlap across focused runs and the full suite.
+
+| Command | Passed | Failed | Skipped |
 |---|---:|---:|---:|
-| `node --test` | 361 | 0 | 0 |
-| `node --test --test-isolation=none tests/billing*.test.js` | 26 | 0 | 0 |
+| `node --test --test-isolation=none tests/billing*.test.js` before edits | 26 | 0 | 0 |
+| `node --test` after edits | 380 | 0 | 0 |
+| `node --test --test-isolation=none tests/billing*.test.js` | 45 | 0 | 0 |
+| `node --test --test-isolation=none tests/billing-webhooks.test.js` | 18 | 0 | 0 |
+| `node --test --test-isolation=none tests/billing-sync.test.js` | 17 | 0 | 0 |
 | `node --test --test-isolation=none tests/auth*.test.js` | 59 | 0 | 0 |
 | `node --test --test-isolation=none tests/rbac*.test.js` | 39 | 0 | 0 |
-| `node integration/rbac-auth.js` | 1 | 0 | 0 |
-| `node integration/billing-stripe.js` | 0 | 0 | 1 |
+| `node --test --test-isolation=none tests/tenant-integration*.test.js` | 23 | 0 | 0 |
 
-Combined checks ran outside the worktree with local snapshots of M1 backend, M4 database, M3 frontend package and billing metrics, overlaid with M2 backend source, tests, integration, scripts, manifests and installed dependencies. Express checks used CLIENT_URL=http://tenantos.local:5173.
+The SDK checks actual local signatures. Stripe API responses and both persistence scopes are simulated in the focused tests. A stale worker cannot publish or complete in the tested takeover scenarios. A redelivery after tenant publication completes with a new fence and no second subscription retrieval or commit. The model checks cannot establish instantaneous cross-database fencing or exactly-once execution.
 
-| Combined command | Pass | Fail | Skip |
+Usage retains the api_requests metric, 120-second lease, 500-row limit, eight attempts and 23-hour replay horizon. Tests cover safe totals, tenant isolation, duplicate source IDs, changed bindings, expiry, stable identifiers after uncertain Stripe acceptance, scheduler operation and shutdown. Accepted meter events still require invoice reconciliation.
+
+### Combined snapshot checks
+
+The temporary backend combined M1 src with M2 src, tests, integration, package metadata and existing dependencies. M3 frontend/src and package.json supplied the normalizers. M4 database/src and package.json supplied actual public factories. NODE_PATH pointed at the existing backend/node_modules for disconnected database checks. No packages were installed. Only the two billing model suites and four named billing persistence suites were included under database/tests.
+
+| Command | Passed | Failed | Skipped |
 |---|---:|---:|---:|
-| `node integration/rbac-middleware.js` | 2 | 0 | 0 |
-| `node --test tests/billing.routes.test.js tests/billing.validators.test.js` | 66 | 0 | 0 |
-| `node integration/billing-http.js` | 1 | 0 | 0 |
-| `node integration/billing-frontend.js` | 1 | 0 | 0 |
+| `node integration/billing-persistence.js` | 1 | 0 | 0 |
+| From database, `node --test --test-isolation=none tests/database/*.test.js` in the selected snapshot | 74 | 0 | 0 |
+| From database, `env -u TENANTOS_TEST_MONGODB_BILLING_URI node --test --test-isolation=none tests/integration/*.test.js` in the selected snapshot | 0 | 0 | 4 |
+| `CLIENT_URL=http://tenantos.local:5173 node integration/billing-http.js` | 0 | 1 | 0 |
+| `node integration/billing-frontend.js` | 0 | 1 | 0 |
 
-Billing tests use controlled storage and Stripe responses with real local SDK signature generation and verification. The HTTP test uses the actual Express route, a test tenant hostname and a local listener. Tampering returned 400. The original and duplicate returned 200 with one receipt. M1 route tests use service doubles and do not establish authorized user operation compatibility. The frontend check loads real normalizers only.
+**M4 scope.** The model suites were master-billing-models and tenant-billing-models. The factory check built disconnected Mongoose models and the actual createBillingPersistence and createBillingStore results. No MongoDB query or write was made. The dedicated local MongoDB URI was unconfigured and deliberately kept unset. Billing account, billing store, master billing persistence and usage persistence integration tests skipped. Rojin's previous published counts concern the old M2 baseline and are excluded here.
 
-The Stripe price check skipped without test credentials. No external payment, customer, webhook delivery or meter submission was attempted. No MongoDB billing test ran because the M4 snapshot has no billing store. Browser, actual persistence, multi-process durability and full authenticated billing HTTP flows remain unverified. Keep billing disabled until these dependencies are integrated and tested.
+**M1 failure.** The real Express route rejected a changed body with 400 and returned 200 for the correctly signed event. The simulated subscription remained active instead of paused. The route awaits constructEvent only. It never calls processWebhookEvent. The test failed at the first state assertion, before duplicate HTTP delivery. Keep this test as a release gate.
+
+**M3 failure.** The actual normalizer removed periodStart, intervalCount, metered and cancelAtPeriodEnd and added seats and canceledAt. Deep equality failed before usage assertions. Source inspection also found the missing retrying and failed statuses and incompatible invoice fields. These additional findings were not reached by that failing test.
+
+**Stripe scope.** No live or test-mode network requests were made. The external billing check was intentionally excluded. The HTTP test used loopback and simulated Stripe responses. No real Stripe credentials or payment data were used.
+
+## Release gates
+
+- **Godson** must initialize and inject the composed registry, master persistence, canonical store and master webhook repository. Await processing before acknowledgement, bound the raw parser, add the subscription and usage GETs, pass authenticated principals and capture approved server completions.
+- **Nitesh** must preserve the subscription, usage and invoice fields and status distinctions in the service contract. Keep live transport gated until authenticated routes pass.
+- **Rojin and Siddharth** should run combined tests on isolated MongoDB with actual claims, journals, takeover, duplicate receipts, usage recovery and master completion. The current public repository API is sufficient for M2.
+- **Team lead** should approve configuration and rollout after both combined checks pass, recovery is verified and an authorized Stripe sandbox exercise succeeds. No production readiness claim is made.

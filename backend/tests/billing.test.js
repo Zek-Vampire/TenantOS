@@ -140,7 +140,7 @@ test('production hooks require storage and expose frozen billing APIs behind rea
       AUTH_REFRESH_TOKEN_PEPPER: require('node:crypto').randomBytes(32).toString('base64url'),
     }) };
   const build = store => createDatabaseHooks(database, settings, [], undefined, undefined, undefined,
-    { store, stripe: f.stripe });
+    { store, stripe: f.stripe, webhookIdempotencyRepository: f.webhook.master });
   assert.throws(() => build().buildContainer({ masterConnection: {} }), invalid);
   const hooks = build(f.dependencies.store);
   const container = hooks.buildContainer({ masterConnection: {} });
