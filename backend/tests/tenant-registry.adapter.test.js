@@ -670,6 +670,15 @@ function createAppContainerMocks({
     createTenantAuthModelRegistry() {
       return { getModels: () => ({}) };
     },
+    createBillingTenantModelRegistry({ existingRegistry }) {
+      return {
+        getModels: async (connection) => ({
+          ...(await existingRegistry.getModels(connection)),
+          BillingAccountState: {},
+          Subscription: {},
+        }),
+      };
+    },
     createTenantConnectionManager({ uri }) {
       return {};
     },
@@ -722,7 +731,7 @@ function createAppContainerMocks({
 test('application container exposes getTenantModels', async () => {
   const { databasePackage, servicesModule } = createAppContainerMocks();
 
-  const container = createApplicationContainer({
+  const container = await createApplicationContainer({
     masterConnection: { readyState: 1 },
     uri: 'mongodb://127.0.0.1:27017',
     databasePackage,
@@ -736,7 +745,7 @@ test('application container exposes getTenantModels', async () => {
 test('valid tenant ID resolves correct tenant models from trusted registry', async () => {
   const { calls, databasePackage, servicesModule } = createAppContainerMocks();
 
-  const container = createApplicationContainer({
+  const container = await createApplicationContainer({
     masterConnection: { readyState: 1 },
     uri: 'mongodb://127.0.0.1:27017',
     databasePackage,
@@ -763,7 +772,7 @@ test('unknown tenant ID fails closed with TENANT_NOT_FOUND', async () => {
     record: null,
   });
 
-  const container = createApplicationContainer({
+  const container = await createApplicationContainer({
     masterConnection: { readyState: 1 },
     uri: 'mongodb://127.0.0.1:27017',
     databasePackage,
@@ -785,7 +794,7 @@ test('inactive tenant ID fails closed with TENANT_INACTIVE', async () => {
     record: { ...activeRecord, status: 'suspended' },
   });
 
-  const container = createApplicationContainer({
+  const container = await createApplicationContainer({
     masterConnection: { readyState: 1 },
     uri: 'mongodb://127.0.0.1:27017',
     databasePackage,
@@ -813,7 +822,7 @@ test('tenant without an assigned database fails closed with TENANT_DATABASE_NOT_
     record: recordWithoutDb,
   });
 
-  const container = createApplicationContainer({
+  const container = await createApplicationContainer({
     masterConnection: { readyState: 1 },
     uri: 'mongodb://127.0.0.1:27017',
     databasePackage,
@@ -833,7 +842,7 @@ test('tenant without an assigned database fails closed with TENANT_DATABASE_NOT_
 test('invalid tenant ID fails closed with INVALID_TENANT_ID', async () => {
   const { databasePackage, servicesModule } = createAppContainerMocks();
 
-  const container = createApplicationContainer({
+  const container = await createApplicationContainer({
     masterConnection: { readyState: 1 },
     uri: 'mongodb://127.0.0.1:27017',
     databasePackage,
@@ -855,7 +864,7 @@ test('invalid tenant ID fails closed with INVALID_TENANT_ID', async () => {
 test('getTenantModels does not expose _internal.database through returned models', async () => {
   const { calls, databasePackage, servicesModule } = createAppContainerMocks();
 
-  const container = createApplicationContainer({
+  const container = await createApplicationContainer({
     masterConnection: { readyState: 1 },
     uri: 'mongodb://127.0.0.1:27017',
     databasePackage,
@@ -906,6 +915,18 @@ test('different tenant IDs resolve independently', async () => {
     createTenantAuthModelRegistry() {
       return { getModels: () => ({}) };
     },
+    createBillingTenantModelRegistry({ existingRegistry }) {
+      return {
+        async getModels(connection) {
+          const existing = await existingRegistry.getModels(connection);
+          return {
+            ...existing,
+            BillingAccountState: {},
+            Subscription: {},
+          };
+        },
+      };
+    },
     createTenantConnectionManager({ uri }) {
       return {};
     },
@@ -937,7 +958,7 @@ test('different tenant IDs resolve independently', async () => {
     },
   };
 
-  const container = createApplicationContainer({
+  const container = await createApplicationContainer({
     masterConnection: { readyState: 1 },
     uri: 'mongodb://127.0.0.1:27017',
     databasePackage,

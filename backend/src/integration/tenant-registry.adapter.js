@@ -26,6 +26,20 @@ const { validateAuthConfig } = require('../config/runtime');
 const { ServiceError } = require('../utils/service-error');
 const { createRbacRepositoryProvider } = require('../modules/rbac/repositories');
 
+const BILLING_ENV_KEYS = Object.freeze([
+  'BILLING_ENABLED',
+  'STRIPE_SECRET_KEY',
+  'STRIPE_WEBHOOK_SECRET',
+  'STRIPE_PRICE_ID',
+  'STRIPE_PORTAL_RETURN_URL',
+  'BILLING_SYNC_INTERVAL_MS',
+  'BILLING_MODE',
+]);
+
+function hasBillingEnv(env) {
+  return BILLING_ENV_KEYS.some(key => typeof env[key] === 'string' && env[key].trim().length > 0);
+}
+
 const OFFICIAL_DATABASE_RELATIVE_PATH = 'database/src/index.js';
 const OFFICIAL_DATABASE_PATH = path.resolve(
   __dirname,
@@ -45,6 +59,17 @@ const AUTH_STORAGE_PATH = path.resolve(__dirname, '..', 'modules', 'auth', 'stor
 
 const IDENTITY_FIELDS = Object.freeze(['id', 'slug', 'name', 'status']);
 const ACTIVE_STATUS = 'active';
+
+// Billing persistence policy defaults. Values match M2's verified test fixture
+// and M4's accepted ranges: leaseDurationMs 1000-3600000, maxAttempts 1-100,
+// baseRetryDelayMs/maxRetryDelayMs 1-86400000, maxClockSkewMs 1-30000.
+const BILLING_WEBHOOK_POLICY = Object.freeze({
+  leaseDurationMs: 60000,
+  maxAttempts: 5,
+  baseRetryDelayMs: 1000,
+  maxRetryDelayMs: 10000,
+});
+const BILLING_MAX_CLOCK_SKEW_MS = 30000;
 
 const INTEGRATION_CONTRACT = Object.freeze({
   officialDatabasePackage: Object.freeze({
@@ -405,7 +430,7 @@ function loadAuthStorageModule() {
   return module;
 }
 
-function buildApplicationContainer(params, onProviderCreated) {
+async function buildApplicationContainer(params, onProviderCreated) {
   if (params === null || typeof params !== 'object' || Array.isArray(params)) {
     throw applicationConfigurationError('Container configuration is required');
   }
@@ -478,9 +503,17 @@ function buildApplicationContainer(params, onProviderCreated) {
 
   let provider;
   try {
-    const modelRegistry = database.createTenantAuthModelRegistry();
-    if (!modelRegistry || typeof modelRegistry.getModels !== 'function') {
+    const authRegistry = database.createTenantAuthModelRegistry();
+    if (!authRegistry || typeof authRegistry.getModels !== 'function') {
       throw new Error('Tenant auth model registry must expose getModels(connection)');
+    }
+
+    // Compose billing tenant models additively onto the auth/RBAC registry so
+    // that provider.getTenantModels(tenant) exposes both existing and billing
+    // models. No existing model registration is replaced or lost.
+    const modelRegistry = database.createBillingTenantModelRegistry({ existingRegistry: authRegistry });
+    if (!modelRegistry || typeof modelRegistry.getModels !== 'function') {
+      throw new Error('Composite tenant model registry must expose getModels(connection)');
     }
 
     const connectionManager = database.createTenantConnectionManager({ uri });
@@ -636,14 +669,105 @@ function buildApplicationContainer(params, onProviderCreated) {
     return provider.getTenantModels(record);
   }
 
+  // ---- Billing persistence initialization (Member 2 + Member 4) ----
+  // Billing is opt-in: if no billing configuration is present, the container is
+  // built without billing services and existing routes fail safely (503).
+  // Initialization happens after services composition so that
+  // composed.permissionService is available.
+  let billingLifecycle = null;
+  let billingConfig;
+  let createBillingFn;
+
+  if (hasBillingEnv(process.env)) {
+    // Lazy-load the M2 billing module only when billing env vars are present.
+    // This keeps billing-disabled startup working even if the `stripe` package
+    // is not installed (Member 2-owned source requires it at module load time).
+    const billingModule = require('../modules/billing');
+    const { createBilling, loadBillingConfig } = billingModule;
+    createBillingFn = createBilling;
+
+    // loadBillingConfig throws BILLING_CONFIGURATION_ERROR for partial or
+    // invalid configuration. Do not catch it: the error must propagate so the
+    // application cannot report successful readiness with a broken billing
+    // setup. Billing is never silently disabled when configuration is present.
+    billingConfig = loadBillingConfig(process.env);
+  }
+
+  let billingRuntime;
+  if (billingConfig !== undefined) {
+    try {
+      const persistence = database.createBillingPersistence({
+        masterConnection,
+        livemode: billingConfig.live,
+        webhookPolicy: BILLING_WEBHOOK_POLICY,
+        maxClockSkewMs: BILLING_MAX_CLOCK_SKEW_MS,
+      });
+
+      // Initialize master billing indexes before the billing runtime becomes
+      // available. Index initialization failure must prevent billing exposure.
+      await persistence.initializeIndexes();
+
+      // Attach persistence to master before creating the billing store.
+      // M2's createBillingStore requires master.billingPersistence to be set.
+      master.billingPersistence = persistence;
+
+      const store = database.createBillingStore({
+        masterConnection,
+        master,
+        provider,
+      });
+
+      // Trusted tenant resolver: returns only { id, status }. Never exposes
+      // _internal database metadata. Rejects missing tenants via null return
+      // (M2's verifyTenant converts null to BILLING_FORBIDDEN). Database errors
+      // propagate from findById rather than being silently swallowed.
+      const resolveTenant = async (tenantId) => {
+        const record = await master.tenantRepository.findById({ tenantId });
+        if (!record) return null;
+        return { id: record.id, status: record.status };
+      };
+
+      billingRuntime = createBillingFn({
+        config: billingConfig,
+        store,
+        resolveTenant,
+        permissionService: composed.permissionService,
+        webhookIdempotencyRepository: persistence.webhookIdempotencyRepository,
+      });
+
+      billingLifecycle = {
+        start: billingRuntime.start,
+        stop: billingRuntime.stop,
+        runOnce: billingRuntime.runOnce,
+      };
+    } catch (error) {
+      // Billing persistence or service construction failed after configuration
+      // was valid. Do not silently disable billing: propagate the error so the
+      // application cannot report successful readiness with a partially
+      // initialized billing container.
+      throw error;
+    }
+  }
+
   if (!auth) {
-    return Object.freeze({
+    const containerWithoutBilling = {
       tenantService,
       getTenantModels,
       permissionService: composed.permissionService,
       roleService: composed.roleService,
       initializeTenantRbac: composed.initializeTenantRbac,
-    });
+    };
+
+    if (billingConfig !== undefined && billingRuntime) {
+      containerWithoutBilling.billingService = billingRuntime.services.billingService;
+      containerWithoutBilling.stripeService = billingRuntime.services.stripeService;
+      containerWithoutBilling.recordApiUsage = billingRuntime.services.recordApiUsage;
+    }
+
+    return {
+      container: Object.freeze(containerWithoutBilling),
+      billingLifecycle,
+    };
   }
 
   const authService = composed && composed.authService;
@@ -653,14 +777,25 @@ function buildApplicationContainer(params, onProviderCreated) {
     );
   }
 
-  return Object.freeze({
+  const containerWithBilling = {
     tenantService,
     authService,
     getTenantModels,
     permissionService: composed.permissionService,
     roleService: composed.roleService,
     initializeTenantRbac: composed.initializeTenantRbac,
-  });
+  };
+
+  if (billingConfig !== undefined && billingRuntime) {
+    containerWithBilling.billingService = billingRuntime.services.billingService;
+    containerWithBilling.stripeService = billingRuntime.services.stripeService;
+    containerWithBilling.recordApiUsage = billingRuntime.services.recordApiUsage;
+  }
+
+  return {
+    container: Object.freeze(containerWithBilling),
+    billingLifecycle,
+  };
 }
 
 /**
@@ -670,8 +805,9 @@ function buildApplicationContainer(params, onProviderCreated) {
  * is configured, authService. Providers, repositories, connections and
  * credentials stay inside this module.
  */
-function createApplicationContainer(params = {}) {
-  return buildApplicationContainer(params);
+async function createApplicationContainer(params = {}) {
+  const result = await buildApplicationContainer(params);
+  return result.container;
 }
 
 /**
@@ -701,6 +837,7 @@ function createRuntimeIntegrationLifecycle(params = {}) {
   let containerBuilt = false;
   let closing = false;
   let tenantConnectionsStopped = false;
+  let billingLifecycle = null;
 
   const getDatabase = () => {
     if (!loadedDatabase) {
@@ -720,12 +857,12 @@ function createRuntimeIntegrationLifecycle(params = {}) {
       return getDatabase().getMasterConnection();
     },
 
-    buildContainer({ masterConnection } = {}) {
+    async buildContainer({ masterConnection } = {}) {
       if (closing || containerBuilt || provider) {
         throw applicationConfigurationError('Runtime container initialization is unavailable');
       }
 
-      const container = buildApplicationContainer(
+      const result = await buildApplicationContainer(
         {
           masterConnection,
           uri: appConfig.mongoUri,
@@ -742,8 +879,15 @@ function createRuntimeIntegrationLifecycle(params = {}) {
         }
       );
 
+      const { container, billingLifecycle: lifecycle } = result;
+      billingLifecycle = lifecycle;
+
       containerBuilt = true;
       return container;
+    },
+
+    getBillingLifecycle() {
+      return billingLifecycle;
     },
 
     stopAcceptingTenantConnections() {

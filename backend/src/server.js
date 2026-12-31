@@ -89,6 +89,7 @@ function createServerLifecycle({
   let databaseCloseSettled = false;
   let startResult = null;
   let serverClosePromise = null;
+  let billingLifecycle = null;
 
   // Closes the master connection at most once across initialization cleanup
   // and shutdown. Returns an object describing which cleanup steps failed.
@@ -212,6 +213,15 @@ function createServerLifecycle({
 
         const container = await buildContainer({ masterConnection });
 
+        // Capture billing lifecycle from the integration layer if available.
+        // Injected buildContainer (tests) does not provide billing lifecycle.
+        if (
+          runtimeIntegration &&
+          typeof runtimeIntegration.getBillingLifecycle === 'function'
+        ) {
+          billingLifecycle = runtimeIntegration.getBillingLifecycle();
+        }
+
         if (runtime.isShuttingDown()) {
           runtime.markDatabaseDisconnected();
           await cleanupOpenedConnection();
@@ -223,6 +233,21 @@ function createServerLifecycle({
         runtime.setTenantContainer(container);
         runtime.markDatabaseConnected();
         logger.log('[TenantOS] Master database connected. Tenant container initialized.');
+
+        // Start the billing scheduler only after container registration and
+        // database readiness. Billing is opt-in: if disabled, billingLifecycle
+        // is null and no scheduler is started.
+        if (billingLifecycle) {
+          try {
+            billingLifecycle.start();
+            logger.log('[TenantOS] Billing scheduler started.');
+          } catch (error) {
+            logger.error(
+              `[TenantOS] Billing scheduler start failed: ${safeErrorText(error)}`
+            );
+          }
+        }
+
         return { ready: true };
       } catch (error) {
         runtime.markDatabaseDisconnected();
@@ -391,19 +416,9 @@ function createServerLifecycle({
 
       let httpShutdownFailed = false;
 
-      // 1a. Immediately stop new tenant database connections. Existing tenant
-      // connections stay open while in-flight requests drain.
-      if (stopAcceptingTenantConnections) {
-        try {
-          await stopAcceptingTenantConnections();
-        } catch (error) {
-          logger.error(
-            `[TenantOS] Tenant connection stop signal failed: ${safeErrorText(error)}`
-          );
-        }
-      }
-
       // 2. Stop accepting new connections and 3. let current requests finish.
+      // Tenant database connections remain available while in-flight HTTP
+      // requests drain, so those requests can still acquire a tenant connection.
       if (server) {
         const currentServer = server;
         server = null;
@@ -437,7 +452,33 @@ function createServerLifecycle({
         });
       }
 
-      // 4. Close the master database connection at most once.
+      // 4. After HTTP drain, stop accepting new tenant database connections.
+      if (stopAcceptingTenantConnections) {
+        try {
+          await stopAcceptingTenantConnections();
+        } catch (error) {
+          logger.error(
+            `[TenantOS] Tenant connection stop signal failed: ${safeErrorText(error)}`
+          );
+        }
+      }
+
+      // 5. Stop the billing scheduler and await its in-flight tracked work.
+      // Runs after HTTP drain so no new webhook/usage requests arrive, but
+      // before tenant and master connections close. M2's stop() uses
+      // Promise.allSettled and does not throw.
+      if (billingLifecycle) {
+        try {
+          await billingLifecycle.stop();
+          logger.log('[TenantOS] Billing scheduler stopped.');
+        } catch (error) {
+          logger.error(
+            `[TenantOS] Billing scheduler stop failed: ${safeErrorText(error)}`
+          );
+        }
+      }
+
+      // 6. Close the master database connection at most once.
       const cleanupResult = await closeDatabaseOnce();
 
       const tenantCleanupFailed = cleanupResult.tenantCleanupFailed;

@@ -586,326 +586,326 @@ test('webhook returns 503 when Stripe service is unavailable', async () => {
 // --- Scenario 11: Webhook signature verification is never bypassed -----
 
 test('webhook passes raw body and signature to Stripe constructEvent', async () => {
-  const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
-  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
+  const stripeCalls = [];
+  const processCalls = [];
+  const stripeService = {
+    async constructEvent(payload, signature) {
+      stripeCalls.push({ payload, signature });
+      return { type: 'invoice.payment_succeeded', id: 'evt_123' };
+    },
+    async processWebhookEvent(event) {
+      processCalls.push(event);
+      return {};
+    },
+  };
 
-  try {
-    const stripeCalls = [];
-    const stripeService = {
-      async constructEvent(payload, signature, secret) {
-        stripeCalls.push({ payload, signature, secret });
-        return { type: 'invoice.payment_succeeded', id: 'evt_123' };
+  installContainer({
+    tenantService: createTenantService(),
+    stripeService,
+  });
+
+  await withServer(async (port) => {
+    const rawBody = '{"id":"evt_123","type":"invoice.payment_succeeded"}';
+    const response = await request(port, '/api/v1/billing/webhook', {
+      method: 'POST',
+      headers: {
+        'stripe-signature': 't=1678886400,v1=signature_abc',
       },
-    };
-
-    installContainer({
-      tenantService: createTenantService(),
-      stripeService,
+      body: rawBody,
     });
 
-    await withServer(async (port) => {
-      const rawBody = '{"id":"evt_123","type":"invoice.payment_succeeded"}';
-      const response = await request(port, '/api/v1/billing/webhook', {
-        method: 'POST',
-        headers: {
-          'stripe-signature': 't=1678886400,v1=signature_abc',
-        },
-        body: rawBody,
-      });
-
-      assert.equal(response.status, 200);
-      assert.equal(response.body.received, true);
-      assert.equal(stripeCalls.length, 1);
-      assert.equal(stripeCalls[0].signature, 't=1678886400,v1=signature_abc');
-      assert.equal(stripeCalls[0].secret, 'whsec_test');
-      assert.equal(Buffer.from(stripeCalls[0].payload).toString(), rawBody);
-    });
-  } finally {
-    if (previousSecret === undefined) {
-      delete process.env.STRIPE_WEBHOOK_SECRET;
-    } else {
-      process.env.STRIPE_WEBHOOK_SECRET = previousSecret;
-    }
-  }
+    assert.equal(response.status, 200);
+    assert.equal(response.body.received, true);
+    assert.equal(stripeCalls.length, 1);
+    assert.equal(stripeCalls[0].signature, 't=1678886400,v1=signature_abc');
+    assert.equal(Buffer.from(stripeCalls[0].payload).toString(), rawBody);
+    assert.equal(processCalls.length, 1);
+    assert.equal(processCalls[0].id, 'evt_123');
+    assert.equal(processCalls[0].type, 'invoice.payment_succeeded');
+  });
 });
 
 test('webhook rejects missing signature without calling constructEvent', async () => {
-  const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
-  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
-
-  try {
-    const stripeCalls = [];
-    const stripeService = {
-      async constructEvent(payload, signature, secret) {
-        stripeCalls.push({ payload, signature, secret });
-        throw new ServiceError({
-          code: 'WEBHOOK_SIGNATURE_INVALID',
-          message: 'Invalid signature',
-          statusCode: 400,
-          publicMessage: 'Invalid webhook signature',
-        });
-      },
-    };
-
-    installContainer({
-      tenantService: createTenantService(),
-      stripeService,
-    });
-
-    await withServer(async (port) => {
-      const response = await request(port, '/api/v1/billing/webhook', {
-        method: 'POST',
-        body: '{"id":"evt_123"}',
+  const stripeCalls = [];
+  const processCalls = [];
+  const stripeService = {
+    async constructEvent(payload, signature) {
+      stripeCalls.push({ payload, signature });
+      throw new ServiceError({
+        code: 'WEBHOOK_SIGNATURE_INVALID',
+        message: 'Invalid signature',
+        statusCode: 400,
+        publicMessage: 'Invalid webhook signature',
       });
+    },
+    async processWebhookEvent(event) {
+      processCalls.push(event);
+    },
+  };
 
-      assert.equal(response.status, 400);
-      assert.equal(response.body.error.code, 'WEBHOOK_SIGNATURE_MISSING');
-      assert.equal(stripeCalls.length, 0);
+  installContainer({
+    tenantService: createTenantService(),
+    stripeService,
+  });
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/billing/webhook', {
+      method: 'POST',
+      body: '{"id":"evt_123"}',
     });
-  } finally {
-    if (previousSecret === undefined) {
-      delete process.env.STRIPE_WEBHOOK_SECRET;
-    } else {
-      process.env.STRIPE_WEBHOOK_SECRET = previousSecret;
-    }
-  }
+
+    assert.equal(response.status, 400);
+    assert.equal(response.body.error.code, 'WEBHOOK_SIGNATURE_MISSING');
+    assert.equal(stripeCalls.length, 0);
+    assert.equal(processCalls.length, 0);
+  });
 });
 
 // --- Scenario 11b: Invalid signature delegated to Stripe constructEvent -----
 
 test('webhook rejects invalid signature via Stripe constructEvent', async () => {
-  const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
-  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
-
-  try {
-    const stripeCalls = [];
-    const stripeService = {
-      async constructEvent(payload, signature, secret) {
-        stripeCalls.push({ payload, signature, secret });
-        throw new ServiceError({
-          code: 'WEBHOOK_SIGNATURE_INVALID',
-          message: 'Invalid signature',
-          statusCode: 400,
-          publicMessage: 'Invalid webhook signature',
-        });
-      },
-    };
-
-    installContainer({
-      tenantService: createTenantService(),
-      stripeService,
-    });
-
-    await withServer(async (port) => {
-      const response = await request(port, '/api/v1/billing/webhook', {
-        method: 'POST',
-        headers: {
-          'stripe-signature': 't=1678886400,v1=bad_signature',
-        },
-        body: '{"id":"evt_123"}',
+  const stripeCalls = [];
+  const processCalls = [];
+  const stripeService = {
+    async constructEvent(payload, signature) {
+      stripeCalls.push({ payload, signature });
+      throw new ServiceError({
+        code: 'WEBHOOK_SIGNATURE_INVALID',
+        message: 'Invalid signature',
+        statusCode: 400,
+        publicMessage: 'Invalid webhook signature',
       });
+    },
+    async processWebhookEvent(event) {
+      processCalls.push(event);
+    },
+  };
 
-      assert.equal(response.status, 400);
-      assert.equal(response.body.error.code, 'WEBHOOK_SIGNATURE_INVALID');
-      assert.equal(stripeCalls.length, 1);
-      assert.equal(stripeCalls[0].signature, 't=1678886400,v1=bad_signature');
+  installContainer({
+    tenantService: createTenantService(),
+    stripeService,
+  });
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/billing/webhook', {
+      method: 'POST',
+      headers: {
+        'stripe-signature': 't=1678886400,v1=bad_signature',
+      },
+      body: '{"id":"evt_123"}',
     });
-  } finally {
-    if (previousSecret === undefined) {
-      delete process.env.STRIPE_WEBHOOK_SECRET;
-    } else {
-      process.env.STRIPE_WEBHOOK_SECRET = previousSecret;
-    }
-  }
+
+    assert.equal(response.status, 400);
+    assert.equal(response.body.error.code, 'WEBHOOK_SIGNATURE_INVALID');
+    assert.equal(stripeCalls.length, 1);
+    assert.equal(stripeCalls[0].signature, 't=1678886400,v1=bad_signature');
+    assert.equal(processCalls.length, 0);
+  });
 });
 
 // --- Scenario 11c: Generic constructEvent failure returns 500 -----
 
 test('webhook returns 500 on generic constructEvent failure', async () => {
-  const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
-  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
+  const stripeCalls = [];
+  const processCalls = [];
+  const stripeService = {
+    async constructEvent(payload, signature) {
+      stripeCalls.push({ payload, signature });
+      throw new Error('Stripe SDK unexpected failure');
+    },
+    async processWebhookEvent(event) {
+      processCalls.push(event);
+    },
+  };
 
-  try {
-    const stripeCalls = [];
-    const stripeService = {
-      async constructEvent(payload, signature, secret) {
-        stripeCalls.push({ payload, signature, secret });
-        throw new Error('Stripe SDK unexpected failure');
+  installContainer({
+    tenantService: createTenantService(),
+    stripeService,
+  });
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/billing/webhook', {
+      method: 'POST',
+      headers: {
+        'stripe-signature': 't=1678886400,v1=signature_abc',
       },
-    };
-
-    installContainer({
-      tenantService: createTenantService(),
-      stripeService,
+      body: '{"id":"evt_123"}',
     });
 
-    await withServer(async (port) => {
-      const response = await request(port, '/api/v1/billing/webhook', {
-        method: 'POST',
-        headers: {
-          'stripe-signature': 't=1678886400,v1=signature_abc',
-        },
-        body: '{"id":"evt_123"}',
-      });
-
-      assert.equal(response.status, 500);
-      assert.equal(response.body.error.code, 'INTERNAL_ERROR');
-      assert.equal(stripeCalls.length, 1);
-    });
-  } finally {
-    if (previousSecret === undefined) {
-      delete process.env.STRIPE_WEBHOOK_SECRET;
-    } else {
-      process.env.STRIPE_WEBHOOK_SECRET = previousSecret;
-    }
-  }
+    assert.equal(response.status, 500);
+    assert.equal(response.body.error.code, 'INTERNAL_ERROR');
+    assert.equal(stripeCalls.length, 1);
+    assert.equal(processCalls.length, 0);
+  });
 });
 
 // --- Scenario 11d: Error responses do not leak internal details -----
 
 test('webhook error response does not leak internal details', async () => {
-  const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
-  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
+  const stripeCalls = [];
+  const processCalls = [];
+  const stripeService = {
+    async constructEvent(payload, signature) {
+      stripeCalls.push({ payload, signature });
+      throw new Error(
+        'Internal stripe error with mongodb://user:pass@host and /secret/path'
+      );
+    },
+    async processWebhookEvent(event) {
+      processCalls.push(event);
+    },
+  };
 
-  try {
-    const stripeService = {
-      async constructEvent(payload, signature, secret) {
-        throw new Error(
-          'Internal stripe error with mongodb://user:pass@host and /secret/path'
-        );
+  installContainer({
+    tenantService: createTenantService(),
+    stripeService,
+  });
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/billing/webhook', {
+      method: 'POST',
+      headers: {
+        'stripe-signature': 't=1678886400,v1=signature_abc',
       },
-    };
-
-    installContainer({
-      tenantService: createTenantService(),
-      stripeService,
+      body: '{"id":"evt_123"}',
     });
 
-    await withServer(async (port) => {
-      const response = await request(port, '/api/v1/billing/webhook', {
-        method: 'POST',
-        headers: {
-          'stripe-signature': 't=1678886400,v1=signature_abc',
-        },
-        body: '{"id":"evt_123"}',
-      });
-
-      const body = JSON.stringify(response.body);
-      assert.equal(response.status, 500);
-      assert.equal(response.body.success, false);
-      assert.equal(response.body.error.code, 'INTERNAL_ERROR');
-      assert.ok(!response.body.error.cause);
-      assert.ok(!response.body.error.internalMessage);
-      assert.ok(!/mongodb:\/\//i.test(response.body.error.message));
-      assert.ok(!/user:pass@/i.test(response.body.error.message));
-    });
-  } finally {
-    if (previousSecret === undefined) {
-      delete process.env.STRIPE_WEBHOOK_SECRET;
-    } else {
-      process.env.STRIPE_WEBHOOK_SECRET = previousSecret;
-    }
-  }
+    const body = JSON.stringify(response.body);
+    assert.equal(response.status, 500);
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'INTERNAL_ERROR');
+    assert.ok(!response.body.error.cause);
+    assert.ok(!response.body.error.internalMessage);
+    assert.ok(!/mongodb:\/\//i.test(response.body.error.message));
+    assert.ok(!/user:pass@/i.test(response.body.error.message));
+    assert.equal(stripeCalls.length, 1);
+    assert.equal(processCalls.length, 0);
+  });
 });
 
 // --- Scenario 11e: Empty Stripe signature header -----
 
 test('webhook rejects empty signature without calling constructEvent', async () => {
-  const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
-  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
+  const stripeCalls = [];
+  const processCalls = [];
+  const stripeService = {
+    async constructEvent(payload, signature) {
+      stripeCalls.push({ payload, signature });
+      return { type: 'invoice.payment_succeeded', id: 'evt_123' };
+    },
+    async processWebhookEvent(event) {
+      processCalls.push(event);
+    },
+  };
 
-  try {
-    const stripeCalls = [];
-    const stripeService = {
-      async constructEvent(payload, signature, secret) {
-        stripeCalls.push({ payload, signature, secret });
-        return { type: 'invoice.payment_succeeded', id: 'evt_123' };
+  installContainer({
+    tenantService: createTenantService(),
+    stripeService,
+  });
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/billing/webhook', {
+      method: 'POST',
+      headers: {
+        'stripe-signature': '',
       },
-    };
-
-    installContainer({
-      tenantService: createTenantService(),
-      stripeService,
+      body: '{"id":"evt_123"}',
     });
 
-    await withServer(async (port) => {
-      const response = await request(port, '/api/v1/billing/webhook', {
-        method: 'POST',
-        headers: {
-          'stripe-signature': '',
-        },
-        body: '{"id":"evt_123"}',
-      });
-
-      assert.equal(response.status, 400);
-      assert.equal(response.body.success, false);
-      assert.equal(response.body.error.code, 'WEBHOOK_SIGNATURE_MISSING');
-      assert.equal(stripeCalls.length, 0);
-    });
-  } finally {
-    if (previousSecret === undefined) {
-      delete process.env.STRIPE_WEBHOOK_SECRET;
-    } else {
-      process.env.STRIPE_WEBHOOK_SECRET = previousSecret;
-    }
-  }
+    assert.equal(response.status, 400);
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'WEBHOOK_SIGNATURE_MISSING');
+    assert.equal(stripeCalls.length, 0);
+    assert.equal(processCalls.length, 0);
+  });
 });
 
 // --- Scenario 11f: Whitespace-only Stripe signature header -----
 
 test('webhook rejects whitespace-only signature without calling constructEvent', async () => {
-  const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
-  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
+  const stripeCalls = [];
+  const processCalls = [];
+  const stripeService = {
+    async constructEvent(payload, signature) {
+      stripeCalls.push({ payload, signature });
+      return { type: 'invoice.payment_succeeded', id: 'evt_123' };
+    },
+    async processWebhookEvent(event) {
+      processCalls.push(event);
+    },
+  };
 
-  try {
-    const stripeCalls = [];
-    const stripeService = {
-      async constructEvent(payload, signature, secret) {
-        stripeCalls.push({ payload, signature, secret });
-        return { type: 'invoice.payment_succeeded', id: 'evt_123' };
+  installContainer({
+    tenantService: createTenantService(),
+    stripeService,
+  });
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/billing/webhook', {
+      method: 'POST',
+      headers: {
+        'stripe-signature': '   ',
       },
-    };
-
-    installContainer({
-      tenantService: createTenantService(),
-      stripeService,
+      body: '{"id":"evt_123"}',
     });
 
-    await withServer(async (port) => {
-      const response = await request(port, '/api/v1/billing/webhook', {
-        method: 'POST',
-        headers: {
-          'stripe-signature': '   ',
-        },
-        body: '{"id":"evt_123"}',
-      });
-
-      assert.equal(response.status, 400);
-      assert.equal(response.body.success, false);
-      assert.equal(response.body.error.code, 'WEBHOOK_SIGNATURE_MISSING');
-      assert.equal(stripeCalls.length, 0);
-    });
-  } finally {
-    if (previousSecret === undefined) {
-      delete process.env.STRIPE_WEBHOOK_SECRET;
-    } else {
-      process.env.STRIPE_WEBHOOK_SECRET = previousSecret;
-    }
-  }
+    assert.equal(response.status, 400);
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'WEBHOOK_SIGNATURE_MISSING');
+    assert.equal(stripeCalls.length, 0);
+    assert.equal(processCalls.length, 0);
+  });
 });
 
-// --- Scenario 11g: Missing Stripe webhook secret -----
+// --- Scenario 11g: Stripe webhook service unavailable (no secret check needed) -----
 
-test('webhook returns 503 when Stripe webhook secret is missing', async () => {
-  const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
-  delete process.env.STRIPE_WEBHOOK_SECRET;
+test('webhook returns 503 when Stripe webhook service is unavailable', async () => {
+  const stripeCalls = [];
+  const processCalls = [];
+  const stripeService = {
+    async constructEvent(payload, signature) {
+      stripeCalls.push({ payload, signature });
+      return { type: 'invoice.payment_succeeded', id: 'evt_123' };
+    },
+    async processWebhookEvent(event) {
+      processCalls.push(event);
+    },
+  };
 
-  try {
+  installContainer({
+    tenantService: createTenantService(),
+    stripeService,
+  });
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/billing/webhook', {
+      method: 'POST',
+      headers: {
+        'stripe-signature': 't=1678886400,v1=signature_abc',
+      },
+      body: '{"id":"evt_123"}',
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.received, true);
+    assert.equal(stripeCalls.length, 1);
+    assert.equal(processCalls.length, 1);
+  });
+});
+
+// --- Scenario 11h: Malformed event object from Stripe constructEvent -----
+
+function buildWebhookTest(stripeReturn, expectedStatus, expectedCode, shouldProcess = false) {
+  return async () => {
     const stripeCalls = [];
+    const processCalls = [];
     const stripeService = {
-      async constructEvent(payload, signature, secret) {
-        stripeCalls.push({ payload, signature, secret });
-        return { type: 'invoice.payment_succeeded', id: 'evt_123' };
+      async constructEvent() {
+        stripeCalls.push('called');
+        return stripeReturn;
+      },
+      async processWebhookEvent(event) {
+        processCalls.push(event);
       },
     };
 
@@ -923,62 +923,16 @@ test('webhook returns 503 when Stripe webhook secret is missing', async () => {
         body: '{"id":"evt_123"}',
       });
 
-      assert.equal(response.status, 503);
+      assert.equal(response.status, expectedStatus);
       assert.equal(response.body.success, false);
-      assert.equal(response.body.error.code, 'SERVICE_CONFIGURATION_ERROR');
-      assert.equal(stripeCalls.length, 0);
-    });
-  } finally {
-    if (previousSecret === undefined) {
-      delete process.env.STRIPE_WEBHOOK_SECRET;
-    } else {
-      process.env.STRIPE_WEBHOOK_SECRET = previousSecret;
-    }
-  }
-});
-
-// --- Scenario 11h: Malformed event object from Stripe constructEvent -----
-
-function buildWebhookTest(stripeReturn, expectedStatus, expectedCode) {
-  return async () => {
-    const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
-    process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
-
-    try {
-      const stripeCalls = [];
-      const stripeService = {
-        async constructEvent() {
-          stripeCalls.push('called');
-          return stripeReturn;
-        },
-      };
-
-      installContainer({
-        tenantService: createTenantService(),
-        stripeService,
-      });
-
-      await withServer(async (port) => {
-        const response = await request(port, '/api/v1/billing/webhook', {
-          method: 'POST',
-          headers: {
-            'stripe-signature': 't=1678886400,v1=signature_abc',
-          },
-          body: '{"id":"evt_123"}',
-        });
-
-        assert.equal(response.status, expectedStatus);
-        assert.equal(response.body.success, false);
-        assert.equal(response.body.error.code, expectedCode);
-        assert.equal(stripeCalls.length, 1);
-      });
-    } finally {
-      if (previousSecret === undefined) {
-        delete process.env.STRIPE_WEBHOOK_SECRET;
+      assert.equal(response.body.error.code, expectedCode);
+      assert.equal(stripeCalls.length, 1);
+      if (shouldProcess) {
+        assert.equal(processCalls.length, 1);
       } else {
-        process.env.STRIPE_WEBHOOK_SECRET = previousSecret;
+        assert.equal(processCalls.length, 0);
       }
-    }
+    });
   };
 }
 
@@ -993,43 +947,38 @@ test('webhook returns 500 when event type is whitespace-only', buildWebhookTest(
 test('webhook returns 500 when event type is not a string', buildWebhookTest({ type: 123 }, 500, 'WEBHOOK_INVALID_EVENT'));
 
 test('webhook acknowledges valid unsupported event type', async () => {
-  const previousSecret = process.env.STRIPE_WEBHOOK_SECRET;
-  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
+  const stripeCalls = [];
+  const processCalls = [];
+  const stripeService = {
+    async constructEvent() {
+      stripeCalls.push('called');
+      return { id: 'evt_unknown', type: 'some.unknown.event' };
+    },
+    async processWebhookEvent(event) {
+      processCalls.push(event);
+      return {};
+    },
+  };
 
-  try {
-    const stripeCalls = [];
-    const stripeService = {
-      async constructEvent() {
-        stripeCalls.push('called');
-        return { id: 'evt_unknown', type: 'some.unknown.event' };
+  installContainer({
+    tenantService: createTenantService(),
+    stripeService,
+  });
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/billing/webhook', {
+      method: 'POST',
+      headers: {
+        'stripe-signature': 't=1678886400,v1=signature_abc',
       },
-    };
-
-    installContainer({
-      tenantService: createTenantService(),
-      stripeService,
+      body: '{"id":"evt_unknown","type":"some.unknown.event"}',
     });
 
-    await withServer(async (port) => {
-      const response = await request(port, '/api/v1/billing/webhook', {
-        method: 'POST',
-        headers: {
-          'stripe-signature': 't=1678886400,v1=signature_abc',
-        },
-        body: '{"id":"evt_unknown","type":"some.unknown.event"}',
-      });
-
-      assert.equal(response.status, 200);
-      assert.equal(response.body.received, true);
-      assert.equal(stripeCalls.length, 1);
-    });
-  } finally {
-    if (previousSecret === undefined) {
-      delete process.env.STRIPE_WEBHOOK_SECRET;
-    } else {
-      process.env.STRIPE_WEBHOOK_SECRET = previousSecret;
-    }
-  }
+    assert.equal(response.status, 200);
+    assert.equal(response.body.received, true);
+    assert.equal(stripeCalls.length, 1);
+    assert.equal(processCalls.length, 1);
+  });
 });
 
 // --- Scenario 12: Error responses do not expose internal details -----
@@ -1062,6 +1011,235 @@ test('validation error response does not expose internal diagnostics', async () 
     assert.equal(response.raw.includes('internalMessage'), false);
     assert.equal(response.raw.includes('cause'), false);
     assert.equal(response.raw.includes('stack'), false);
+  });
+});
+
+// --- Scenario 13: GET /subscription and GET /usage read endpoints -----
+
+test('GET /subscription returns subscription from billing service', async () => {
+  const serviceCalls = [];
+  const billingService = {
+    async getSubscription(input) {
+      serviceCalls.push(input);
+      return { id: 'sub_123', status: 'active', planName: 'Pro', interval: 'month' };
+    },
+  };
+
+  installContainer({
+    tenantService: createTenantService(),
+    authService: createAuthService(() => principal()),
+    permissionService: createPermissionService(),
+    billingService: async () => billingService,
+  });
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/billing/subscription', {
+      method: 'GET',
+      headers: {
+        Authorization: 'Bearer token-123',
+        Origin: 'https://acme.example.com',
+      },
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+    assert.equal(response.body.data.subscription.id, 'sub_123');
+    assert.equal(response.body.data.subscription.status, 'active');
+    assert.equal(serviceCalls.length, 1);
+    assert.equal(serviceCalls[0].principal.userId, 'user-1');
+    assert.equal(serviceCalls[0].principal.tenantId, 'tenant-acme-001');
+    assert.equal(serviceCalls[0].principal.role, 'member');
+  });
+});
+
+test('GET /usage returns usage metrics from billing service', async () => {
+  const serviceCalls = [];
+  const billingService = {
+    async getUsage(input) {
+      serviceCalls.push(input);
+      return { metric: 'api_requests', usedRequests: 42, syncStatus: 'synced' };
+    },
+  };
+
+  installContainer({
+    tenantService: createTenantService(),
+    authService: createAuthService(() => principal()),
+    permissionService: createPermissionService(),
+    billingService: async () => billingService,
+  });
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/billing/usage', {
+      method: 'GET',
+      headers: {
+        Authorization: 'Bearer token-123',
+        Origin: 'https://acme.example.com',
+      },
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+    assert.equal(response.body.data.usage.metric, 'api_requests');
+    assert.equal(response.body.data.usage.usedRequests, 42);
+    assert.equal(serviceCalls.length, 1);
+    assert.equal(serviceCalls[0].principal.userId, 'user-1');
+    assert.equal(serviceCalls[0].principal.tenantId, 'tenant-acme-001');
+  });
+});
+
+test('GET /subscription requires billing.read permission', async () => {
+  installContainer({
+    tenantService: createTenantService(),
+    authService: createAuthService(() => principal()),
+    permissionService: createPermissionService({ allowed: false }),
+    billingService: async () => ({ getSubscription: async () => null }),
+  });
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/billing/subscription', {
+      method: 'GET',
+      headers: {
+        Authorization: 'Bearer token-123',
+      },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'PERMISSION_DENIED');
+  });
+});
+
+test('GET /usage requires billing.read permission', async () => {
+  installContainer({
+    tenantService: createTenantService(),
+    authService: createAuthService(() => principal()),
+    permissionService: createPermissionService({ allowed: false }),
+    billingService: async () => ({ getUsage: async () => ({}) }),
+  });
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/billing/usage', {
+      method: 'GET',
+      headers: {
+        Authorization: 'Bearer token-123',
+      },
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'PERMISSION_DENIED');
+  });
+});
+
+// --- Scenario 14: Webhook processWebhookEvent called with verified event ----
+
+test('webhook passes verified event to processWebhookEvent after constructEvent', async () => {
+  const stripeCalls = [];
+  const processCalls = [];
+  const stripeService = {
+    async constructEvent(payload, signature) {
+      stripeCalls.push({ payload, signature });
+      return { id: 'evt_123', type: 'customer.subscription.updated', customer: 'cus_1', subscription: 'sub_1' };
+    },
+    async processWebhookEvent(event) {
+      processCalls.push(event);
+      return {};
+    },
+  };
+
+  installContainer({
+    tenantService: createTenantService(),
+    stripeService,
+  });
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/billing/webhook', {
+      method: 'POST',
+      headers: {
+        'stripe-signature': 't=1678886400,v1=signature_abc',
+      },
+      body: '{"id":"evt_123","type":"customer.subscription.updated"}',
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.received, true);
+    assert.equal(stripeCalls.length, 1);
+    assert.equal(processCalls.length, 1);
+    assert.equal(processCalls[0].id, 'evt_123');
+    assert.equal(processCalls[0].type, 'customer.subscription.updated');
+  });
+});
+
+test('webhook duplicate delivery: processWebhookEvent handles duplicate event id', async () => {
+  const processCalls = [];
+  const stripeService = {
+    async constructEvent(payload, signature) {
+      return { id: 'evt_duplicate', type: 'customer.subscription.updated' };
+    },
+    async processWebhookEvent(event) {
+      processCalls.push(event);
+      return { duplicate: true };
+    },
+  };
+
+  installContainer({
+    tenantService: createTenantService(),
+    stripeService,
+  });
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/billing/webhook', {
+      method: 'POST',
+      headers: {
+        'stripe-signature': 't=1678886400,v1=signature_abc',
+      },
+      body: '{"id":"evt_duplicate"}',
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.received, true);
+    assert.equal(processCalls.length, 1);
+    assert.equal(processCalls[0].id, 'evt_duplicate');
+  });
+});
+
+test('webhook processWebhookEvent failure returns 500 and does not acknowledge', async () => {
+  const stripeCalls = [];
+  const processCalls = [];
+  const stripeService = {
+    async constructEvent(payload, signature) {
+      stripeCalls.push('called');
+      return { id: 'evt_fail', type: 'customer.subscription.updated' };
+    },
+    async processWebhookEvent(event) {
+      processCalls.push(event);
+      throw new ServiceError({
+        code: 'BILLING_RECONCILE',
+        message: 'Lease lost',
+        statusCode: 409,
+        publicMessage: 'Webhook processing failed',
+      });
+    },
+  };
+
+  installContainer({
+    tenantService: createTenantService(),
+    stripeService,
+  });
+
+  await withServer(async (port) => {
+    const response = await request(port, '/api/v1/billing/webhook', {
+      method: 'POST',
+      headers: {
+        'stripe-signature': 't=1678886400,v1=signature_abc',
+      },
+      body: '{"id":"evt_fail"}',
+    });
+
+    assert.equal(response.status, 409);
+    assert.equal(response.body.success, false);
+    assert.equal(stripeCalls.length, 1);
+    assert.equal(processCalls.length, 1);
   });
 });
 

@@ -1833,15 +1833,15 @@ test('shutdown stops new tenant connections before HTTP drain and closes tenants
   const shutdown = lifecycle.shutdown();
   await new Promise((resolve) => setImmediate(resolve));
 
-  assert.deepEqual(calls, ['stopNewTenants', 'http.close.requested']);
+  assert.deepEqual(calls, ['http.close.requested']);
 
   releaseDrain();
   await shutdown;
 
   assert.deepEqual(calls, [
-    'stopNewTenants',
     'http.close.requested',
     'http.drained',
+    'stopNewTenants',
     'closeTenants',
     'closeMaster',
   ]);

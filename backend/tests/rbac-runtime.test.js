@@ -26,6 +26,7 @@ function makeDatabasePackage({ tenantRecord = record, tenantIdOverride = tenantI
     ],
     createMasterDatabaseProvider: () => master,
     createTenantAuthModelRegistry: () => ({ getModels: () => Object.entries(models).map(([name]) => ({ name })) }),
+    createBillingTenantModelRegistry: ({ existingRegistry }) => existingRegistry,
     createTenantConnectionManager: () => ({}),
     createTenantDatabaseProvider: ({ modelRegistry }) => ({
       getTenantModels(rec) {
@@ -76,7 +77,7 @@ test.after(() => {
 
 test('createApplicationContainer exposes frozen permissionService and roleService', async () => {
   const { database } = makeDatabasePackage();
-  const container = createApplicationContainer({
+  const container = await createApplicationContainer({
     masterConnection: { readyState: 1 },
     uri: 'mongodb://127.0.0.1:27017/db',
     databasePackage: database,
@@ -105,11 +106,11 @@ test('createApplicationContainer exposes frozen permissionService and roleServic
   assert.deepEqual(result, { allowed: true });
 });
 
-test('createApplicationContainer rejects database package missing RBAC factories', () => {
+test('createApplicationContainer rejects database package missing RBAC factories', async () => {
   const { database } = makeDatabasePackage();
   delete database.createRoleRepository;
 
-  assert.throws(() => createApplicationContainer({
+  await assert.rejects(async () => await createApplicationContainer({
     masterConnection: { readyState: 1 },
     uri: 'mongodb://127.0.0.1:27017/db',
     databasePackage: database,
@@ -322,7 +323,7 @@ test('createApplicationContainer exposes initializeTenantRbac when RBAC factorie
     return { ok: true, data: { permissions: 20, roles: 5, associations: 20, createdPermissions: 0, createdRoles: 0, createdAssociations: 0 } };
   };
 
-  const container = createApplicationContainer({
+  const container = await createApplicationContainer({
     masterConnection: { readyState: 1 },
     uri: 'mongodb://127.0.0.1:27017/db',
     databasePackage: database,

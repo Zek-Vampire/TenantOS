@@ -186,6 +186,19 @@ function createFakeDatabasePackage({ calls = [], closeAllError = null } = {}) {
         },
       };
     },
+    createBillingTenantModelRegistry({ existingRegistry }) {
+      calls.push(['createBillingTenantModelRegistry']);
+      return {
+        async getModels(connection) {
+          const existing = await existingRegistry.getModels(connection);
+          return {
+            ...existing,
+            BillingAccountState: { modelName: 'BillingAccountState' },
+            Subscription: { modelName: 'Subscription' },
+          };
+        },
+      };
+    },
     createTenantConnectionManager({ uri }) {
       calls.push(['createTenantConnectionManager', uri]);
       let acceptingNewConnections = true;
@@ -263,8 +276,8 @@ function createFakeDatabasePackage({ calls = [], closeAllError = null } = {}) {
   return { databasePackage, calls, masterConnection };
 }
 
-function buildContainer(fake, authConfig = AUTH_CONFIG) {
-  return createApplicationContainer({
+async function buildContainer(fake, authConfig = AUTH_CONFIG) {
+  return await createApplicationContainer({
     masterConnection: fake.masterConnection,
     uri: MASTER_URI,
     databasePackage: fake.databasePackage,
@@ -275,7 +288,7 @@ function buildContainer(fake, authConfig = AUTH_CONFIG) {
 
 test('runtime container is frozen, exposes only services, and composes providers in order', async () => {
   const fake = createFakeDatabasePackage();
-  const container = buildContainer(fake);
+  const container = await buildContainer(fake);
 
   assert.equal(Object.isFrozen(container), true);
   assert.deepEqual(Object.keys(container).sort(), ['authService', 'getTenantModels', 'initializeTenantRbac', 'permissionService', 'roleService', 'tenantService']);
@@ -332,7 +345,7 @@ test('runtime container is frozen, exposes only services, and composes providers
 
 test('runtime exposed authService.authenticateAccessToken is callable and rejects bad tokens safely', async () => {
   const fake = createFakeDatabasePackage();
-  const container = buildContainer(fake);
+  const container = await buildContainer(fake);
 
   assert.equal(typeof container.authService.authenticateAccessToken, 'function');
 
@@ -351,12 +364,12 @@ test('runtime exposed authService.authenticateAccessToken is callable and reject
   );
 });
 
-test('malformed authentication configuration fails safely before any provider is created', () => {
+test('malformed authentication configuration fails safely before any provider is created', async () => {
   const fake = createFakeDatabasePackage();
   const badSecret = 'short-secret-value';
 
-  assert.throws(
-    () => buildContainer(fake, { ...AUTH_CONFIG, secret: badSecret }),
+  await assert.rejects(
+    async () => await buildContainer(fake, { ...AUTH_CONFIG, secret: badSecret }),
     (error) => {
       assert.ok(error instanceof ServiceError);
       assert.equal(error.code, 'AUTH_CONFIGURATION_ERROR');
@@ -371,7 +384,7 @@ test('malformed authentication configuration fails safely before any provider is
   assert.deepEqual(fake.calls, []);
 });
 
-test('production requires authentication configuration when the container is built', () => {
+test('production requires authentication configuration when the container is built', async () => {
   const fake = createFakeDatabasePackage();
   const appConfig = runtimeConfig({ isProduction: true, auth: undefined });
   const integration = createRuntimeIntegrationLifecycle({
@@ -379,8 +392,8 @@ test('production requires authentication configuration when the container is bui
     databasePackage: fake.databasePackage,
   });
 
-  assert.throws(
-    () => integration.buildContainer({ masterConnection: fake.masterConnection }),
+  await assert.rejects(
+    async () => integration.buildContainer({ masterConnection: fake.masterConnection }),
     (error) => {
       assert.ok(error instanceof ServiceError);
       assert.equal(error.code, 'AUTH_CONFIGURATION_ERROR');
@@ -489,7 +502,7 @@ test('shutdown blocks new tenant connections immediately and closes tenants only
   assert.equal(drainRequested, true);
   assert.equal(
     duringDrainNames.filter((name) => name === 'provider.stopAcceptingNewConnections').length,
-    1
+    0
   );
   assert.equal(duringDrainNames.includes('provider.closeAll'), false);
   assert.equal(duringDrainNames.includes('closeMasterDatabase'), false);
@@ -593,7 +606,7 @@ test('shutdown still closes master when tenant connection cleanup fails', async 
 
 test('existing authentication middleware works with the composed authService and keeps the five-field contract', async () => {
   const fake = createFakeDatabasePackage();
-  const container = buildContainer(fake);
+  const container = await buildContainer(fake);
   const now = Math.floor(Date.now() / 1000);
   const accessToken = jwt.sign(
     {

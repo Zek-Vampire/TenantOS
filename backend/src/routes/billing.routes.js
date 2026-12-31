@@ -62,6 +62,18 @@ const matchAuthenticatedTenant = (req, res, next) => {
   next();
 };
 
+// Build the trusted principal from verified request context. Never accepts
+// tenant identity from the request body.
+function buildPrincipal(req) {
+  const auth = req && req.auth;
+  const tenant = req && req.tenant;
+  return {
+    userId: auth && typeof auth.userId === 'string' ? auth.userId : undefined,
+    tenantId: tenant && typeof tenant.id === 'string' ? tenant.id : undefined,
+    role: auth && typeof auth.role === 'string' ? auth.role : undefined,
+  };
+}
+
 function getBillingService(tenantId) {
   const container = appRuntime.getTenantContainer();
   const billingServiceFactory = container.billingService;
@@ -103,8 +115,9 @@ router.post(
     const { email, priceId, successUrl, cancelUrl, name } = req.validated.body;
 
     const billingService = await getBillingService(req.tenant.id);
+    const principal = buildPrincipal(req);
     const result = await billingService.subscribe({
-      tenantId: req.tenant.id,
+      principal,
       email,
       priceId,
       successUrl,
@@ -137,8 +150,9 @@ router.post(
   validateBody({}),
   async (req, res) => {
     const billingService = await getBillingService(req.tenant.id);
+    const principal = buildPrincipal(req);
     const result = await billingService.cancelSubscription({
-      tenantId: req.tenant.id,
+      principal,
     });
 
     res.status(200).json({
@@ -169,8 +183,9 @@ router.post(
     const { metric, quantity, periodStart, periodEnd, idempotencyKey } = req.validated.body;
 
     const billingService = await getBillingService(req.tenant.id);
+    const principal = buildPrincipal(req);
     const result = await billingService.reportUsage({
-      tenantId: req.tenant.id,
+      principal,
       metric,
       quantity,
       periodStart: periodStart ? new Date(periodStart) : undefined,
@@ -202,8 +217,9 @@ router.get(
     const { status, limit, skip } = req.validated.query;
 
     const billingService = await getBillingService(req.tenant.id);
+    const principal = buildPrincipal(req);
     const result = await billingService.listInvoices({
-      tenantId: req.tenant.id,
+      principal,
       options: {
         status,
         limit: limit !== undefined ? Number(limit) : undefined,
@@ -235,14 +251,61 @@ router.post(
     const { returnUrl } = req.validated.body;
 
     const billingService = await getBillingService(req.tenant.id);
+    const principal = buildPrincipal(req);
     const result = await billingService.openPortal({
-      tenantId: req.tenant.id,
+      principal,
       returnUrl,
     });
 
     res.status(200).json({
       success: true,
       data: { url: result.url },
+    });
+  }
+);
+
+// GET /api/v1/billing/subscription
+router.get(
+  '/subscription',
+  registryTenantResolution,
+  tenantAwareCors,
+  authenticate,
+  matchAuthenticatedTenant,
+  requirePermission({ resource: 'billing', action: 'read' }),
+  validateTenantOrigin,
+  async (req, res) => {
+    const billingService = await getBillingService(req.tenant.id);
+    const principal = buildPrincipal(req);
+    const result = await billingService.getSubscription({
+      principal,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: { subscription: result },
+    });
+  }
+);
+
+// GET /api/v1/billing/usage
+router.get(
+  '/usage',
+  registryTenantResolution,
+  tenantAwareCors,
+  authenticate,
+  matchAuthenticatedTenant,
+  requirePermission({ resource: 'billing', action: 'read' }),
+  validateTenantOrigin,
+  async (req, res) => {
+    const billingService = await getBillingService(req.tenant.id);
+    const principal = buildPrincipal(req);
+    const result = await billingService.getUsage({
+      principal,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: { usage: result },
     });
   }
 );
@@ -258,7 +321,11 @@ router.post(
       const container = appRuntime.getTenantContainer();
       const stripeService = container.stripeService;
 
-      if (!stripeService || typeof stripeService.constructEvent !== 'function') {
+      if (
+        !stripeService ||
+        typeof stripeService.constructEvent !== 'function' ||
+        typeof stripeService.processWebhookEvent !== 'function'
+      ) {
         throw new ServiceError({
           code: 'SERVICE_CONFIGURATION_ERROR',
           message: 'Stripe webhook service is not configured',
@@ -282,22 +349,10 @@ router.post(
         });
       }
 
-      const secret =
-        typeof process.env.STRIPE_WEBHOOK_SECRET === 'string' &&
-        process.env.STRIPE_WEBHOOK_SECRET.trim()
-          ? process.env.STRIPE_WEBHOOK_SECRET.trim()
-          : undefined;
-
-      if (!secret) {
-        throw new ServiceError({
-          code: 'SERVICE_CONFIGURATION_ERROR',
-          message: 'Stripe webhook secret is not configured',
-          statusCode: 503,
-          publicMessage: 'Webhook handling is not configured',
-        });
-      }
-
-      const event = await stripeService.constructEvent(req.rawBody, signature, secret);
+      // Two-step flow: verify the event, then process it idempotently.
+      // M2's constructEvent(raw, signature) uses the webhook secret from its
+      // own config (closed over at service construction time).
+      const event = await stripeService.constructEvent(req.rawBody, signature);
 
       // Structural validation of the event object returned by the Stripe
       // service. A malformed return value is a service contract failure,
@@ -318,18 +373,9 @@ router.post(
         });
       }
 
-      // Idempotent webhook dispatch based on event id. Handlers are
-      // intentionally minimal for Day 4: record the event and acknowledge.
-      switch (event.type) {
-        case 'invoice.payment_succeeded':
-        case 'invoice.payment_failed':
-        case 'customer.subscription.updated':
-        case 'customer.subscription.deleted':
-        case 'checkout.session.completed':
-          break;
-        default:
-          break;
-      }
+      // Idempotent webhook processing via Member 2's service. Returns success
+      // only after the event has been claimed, bound, processed, and completed.
+      await stripeService.processWebhookEvent(event);
 
       res.status(200).json({ received: true });
     } catch (error) {
