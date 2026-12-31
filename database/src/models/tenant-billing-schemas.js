@@ -653,6 +653,21 @@ usageRecordSchema.index(
   }
 );
 
+// Supports oldest-first discovery of unassigned usage.
+// Equality prefix preserves tenant and metric isolation.
+usageRecordSchema.index(
+  {
+    tenantId: 1,
+    metric: 1,
+    batchId: 1,
+    at: 1,
+    id: 1,
+  },
+  {
+    name: 'usage_pending_order',
+  }
+);
+
 usageRecordSchema.index(
   { tenantId: 1, batchId: 1 },
   {
