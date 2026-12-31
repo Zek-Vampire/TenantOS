@@ -116,11 +116,41 @@ function DailyBars({ days }) {
 }
 
 const SYNC_BADGE_META = Object.freeze({
-  synced: { label: 'Synced', badge: 'badge--active' },
-  syncing: { label: 'Syncing', badge: 'badge--pending' },
-  pending: { label: 'Sync pending', badge: 'badge--pending' },
-  error: { label: 'Sync error', badge: 'badge--danger' },
-  unknown: { label: 'Sync unknown', badge: 'badge--pending' },
+  pending: {
+    label: 'Pending sync',
+    badge: 'badge--pending',
+    detail: 'Usage is waiting for backend synchronization.',
+  },
+  syncing: {
+    label: 'Syncing',
+    badge: 'badge--pending',
+    detail: 'Synchronization is in progress.',
+  },
+  retrying: {
+    label: 'Retrying sync',
+    badge: 'badge--pending',
+    detail: 'A previous synchronization attempt did not complete and the backend reports retrying.',
+  },
+  failed: {
+    label: 'Sync failed',
+    badge: 'badge--danger',
+    detail: 'Backend reports synchronization failure. Returned usage records remain visible.',
+  },
+  error: {
+    label: 'Sync failed',
+    badge: 'badge--danger',
+    detail: 'Backend reports synchronization failure. Returned usage records remain visible.',
+  },
+  synced: {
+    label: 'Synced',
+    badge: 'badge--active',
+    detail: 'Backend reports synchronization completed.',
+  },
+  unknown: {
+    label: 'Sync unknown',
+    badge: 'badge--pending',
+    detail: 'No supported synchronization status was returned.',
+  },
 });
 
 export default function UsageMetrics({
@@ -151,7 +181,8 @@ export default function UsageMetrics({
     quality.dailyTruncated ||
     quality.endpointsTruncated ||
     quality.dailyOverflow ||
-    quality.invalidSyncStatus
+    quality.invalidSyncStatus ||
+    quality.invalidMetric
   );
 
   // Resource indicators use text labels as well as colour.
@@ -165,8 +196,12 @@ export default function UsageMetrics({
           ? 'Near quota'
           : 'Within quota';
 
+  const isUtcPeriod = Boolean(
+    (usage.periodStart && usage.periodStart.endsWith('Z')) ||
+    (usage.periodEnd && usage.periodEnd.endsWith('Z'))
+  );
   const periodLabel = usage.periodStart && usage.periodEnd
-    ? `${formatDate(usage.periodStart)} – ${formatDate(usage.periodEnd)}`
+    ? `${formatDate(usage.periodStart)} – ${formatDate(usage.periodEnd)}${isUtcPeriod ? ' (UTC boundaries)' : ''}`
     : quality.reversedPeriod
       ? 'Period invalid (reversed dates)'
       : 'Period unavailable';
@@ -224,7 +259,14 @@ export default function UsageMetrics({
           {quality.dailyTruncated || quality.endpointsTruncated ? ' Record list exceeded display cap and was truncated.' : ''}
           {quality.dailyOverflow ? ' Returned daily total exceeded safe integer precision.' : ''}
           {quality.invalidSyncStatus ? ' Unrecognized sync status normalized to unknown.' : ''}
+          {quality.invalidMetric ? ' Unrecognized usage metric was ignored.' : ''}
         </div>
+      ) : null}
+
+      {usage.syncStatus === 'failed' || usage.syncStatus === 'retrying' || usage.syncStatus === 'pending' || usage.syncStatus === 'error' ? (
+        <p className="muted" role="status" style={{ marginBottom: 'var(--space-3)' }}>
+          {syncMeta.detail}
+        </p>
       ) : null}
 
       <div className="meter-grid">

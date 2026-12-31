@@ -20,20 +20,20 @@
   {
     "slug": "acme",
     "route": "roles",
-    "theme": "light",
-    "brand": "#ffffff",
-    "fill": "rgb(89, 89, 89)",
-    "mark": "rgb(255, 255, 255)",
-    "contrast": 7.004729208035935
-  },
-  {
-    "slug": "acme",
-    "route": "roles",
     "theme": "dark",
     "brand": "#ffffff",
     "fill": "rgb(255, 255, 255)",
     "mark": "rgb(8, 8, 8)",
     "contrast": 20.027383778150874
+  },
+  {
+    "slug": "acme",
+    "route": "roles",
+    "theme": "light",
+    "brand": "#ffffff",
+    "fill": "rgb(89, 89, 89)",
+    "mark": "rgb(255, 255, 255)",
+    "contrast": 7.004729208035935
   },
   {
     "slug": "globex",

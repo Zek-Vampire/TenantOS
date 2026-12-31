@@ -4,6 +4,7 @@ import {
   Suspense,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from 'react';
@@ -59,6 +60,16 @@ export function AssistProvider({ children }) {
   const [tour, setTour] = useState(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
+
+  // Drop unauthorized tour steps immediately if user or permissions change mid-tour.
+  useEffect(() => {
+    setTour((current) => {
+      if (!current) return null;
+      const permitted = current.steps.filter((step) => !step.permission || can(step.permission));
+      if (!permitted.length) return null;
+      return permitted.length === current.steps.length ? current : { steps: permitted };
+    });
+  }, [can, user]);
 
   const startTour = useCallback(() => {
     const steps = resolveTourSteps({ can, targetExists: targetIsVisible });

@@ -1,5 +1,7 @@
 import { safeLogo } from '../../../utils/branding.js';
 import { cleanSubscription, cleanUsage, optionalPanel } from '../../billing/metrics.js';
+import { formatBillingInterval, getSubscriptionStatusMeta } from '../../billing/billingContract.js';
+import { tokenStore } from '../../../services/tokenStore.js';
 import { authMessage } from '../../auth/services/authContract.js';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -97,6 +99,7 @@ function DemoDashboard() {
 
   // Browser-local layout preferences, scoped to this workspace and account.
   const userKey = user?.id || user?.email || 'anonymous';
+  const sessionGeneration = tokenStore.getGeneration(slug);
   const [prefs, setPrefs] = useState(
     () => loadPreferences({ tenantSlug: slug, userKey, mode }).preferences
   );
@@ -165,7 +168,7 @@ function DemoDashboard() {
     [slug, canReadBilling]
   );
 
-  const { data, status, error, reload } = useApiResource(loader, [slug, canReadBilling]);
+  const { data, status, error, reload } = useApiResource(loader, [slug, userKey, mode, sessionGeneration, canReadBilling]);
 
   // Publish derived local notices from existing returned demo values. Stable
   // ids prevent repeats; the notification store keeps only read/dismiss ids.
@@ -436,15 +439,34 @@ function DemoDashboard() {
           {data.subscription ? (
             <div className="plan-strip">
               <div>
-                <div className="plan-strip__label">{data.subscription.planName} plan</div>
+                <div className="plan-strip__label">
+                  {data.subscription.planName} plan · {getSubscriptionStatusMeta(data.subscription.status).label}
+                </div>
                 <div className="plan-strip__price">
-                  {formatCurrency(data.subscription.priceCents, data.subscription.currency)}
-                  <span> / {data.subscription.interval}</span>
+                  {Number.isSafeInteger(data.subscription.priceCents) && data.subscription.currency ? (
+                    <>
+                      {formatCurrency(data.subscription.priceCents, data.subscription.currency)}
+                      {data.subscription.interval ? (
+                        <span>
+                          {' '}
+                          {data.subscription.metered
+                            ? `per unit · ${formatBillingInterval(data.subscription.interval, data.subscription.intervalCount)}`
+                            : `/ ${data.subscription.intervalCount > 1 ? `${data.subscription.intervalCount} ${data.subscription.interval}s` : data.subscription.interval}`}
+                        </span>
+                      ) : null}
+                    </>
+                  ) : (
+                    <span className="muted">Price unavailable</span>
+                  )}
                 </div>
               </div>
               <div className="plan-strip__meta">
                 <span>
-                  Renews {formatDate(data.subscription.renewsOn)}
+                  {data.subscription.cancelAtPeriodEnd
+                    ? `Cancels ${formatDate(data.subscription.periodEnd)}`
+                    : data.subscription.renewsOn
+                      ? `Renews ${formatDate(data.subscription.renewsOn)}`
+                      : 'Renewal unavailable'}
                 </span>
                 {data.subscription.paymentMethod ? (
                   <span>

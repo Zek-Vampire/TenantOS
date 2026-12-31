@@ -2,7 +2,16 @@ import { isValidIsoDate, safeSum } from '../../utils/format.js';
 import { analyzeDailyRecords } from '../dashboard/analytics.js';
 import { normalizeSubscriptionDto } from './billingContract.js';
 
-export const ALLOWED_SYNC_STATUSES = Object.freeze(['synced', 'syncing', 'pending', 'error', 'unknown']);
+export const ALLOWED_SYNC_STATUSES = Object.freeze([
+  'pending',
+  'syncing',
+  'retrying',
+  'failed',
+  'synced',
+  'error',
+  'unknown',
+]);
+const ALLOWED_METRICS = Object.freeze(['api_requests']);
 const MAX_DAILY_RECORDS = 400;
 const MAX_ENDPOINT_RECORDS = 200;
 
@@ -79,6 +88,9 @@ export function cleanUsage(value) {
 
   const endpointResult = normalizeEndpoints(value.endpoints);
   const { status: syncStatus, invalid: invalidSyncStatus } = normalizeSyncStatus(value.syncStatus);
+  const hasMetric = value.metric !== undefined && value.metric !== null;
+  const validMetric = hasMetric && typeof value.metric === 'string' && ALLOWED_METRICS.includes(value.metric.trim());
+  const invalidMetric = hasMetric && !validMetric;
 
   const rawStart = isValidIsoDate(value.periodStart) ? value.periodStart.trim() : undefined;
   const rawEnd = isValidIsoDate(value.periodEnd) ? value.periodEnd.trim() : undefined;
@@ -90,6 +102,7 @@ export function cleanUsage(value) {
   const dailyOverflow = measuredCounts.length > 0 && dailyTotal === null;
 
   return {
+    ...(validMetric ? { metric: value.metric.trim() } : {}),
     usedRequests,
     includedRequests: count(value.includedRequests) ? value.includedRequests : undefined,
     seatsUsed: count(value.seatsUsed) ? value.seatsUsed : undefined,
@@ -109,6 +122,7 @@ export function cleanUsage(value) {
       endpointsTruncated: endpointResult.truncated,
       reversedPeriod,
       invalidSyncStatus,
+      invalidMetric,
       dailyOverflow,
       dailyTotal,
     },
@@ -128,10 +142,14 @@ export function cleanSubscription(value) {
       planName: normalized.planName,
       status: normalized.status,
       interval: normalized.interval || '',
+      intervalCount: normalized.intervalCount,
+      metered: normalized.metered,
+      cancelAtPeriodEnd: normalized.cancelAtPeriodEnd,
       priceCents: normalized.priceCents,
       currency: normalized.currency || '',
       seats: normalized.seats,
       renewsOn: normalized.renewsOn,
+      periodStart: normalized.periodStart,
       periodEnd: normalized.periodEnd,
       canceledAt: normalized.canceledAt,
       paymentMethod: normalized.paymentMethod,

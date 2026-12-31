@@ -1,0 +1,205 @@
+{
+  "capturedAt": "2026-12-31T15:59:54.244Z",
+  "engines": {
+    "chromium": {
+      "status": "PASS",
+      "version": "160.0.8195.19",
+      "tenants": {
+        "acme": {
+          "admin": {
+            "links": [
+              "Dashboard",
+              "Users",
+              "Roles",
+              "Branding",
+              "Billing"
+            ],
+            "overflow": 0
+          },
+          "manager": {
+            "links": [
+              "Dashboard",
+              "Users",
+              "Roles",
+              "Branding"
+            ],
+            "overflow": 0
+          },
+          "viewer": {
+            "links": [
+              "Dashboard",
+              "Users",
+              "Roles"
+            ],
+            "overflow": 0
+          }
+        },
+        "globex": {
+          "admin": {
+            "links": [
+              "Dashboard",
+              "Users",
+              "Roles",
+              "Branding",
+              "Billing"
+            ],
+            "overflow": 0
+          },
+          "manager": {
+            "links": [
+              "Dashboard",
+              "Users",
+              "Roles",
+              "Branding"
+            ],
+            "overflow": 0
+          },
+          "viewer": {
+            "links": [
+              "Dashboard",
+              "Users",
+              "Roles"
+            ],
+            "overflow": 0
+          }
+        }
+      }
+    },
+    "firefox": {
+      "status": "PASS",
+      "version": "162.0",
+      "tenants": {
+        "acme": {
+          "admin": {
+            "links": [
+              "Dashboard",
+              "Users",
+              "Roles",
+              "Branding",
+              "Billing"
+            ],
+            "overflow": 0
+          },
+          "manager": {
+            "links": [
+              "Dashboard",
+              "Users",
+              "Roles",
+              "Branding"
+            ],
+            "overflow": 0
+          },
+          "viewer": {
+            "links": [
+              "Dashboard",
+              "Users",
+              "Roles"
+            ],
+            "overflow": 0
+          }
+        },
+        "globex": {
+          "admin": {
+            "links": [
+              "Dashboard",
+              "Users",
+              "Roles",
+              "Branding",
+              "Billing"
+            ],
+            "overflow": 0
+          },
+          "manager": {
+            "links": [
+              "Dashboard",
+              "Users",
+              "Roles",
+              "Branding"
+            ],
+            "overflow": 0
+          },
+          "viewer": {
+            "links": [
+              "Dashboard",
+              "Users",
+              "Roles"
+            ],
+            "overflow": 0
+          }
+        }
+      }
+    },
+    "webkit": {
+      "status": "PASS",
+      "version": "27.2",
+      "tenants": {
+        "acme": {
+          "admin": {
+            "links": [
+              "Dashboard",
+              "Users",
+              "Roles",
+              "Branding",
+              "Billing"
+            ],
+            "overflow": 0
+          },
+          "manager": {
+            "links": [
+              "Dashboard",
+              "Users",
+              "Roles",
+              "Branding"
+            ],
+            "overflow": 0
+          },
+          "viewer": {
+            "links": [
+              "Dashboard",
+              "Users",
+              "Roles"
+            ],
+            "overflow": 0
+          }
+        },
+        "globex": {
+          "admin": {
+            "links": [
+              "Dashboard",
+              "Users",
+              "Roles",
+              "Branding",
+              "Billing"
+            ],
+            "overflow": 0
+          },
+          "manager": {
+            "links": [
+              "Dashboard",
+              "Users",
+              "Roles",
+              "Branding"
+            ],
+            "overflow": 0
+          },
+          "viewer": {
+            "links": [
+              "Dashboard",
+              "Users",
+              "Roles"
+            ],
+            "overflow": 0
+          }
+        }
+      }
+    }
+  },
+  "responsive": {
+    "320": 0,
+    "375": 0,
+    "768": 0,
+    "1024": 0,
+    "1280": 0,
+    "1440": 0
+  }
+}

@@ -15,10 +15,11 @@ import { NAV_ITEMS } from '../utils/navigation.js';
 
 export default function Sidebar({ drawerRef, collapsed = false, onToggleCollapse, onCloseMobile }) {
   const { tenant, branding, plan, slug, baseDomain, workspaceHost, tenantSearch } = useTenant();
-  const { user, logout } = useAuthContext();
+  const { user, logout, can } = useAuthContext();
   const sources = useApiSources(slug);
   const { pathname } = useLocation();
   const navRef = useRef(null);
+  const visibleNavKey = NAV_ITEMS.filter((item) => can(routePermissions[item.to])).map((item) => item.to).join(',');
 
   // Move one indicator between active links instead of redrawing a marker per item.
   useLayoutEffect(() => {
@@ -46,7 +47,7 @@ export default function Sidebar({ drawerRef, collapsed = false, onToggleCollapse
       live = false;
       window.removeEventListener('resize', measure);
     };
-  }, [pathname, collapsed]);
+  }, [pathname, collapsed, visibleNavKey]);
 
   const mocked = sources.filter((item) => item.source === 'mock');
   const mockTitle = mocked.map((item) => `${item.method} ${item.path}`).join('\n');

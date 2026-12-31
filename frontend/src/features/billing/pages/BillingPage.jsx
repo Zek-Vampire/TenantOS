@@ -1,5 +1,9 @@
 import { cleanSubscription, cleanUsage } from '../../billing/metrics.js';
-import { getSubscriptionStatusMeta, normalizeInvoiceListEnvelope } from '../billingContract.js';
+import {
+  formatBillingInterval,
+  getSubscriptionStatusMeta,
+  normalizeInvoicePageEnvelope,
+} from '../billingContract.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Icon from '../../../components/Icon.jsx';
 import UsageMetrics from '../components/UsageMetrics.jsx';
@@ -80,9 +84,9 @@ export default function BillingPage() {
       const envelope = await billingService.getInvoices(slug, { signal });
       if (scopeRef.current !== requestScope) return null;
       if (envelope === null || envelope === undefined) return null;
-      const normalized = normalizeInvoiceListEnvelope(envelope);
+      const page = normalizeInvoicePageEnvelope(envelope);
       recordFetch('invoices', requestScope);
-      return normalized;
+      return page;
     },
     [slug, scopeKey, recordFetch]
   );
@@ -96,7 +100,9 @@ export default function BillingPage() {
 
   const sub = authError ? null : subscriptionRes.data;
   const usage = authError ? null : usageRes.data;
-  const invoices = authError ? null : invoicesRes.data;
+  const invoicePage = authError ? null : invoicesRes.data;
+  const invoices = invoicePage ? invoicePage.invoices : null;
+  const invoicesHasMore = Boolean(invoicePage?.hasMore);
   const subStatus = sub ? getSubscriptionStatusMeta(sub.status) : null;
   const hasPrice = sub && Number.isSafeInteger(sub.priceCents) && Boolean(sub.currency);
   const renewalOrEnd = sub?.renewsOn || sub?.periodEnd || null;
@@ -129,7 +135,8 @@ export default function BillingPage() {
     if (invoicesRes.status !== 'loading') invoicesRes.reload();
   }, [invoicesRes]);
 
-  const subUnavailable = !authError && subscriptionRes.status !== 'loading' && !sub;
+  const subIsEmpty = !authError && subscriptionRes.status === 'ready' && !subscriptionRes.error && sub === null;
+  const subUnavailable = !authError && subscriptionRes.status === 'error' && !sub;
   const usageUnavailable = !authError && usageRes.status !== 'loading' && !usage;
 
   return (
@@ -167,6 +174,20 @@ export default function BillingPage() {
               </div>
             )}
 
+            {subIsEmpty && (
+              <section className="card" aria-label="Subscription">
+                <div className="card__head">
+                  <div>
+                    <h3 className="card__title">Subscription</h3>
+                    <p className="card__subtitle">No active subscription is recorded for this workspace.</p>
+                  </div>
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={retrySubscription}>
+                    Refresh
+                  </button>
+                </div>
+              </section>
+            )}
+
             {sub && (
               <section className="card subscription-card" data-scroll-reveal="up" data-spotlight-section="">
                 <div className="card__head">
@@ -194,6 +215,9 @@ export default function BillingPage() {
                     >
                       Refresh
                     </button>
+                    {sub.cancelAtPeriodEnd ? (
+                      <span className="badge badge--pending">Scheduled cancellation</span>
+                    ) : null}
                     <span className={`badge ${subStatus.badge}`.trim()}>
                       <span className="badge__dot" aria-hidden="true" />
                       {subStatus.label}
@@ -208,15 +232,22 @@ export default function BillingPage() {
                   </div>
                 ) : null}
 
+                {sub.cancelAtPeriodEnd ? (
+                  <p className="muted" role="status" style={{ marginBottom: 'var(--space-3)' }}>
+                    This subscription remains {subStatus.label.toLowerCase()} until the end of the current period
+                    {sub.periodEnd ? ` (${formatDate(sub.periodEnd)})` : ''}, when cancellation is scheduled.
+                  </p>
+                ) : null}
+
                 <div className="subscription-hero">
                   <div>
-                    <div className="eyebrow">Current plan</div>
+                    <div className="eyebrow">{sub.metered ? 'Metered plan' : 'Current plan'}</div>
                     <div className="plan__name">{sub.planName}</div>
                     <div className="subscription-price">
                       {hasPrice ? (
                         <>
                           {formatCurrency(sub.priceCents, sub.currency)}
-                          {sub.interval ? <span> / {sub.interval}</span> : null}
+                          {sub.interval ? <span> {sub.metered ? `per unit · ${formatBillingInterval(sub.interval, sub.intervalCount)}` : `/ ${sub.intervalCount > 1 ? `${sub.intervalCount} ${sub.interval}s` : sub.interval}`}</span> : null}
                         </>
                       ) : (
                         <span className="muted">Price unavailable</span>
@@ -225,14 +256,24 @@ export default function BillingPage() {
                   </div>
                   <div className="subscription-renewal">
                     <span className="subscription-renewal__label">
-                      {subStatus.key === 'canceled' ? 'Canceled on' : sub.renewsOn ? 'Next renewal' : sub.periodEnd ? 'Period ends' : 'Renewal'}
+                      {subStatus.key === 'canceled'
+                        ? 'Canceled on'
+                        : sub.cancelAtPeriodEnd
+                          ? 'Cancels at period end'
+                          : sub.renewsOn
+                            ? 'Next renewal'
+                            : sub.periodEnd
+                              ? 'Period ends'
+                              : 'Renewal'}
                     </span>
                     <strong className="subscription-renewal__date">
                       {subStatus.key === 'canceled' && sub.canceledAt
                         ? formatDate(sub.canceledAt)
-                        : renewalOrEnd
-                          ? formatDate(renewalOrEnd)
-                          : 'Unavailable'}
+                        : sub.cancelAtPeriodEnd && sub.periodEnd
+                          ? formatDate(sub.periodEnd)
+                          : renewalOrEnd
+                            ? formatDate(renewalOrEnd)
+                            : 'Unavailable'}
                     </strong>
                   </div>
                 </div>
@@ -247,7 +288,7 @@ export default function BillingPage() {
                   <div className="info-tile" data-scroll-reveal="item" style={{ '--reveal-index': 1 }}>
                     <span className="info-tile__label">Billing cycle</span>
                     <span className="info-tile__value">
-                      {sub.interval ? `${titleCase(sub.interval)}ly` : 'Unknown'}
+                      {formatBillingInterval(sub.interval, sub.intervalCount)}
                     </span>
                   </div>
                   <div className="info-tile" data-scroll-reveal="item" style={{ '--reveal-index': 2 }}>
@@ -308,6 +349,7 @@ export default function BillingPage() {
 
             <BillingHistory
               invoices={invoices}
+              hasMore={invoicesHasMore}
               status={invoicesRes.status === 'error' ? 'error' : invoicesRes.status === 'loading' ? 'loading' : 'ready'}
               error={invoicesRes.error}
               demo={modeKey}

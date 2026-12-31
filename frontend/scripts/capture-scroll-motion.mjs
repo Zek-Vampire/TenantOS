@@ -367,6 +367,7 @@ try {
   browser = null;
 
   // 5) Cross-browser scroll-motion probe (Chromium, Firefox, WebKit)
+  let engineFailed = false;
   for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]) {
     let eb;
     try {
@@ -378,10 +379,21 @@ try {
       await interceptLocalOnly(ec);
       const ep = await ec.newPage();
       await seedAndSignIn(ep, { theme: 'light', pathName: '/dashboard' });
-      await ep.waitForTimeout(450);
+      await ep.evaluate(async () => {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
       const start = await getProgressState(ep);
       await ep.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-      await ep.waitForTimeout(700);
+      // Wait deterministically for all scroll-reveal transitions (including stagger delays) to finish.
+      await ep.evaluate(async () => {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const nodes = Array.from(document.querySelectorAll('[data-scroll-reveal]'));
+        const anims = nodes
+          .flatMap((node) => (typeof node.getAnimations === 'function' ? node.getAnimations() : []))
+          .filter((anim) => anim.playState !== 'finished');
+        await Promise.all(anims.map((anim) => anim.finished.catch(() => {})));
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
       const end = await getProgressState(ep);
       const revealEnd = await getRevealSummary(ep);
       assert.ok(end.overflowX <= 0, `${name} overflow: ${end.overflowX}`);
@@ -400,6 +412,7 @@ try {
       await ec.close();
       await eb.close();
     } catch (err) {
+      engineFailed = true;
       telemetry.engines[name] = {
         status: 'ERROR',
         error: String(err.message || err).split('\n')[0],
@@ -410,6 +423,9 @@ try {
 
   await writeFile(path.join(outRoot, 'telemetry.json'), JSON.stringify(telemetry, null, 2) + '\n');
   console.log(JSON.stringify(telemetry, null, 2));
+  if (engineFailed) {
+    process.exitCode = 1;
+  }
 } finally {
   await browser?.close().catch(() => {});
   await rm(videoTmpDir, { recursive: true, force: true }).catch(() => {});

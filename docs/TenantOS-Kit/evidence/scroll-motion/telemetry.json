@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-30T13:39:08.386Z",
+  "capturedAt": "2026-12-31T16:03:12.732Z",
   "chromium": {
     "dashboardTop": {
       "scrollable": "true",
@@ -118,20 +118,20 @@
       "rowAnimationName": "none"
     },
     "scrollStepDeltasMs": [
-      46,
+      55,
+      45,
       47,
-      50,
-      60,
+      47,
+      76,
       47,
       48,
+      45,
       47,
       47,
       47,
-      46,
       47,
-      60,
       47,
-      48
+      63
     ],
     "errors": []
   },
@@ -167,8 +167,19 @@
       }
     },
     "webkit": {
-      "status": "ERROR",
-      "error": "webkit hidden elements at bottom"
+      "status": "PASS",
+      "version": "27.2",
+      "startScaleX": 0,
+      "endScaleX": 1,
+      "topbarTop": 0,
+      "sidebarTop": 0,
+      "overflowX": 0,
+      "revealEnd": {
+        "total": 29,
+        "pending": 0,
+        "visible": 29,
+        "opacityZero": 0
+      }
     }
   },
   "mobile": {
@@ -201,6 +212,6 @@
   },
   "video": {
     "file": "scroll-motion-demo.webm",
-    "bytes": 5541221
+    "bytes": 5283228
   }
 }

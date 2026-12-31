@@ -20,9 +20,26 @@ export function formatNumber(value, locale = 'en-US') {
   return formatter('NumberFormat', locale).format(Number(value));
 }
 
+/**
+ * Format integer currency minor units using Intl's fraction-digit metadata so
+ * zero-decimal currencies (e.g. JPY, KRW) are never mispriced by dividing by 100.
+ */
+export function formatMinorUnits(amount, currency = 'USD', locale = 'en-US', { allowNegative = false } = {}) {
+  if (!Number.isSafeInteger(amount) || (!allowNegative && amount < 0) || !/^[A-Z]{3}$/.test(currency)) {
+    return '—';
+  }
+  try {
+    const fmt = formatter('NumberFormat', locale, { style: 'currency', currency });
+    const digits = fmt.resolvedOptions().maximumFractionDigits ?? 2;
+    const divisor = 10 ** digits;
+    return fmt.format(amount / divisor);
+  } catch {
+    return '—';
+  }
+}
+
 export function formatCurrency(cents, currency = 'USD', locale = 'en-US') {
-  if (!Number.isFinite(cents) || cents < 0 || !/^[A-Z]{3}$/.test(currency)) return '—';
-  return formatter('NumberFormat', locale, { style: 'currency', currency }).format(cents / 100);
+  return formatMinorUnits(cents, currency, locale, { allowNegative: false });
 }
 
 /** A date-only string (YYYY-MM-DD) is read in local time, so the day never shifts. */
