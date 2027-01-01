@@ -1,0 +1,62 @@
+{
+  "capturedAt": "2027-01-01T08:52:06.744Z",
+  "mode": "DEMO (mock preview build) + CONTROLLED CONTRACT FIXTURES (in-memory Vite harness)",
+  "actualIntegratedBackend": "BLOCKED",
+  "demoCaptures": {
+    "01-signin-acme-light.png": {
+      "overflow": 0
+    },
+    "02-dashboard-admin-light.png": {
+      "hidden": 0,
+      "overflow": 0
+    },
+    "06-users-admin-light.png": {
+      "hidden": 0,
+      "overflow": 0
+    },
+    "07-roles-admin-light.png": {
+      "hidden": 0,
+      "overflow": 0
+    },
+    "08-branding-admin-light.png": {
+      "hidden": 0,
+      "overflow": 0
+    },
+    "09-billing-admin-light.png": {
+      "hidden": 0,
+      "overflow": 0
+    },
+    "10-usage-report-admin-light.png": {
+      "captured": true
+    },
+    "11-billing-history-admin-light.png": {
+      "captured": true
+    },
+    "12-billing-admin-dark.png": {
+      "hidden": 0,
+      "overflow": 0
+    },
+    "03-dashboard-manager-light.png": {
+      "hidden": 0,
+      "overflow": 0
+    },
+    "04-dashboard-viewer-light.png": {
+      "hidden": 0,
+      "overflow": 0
+    },
+    "05-billing-restricted-viewer.png": {
+      "restrictedAlertVisible": true
+    },
+    "13-mobile-nav-viewer.png": {
+      "overflow": 0
+    }
+  },
+  "fixtureCopies": [
+    "05-fixture-sub-scheduled-cancel-metered.png",
+    "06-fixture-sync-pending.png",
+    "07-fixture-sync-retrying.png",
+    "08-fixture-sync-failed.png",
+    "09-fixture-sync-synced.png",
+    "10-fixture-invoices-m2-hasmore.png"
+  ]
+}

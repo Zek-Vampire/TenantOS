@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T16:01:44.618Z",
+  "generatedAt": "2026-12-31T17:13:13.252Z",
   "environment": {
     "mode": "mock build",
     "preview": "http://localhost:3211",
@@ -12,11 +12,11 @@
     ]
   },
   "timingsMs": {
-    "notificationOpen": 93,
-    "tourStart": 96,
-    "quickJumpPreferenceOpen": 85,
-    "helpOpen": 272,
-    "brandPreviewSwitch": 96
+    "notificationOpen": 83,
+    "tourStart": 93,
+    "quickJumpPreferenceOpen": 74,
+    "helpOpen": 245,
+    "brandPreviewSwitch": 77
   },
   "csv": {
     "filtered": {
@@ -64,7 +64,7 @@
     "persistedAfterReload": true,
     "systemPrecedence": "system reduce kept data-motion=reduce after switch off",
     "resetIndividual": true,
-    "quickJumpOpenMs": 85
+    "quickJumpOpenMs": 74
   },
   "branding": {
     "previewContexts": [
@@ -86,7 +86,7 @@
     "discardRemovesDraft": true,
     "longMixedScript320Overflow": 0,
     "logoFailureFallback": true,
-    "previewSwitchMs": 96
+    "previewSwitchMs": 77
   },
   "help": {
     "topics": true,

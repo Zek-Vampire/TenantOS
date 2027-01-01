@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-31T16:03:12.732Z",
+  "capturedAt": "2027-01-01T08:46:04.244Z",
   "chromium": {
     "dashboardTop": {
       "scrollable": "true",
@@ -118,20 +118,20 @@
       "rowAnimationName": "none"
     },
     "scrollStepDeltasMs": [
-      55,
-      45,
+      52,
       47,
-      47,
-      76,
       47,
       48,
-      45,
+      47,
+      47,
+      48,
+      48,
       47,
       47,
       47,
-      47,
-      47,
-      63
+      48,
+      48,
+      44
     ],
     "errors": []
   },
@@ -212,6 +212,6 @@
   },
   "video": {
     "file": "scroll-motion-demo.webm",
-    "bytes": 5283228
+    "bytes": 5451033
   }
 }
