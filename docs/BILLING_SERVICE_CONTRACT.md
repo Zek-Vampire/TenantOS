@@ -1,4 +1,4 @@
-# Week 4 billing service contract
+# Phase 6C billing service contract
 
 See [verification and file inventory](BILLING_VERIFICATION.md) for tested boundaries. The following contracts describe M2 code and proposed changes for the other owners.
 
@@ -20,9 +20,29 @@ Use separate stores per Stripe account and mode. Configure the Stripe portal and
 
 One subscription item per customer is supported. Provision a dedicated customer with a single applicable subscription for this meter. Keep the configured Price fixed while bindings exist. For licensed pricing subscription management works, but metering is unavailable. For metered pricing use an active raw sum meter with by_id customer mapping, distinct value and customer keys and no event time window. Verify that it measures API requests. Legacy usage records, pre-aggregated windows, other formulas and multi-item subscriptions are unsupported. Stripe supplies product name, interval and amounts. [Direct subscription creation](https://docs.stripe.com/api/subscriptions/create) uses default_incomplete. A required payment may leave it incomplete. Arrange payment setup or confirmation through a separate approved Stripe flow before rollout. Cancellation schedules the end of the current period.
 
+The existing API has no confirmation operation. paymentMethod is always null. Subscription creation does not prove invoice settlement or future payment readiness. See the [payment design awaiting approval](BILLING_PAYMENT_CONFIRMATION_DESIGN.md).
+
+## Currency and monetary values
+
+The version-controlled technical allowlist lives in backend/src/modules/billing/currency.js. M2 fixtures use USD. M3's [Day 6 contract](https://github.com/Zek-Vampire/TenantOS/blob/b34803edb15e74a1687093767cf76199c7f2b93d/docs/WEEK4_DAY6_BILLING_CONTRACT.md) explicitly exercises USD, INR and JPY. These three are the proposed product scope and implemented compatibility set. No broader business approval or Stripe account eligibility was found. Approve each actual market, payment method and recurring collection policy before activation.
+
+| Code | Exponent | Meaning of integer | Stripe considerations | Licensed | Metered |
+|---|---:|---|---|---|---|
+| USD | 2 | 14900 means 149.00 USD | Ordinary two-decimal representation | Yes | Yes |
+| INR | 2 | 14950 means 149.50 INR | Ordinary representation. Review [India recurring mandates](https://docs.stripe.com/india-recurring-payments?integration=subscriptions) for applicable payment methods | Yes | Yes |
+| JPY | 0 | 500 means 500 JPY | Zero-decimal presentment | Yes | Yes |
+
+Yes denotes service representation with a compatible configured Price. This deployment still has a single Price. No FX conversion, payout support or client currency selection. getBillingCurrencyExponent accepts all-upper or all-lower ASCII codes from the table. The provider boundary requires lowercase and emits uppercase. Unknown, malformed, mixed-case and unapproved codes fail closed. No USD fallback. [Stripe's currency rules](https://docs.stripe.com/currencies) govern provider units. ISK and UGX have special backward-compatible scaling, HUF and TWD have distinct payout constraints and none of those four are enabled. Browser locale data is insufficient to decide provider scale.
+
+- [Stripe Price](https://docs.stripe.com/api/prices/object) unit_amount is copied to the legacy field priceCents. Accept a nonnegative safe integer or explicit null. Reject missing, fractional, unsafe or coerced values before customer or subscription creation with BILLING_CONFIGURATION_ERROR. Never round unit_amount_decimal into an integer. A null amount remains unavailable, including when only tier or decimal pricing is available.
+- For [metered pricing](https://docs.stripe.com/billing/subscriptions/usage-based/implementation-guide), an available amount is per unit. Never compute a period charge from usage and priceCents. Use actual invoices for charges. Unsupported configuration also blocks meter sends.
+- [Stripe Invoice](https://docs.stripe.com/api/invoices/object) amount_due and amount_paid map independently to amountDue and amountPaid. Preserve signed safe integers including zero without arithmetic or coercion. A missing or invalid amount, unsupported row currency or malformed has_more rejects the page with BILLING_UNAVAILABLE. No partial page, implicit zero or fabricated pagination. List reads at most 50 rows, with no client pagination parameters.
+
+Official Stripe sources accessed 2027-01-01 UTC. Additional currencies require reviewed Stripe units, account and product approval, explicit policy entries and end-to-end tests.
+
 ## Godson · M1 HTTP
 
-In backend/src/routes/billing.routes.js keep registry resolution, authentication, verified tenant equality, billing permissions, origin checks and rate limits. Current handlers pass tenantId plus various request fields without a principal. Those calls fail closed. Build the following exclusively from verified middleware state for every user operation.
+In backend/src/routes/billing.routes.js keep registry resolution, authentication, verified tenant equality, billing permissions, origin checks and rate limits. At 84819e1 the router builds the correct principal. Extra arguments on four routes still fail closed and three methods wrap their responses incorrectly. The service factory is synchronous and its operations return promises. Build the following exclusively from verified middleware state for every user operation.
 
 ```js
 const service = container.billingService(req.tenant.id);
@@ -36,21 +56,21 @@ Use that input and direct data envelope for every user method. M2 requires tenan
 | HTTP | Permission | Method | Data and change from current M1 |
 |---|---|---|---|
 | POST /api/v1/billing/subscribe | update | subscribe | 201 Subscription. Drop email, name, price and redirects. Remove checkout and provider ID wrapper. Returns existing non-ended subscription on replay. |
-| GET /api/v1/billing/subscription | read | getSubscription | Add missing route. 200 Subscription or null |
-| POST /api/v1/billing/cancel | update | cancelSubscription | 200 Subscription directly. Allowed for active, trialing or past_due |
-| POST /api/v1/billing/usage | update | reportUsage | 200 {status} for one due batch, idle, synced, retrying or failed. Remove metric, quantity, period and key fields. |
-| GET /api/v1/billing/usage | read | getUsage | Add missing route. 200 Usage |
+| GET /api/v1/billing/subscription | read | getSubscription | 200 Subscription or null directly. Remove subscription wrapper. |
+| POST /api/v1/billing/cancel | update | cancelSubscription | 200 Subscription directly. Do not read result.subscription. Allowed for active, trialing or past_due |
+| POST /api/v1/billing/usage | update | reportUsage | 200 {status} for one due batch, idle, synced, retrying or failed. Return result directly. Remove metric, quantity, period and key fields. Server-triggered flush only, never a browser recording API. |
+| GET /api/v1/billing/usage | read | getUsage | 200 Usage directly. Remove usage wrapper. |
 | GET /api/v1/billing/invoices | read | listInvoices | 200 InvoicePage. Remove status, limit and skip until pagination is agreed. Preserve hasMore. |
 | POST /api/v1/billing/portal | update | openPortal | 200 {url} for an HTTPS hosted session. Remove returnUrl and prevent caching. |
 | POST /api/v1/billing/webhook | Stripe signature | constructEvent then processWebhookEvent | 200 {received:true} only after processing |
 
-Update both the inline schemas in that router and backend/src/validators/billing.validators.js, preferably using one shared set. Update backend/tests/billing.routes.test.js and backend/tests/billing.validators.test.js for both GETs, verified principals, direct projections and rejection of supplied IDs, amounts and redirects. Existing tests use service doubles. In backend/src/server.js retain the lifecycle hooks from M2 start. The standalone backend/src/integration/tenant-registry.adapter.js path also needs equivalent composition if used.
+Update both the inline schemas in that router and backend/src/validators/billing.validators.js, preferably using one shared set. Update backend/tests/billing.routes.test.js and backend/tests/billing.validators.test.js for both GETs, verified principals, direct projections and rejection of supplied IDs, amounts and redirects. Existing tests use service doubles. Use the verified M1 adapter composition below. If using M2 start instead, explicitly supply the same dependencies. The paths do not automatically share a billing lifecycle.
 
 Errors use {success:false,error:{code,message}} with generic text. M2 codes are BILLING_INVALID_INPUT and BILLING_INVALID_SIGNATURE (400), BILLING_FORBIDDEN (403), BILLING_NOT_FOUND (404 for missing required mappings), BILLING_CONFLICT and BILLING_RECONCILE (409), BILLING_CONFIGURATION_ERROR (500), BILLING_PROVIDER_ERROR (502) and BILLING_UNAVAILABLE (503). Missing authentication stays 401 at M1. Handle absent factories as 503. Never log webhook bodies, signatures, keys, customer data or portal links.
 
 ### Webhooks
 
-In backend/src/app.js replace the unbounded prefix stream collector with a size-limited, exact-path raw parser before JSON. Preserve [unmodified Stripe request bytes](https://docs.stripe.com/webhooks/signature). In backend/src/routes/billing.routes.js remove the per-request secret lookup and the empty event dispatch. Make the endpoint reachable independently of browser tenant headers. Host is never evidence of customer ownership.
+In backend/src/app.js replace the unbounded prefix stream collector with a size-limited, exact-path raw parser before JSON. Preserve [unmodified Stripe request bytes](https://docs.stripe.com/webhooks/signature). The current backend/src/routes/billing.routes.js awaits both operations below. The later 10 KB JSON parser cannot limit the preceding raw collection. Make the endpoint reachable independently of browser tenant headers. Host is never evidence of customer ownership.
 
 ```js
 const { stripeService } = container;
@@ -59,7 +79,7 @@ await stripeService.processWebhookEvent(event);
 res.status(200).json({ received: true });
 ```
 
-Check both methods exist before invoking either. Forward errors to the HTTP error handler. The current M1 route acknowledges after verification alone and therefore loses updates with this version. Keep billing off until corrected. The alternative handleWebhook(rawBody, signature) wraps the same two steps. Invoke one path per request.
+Check both methods exist before invoking either. Forward errors to the HTTP error handler. The M1 loopback check verifies that a busy claim returns 503 and a valid duplicate returns 200. The alternative handleWebhook(rawBody, signature) wraps the same two steps. Invoke one path per request.
 
 Verification uses the startup secret, a Buffer and the official SDK. It checks event identity, type, mode, timestamp and subscription references, rejects Connect and delegated contexts and performs no persistence. For customer.subscription.created, updated, deleted, paused and resumed the frozen result is {id,type,customer,subscription,livemode,providerCreatedAt}. The timestamp is Stripe creation time in Unix seconds or null. Other signed events return {id,type,ignored:true} plus providerCreatedAt if supplied. Only the original object issued by that runtime is accepted, so process it in the same instance without copying or serializing it. Processing resolves to {duplicate:false}, {duplicate:true} or {ignored:true}. Only these outcomes permit acknowledgement.
 
@@ -109,13 +129,17 @@ type Invoice = {
 type InvoicePage = { invoices: Invoice[], hasMore: boolean }
 ```
 
-Timestamps are ISO UTC. Daily dates are YYYY-MM-DD, ascending, omitting empty days. Endpoints sort by descending requests. Empty usage has zero and empty arrays. Invoice history returns up to 50. Currency is uppercase and amounts are integer minor units. In frontend/src/features/billing/pages/BillingPage.jsx distinguish metered unit price from recurring total, handle nullable amounts and intervalCount, and hide unavailable tier, payment and seat details. No quotas or included seats are assumed. In frontend/src/features/billing/components/UsageMetrics.jsx show pending, retrying and failed explicitly alongside syncing and synced. Retain the quota-unavailable state. Avoid interpreting missing periods as zero usage.
+Timestamps are ISO UTC. Daily dates use YYYY-MM-DD ascending with empty days omitted. Endpoints sort by descending requests. An empty period has zero and empty arrays. Quotas, seats, tiers, cancellation timestamps, document links and invoice periods are absent. Never estimate overage or infer unlimited service. Preserve explicit nulls.
 
-In frontend/src/features/billing/billingContract.js and metrics.js preserve periodStart, intervalCount, metered and cancelAtPeriodEnd. Keep priceCents nullable. Remove assumptions about tier, seats and canceledAt. Keep retrying distinct from failed in ALLOWED_SYNC_STATUSES. Use the persisted lastSyncedAt or null, never the browser fetch time. Preserve api_requests, UTC day totals and actual endpoint counts. In billingContract.js and components/BillingHistory.jsx use the InvoicePage envelope including hasMore, ISO created and separate amountDue and amountPaid. Do not invent amountCents, period dates, reference, hosted or PDF links. Remove client price and redirect parameters from candidate requests. Browser code must never submit billable usage.
+M3 at b34803e preserves the subscription fields, all five sync statuses, signed invoice amounts and hasMore. Use normalizeInvoicePageEnvelope for pagination. Keep priceCents nullable and display per-unit metered prices separately. The service sends no retry count or retry deadline. Presentation metadata may supplement these records.
+
+- In frontend/src/features/billing/metrics.js cleanUsage preserve explicit null lastSyncedAt. Use null for a server null, preserve valid ISO values and reserve undefined for missing or invalid data. Never use the fetch time.
+- In normalizeEndpoints retain the complete canonical path. M2 and M4 allow the /api/v1/ prefix plus up to 200 characters. Truncate visual labels only. Current slicing at 160 can collapse distinct routes.
+- In frontend/src/features/billing/services/billing.service.js omit invoice status, limit and skip. Keep browser usage recording disabled. Align display validation to the currency table above.
 
 ## M1 composition with Rojin's M4 persistence v2.2
 
-The public database/src/index.js factories are implemented at e944d00. In M1's application composition, wrap the existing registry before constructing the tenant provider and caching indexes. Keep auth and RBAC registered. Use one trusted mode throughout. Initialize master indexes before accepting webhooks. The following shows the order using the existing M1 master connection, provider dependencies and lifecycle.
+The public database/src/index.js factories introduced at e944d00 remain compatible at 141c277. M1 backend/src/integration/tenant-registry.adapter.js at 84819e1 implements this composition. In M1's application composition, wrap the existing registry before constructing the tenant provider and caching indexes. Keep auth and RBAC registered. Use one trusted mode throughout. Initialize master indexes before accepting webhooks. The following shows the order using the existing M1 master connection, provider dependencies and lifecycle.
 
 ```js
 const modelRegistry = database.createBillingTenantModelRegistry({ existingRegistry });
@@ -134,7 +158,7 @@ const billingDependencies = {
 
 Supply both through the existing billingDependencies argument of backend/src/tenant-integration.js or the equivalent createBilling composition. A test Stripe client remains optional. M2 does not initialize the provider or inspect models. Missing store, permission evaluator or any of the six required lease operations fails enabled startup. M1 owns asynchronous initialization, readiness, index caching and closing shared pools after draining M2. No new role grants are required. Keep initialization outside the synchronous container builder.
 
-Rojin requires explicit maxClockSkewMs (1–30000), leaseDurationMs (1000–3600000), maxAttempts (1–100), baseRetryDelayMs and maxRetryDelayMs (1–86400000, ordered). The four webhook settings form webhookPolicy. The M4 integration test uses 60000, 5, 1000 and 10000 respectively. These are test values. M1 must supply approved deployment settings.
+Rojin requires explicit maxClockSkewMs (1–30000), leaseDurationMs (1000–3600000), maxAttempts (1–100), baseRetryDelayMs and maxRetryDelayMs (1–86400000, ordered). The four webhook settings form webhookPolicy. The M4 integration test uses 60000, 5, 1000 and 10000 respectively. M1 currently uses these values and 30000 ms maximum clock skew. Confirm them before rollout. M1 propagates configuration, index and construction errors. Its server logs scheduler start errors while still returning ready. Make that degraded state visible before activation.
 
 ### Master lease protocol
 
@@ -152,7 +176,7 @@ M4 also provides findRecoverable({limit}) and findByEventId({eventId}) for opera
 
 The store exposes forTenant, tenantForCustomer and dueTenants({now,limit}). Bound repositories expose account, reserve, commit, received, periodAt, record, usage, claim, complete and reject. Every tenant call includes tenantId. The store checks current tenant status and database assignment. Account revisions guard concurrent saves. reserve({tenantId,kind,fingerprint,expectedRevision,now}) keeps a durable operation ID and startedAt for each unresolved generation.
 
-periodAt({tenantId,at}) resolves a historical subscription at Unix seconds. A span contains subscriptionId, itemId, meterId, start and end in a half-open period. record stores that span with id, metric, quantity, at, method and path. usage returns events, syncStatus and persisted lastSyncedAt in milliseconds for the requested span and metric. M2 validates scope, uniqueness, safe totals and UTC grouping. M4 discovers work with cyclic bounded tenant scans. Restart fairness and large-period aggregation still need load testing.
+periodAt({tenantId,at}) resolves a historical subscription at Unix seconds. A span contains subscriptionId, itemId, meterId, start and end in a half-open period. record stores that span with id, metric, quantity, at, method and path. usage returns events, syncStatus and persisted lastSyncedAt in milliseconds for the requested span and metric. M2 validates scope, uniqueness, safe totals and UTC grouping. M4 discovers work with cyclic bounded tenant scans. The usage_pending_order index covers tenantId, metric, batchId, at and id for oldest-first pending discovery. Restart fairness and large-period aggregation still need load testing.
 
 Usage claim({tenantId,metric,token,now,leaseUntil,limit}) returns null or an immutable batch with a fenced token, attempt, firstAttemptAt and source rows. complete({tenantId,id,token,identifier,syncedAt}) and reject({tenantId,id,token,status,reason,failedAt,nextRetryAt}) require an owned lease. All worker times are milliseconds except Stripe event timestamps and period boundaries. M2 compares the live meter definition with the historical and current bindings before sending.
 

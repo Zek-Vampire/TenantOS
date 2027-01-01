@@ -14,7 +14,7 @@ function fixture(tenantId = 'acme') {
   const clock = { value: Date.UTC(2026, 1, 4, 12) };
   const start = Date.UTC(2026, 1, 1) / 1000;
   const end = Date.UTC(2026, 2, 1) / 1000;
-  const price = { id: config.priceId, active: true, livemode: false, product: { active: true, name: 'Fixture' },
+  const price = { id: config.priceId, unit_amount: null, active: true, livemode: false, product: { active: true, name: 'Fixture' },
     recurring: { interval: 'month', interval_count: 1, usage_type: 'metered', meter: 'mtr_test' }, currency: 'usd' };
   const meter = { id: 'mtr_test', status: 'active', livemode: false, event_name: 'requests',
     default_aggregation: { formula: 'sum' }, customer_mapping: { type: 'by_id', event_payload_key: 'customer' },
@@ -35,7 +35,7 @@ function fixture(tenantId = 'acme') {
       retrieve: () => sub,
       update(id, params) { Object.assign(sub, params); return sub; },
     },
-    invoices: { list: () => ({ data: [{ id: 'in_test', customer: customer.id, livemode: false, created: start,
+    invoices: { list: () => ({ has_more: false, data: [{ id: 'in_test', customer: customer.id, livemode: false, created: start,
       status: 'paid', amount_due: 1, amount_paid: 1, currency: 'usd', private: 'secret' }] }) },
     billingPortal: { sessions: { create: args => ({ customer: args.customer, url: 'https://billing.stripe.com/test' }) } },
     billing: {

@@ -1,6 +1,7 @@
 'use strict';
 
 const Stripe = require('stripe');
+const { stripeCurrency, isUnitAmount } = require('./currency');
 const { createHash } = require('node:crypto');
 const { ServiceError } = require('../../utils/service-error');
 
@@ -68,15 +69,17 @@ async function safe(fn) {
 async function inspectPrice(stripe, config) {
   const price = await stripe.prices.retrieve(config.priceId, { expand: ['product'] });
   const recurring = price?.recurring;
+  const currency = stripeCurrency(price?.currency);
   if (price?.id !== config.priceId || price.livemode !== config.live || price.active !== true ||
       price.product?.active !== true || typeof price.product.name !== 'string' || !price.product.name.trim() ||
       !Number.isSafeInteger(recurring?.interval_count) || recurring.interval_count < 1 || !['licensed', 'metered'].includes(recurring.usage_type) ||
-      !['day', 'week', 'month', 'year'].includes(recurring.interval) || !/^[a-z]{3}$/.test(price.currency)) {
+      !['day', 'week', 'month', 'year'].includes(recurring.interval) || !currency ||
+      !isUnitAmount(price.unit_amount)) {
     fail('BILLING_CONFIGURATION_ERROR');
   }
   const plan = { priceId: price.id, planName: price.product.name, interval: recurring.interval,
-    intervalCount: recurring.interval_count, currency: price.currency.toUpperCase(),
-    priceCents: Number.isSafeInteger(price.unit_amount) ? price.unit_amount : null, meter: null };
+    intervalCount: recurring.interval_count, currency,
+    priceCents: price.unit_amount, meter: null };
   if (recurring.usage_type === 'licensed') return plan;
   if (!/^mtr_[a-zA-Z0-9]+$/.test(recurring.meter)) fail('BILLING_CONFIGURATION_ERROR');
   const meter = await stripe.billing.meters.retrieve(recurring.meter);

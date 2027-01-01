@@ -1,5 +1,6 @@
 'use strict';
 
+const { stripeCurrency, isInvoiceAmount } = require('./currency');
 const { isDeepStrictEqual } = require('node:util');
 const { fail, key, inspectPrice } = require('./stripe');
 
@@ -148,15 +149,17 @@ function accounts({ stripe, config, now }, repo, tenantId) {
   async function listInvoices() {
     const { id } = await customer(await read());
     const page = await stripe.invoices.list({ customer: id, limit: 50 });
+    if (!Array.isArray(page?.data) || typeof page.has_more !== 'boolean') fail();
     const invoices = page.data.map(row => {
-      if (!/^in_[a-zA-Z0-9]+$/.test(row.id) || !/^[a-z]{3}$/.test(row.currency) ||
+      const currency = stripeCurrency(row.currency);
+      if (!/^in_[a-zA-Z0-9]+$/.test(row.id) || !currency ||
           !['draft', 'open', 'paid', 'uncollectible', 'void'].includes(row.status) ||
           row.customer !== id || row.livemode !== config.live || !validTime(row.created) ||
-          !Number.isSafeInteger(row.amount_due) || !Number.isSafeInteger(row.amount_paid)) fail();
+          !isInvoiceAmount(row.amount_due) || !isInvoiceAmount(row.amount_paid)) fail();
       return { id: row.id, status: row.status, created: iso(row.created), amountDue: row.amount_due,
-        amountPaid: row.amount_paid, currency: row.currency.toUpperCase() };
+        amountPaid: row.amount_paid, currency };
     });
-    return { invoices, hasMore: page.has_more === true };
+    return { invoices, hasMore: page.has_more };
   }
 
   return { read, customer, current, refresh, subscribe, cancelSubscription, openPortal, listInvoices,
